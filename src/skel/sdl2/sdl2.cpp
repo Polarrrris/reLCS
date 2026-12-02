@@ -675,6 +675,11 @@ void _InputInitialiseJoys()
 	PSGLOBAL(joy1id) = -1;
 	PSGLOBAL(joy2id) = -1;
 
+	// FIX: librw's GL3 backend initialises only SDL video (its Vulkan one also the
+	// controllers): without this the OpenGL / GLES build saw no gamepad at all
+	if (SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) != 0)
+		debug("SDL joystick init failed: %s\n", SDL_GetError());
+
 	// Load our gamepad mappings
 	const char* EnvControlConfig = getenv("SDL_GAMECONTROLLERCONFIG_FILE");
 
@@ -1906,6 +1911,11 @@ void CapturePad(RwInt32 padID)
 
 void joysChangeCB(int jid, int event)
 {
+	if (event == SDL_JOYDEVICEADDED)
+		debug("joystick %d added: \"%s\", game controller %d, blacklisted %d, joy1id %d\n", jid,
+			SDL_JoystickNameForIndex(jid), SDL_IsGameController(jid), IsThisJoystickBlacklisted(jid), PSGLOBAL(joy1id));
+	else if (event == SDL_JOYDEVICEREMOVED)
+		debug("joystick %d removed, joy1id %d\n", jid, PSGLOBAL(joy1id));
 	if (event == SDL_JOYDEVICEADDED && !IsThisJoystickBlacklisted(jid)) {
 		if (PSGLOBAL(joy1id) == -1) {
 			assert(gamepad1 == nullptr);
