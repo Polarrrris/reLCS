@@ -1340,7 +1340,7 @@ main(int argc, char *argv[])
 	{
 		RsEventHandler(rsTERMINATE, nil);
 
-		return 0;
+		return 1;
 	}
 
 	psPostRWinit();
