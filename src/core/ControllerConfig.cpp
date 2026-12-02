@@ -56,7 +56,7 @@ void CControllerConfigManager::MakeControllerActionsBlank()
 int MapIdToButtonId(int mapId) {
 	switch (mapId) {
 #ifdef LIBRW_SDL2
-#ifdef REVC_SNES_PAD
+#ifdef RELCS_SNES_PAD
 		case SDL_CONTROLLER_BUTTON_B: // Cross
 			return 2;
 		case SDL_CONTROLLER_BUTTON_A: // Circle
@@ -101,7 +101,7 @@ int MapIdToButtonId(int mapId) {
 		case 16: // Right trigger
 			return 6;
 #else
-#ifdef REVC_SNES_PAD
+#ifdef RELCS_SNES_PAD
 		case GLFW_GAMEPAD_BUTTON_B: // Cross
 			return 2;
 		case GLFW_GAMEPAD_BUTTON_A: // Circle

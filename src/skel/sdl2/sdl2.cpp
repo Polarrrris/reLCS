@@ -1382,7 +1382,7 @@ main(int argc, char *argv[])
 		int connectedPadButtons = ControlsManager.ms_padButtonsInited;
 #endif
 
-		int32 gta3set = CFileMgr::OpenFile("gta_vc.set", "r");
+		int32 gta3set = CFileMgr::OpenFile("gta_lcs.set", "r");
 
 		if ( gta3set )
 		{
@@ -1408,7 +1408,7 @@ main(int argc, char *argv[])
 	if (   r == CMemoryCard::ERR_DIRNOENTRY  || r == CMemoryCard::ERR_NOFORMAT
 		&& r != CMemoryCard::ERR_OPENNOENTRY && r != CMemoryCard::ERR_NONE )
 	{
-		LoadingScreen(nil, nil, "loadsc0");
+		LoadingScreen(nil, nil, "sceelee");
 
 		TheText.Unload();
 		TheText.Load();
@@ -1558,11 +1558,11 @@ main(int argc, char *argv[])
 						if ( CGame::frenchGame || CGame::germanGame )
 							LoadingScreen(NULL, version_name, "loadsc24");
 						else
-							LoadingScreen(NULL, version_name, "loadsc0");
+							LoadingScreen(NULL, version_name, "sceelee");
 
 						printf("Into TheGame!!!\n");
 #else
-						LoadingScreen(nil, nil, "loadsc0");
+						LoadingScreen(nil, nil, "sceelee");
 #endif
 						if ( !CGame::InitialiseOnceAfterRW() )
 							RsGlobal.quit = TRUE;
@@ -1579,7 +1579,7 @@ main(int argc, char *argv[])
 #ifndef PS2_MENU
 					case GS_INIT_FRONTEND:
 					{
-						LoadingScreen(nil, nil, "loadsc0");
+						LoadingScreen(nil, nil, "sceelee");
 
 						FrontEndMenuManager.m_bGameNotLoaded = true;
 
@@ -1738,7 +1738,7 @@ main(int argc, char *argv[])
 			CGame::InitialiseWhenRestarting();
 			DMAudio.ChangeMusicMode(MUSICMODE_GAME);
 			LoadSplash(GetLevelSplashScreen(CGame::currLevel));
-			FrontEndMenuManager.m_bWantToLoad = false;
+			//FrontEndMenuManager.m_bWantToLoad = false;
 		}
 		else
 		{
