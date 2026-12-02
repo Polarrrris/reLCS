@@ -1,8 +1,16 @@
 #ifdef RW_GL3
+#ifndef RW_VULKAN
 #include "glad/glad.h"
+#endif
 #ifdef LIBRW_SDL2
 #include <SDL.h>
+#elif defined(LIBRW_SDL3)
+#include <SDL3/SDL.h>
+#elif defined(LIBRW_GLFW)
+#include <GLFW/glfw3.h>
 #else
+// sane fallback
+#define LIBRW_GLFW
 #include <GLFW/glfw3.h>
 #endif
 #endif
@@ -15,8 +23,13 @@ struct EngineOpenParams
 #ifdef LIBRW_SDL2
 	SDL_Window **window;
 	bool32 fullscreen;
-#else
+#elif defined(LIBRW_SDL3)
+	SDL_Window **window;
+	bool32 fullscreen;
+#elif defined(LIBRW_GLFW)
 	GLFWwindow **window;
+#else
+    not implemented
 #endif
 	int width, height;
 	const char *windowtitle;
@@ -86,6 +99,9 @@ struct InstanceDataHeader : rw::InstanceDataHeader
 
 	uint32      ibo;
 	uint32      vbo;		// or 2?
+#ifdef RW_VULKAN
+	struct VkGeoBuffers *vk;	// GPU buffers, see vulkan/rwvkimpl.h
+#endif
 #ifdef RW_GL_USE_VAOS
 	uint32      vao;
 #endif
@@ -158,6 +174,22 @@ struct Im2DVertex
 	float getV(void) { return this->v; }
 };
 
+#ifdef RW_VULKAN
+// AttribDesc::type: a VkFormat, or one of these with size and normalized like GL
+enum {
+	ATTRIBTYPE_BYTE = 0x1400,
+	ATTRIBTYPE_UBYTE = 0x1401,
+	ATTRIBTYPE_SHORT = 0x1402,
+	ATTRIBTYPE_USHORT = 0x1403,
+	ATTRIBTYPE_INT = 0x1404,
+	ATTRIBTYPE_UINT = 0x1405,
+	ATTRIBTYPE_FLOAT = 0x1406
+};
+// im2d with a vertex layout of your own; the current im2dOverrideShader (or the default
+// im2d shader) draws it, u_xform is set like for normal im2d
+void im2DRenderIndexedPrimitiveCustom(PrimitiveType primType, AttribDesc *attribs, int32 numAttribs,
+	void *vertices, int32 numVertices, void *indices, int32 numIndices);
+#endif
 void setAttribPointers(AttribDesc *attribDescs, int32 numAttribs);
 void disableAttribPointers(AttribDesc *attribDescs, int32 numAttribs);
 void setupVertexInput(InstanceDataHeader *header);
@@ -268,6 +300,9 @@ struct Gl3Raster
 	uint32 fbo;		// used for camera texture only!
 	Raster *fboMate;	// color or zbuffer raster mate of this one
 	RasterLevels *backingStore;	// if we can't read back GPU memory but have to
+#ifdef RW_VULKAN
+	struct VkRasterData *vk;	// see vulkan/rwvkimpl.h
+#endif
 };
 
 struct Gl3Caps

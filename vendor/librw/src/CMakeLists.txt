@@ -148,11 +148,59 @@ set_target_properties(librw
         PREFIX ""
 )
 
-if(LIBRW_PLATFORM_GL3)
+if(LIBRW_PLATFORM_GL3 AND LIBRW_GL3_VULKAN)
+    if(NOT LIBRW_GL3_GFXLIB STREQUAL "SDL2")
+        message(FATAL_ERROR "LIBRW_GL3_VULKAN needs LIBRW_GL3_GFXLIB=SDL2")
+    endif()
+    # the GL implementation files are replaced by vulkan/
+    set_source_files_properties(
+        gl/gl3.cpp gl/gl3device.cpp gl/gl3immed.cpp gl/gl3matfx.cpp gl/gl3pipe.cpp
+        gl/gl3raster.cpp gl/gl3render.cpp gl/gl3shader.cpp gl/gl3skin.cpp gl/glad/glad.c
+        PROPERTIES HEADER_FILE_ONLY TRUE)
+    target_sources(librw PRIVATE
+        vulkan/rwvkimpl.h
+        vulkan/vkdevice.cpp
+        vulkan/vkdraw.cpp
+        vulkan/vkraster.cpp
+        vulkan/vkpipe.cpp
+        vulkan/vkimmed.cpp
+        vulkan/vkvma.cpp
+        vulkan/vkshader.cpp
+        vulkan/vkastc.cpp
+    )
+    # ARM's ASTC encoder, always optimized: it runs while the game does
+    file(GLOB ASTCENC_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/vulkan/ext/astcenc/*.cpp")
+    add_library(rwastcenc STATIC ${ASTCENC_SOURCES})
+    target_compile_options(rwastcenc PRIVATE -O2)
+    set_target_properties(rwastcenc PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 14)
+    target_link_libraries(librw PRIVATE rwastcenc)
+    target_include_directories(librw PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/vulkan/ext/include")
+    target_compile_definitions(librw PUBLIC RW_VULKAN)
+    find_package(SDL2 REQUIRED)
+    target_compile_definitions(librw PUBLIC LIBRW_SDL2)
+    target_link_libraries(librw PUBLIC SDL2::SDL2)
+    find_library(VULKAN_LIBRARY NAMES vulkan libvulkan.so.1 REQUIRED)
+    target_link_libraries(librw PRIVATE ${VULKAN_LIBRARY})
+    # glslang compiles the GL style shaders of Shader::create; linked statically when possible
+    find_path(GLSLANG_INCLUDE_DIR glslang/Public/ShaderLang.h REQUIRED)
+    target_include_directories(librw PRIVATE ${GLSLANG_INCLUDE_DIR})
+    foreach(lib glslang-default-resource-limits glslang SPIRV SPIRV-Tools-opt SPIRV-Tools)
+        string(MAKE_C_IDENTIFIER ${lib} libvar)
+        find_library(LIB_${libvar} NAMES lib${lib}.a ${lib})
+        if(LIB_${libvar})
+            target_link_libraries(librw PRIVATE ${LIB_${libvar}})
+        elseif(NOT lib MATCHES "^SPIRV")
+            message(FATAL_ERROR "${lib} not found")
+        endif()
+    endforeach()
+    find_package(Threads REQUIRED)
+    target_link_libraries(librw PRIVATE Threads::Threads)
+elseif(LIBRW_PLATFORM_GL3)
     if (LIBRW_GL3_GFXLIB STREQUAL "GLFW")
         if (NOT TARGET glfw)
             find_package(glfw3 REQUIRED)
         endif()
+        target_compile_definitions(librw PUBLIC LIBRW_GLFW)
         target_link_libraries(librw
             PUBLIC
                 glfw
@@ -168,6 +216,13 @@ if(LIBRW_PLATFORM_GL3)
         target_link_libraries(librw
             PUBLIC
                 SDL2::SDL2
+        )
+    elseif (LIBRW_GL3_GFXLIB STREQUAL "SDL3")
+        find_package(SDL3 CONFIG REQUIRED)
+        target_compile_definitions(librw PUBLIC LIBRW_SDL3)
+        target_link_libraries(librw
+            PUBLIC
+                SDL3::SDL3
         )
     endif()
 
