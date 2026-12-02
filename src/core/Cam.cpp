@@ -40,7 +40,11 @@ extern float fRangePlayerRadius;
 extern float fCloseNearClipLimit;
 
 #ifdef FREE_CAM
+#ifdef LIBRW_SDL2
+bool CCamera::bFreeCam = true;	// a pad: the right stick turns the camera, as on the PS2
+#else
 bool CCamera::bFreeCam = false;
+#endif
 int nPreviousMode = -1;
 #endif
 

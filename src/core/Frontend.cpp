@@ -521,12 +521,12 @@ CMenuManager::CMenuManager()
 	DisplayComboButtonErrMsg = false;
 	m_PrefsDMA = 1;
 	OS_Language = LANG_ENGLISH;
-#ifdef __PS3__
-	m_ControlMethod = CONTROL_CLASSIC;	// a pad: the PS2 controls
+#if defined __PS3__ || defined LIBRW_SDL2
+	m_ControlMethod = CONTROL_CLASSIC;	// a pad: the PS2 controls (the player turns to where he walks)
 #else
 	m_ControlMethod = CONTROL_STANDARD;
 #endif
-#if defined(PC_PLAYER_CONTROLS) && !defined(__PS3__)
+#if defined(PC_PLAYER_CONTROLS) && !defined(__PS3__) && !defined(LIBRW_SDL2)
 	CCamera::m_bUseMouse3rdPerson = true;
 #else
 	CCamera::m_bUseMouse3rdPerson = false;
