@@ -30,7 +30,7 @@ static RwImVertexIndex BlurIndex[18] = { 0, 1, 2, 0, 2, 3,  4, 5, 6, 4, 6, 7,  8
 void *colourfilterLCS_PS;
 void *contrast_PS;
 #endif
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 int32 u_blurcolor;
 int32 u_contrastAdd;
 int32 u_contrastMult;
@@ -41,7 +41,7 @@ rw::gl3::Shader *contrast;
 void
 CPostFX::InitOnce(void)
 {
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 	u_blurcolor = rw::gl3::registerUniform("u_blurcolor");
 	u_contrastAdd = rw::gl3::registerUniform("u_contrastAdd");
 	u_contrastMult = rw::gl3::registerUniform("u_contrastMult");
@@ -153,7 +153,7 @@ CPostFX::Open(RwCamera *cam)
 #include "shaders/obj/contrastPS.inc"
 	contrast_PS = rw::d3d::createPixelShader(contrastPS_cso);
 #endif
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 	using namespace rw::gl3;
 
 	{
@@ -198,7 +198,7 @@ CPostFX::Close(void)
 		contrast_PS = nil;
 	}
 #endif
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 	if(colourFilterLCS){
 		colourFilterLCS->destroy();
 		colourFilterLCS = nil;
@@ -320,7 +320,7 @@ CPostFX::RenderOverlayShader(RwCamera *cam, int32 r, int32 g, int32 b, int32 a)
 
 		rw::d3d::im2dOverridePS = contrast_PS;
 #endif
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 		rw::gl3::im2dOverrideShader = contrast;
 		contrast->use();
 		glUniform3fv(contrast->uniformLocations[u_contrastMult], 1, mult);
@@ -337,7 +337,7 @@ CPostFX::RenderOverlayShader(RwCamera *cam, int32 r, int32 g, int32 b, int32 a)
 		rw::d3d::d3ddevice->SetPixelShaderConstantF(10, blurcolors, 1);
 		rw::d3d::im2dOverridePS = colourfilterLCS_PS;
 #endif
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 		rw::gl3::im2dOverrideShader = colourFilterLCS;
 		colourFilterLCS->use();
 		glUniform4fv(colourFilterLCS->uniformLocations[u_blurcolor], 1, blurcolors);
@@ -347,7 +347,7 @@ CPostFX::RenderOverlayShader(RwCamera *cam, int32 r, int32 g, int32 b, int32 a)
 #ifdef RW_D3D9
 	rw::d3d::im2dOverridePS = nil;
 #endif
-#ifdef RW_OPENGL
+#if defined(RW_OPENGL) || defined(RW_VULKAN)
 	rw::gl3::im2dOverrideShader = nil;
 #endif
 }
