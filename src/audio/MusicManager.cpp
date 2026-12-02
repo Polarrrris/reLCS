@@ -262,7 +262,8 @@ cMusicManager::SetStartingTrackPositions(bool8 isNewGameTimer)
 		for (int i = 0; i < TOTAL_STREAMED_SOUNDS; i++) {
 			m_aTracks[i].m_nLength = SampleManager.GetStreamedFileLength(i);
 
-			if (i < STREAMED_SOUND_CITY_AMBIENT && isNewGameTimer)
+			// FIX: NewGameRadioTimers has 10 entries; the MP3 player is the 11th station
+			if (i < STREAMED_SOUND_CITY_AMBIENT && i < ARRAY_SIZE(NewGameRadioTimers) && isNewGameTimer)
 				m_aTracks[i].m_nPosition = NewGameRadioTimers[i];
 			//else if (i < STREAMED_SOUND_ANNOUNCE_BRIDGE_CLOSED)
 			//	m_aTracks[i].m_nPosition = (pos * AudioManager.GetRandomNumber(i % 5)) % m_aTracks[i].m_nLength;

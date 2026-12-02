@@ -17,7 +17,10 @@ bool bChannelsCreated = false;
 
 int32 CChannel::channelsThatNeedService = 0;
 
-uint8 tempStereoBuffer[PED_BLOCKSIZE * 2];
+// FIX: was uint8[PED_BLOCKSIZE * 2], VC's ped comment size. LCS's 2D mission and
+// cutscene samples are bigger and wrote past it, over the following globals.
+static uint8 *tempStereoBuffer;
+static size_t tempStereoBufferSize;
 
 void
 CChannel::InitChannels()
@@ -120,6 +123,12 @@ void CChannel::Start()
 	if ( bIs2D )
 	{
 		// convert mono data to stereo
+		if (DataSize * 2 > tempStereoBufferSize) {
+			uint8 *newBuffer = (uint8*)realloc(tempStereoBuffer, DataSize * 2);
+			if (!newBuffer) return;
+			tempStereoBuffer = newBuffer;
+			tempStereoBufferSize = DataSize * 2;
+		}
 		int16 *monoData = (int16*)Data;
 		int16 *stereoData = (int16*)tempStereoBuffer;
 		for (size_t i = 0; i < DataSize / 2; i++)
