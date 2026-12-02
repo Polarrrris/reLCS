@@ -19,7 +19,8 @@
 #endif
 
 #ifdef COMPATIBLE_SAVES
-#define PHONEINFO_SAVE_SIZE 0xA30
+// FIX: was VC's 0xA30 (50 phones); LCS has NUMPHONES = 60, 52 bytes each
+#define PHONEINFO_SAVE_SIZE (2 * sizeof(int32) + NUMPHONES * 52)
 #else
 #define PHONEINFO_SAVE_SIZE sizeof(CPhoneInfo)
 #endif
@@ -208,13 +209,13 @@ INITSAVEBUF
 	ReadSaveBuf(&m_nScriptPhonesMax, buf);
 	for (int i = 0; i < NUMPHONES; i++) {
 #ifdef COMPATIBLE_SAVES
-		ReadSaveBuf(&m_aPhones[i].m_vecPos, buf);
+		ReadSaveBufXYZ(&m_aPhones[i].m_vecPos, buf);
 		SkipSaveBuf(buf, 6 * 4);
 		ReadSaveBuf(&m_aPhones[i].m_repeatedMessagePickupStart, buf);
 		int32 tmp;
 		ReadSaveBuf(&tmp, buf);
 		// It's saved as building pool index in save file, convert it to true entity
-		m_aPhones[i].m_pEntity = tmp != 0 ? CPools::GetBuildingPool()->GetSlot(tmp - 1) : nil;
+		m_aPhones[i].m_pEntity = tmp > 0 && tmp <= CPools::GetBuildingPool()->GetSize() ? CPools::GetBuildingPool()->GetSlot(tmp - 1) : nil;
 		ReadSaveBuf(&m_aPhones[i].m_nState, buf);
 		ReadSaveBuf(&m_aPhones[i].m_visibleToCam, buf);
 		SkipSaveBuf(buf, 3);
@@ -281,6 +282,20 @@ CPhoneInfo::GrabPhone(float xPos, float yPos)
 			nearestPhoneId = phoneId;
 		}
 	}
+	// FIX: after a load MAIN starts again and grabs its phones a second time; they are
+	// already among the first m_nScriptPhonesMax, so none was found and m_aPhones[-1]
+	// was used. Give back the one grabbed before.
+	if (nearestPhoneId == -1) {
+		nearestPhoneDist = 100.0f;
+		for (int phoneId = 0; phoneId < m_nScriptPhonesMax; phoneId++) {
+			float phoneDistance = (m_aPhones[phoneId].m_vecPos - pos).Magnitude2D();
+			if (phoneDistance < nearestPhoneDist) {
+				nearestPhoneDist = phoneDistance;
+				nearestPhoneId = phoneId;
+			}
+		}
+		return nearestPhoneId == -1 ? 0 : nearestPhoneId;
+	}
 	m_aPhones[nearestPhoneId].m_nState = PHONE_STATE_MESSAGE_REMOVED;
 
 	CPhone oldFirstPhone = m_aPhones[m_nScriptPhonesMax];
@@ -324,7 +339,7 @@ INITSAVEBUF
 	WriteSaveBuf(buf, m_nScriptPhonesMax);
 	for(int phoneId = 0; phoneId < NUMPHONES; phoneId++) {
 #ifdef COMPATIBLE_SAVES
-		WriteSaveBuf(buf, m_aPhones[phoneId].m_vecPos);
+		WriteSaveBufXYZ(buf, m_aPhones[phoneId].m_vecPos);
 		ZeroSaveBuf(buf, 6 * 4);
 		WriteSaveBuf(buf, m_aPhones[phoneId].m_repeatedMessagePickupStart);
 		// Convert entity pointer to building pool index while saving

@@ -1199,7 +1199,12 @@ void CGame::Process(void)
 		/* Match reStories PC and the native LCS memory-card flow: saved running
 		 * scripts are not resumed because their entity handles are transient.  MAIN
 		 * rebuilds the controller graph from restored globals after all pools load. */
-		CTheScripts::StartTestScript();
+		/* FIX: LoadAllScripts already resumed the save's running scripts (MAIN with
+		 * them). A second MAIN started every controller again on top: GRAB_PHONE on
+		 * grabbed phones, and the 128-script pool ran out. Only a save without
+		 * scripts gets a fresh MAIN. */
+		if (CTheScripts::pActiveScripts == nil)
+			CTheScripts::StartTestScript();
 		CTheScripts::Process();
 		TheCamera.Process();
 		CStreaming::LoadScene(TheCamera.GetPosition());

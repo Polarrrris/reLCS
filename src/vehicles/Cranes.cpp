@@ -38,7 +38,8 @@
 #define DEFAULT_OFFSET (20.0f)
 
 #ifdef COMPATIBLE_SAVES
-#define CRANES_SAVE_SIZE 0x3E0
+// FIX: was VC's 0x3E0 (8 cranes); LCS has NUM_CRANES = 11, 124 bytes each
+#define CRANES_SAVE_SIZE (NUM_CRANES * 124)
 #else
 #define CRANES_SAVE_SIZE sizeof(aCranes)
 #endif
@@ -665,7 +666,7 @@ void CCranes::Save(uint8* buf, uint32* size)
 		WriteSaveBuf(buf, aCranes[i].m_fPickupX2);
 		WriteSaveBuf(buf, aCranes[i].m_fPickupY1);
 		WriteSaveBuf(buf, aCranes[i].m_fPickupY2);
-		WriteSaveBuf(buf, aCranes[i].m_vecDropoffTarget);
+		WriteSaveBufXYZ(buf, aCranes[i].m_vecDropoffTarget);
 		WriteSaveBuf(buf, aCranes[i].m_fDropoffHeading);
 		WriteSaveBuf(buf, aCranes[i].m_fPickupAngle);
 		WriteSaveBuf(buf, aCranes[i].m_fDropoffAngle);
@@ -676,8 +677,8 @@ void CCranes::Save(uint8* buf, uint32* size)
 		WriteSaveBuf(buf, aCranes[i].m_fHookAngle);
 		WriteSaveBuf(buf, aCranes[i].m_fHookOffset);
 		WriteSaveBuf(buf, aCranes[i].m_fHookHeight);
-		WriteSaveBuf(buf, aCranes[i].m_vecHookInitPos);
-		WriteSaveBuf(buf, aCranes[i].m_vecHookCurPos);
+		WriteSaveBufXYZ(buf, aCranes[i].m_vecHookInitPos);
+		WriteSaveBufXYZ(buf, aCranes[i].m_vecHookCurPos);
 		WriteSaveBuf(buf, aCranes[i].m_vecHookVelocity);
 		tmp = aCranes[i].m_pVehiclePickedUp != nil ? CPools::GetVehiclePool()->GetJustIndex_NoFreeAssert(aCranes[i].m_pVehiclePickedUp) + 1 : 0;
 		WriteSaveBuf(buf, tmp);
@@ -714,14 +715,14 @@ void CCranes::Load(uint8* buf, uint32 size)
 #ifdef COMPATIBLE_SAVES
 		int32 tmp;
 		ReadSaveBuf(&tmp, buf);
-		aCranes[i].m_pCraneEntity = tmp != 0 ? CPools::GetBuildingPool()->GetSlot(tmp - 1) : nil;
+		aCranes[i].m_pCraneEntity = tmp > 0 && tmp <= CPools::GetBuildingPool()->GetSize() ? CPools::GetBuildingPool()->GetSlot(tmp - 1) : nil;
 		ReadSaveBuf(&tmp, buf);
-		aCranes[i].m_pHook = tmp != 0 ? CPools::GetObjectPool()->GetSlot(tmp - 1) : nil;
+		aCranes[i].m_pHook = tmp > 0 && tmp <= CPools::GetObjectPool()->GetSize() ? CPools::GetObjectPool()->GetSlot(tmp - 1) : nil;
 		ReadSaveBuf(&aCranes[i].m_fPickupX1, buf);
 		ReadSaveBuf(&aCranes[i].m_fPickupX2, buf);
 		ReadSaveBuf(&aCranes[i].m_fPickupY1, buf);
 		ReadSaveBuf(&aCranes[i].m_fPickupY2, buf);
-		ReadSaveBuf(&aCranes[i].m_vecDropoffTarget, buf);
+		ReadSaveBufXYZ(&aCranes[i].m_vecDropoffTarget, buf);
 		ReadSaveBuf(&aCranes[i].m_fDropoffHeading, buf);
 		ReadSaveBuf(&aCranes[i].m_fPickupAngle, buf);
 		ReadSaveBuf(&aCranes[i].m_fDropoffAngle, buf);
@@ -732,11 +733,11 @@ void CCranes::Load(uint8* buf, uint32 size)
 		ReadSaveBuf(&aCranes[i].m_fHookAngle, buf);
 		ReadSaveBuf(&aCranes[i].m_fHookOffset, buf);
 		ReadSaveBuf(&aCranes[i].m_fHookHeight, buf);
-		ReadSaveBuf(&aCranes[i].m_vecHookInitPos, buf);
-		ReadSaveBuf(&aCranes[i].m_vecHookCurPos, buf);
+		ReadSaveBufXYZ(&aCranes[i].m_vecHookInitPos, buf);
+		ReadSaveBufXYZ(&aCranes[i].m_vecHookCurPos, buf);
 		ReadSaveBuf(&aCranes[i].m_vecHookVelocity, buf);
 		ReadSaveBuf(&tmp, buf);
-		aCranes[i].m_pVehiclePickedUp = tmp != 0 ? CPools::GetVehiclePool()->GetSlot(tmp - 1) : nil;
+		aCranes[i].m_pVehiclePickedUp = tmp > 0 && tmp <= CPools::GetVehiclePool()->GetSize() ? CPools::GetVehiclePool()->GetSlot(tmp - 1) : nil;
 		ReadSaveBuf(&aCranes[i].m_nTimeForNextCheck, buf);
 		ReadSaveBuf(&aCranes[i].m_nCraneStatus, buf);
 		ReadSaveBuf(&aCranes[i].m_nCraneState, buf);

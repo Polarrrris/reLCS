@@ -47,7 +47,8 @@
 #define BLOCK_COUNT 22
 #define SIZE_OF_SIMPLEVARS 0xE8
 
-#ifdef __PS3__
+#if defined __PS3__ || !defined _3DS
+// reLCS: 64-bit builds' native blocks are also past 201729 bytes (about 204 KB)
 // the 3DS port's save, sized for its 32-bit ARM structures (201729 bytes).
 // The PS3's are bigger (about 207 KB of blocks): past the end the padding
 // came out negative (huge), and the slot check looked for the checksum in
@@ -379,7 +380,7 @@ GenericSave(int file)
 #endif
 
 	// Write padding
-#ifdef __PS3__
+#if defined __PS3__ || !defined _3DS
 	if (totalSize + 4 > SIZE_OF_ONE_GAME_IN_BYTES) {
 		debug("PS3: save blocks take %u bytes, more than the %u of a save\n", totalSize, SIZE_OF_ONE_GAME_IN_BYTES);
 		PcSaveHelper.nErrorCode = SAVESTATUS_ERR_SAVE_WRITE;

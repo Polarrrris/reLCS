@@ -1468,7 +1468,10 @@ INITSAVEBUF
 
 	for (int32 i = 0; i < NUMPICKUPS; i++) {
 #ifdef COMPATIBLE_SAVES
-		ReadSaveBuf(&aPickUps[i].m_vecPos, buf);
+		// FIX: LCS's CVector has a w (16 bytes); the PC layout stores x, y, z (52-byte records)
+		ReadSaveBuf(&aPickUps[i].m_vecPos.x, buf);
+		ReadSaveBuf(&aPickUps[i].m_vecPos.y, buf);
+		ReadSaveBuf(&aPickUps[i].m_vecPos.z, buf);
 		ReadSaveBuf(&aPickUps[i].m_fRevenue, buf);
 		int32 tmp_pObject;
 		ReadSaveBuf(&tmp_pObject, buf);
@@ -1489,8 +1492,10 @@ INITSAVEBUF
 		aPickUps[i].m_bWasControlMessageShown = !!(flags & BIT(1));
 		SkipSaveBuf(buf, 3);
 
-		aPickUps[i].m_pObject = aPickUps[i].m_eType != PICKUP_NONE && tmp_pObject != 0 ? CPools::GetObjectPool()->GetSlot(tmp_pObject - 1) : nil;
-		aPickUps[i].m_pExtraObject = aPickUps[i].m_eType != PICKUP_NONE && tmp_pExtraObject != 0 ? CPools::GetObjectPool()->GetSlot(tmp_pExtraObject - 1) : nil;
+		// FIX: a bad save must not index outside the object pool
+		int32 poolSize = CPools::GetObjectPool()->GetSize();
+		aPickUps[i].m_pObject = aPickUps[i].m_eType != PICKUP_NONE && tmp_pObject > 0 && tmp_pObject <= poolSize ? CPools::GetObjectPool()->GetSlot(tmp_pObject - 1) : nil;
+		aPickUps[i].m_pExtraObject = aPickUps[i].m_eType != PICKUP_NONE && tmp_pExtraObject > 0 && tmp_pExtraObject <= poolSize ? CPools::GetObjectPool()->GetSlot(tmp_pExtraObject - 1) : nil;
 #else
 		ReadSaveBuf(&aPickUps[i], buf);
 
@@ -1523,7 +1528,11 @@ INITSAVEBUF
 
 	for (int32 i = 0; i < NUMPICKUPS; i++) {
 #ifdef COMPATIBLE_SAVES
-		WriteSaveBuf(buf, aPickUps[i].m_vecPos);
+		// FIX: x, y, z only: writing the whole CVector (with w) made 56-byte records, and the
+		// block ran 1344 bytes past its size into the next one
+		WriteSaveBuf(buf, aPickUps[i].m_vecPos.x);
+		WriteSaveBuf(buf, aPickUps[i].m_vecPos.y);
+		WriteSaveBuf(buf, aPickUps[i].m_vecPos.z);
 		WriteSaveBuf(buf, aPickUps[i].m_fRevenue);
 		int32 tmp = aPickUps[i].m_eType != PICKUP_NONE && aPickUps[i].m_pObject != nil ? CPools::GetObjectPool()->GetJustIndex_NoFreeAssert(aPickUps[i].m_pObject) + 1 : 0;
 		WriteSaveBuf(buf, tmp);

@@ -3,7 +3,8 @@
 #ifdef VALIDATE_SAVE_SIZE
 extern int32 _saveBufCount;
 #define INITSAVEBUF _saveBufCount = 0;
-#define VALIDATESAVEBUF(b) assert(_saveBufCount == b);
+// FIX: assert() is compiled out in release builds, where a wrong block size went unnoticed
+#define VALIDATESAVEBUF(b) if (_saveBufCount != (int32)(b)) fprintf(stderr, "SAVE SIZE MISMATCH %s:%d: %d bytes, block size %d\n", __FILE__, __LINE__, _saveBufCount, (int32)(b));
 #else
 #define INITSAVEBUF
 #define VALIDATESAVEBUF(b)
@@ -69,6 +70,25 @@ WriteSaveBuf(uint8 *&buf, uint32 &length, const T &value)
 }
 
 #ifdef COMPATIBLE_SAVES
+// LCS's CVector carries a w (16 bytes); the compatible layout stores x, y, z only
+template<typename V>
+inline void
+WriteSaveBufXYZ(uint8 *&buf, const V &v)
+{
+	WriteSaveBuf(buf, v.x);
+	WriteSaveBuf(buf, v.y);
+	WriteSaveBuf(buf, v.z);
+}
+
+template<typename V>
+inline void
+ReadSaveBufXYZ(V *out, uint8 *&buf)
+{
+	ReadSaveBuf(&out->x, buf);
+	ReadSaveBuf(&out->y, buf);
+	ReadSaveBuf(&out->z, buf);
+}
+
 inline void
 ZeroSaveBuf(uint8 *&buf, uint32 length)
 {

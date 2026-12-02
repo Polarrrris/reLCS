@@ -520,6 +520,12 @@ static_assert(false, "SUPPORT_XBOX_SCRIPT and SUPPORT_MOBILE_SCRIPT are mutually
 	#undef COMPATIBLE_SAVES
 #endif
 
+// reLCS (Linux / SDL2): as on the 3DS and the PS3, save the native structures. The PC
+// compatibility layout is VC's (50 phones, 8 cranes, 12-byte vectors...): its blocks overran
+// their sizes, and the LCS save fixes (script restore, ped pool...) are made for the native one.
+// Saves are not shared with 32-bit builds.
+#undef COMPATIBLE_SAVES
+
 #ifdef AUDIO_OPUS
 #define AUDIO_OAL_USE_OPUS // enable support of opus files
 //#define OPUS_AUDIO_PATHS // (not supported on VC yet) changes audio paths to opus paths (doesn't work if AUDIO_OAL_USE_OPUS isn't enabled)
