@@ -209,6 +209,7 @@ project "librw"
 	files { path.join(Librw, "src/*.*") }
 	files { path.join(Librw, "src/*/*.*") }
 	files { path.join(Librw, "src/gl/*/*.*") }
+	removefiles { path.join(Librw, "src/ps3/**") }
 
 	filter { "platforms:*x86*" }
 		architecture "x86"

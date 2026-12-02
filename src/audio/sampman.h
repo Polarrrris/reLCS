@@ -256,7 +256,7 @@ public:
 	int32 GetStreamedFileLength                                                (uint8 nStream = 0);
 	bool8 IsStreamPlaying                                                      (uint8 nStream = 0);
 	void  SetStreamedFileLoopFlag                             (bool8 nLoopFlag, uint8 nStream = 0);
-#ifdef AUDIO_PS3
+#if defined(AUDIO_PS3) || defined(AUDIO_OAL)
 	// the 3DS port's final-mission music (FinalMissionMusic.cpp): not on PS3,
 	// these say so (the finale's game fixes there still run)
 	bool8 StartMissionMusicStream(const char *path, bool8 loop) { return FALSE; }
@@ -265,13 +265,6 @@ public:
 	void  SetMissionMusicStreamVolume(uint8 volume) {}
 	bool8 IsMissionMusicStreamPlaying(void) { return FALSE; }
 	bool8 HasMissionMusicStreamFinished(void) { return TRUE; }
-#elif defined(AUDIO_OAL)
-	bool8 StartMissionMusicStream(const char *path, bool8 loop);
-	void  StopMissionMusicStream(void);
-	void  PauseMissionMusicStream(bool8 pause);
-	void  SetMissionMusicStreamVolume(uint8 volume);
-	bool8 IsMissionMusicStreamPlaying(void);
-	bool8 HasMissionMusicStreamFinished(void);
 #endif
 #if defined(AUDIO_OAL) || defined(AUDIO_PS3)
 	void  Service(void);

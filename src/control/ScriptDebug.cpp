@@ -1957,13 +1957,13 @@ void CRunningScript::LogAfterProcessingCommand(int32 command)
 #endif // USE_ADVANCED_SCRIPT_DEBUG_OUTPUT
 
 #ifdef MISSION_SWITCHER
-#ifdef __PS3__
 #include "World.h"
 #include "PlayerInfo.h"
 #include "Remote.h"
 #include "Pad.h"
 #include "Camera.h"
 #include "CutsceneMgr.h"
+#ifdef __PS3__
 #include "ps3_platform.h"
 #endif
 

@@ -367,3 +367,4 @@ src/extras/GitSHA1.cpp
 assets/*.exe
 assets/*.pdb
 assets/reLCS.ini
+assets/

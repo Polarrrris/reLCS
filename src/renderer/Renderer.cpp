@@ -37,9 +37,13 @@
 #include "Pools.h"	// patch 91: NewShad* tracker
 #include "Hud.h"	// patch 93: the decal test mode on screen
 #include "Font.h"	// AsciiToUnicode
+#ifdef __PS3__
 #include "ps3_glfw.h"	// GLFW_GAMEPAD_BUTTON_* (PS3_PadButtons)
+#endif
 #include "Pad.h"
+#ifdef __PS3__
 #include "src/ps3/rwps3.h"	// patch 93: rw::ps3::decalMode, decalStats
+#endif
 #ifdef __PS3__
 #include <stdlib.h>	// qsort, bsearch (patch 28)
 #ifdef __PS3__
@@ -219,6 +223,16 @@ CEntity *PS3_renderEntity;
 #define PS3_RENDER_ENTITY(tag, e)
 #endif
 
+#ifndef __PS3__
+static inline void PS3_Logf(const char *, ...) {}
+enum Visbility
+{
+	VIS_INVISIBLE,
+	VIS_VISIBLE,
+	VIS_OFFSCREEN,
+	VIS_STREAMME
+};
+#endif
 #ifdef __PS3__
 // ---- patch 28: LCS's LOD buildings (pop-in) -------------------------------------
 //
@@ -2984,6 +2998,7 @@ CRenderer::RenderCollisionLines(void)
 #include "CutsceneMgr.h"
 #include "Game.h"
 #include "TimeModelInfo.h"
+#ifdef __PS3__
 static int ps3InspState;	// 0 off, 2 this frame is recorded
 static uint32 ps3InspPrev;
 struct PS3InspRec { CEntity *e; int16 vis; int16 line; };
@@ -3274,6 +3289,10 @@ PS3_InspFrame(void)
 	CHud::SetHelpMessage(ps3AimMsg, true);
 }
 
+
+#else
+static inline int32 PS3_InspVis(CEntity *, int32 v, int) { return v; }
+#endif
 
 int32
 CRenderer::SetupEntityVisibility(CEntity *ent)

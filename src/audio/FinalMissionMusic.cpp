@@ -25,7 +25,7 @@ namespace FinalMissionMusic
 // the boat checkpoint) runs all the same.
 int8 Enabled = 0;
 #else
-int8 Enabled = 1;
+int8 Enabled = 0;	// PC build: no OAL stream for it (3DS-only addition)
 #endif
 namespace
 {
