@@ -16,8 +16,9 @@ ARM handheld needs:
 - With SDL2, Classic controls and the free camera by default: the player turns to where he walks and
   the right stick turns the camera, as on the PS2 (the mouse camera strafes). Both are in the menu.
 
-Played on Linux x86_64 with GLFW/GL3 and SDL2 + OpenGL ES. The SDL2 + Vulkan build is made for the
-R36S (aarch64, Mali-G31) and is still being tested. For the R36S / PortMaster package, see [reLCS-vulkan](https://github.com/Polarrrris/reLCS-vulkan).
+Played on Linux x86_64 with GLFW/GL3 and SDL2 + OpenGL ES, and on the R36S (aarch64, Mali-G31) with
+SDL2 + Vulkan and SDL2 + OpenGL ES. Saves use the game's native layout, as on the 3DS and PS3, and
+move between PC and the R36S. For the R36S / PortMaster package, see [reLCS-vulkan](https://github.com/Polarrrris/reLCS-vulkan).
 
 No game data is included.
 
