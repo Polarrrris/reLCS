@@ -178,28 +178,7 @@ makeImage(VkRasterData *vr)
 	VKCHECK(vkCreateImageView(vkGlobals.device, &vci, nil, &vr->view));
 
 	// make sure it's in a sampleable layout even if nothing gets uploaded
-	VkCommandBuffer cmd = vkGetUploadCmd();
-	vkTransitionForUpload(cmd, vr);
-	// passes on a render target load it: give it defined contents, loading memory that
-	// was never written makes Mali read invalid (compressed) data and lose the device
-	if(vr->renderable){
-		VkClearColorValue black = {};
-		VkImageSubresourceRange r = { VK_IMAGE_ASPECT_COLOR_BIT, 0, (uint32)numLevels, 0, 1 };
-		vkCmdClearColorImage(cmd, vr->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &r);
-		// uploads may follow in the same command buffer
-		VkImageMemoryBarrier b = {};
-		b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-		b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-		b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-		b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-		b.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		b.image = vr->image;
-		b.subresourceRange = r;
-		vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-			0, 0, nil, 0, nil, 1, &b);
-	}
+	vkTransitionForUpload(vkGetUploadCmd(), vr);
 }
 
 static void
