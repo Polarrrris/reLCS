@@ -26,6 +26,16 @@ No game files, executables or saves are included. You need your own disc of the 
 - The movies at the start aren't played.
 - Only SLUS-21423 was tested. Other versions will not work: the tables of the game fit this one.
 
+## Download and play
+
+For Linux and the Steam Deck (x86-64, a Vulkan driver, glibc 2.38 or newer: Ubuntu 24.04, Debian 13, SteamOS 3.7, or newer ones):
+
+1. Download `reLCS-…-linux-x86_64.tar.gz` from the [releases](https://github.com/Polarrrris/reLCS/releases) and unpack it.
+2. Copy the image of your disc into the folder, as an `.iso` or `.chd`. Any name will do.
+3. Start `play.sh`. The first start makes the game's files from the image and needs 1.9 GB; then you can delete the image.
+
+On the Steam Deck, unpack it in Desktop Mode, add `play.sh` with "Add a Non-Steam Game", and start it in Game Mode. GitHub builds the package after every change ([`package/`](package)); the builds between releases are under [Actions](https://github.com/Polarrrris/reLCS/actions/workflows/linux.yml).
+
 ## Build on Linux
 
 You need Bash, Git, CMake, Ninja, GCC with its plugin headers (`gcc-14-plugin-dev` on Debian, included on Arch), and development files for SDL2 and zlib. Clang doesn't work, because the build uses a GCC plugin to group floating point products like the original compiler. Running the game needs a Vulkan driver.
@@ -38,7 +48,7 @@ cd reLCS
 
 This gives `build/reLCS`. `JOBS` sets the number of parallel jobs (default 4). `ARM64=1 ./build.sh` builds `build-arm64/reLCS` for handhelds with a cross compiler in a Docker container.
 
-## Play
+## Play your own build
 
 Copy all files of your disc into a folder (the one with `SYSTEM.CNF` and `SLUS_214.23`). The files are only read. Then:
 
@@ -71,7 +81,7 @@ Controllers work through SDL2; keyboard and mouse are laid out as in the PC vers
 | `pc/` | small helpers for the build: floating point as on the PS2 |
 | `vendor/` | librw and glslang |
 
-`cmake/game_files.txt` lists the decompiled files; the others were written for this port. Addresses in comments are those of the original executable.
+`package/` builds the download. `cmake/game_files.txt` lists the decompiled files; the others were written for this port. Addresses in comments are those of the original executable.
 
 ## Origin and credits
 
@@ -98,9 +108,11 @@ This project is unofficial, isn't connected to Rockstar Games or Take-Two, and g
 
 這裡不含遊戲檔案、執行檔或存檔，請自備美版 PS2 光碟。R36S 等掌機請看 [reLCS-PortMaster](https://github.com/Polarrrris/reLCS-PortMaster)。
 
-**建置**：備妥 CMake、Ninja、GCC（含外掛標頭檔）、SDL2 與 zlib 的開發套件後執行 `./build.sh`，完成後會有 `build/reLCS`。不支援 Clang。`ARM64=1 ./build.sh` 會用 Docker 內的交叉編譯器建置掌機版。
+**下載即玩**（Linux 與 Steam Deck）：從 [Releases](https://github.com/Polarrrris/reLCS/releases) 下載 `reLCS-…-linux-x86_64.tar.gz` 並解壓縮，把自己的光碟映像（`.iso` 或 `.chd`）放進資料夾，執行 `play.sh`。第一次啟動會自動匯入，需要 1.9 GB，之後就可以刪除映像。需要 Vulkan 驅動程式與 glibc 2.38 以上（Ubuntu 24.04、Debian 13、SteamOS 3.7 或更新版本）。
 
-**遊玩**：把光碟裡的所有檔案複製到一個資料夾（含 `SYSTEM.CNF` 的那一層），不需要轉檔，然後執行：
+**自行建置**：備妥 CMake、Ninja、GCC（含外掛標頭檔）、SDL2 與 zlib 的開發套件後執行 `./build.sh`，完成後會有 `build/reLCS`。不支援 Clang。`ARM64=1 ./build.sh` 會用 Docker 內的交叉編譯器建置掌機版。
+
+**遊玩自行建置的版本**：把光碟裡的所有檔案複製到一個資料夾（含 `SYSTEM.CNF` 的那一層），不需要轉檔，然後執行：
 
 ```bash
 mkdir -p ~/reLCS/saves

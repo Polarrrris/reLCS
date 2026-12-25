@@ -1,0 +1,32 @@
+name: linux
+
+# Builds the Linux package after every change, as a file of the run. A tag v... makes a release with it.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: JOBS=$(nproc) package/build.sh "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: reLCS*-linux-x86_64.tar.gz
+          if-no-files-found: error
+      - name: Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" reLCS*-linux-x86_64.tar.gz --verify-tag --title "reLCS $GITHUB_REF_NAME" --notes-file package/NOTES.md
