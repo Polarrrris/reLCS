@@ -1,0 +1,817 @@
+// CGlass, CFallingGlassPane (0x11e260-0x122170)
+#include "types.h"
+#include "object.h"
+#include "vehicle.h"
+#include "glass.h"
+#include "camera.h"
+#include "collision.h"
+#include "dmaudio.h"
+#include "general.h"
+#include "main.h"
+#include "modelindices.h"
+#include "modelinfo.h"
+#include "particle.h"
+#include "pools.h"
+#include "render.h"
+#include "shadows.h"
+#include "surface.h"
+#include "timecycle.h"
+#include "timer.h"
+#include "world.h"
+
+extern CVector2D CentersWithTriangle[NUM_GLASSTRIANGLES];
+extern const RslV2 CoorsWithTriangle[NUM_GLASSTRIANGLES][3];	// 3891c0
+
+#define TEMPBUFFERVERTHILIGHTOFFSET     0
+#define TEMPBUFFERINDEXHILIGHTOFFSET    0
+#define TEMPBUFFERVERTHILIGHTSIZE       256
+#define TEMPBUFFERINDEXHILIGHTSIZE      512
+
+#define TEMPBUFFERVERTSHATTEREDOFFSET   TEMPBUFFERVERTHILIGHTSIZE
+#define TEMPBUFFERINDEXSHATTEREDOFFSET  TEMPBUFFERINDEXHILIGHTSIZE
+#define TEMPBUFFERVERTSHATTEREDSIZE     384
+#define TEMPBUFFERINDEXSHATTEREDSIZE    768
+
+#define TEMPBUFFERVERTREFLECTIONOFFSET  TEMPBUFFERVERTSHATTEREDSIZE
+#define TEMPBUFFERINDEXREFLECTIONOFFSET TEMPBUFFERINDEXSHATTEREDSIZE
+#define TEMPBUFFERVERTREFLECTIONSIZE    512
+#define TEMPBUFFERINDEXREFLECTIONSIZE   1024
+
+// Declared here, defined at the end: the original reaches all of them by absolute address
+extern int32 TempBufferIndicesStoredHiLight;
+extern int32 TempBufferVerticesStoredHiLight;
+extern int32 TempBufferIndicesStoredShattered;
+extern int32 TempBufferVerticesStoredShattered;
+extern int32 TempBufferIndicesStoredReflection;
+extern int32 TempBufferVerticesStoredReflection;
+
+void CGlass::Init()
+{
+	for(int32 i = 0; i < NUM_GLASSPANES; i++)
+		aGlassPanes[i].m_bActive = false;
+	for(uint32 i = 0; i < NUM_GLASSTRIANGLES; i++){
+		CentersWithTriangle[i].x = (CoorsWithTriangle[i][0].x + CoorsWithTriangle[i][1].x + CoorsWithTriangle[i][2].x) / 3;
+		CentersWithTriangle[i].y = (CoorsWithTriangle[i][0].y + CoorsWithTriangle[i][1].y + CoorsWithTriangle[i][2].y) / 3;
+	}
+}
+
+void CGlass::Update()
+{
+	for(int32 i = 0; i < NUM_GLASSPANES; i++)
+		if(aGlassPanes[i].m_bActive)
+			aGlassPanes[i].Update();
+}
+
+void CFallingGlassPane::Update()
+{
+	if(CTimer::GetTimeInMilliseconds() >= m_nTimer){
+		if(m_bCarGlass){
+			px += m_vecMoveSpeed.x * CTimer::GetTimeStep() * 0.35f;
+			py += m_vecMoveSpeed.y * CTimer::GetTimeStep() * 0.35f;
+			pz += m_vecMoveSpeed.z * CTimer::GetTimeStep() * 0.35f;
+			m_vecMoveSpeed.z -= CTimer::GetTimeStep() * 0.01f;
+		}else{
+			px += m_vecMoveSpeed.x * CTimer::GetTimeStep();
+			py += m_vecMoveSpeed.y * CTimer::GetTimeStep();
+			pz += m_vecMoveSpeed.z * CTimer::GetTimeStep();
+			m_vecMoveSpeed.z -= CTimer::GetTimeStep() * 0.02f;
+		}
+
+		CVector turn = CrossProduct(m_vecTurn, GetRight());
+		GetRight() += turn;
+		turn = CrossProduct(m_vecTurn, GetForward());
+		GetForward() += turn;
+		turn = CrossProduct(m_vecTurn, GetUp());
+		GetUp() += turn;
+
+		if(GetPosition().z < m_fGroundZ){
+			m_bActive = false;
+			CVector pos(GetPosition().x, GetPosition().y, m_fGroundZ);
+			PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_LIGHT_BREAK, pos);
+			if(!m_bCarGlass){
+				static uint8 nFrameGen = 0;
+				RslRGBA color = { 255, 255, 255, 255 };
+				CVector partPos = pos;
+				float minSpeed = -0.35f, maxSpeed = 0.35f;
+				float minSpeedZ = 0.05f, maxSpeedZ = 0.2f;
+				float minSize = 0.02f, maxSize = 0.2f;
+				for(int32 i = 0; i < 4; i++){
+					CVector dir;
+					dir.x = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
+					dir.y = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
+					dir.z = CGeneral::GetRandomNumberInRange(minSpeedZ, maxSpeedZ);
+					int32 rotSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
+					int32 frame = ++nFrameGen & 3;
+					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, partPos, dir, nil, CGeneral::GetRandomNumberInRange(minSize, maxSize), color, rotSpeed, 0, frame, 500);
+				}
+			}
+		}
+	}
+}
+
+void CGlass::Render()
+{
+	TempBufferVerticesStoredHiLight    = 0;
+	TempBufferIndicesStoredHiLight     = 0;
+	TempBufferVerticesStoredShattered  = TEMPBUFFERVERTSHATTEREDOFFSET;
+	TempBufferIndicesStoredShattered   = TEMPBUFFERINDEXSHATTEREDOFFSET;
+	TempBufferVerticesStoredReflection = TEMPBUFFERVERTREFLECTIONOFFSET;
+	TempBufferIndicesStoredReflection  = TEMPBUFFERINDEXREFLECTIONOFFSET;
+
+	DefinedState();
+	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)false);
+	RslRenderStateSet(rslRENDERSTATETEXTUREFILTER, (void*)rslFILTERLINEAR);
+	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void*)true);
+	RslRenderStateSet(rslRENDERSTATEFOGCOLOR, (void*)(uintptr)MakeColour(pTimeCycle->m_nCurrentFogColourRed, pTimeCycle->m_nCurrentFogColourGreen, pTimeCycle->m_nCurrentFogColourBlue, 255));
+	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDONE);
+	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDONE);
+	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)true);
+	EnableTextureMapping(0);
+
+	for(int32 i = 0; i < NUM_GLASSPANES; i++)
+		if(aGlassPanes[i].m_bActive)
+			aGlassPanes[i].Render();
+
+	for(uint32 i = 0; i < NumGlassEntities; i++)
+		RenderEntityInGlass(apEntitiesToBeRendered[i]);
+	NumGlassEntities = 0;
+
+	RenderHiLightPolys();
+	RenderShatteredPolys();
+	RenderReflectionPolys();
+
+	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)true);
+	RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void*)true);
+	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDSRCALPHA);
+	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDINVSRCALPHA);
+	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void*)false);
+	EnableTextureMapping(1);
+}
+
+CFallingGlassPane *CGlass::FindFreePane()
+{
+	for(int32 i = 0; i < NUM_GLASSPANES; i++)
+		if(!aGlassPanes[i].m_bActive)
+			return &aGlassPanes[i];
+	return nil;
+}
+
+void CFallingGlassPane::Render()
+{
+	CVector v0, v1, v2;
+	float distToCamera = (TheCamera.GetPosition() - GetPosition()).Magnitude();
+
+	CVector fwdNorm = GetForward();
+	fwdNorm.Normalise();
+	uint8 alpha = CGlass::CalcAlphaWithNormal(&fwdNorm);
+
+	int32 time = CTimer::GetTimeInMilliseconds() - m_nTimer;
+	if(time < 0) time = 0;
+	time = MinV(500, time);
+	alpha = int32(float(alpha) * (float(time) * 0.002f));
+
+	if(TempBufferIndicesStoredHiLight >= TEMPBUFFERINDEXHILIGHTSIZE - 7 || TempBufferVerticesStoredHiLight >= TEMPBUFFERVERTHILIGHTSIZE - 4)
+		CGlass::RenderHiLightPolys();
+
+	if(m_bCarGlass)
+		alpha = Max(alpha, (uint8)64);
+
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 0].SetRGBA(alpha >> 1, alpha >> 1, alpha >> 1, alpha >> 1);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 1].SetRGBA(alpha >> 1, alpha >> 1, alpha >> 1, alpha >> 1);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 2].SetRGBA(alpha >> 1, alpha >> 1, alpha >> 1, alpha >> 1);
+
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 0].SetU(0.5f);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 0].SetV(0.5f);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 1].SetU(0.5f);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 1].SetV(0.6f);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 2].SetU(0.6f);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 2].SetV(0.6f);
+
+	v0 = *this * CVector(CoorsWithTriangle[m_nTriIndex][0].x - CentersWithTriangle[m_nTriIndex].x, 0.0f, CoorsWithTriangle[m_nTriIndex][0].y - CentersWithTriangle[m_nTriIndex].y);
+	v1 = *this * CVector(CoorsWithTriangle[m_nTriIndex][1].x - CentersWithTriangle[m_nTriIndex].x, 0.0f, CoorsWithTriangle[m_nTriIndex][1].y - CentersWithTriangle[m_nTriIndex].y);
+	v2 = *this * CVector(CoorsWithTriangle[m_nTriIndex][2].x - CentersWithTriangle[m_nTriIndex].x, 0.0f, CoorsWithTriangle[m_nTriIndex][2].y - CentersWithTriangle[m_nTriIndex].y);
+
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 0].SetPos(v0.x, v0.y, v0.z);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 1].SetPos(v1.x, v1.y, v1.z);
+	TempVertexBuffer[TempBufferVerticesStoredHiLight + 2].SetPos(v2.x, v2.y, v2.z);
+
+	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 0] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 0;
+	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 1] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 1;
+	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 2] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 2;
+	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 3] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 0;
+	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 4] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 2;
+	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 5] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 1;
+
+	TempBufferVerticesStoredHiLight += 3;
+	TempBufferIndicesStoredHiLight += 6;
+
+	if(m_bShattered){
+		if(TempBufferIndicesStoredShattered >= TEMPBUFFERINDEXSHATTEREDSIZE - 7 || TempBufferVerticesStoredShattered >= TEMPBUFFERVERTSHATTEREDSIZE - 4)
+			CGlass::RenderShatteredPolys();
+
+		alpha = 255;
+		if(distToCamera > 30.0f)
+			alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * 255);
+
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetRGBA(125, 125, 125, alpha >> 1);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetRGBA(125, 125, 125, alpha >> 1);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetRGBA(125, 125, 125, alpha >> 1);
+
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetU(m_fStep * (CoorsWithTriangle[m_nTriIndex][0].x * 4.0f));
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetV(m_fStep * (CoorsWithTriangle[m_nTriIndex][0].y * 4.0f));
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetU(m_fStep * (CoorsWithTriangle[m_nTriIndex][1].x * 4.0f));
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetV(m_fStep * (CoorsWithTriangle[m_nTriIndex][1].y * 4.0f));
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetU(m_fStep * (CoorsWithTriangle[m_nTriIndex][2].x * 4.0f));
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetV(m_fStep * (CoorsWithTriangle[m_nTriIndex][2].y * 4.0f));
+
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetPos(v0.x, v0.y, v0.z);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetPos(v1.x, v1.y, v1.z);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetPos(v2.x, v2.y, v2.z);
+
+		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 0] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 0;
+		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 1] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 1;
+		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 2] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 2;
+		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 3] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 0;
+		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 4] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 2;
+		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 5] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 1;
+
+		TempBufferIndicesStoredShattered += 6;
+		TempBufferVerticesStoredShattered += 3;
+	}
+}
+
+void CGlass::GeneratePanesForWindow(uint32 type, CVector pos, CVector up, CVector right, CVector speed, CVector center, float moveSpeed, bool cracked, bool explosion, int32 stepmul, bool carGlass)
+{
+	float upLen = up.Magnitude();
+	float rightLen = right.Magnitude();
+
+	uint32 ysteps = (int32)Max(upLen + 0.75f, 1.0f) * stepmul;
+	uint32 xsteps = (int32)Max(rightLen + 0.75f, 1.0f) * stepmul;
+	if(ysteps > 3) ysteps = 3;
+	if(xsteps > 3) xsteps = 3;
+
+	if(explosion){
+		if(xsteps > 1) xsteps = 1;
+		if(ysteps > 1) ysteps = 1;
+	}
+
+	float upScl = upLen / float(ysteps);
+	float rightScl = rightLen / float(xsteps);
+
+	bool bZFound;
+	float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, pos.z, &bZFound);
+	if(!bZFound) groundZ = pos.z - 2.0f;
+
+	for(uint32 y = 0; y < ysteps; y++){
+		for(uint32 x = 0; x < xsteps; x++){
+			float stepy = float(y) * upLen / float(ysteps);
+			float stepx = float(x) * rightLen / float(xsteps);
+
+			for(uint32 i = 0; i < NUM_GLASSTRIANGLES; i++){
+				CFallingGlassPane *pane = FindFreePane();
+				if(pane){
+					pane->m_nTriIndex = i;
+
+					pane->rx = right.x * rightScl / rightLen;
+					pane->ry = right.y * rightScl / rightLen;
+					pane->rz = right.z * rightScl / rightLen;
+					pane->ux = up.x * upScl / upLen;
+					pane->uy = up.y * upScl / upLen;
+					pane->uz = up.z * upScl / upLen;
+
+					CVector fwd = CrossProduct(pane->GetRight(), pane->GetUp());
+					fwd.Normalise();
+					pane->fx = fwd.x;
+					pane->fy = fwd.y;
+					pane->fz = fwd.z;
+
+					pane->px = pos.x + (stepy + upScl * CentersWithTriangle[i].y) * (up.x / upLen) + (stepx + rightScl * CentersWithTriangle[i].x) * (right.x / rightLen);
+					pane->py = pos.y + (stepy + upScl * CentersWithTriangle[i].y) * (up.y / upLen) + (stepx + rightScl * CentersWithTriangle[i].x) * (right.y / rightLen);
+					pane->pz = pos.z + (stepy + upScl * CentersWithTriangle[i].y) * (up.z / upLen) + (stepx + rightScl * CentersWithTriangle[i].x) * (right.z / rightLen);
+
+					float randx = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.0015f;
+					float randy = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.0015f;
+					pane->m_vecMoveSpeed = speed + CVector(randx, randy, 0.0f);
+
+					if(moveSpeed > 0.0001f){
+						CVector dist = pane->GetPosition() - center;
+						if(dist.MagnitudeSqr() > 0.0001f)
+							dist.Normalise();
+						else
+							dist = CVector(1.0f, 0.0f, 0.0f);
+						pane->m_vecMoveSpeed += moveSpeed * dist;
+					}
+
+					float turnx = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.002f;
+					float turny = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.002f;
+					float turnz = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.002f;
+					pane->m_vecTurn = CVector(turnx, turny, turnz);
+
+					switch(type){
+					case 0:
+					case 2:
+						pane->m_nTimer = CTimer::GetTimeInMilliseconds();
+						break;
+					case 1: {
+						float dist = (pane->GetPosition() - center).Magnitude();
+						pane->m_nTimer = uint32(CTimer::GetTimeInMilliseconds() + dist * 100.0f);
+						break;
+					}
+					}
+
+					pane->m_fGroundZ = groundZ;
+					pane->m_bShattered = cracked;
+					pane->m_fStep = upLen / float(ysteps);
+					pane->m_bCarGlass = carGlass;
+					pane->m_bActive = true;
+				}
+			}
+		}
+	}
+}
+
+void CGlass::AskForObjectToBeRenderedInGlass(CEntity *entity)
+{
+	if(NumGlassEntities < NUM_GLASSENTITIES - 1)
+		apEntitiesToBeRendered[NumGlassEntities++] = entity;
+}
+
+void CGlass::RenderEntityInGlass(CEntity *entity)
+{
+	CObject *object = (CObject*)entity;
+
+	if(object->bGlassBroken)
+		return;
+
+	float distToCamera = (TheCamera.GetPosition() - object->GetPosition()).Magnitude();
+	if(distToCamera > 40.0f)
+		return;
+
+	CVector fwdNorm = object->GetForward();
+	fwdNorm.Normalise();
+	uint8 alpha = CalcAlphaWithNormal(&fwdNorm);	// not used here, as in Vice City
+
+	CColModel *col = object->GetColModel();
+	if(col->numTriangles >= 2){
+		CVector v[6];
+		GetVertex(col->vertices, col->triangles[0].a).Get(v[0]);
+		GetVertex(col->vertices, col->triangles[0].b).Get(v[1]);
+		GetVertex(col->vertices, col->triangles[0].c).Get(v[2]);
+		GetVertex(col->vertices, col->triangles[1].a).Get(v[3]);
+		GetVertex(col->vertices, col->triangles[1].b).Get(v[4]);
+		GetVertex(col->vertices, col->triangles[1].c).Get(v[5]);
+		for(int i = 0; i < 6; i++)
+			v[i] = *object * v[i];
+
+		if(object->bGlassCracked){
+			uint8 alpha = 60;
+			if(distToCamera > 30.0f)
+				alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * alpha);
+
+			if(TempBufferIndicesStoredShattered >= TEMPBUFFERINDEXSHATTEREDSIZE - 13 || TempBufferVerticesStoredShattered >= TEMPBUFFERVERTSHATTEREDSIZE - 5)
+				RenderShatteredPolys();
+
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetU(0.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetV(0.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetU(8.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetV(0.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetU(0.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetV(8.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 3].SetU(8.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 3].SetV(8.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 4].SetU(0.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 4].SetV(8.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 5].SetU(8.0f);
+			TempVertexBuffer[TempBufferVerticesStoredShattered + 5].SetV(0.0f);
+
+			for(int i = 0; i < 6; i++){
+				TempVertexBuffer[TempBufferVerticesStoredShattered + i].SetPos(v[i].x, v[i].y, v[i].z);
+				TempVertexBuffer[TempBufferVerticesStoredShattered + i].SetRGBA(120, 120, 120, alpha >> 1);
+			}
+
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 0] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 0;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 1] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 1;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 2] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 2;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 3] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 3;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 4] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 4;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 5] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 5;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 6] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 0;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 7] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 2;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 8] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 1;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 9] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 3;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 10] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 5;
+			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 11] = TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 4;
+
+			TempBufferIndicesStoredShattered += 12;
+			TempBufferVerticesStoredShattered += 6;
+		}
+
+		if(TempBufferIndicesStoredReflection >= TEMPBUFFERINDEXREFLECTIONSIZE - 13 || TempBufferVerticesStoredReflection >= TEMPBUFFERVERTREFLECTIONSIZE - 5)
+			RenderReflectionPolys();
+
+		uint8 alpha = 20;
+		if(distToCamera > 30.0f)
+			alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * alpha);
+
+		float v_ = 2.0f * TheCamera.GetForward().z * 0.2f;
+		float FwdAngle = CGeneral::GetATanOfXY(TheCamera.GetForward().x, TheCamera.GetForward().y);
+		float u_ = FwdAngle / TWOPI + float(object->m_randomSeed & 15) * 0.02f;
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 0].SetU(u_);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 0].SetV(v_);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 1].SetU(u_ + 0.2f);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 1].SetV(v_);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 2].SetU(u_);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 2].SetV(v_ + 0.2f);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 3].SetU(u_ + 0.2f);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 3].SetV(v_ + 0.2f);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 4].SetU(u_);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 4].SetV(v_ + 0.2f);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 5].SetU(u_ + 0.2f);
+		TempVertexBuffer[TempBufferVerticesStoredReflection + 5].SetV(v_);
+
+		for(int i = 0; i < 6; i++){
+			TempVertexBuffer[TempBufferVerticesStoredReflection + i].SetPos(v[i].x, v[i].y, v[i].z);
+			TempVertexBuffer[TempBufferVerticesStoredReflection + i].SetRGBA(120, 120, 120, alpha >> 1);
+		}
+
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 0] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 0;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 1] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 1;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 2] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 2;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 3] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 3;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 4] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 4;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 5] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 5;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 6] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 0;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 7] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 2;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 8] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 1;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 9] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 3;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 10] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 5;
+		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 11] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 4;
+
+		TempBufferIndicesStoredReflection += 12;
+		TempBufferVerticesStoredReflection += 6;
+	}
+}
+
+int32 CGlass::CalcAlphaWithNormal(CVector *normal)	// the calculation of Vice City has become a constant; it still reserves its 0x50 bytes
+{
+	CVector unused1, unused2, unused3, unused4, unused5;
+	return 245;
+}
+
+void CGlass::RenderHiLightPolys()
+{
+	if(TempBufferVerticesStoredHiLight != TEMPBUFFERVERTHILIGHTOFFSET){
+		RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDONE);
+		RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDONE);
+		RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpShadowExplosionTex));
+		if(Draw3DBegin(TempVertexBuffer, TempBufferVerticesStoredHiLight, nil, 1)){
+			Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, TempBufferRenderIndexList, TempBufferIndicesStoredHiLight);
+			Draw3DEnd();
+		}
+		TempBufferIndicesStoredHiLight = TEMPBUFFERINDEXHILIGHTOFFSET;
+		TempBufferVerticesStoredHiLight = TEMPBUFFERVERTHILIGHTOFFSET;
+	}
+}
+
+void CGlass::RenderShatteredPolys()
+{
+	if(TempBufferVerticesStoredShattered != TEMPBUFFERVERTSHATTEREDOFFSET){
+		RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpCarSplashRaster[2]);
+		RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDSRCALPHA);
+		RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDINVSRCALPHA);
+		if(Draw3DBegin(&TempVertexBuffer[TEMPBUFFERVERTSHATTEREDOFFSET], TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET, nil, 1)){
+			Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, &TempBufferRenderIndexList[TEMPBUFFERINDEXSHATTEREDOFFSET], TempBufferIndicesStoredShattered - TEMPBUFFERINDEXSHATTEREDOFFSET);
+			Draw3DEnd();
+		}
+		TempBufferIndicesStoredShattered = TEMPBUFFERINDEXSHATTEREDOFFSET;
+		TempBufferVerticesStoredShattered = TEMPBUFFERVERTSHATTEREDOFFSET;
+	}
+}
+
+void CGlass::RenderReflectionPolys()
+{
+	if(TempBufferVerticesStoredReflection != TEMPBUFFERVERTREFLECTIONOFFSET){
+		RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpShadowHeadLightsTex));
+		RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDSRCALPHA);
+		RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDINVSRCALPHA);
+		if(Draw3DBegin(&TempVertexBuffer[TEMPBUFFERVERTREFLECTIONOFFSET], TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET, nil, 1)){
+			Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, &TempBufferRenderIndexList[TEMPBUFFERINDEXREFLECTIONOFFSET], TempBufferIndicesStoredReflection - TEMPBUFFERINDEXREFLECTIONOFFSET);
+			Draw3DEnd();
+		}
+		TempBufferIndicesStoredReflection = TEMPBUFFERINDEXREFLECTIONOFFSET;
+		TempBufferVerticesStoredReflection = TEMPBUFFERVERTREFLECTIONOFFSET;
+	}
+}
+
+void CGlass::WindowRespondsToCollision(CEntity *entity, float amount, CVector speed, CVector point, bool explosion)
+{
+	CObject *object = (CObject*)entity;
+
+	if(object->bGlassBroken)
+		return;
+
+	object->bGlassCracked = true;
+
+	CColModel *col = object->GetColModel();
+	if(col->numTriangles == 2){
+		CVector v[4];
+		col->vertices[0].Get(v[0]);
+		col->vertices[1].Get(v[1]);
+		col->vertices[2].Get(v[2]);
+		col->vertices[3].Get(v[3]);
+
+		float minx = Min(Min(v[0].x, v[1].x), Min(v[2].x, v[3].x));
+		float maxx = Max(Max(v[0].x, v[1].x), Max(v[2].x, v[3].x));
+		float miny = Min(Min(v[0].y, v[1].y), Min(v[2].y, v[3].y));
+		float maxy = Max(Max(v[0].y, v[1].y), Max(v[2].y, v[3].y));
+		float minz = Min(Min(v[0].z, v[1].z), Min(v[2].z, v[3].z));
+		float maxz = Max(Max(v[0].z, v[1].z), Max(v[2].z, v[3].z));
+
+		CVector pa = *object * CVector(minx, miny, minz);
+		CVector pb = *object * CVector(maxx, maxy, minz);
+
+		if(amount > 300.0f){
+			PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_BREAK_L, object->GetPosition());
+			GeneratePanesForWindow(0, pa, CVector(0.0f, 0.0f, maxz - minz), pb - pa, speed, point, 0.1f, object->bGlassCracked, explosion, 1, false);
+		}else{
+			PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_BREAK_S, object->GetPosition());
+			GeneratePanesForWindow(1, pa, CVector(0.0f, 0.0f, maxz - minz), pb - pa, speed, point, 0.1f, object->bGlassCracked, explosion, 1, false);
+		}
+	}
+
+	object->bGlassBroken = true;
+	object->bIsVisible = false;
+	object->bUsesCollision = false;
+}
+
+void CGlass::WindowRespondsToSoftCollision(CEntity *entity, float amount)
+{
+	CObject *object = (CObject*)entity;
+
+	if(object->bUsesCollision && amount > 50.0f && !object->bGlassCracked){
+		PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_CRACK, object->GetPosition());
+		object->bGlassCracked = true;
+	}
+}
+
+void CGlass::WasGlassHitByBullet(CEntity *entity, CVector point)
+{
+	CObject *object = (CObject*)entity;
+
+	if(IsGlass(object->GetModelIndex())){
+		if(object->bUsesCollision && !object->bGlassCracked){
+			PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_CRACK, object->GetPosition());
+			object->bGlassCracked = true;
+			WindowRespondsToCollision(object, 0.0f, CVector(0.0f, 0.0f, 0.0f), point, false);
+		}
+	}
+}
+
+void CGlass::WindowRespondsToExplosion(CEntity *entity, CVector point)
+{
+	CObject *object = (CObject*)entity;
+
+	if(object->bUsesCollision){
+		CVector distToGlass;
+		distToGlass = object->GetPosition() - point;
+		float fDistToGlass = distToGlass.Magnitude();
+
+		if(fDistToGlass < 10.0f){
+			distToGlass *= 0.3f / fDistToGlass;
+			WindowRespondsToCollision(object, 10000.0f, distToGlass, object->GetPosition(), true);
+		}else{
+			if(fDistToGlass < 30.0f)
+				object->bGlassCracked = true;
+		}
+	}
+}
+
+void CGlass::CarWindscreenShatters(CVehicle *vehicle, bool)
+{
+	CVector v[6];
+	float proj1[6];
+	float proj2[6];
+
+	CColModel *col = vehicle->GetColModel();
+	if(col->numTriangles < 2)
+		return;
+
+	CColTriangle *tria = nil;
+	CColTriangle *trib = nil;
+	int16 triIndex = -1;
+	for(int32 i = 0; i < col->numTriangles; i++){
+		CColTriangle *tri = &col->triangles[i];
+		if(tri->surface == SURFACE_GLASS){
+			if(tria){
+				trib = tri;
+				break;
+			}
+			triIndex = i;
+			tria = tri;
+		}
+	}
+	if(trib == nil)
+		return;
+
+	CVector planeNormal;
+	col->trianglePlanes[triIndex].GetNormal(planeNormal);
+	planeNormal = Multiply3x3(*vehicle, planeNormal);
+
+	CVector vec1 = CrossProduct(vehicle->GetRight(), planeNormal);
+	vec1.Normalise();
+	CVector vec2 = CrossProduct(planeNormal, vehicle->GetUp());
+	vec2.Normalise();
+
+	GetVertex(col->vertices, tria->a).Get(v[0]);
+	GetVertex(col->vertices, tria->b).Get(v[1]);
+	GetVertex(col->vertices, tria->c).Get(v[2]);
+	GetVertex(col->vertices, trib->a).Get(v[3]);
+	GetVertex(col->vertices, trib->b).Get(v[4]);
+	GetVertex(col->vertices, trib->c).Get(v[5]);
+
+	v[0] = *vehicle * v[0];
+	v[1] = *vehicle * v[1];
+	v[2] = *vehicle * v[2];
+	v[3] = *vehicle * v[3];
+	v[4] = *vehicle * v[4];
+	v[5] = *vehicle * v[5];
+
+	proj1[0] = DotProduct(v[0], vec1);
+	proj2[0] = DotProduct(v[0], vec2);
+	proj1[1] = DotProduct(v[1], vec1);
+	proj2[1] = DotProduct(v[1], vec2);
+	proj1[2] = DotProduct(v[2], vec1);
+	proj2[2] = DotProduct(v[2], vec2);
+	proj1[3] = DotProduct(v[3], vec1);
+	proj2[3] = DotProduct(v[3], vec2);
+	proj1[4] = DotProduct(v[4], vec1);
+	proj2[4] = DotProduct(v[4], vec2);
+	proj1[5] = DotProduct(v[5], vec1);
+	proj2[5] = DotProduct(v[5], vec2);
+
+	int32 originIndex = 0;
+	float max1 = proj1[0];
+	float max2 = proj2[0];
+	float origin = proj1[0] + proj2[0];
+	for(int16 i = 1; i < 6; i++){
+		float o = proj1[i] + proj2[i];
+		if(o < origin){
+			origin = o;
+			originIndex = i;
+		}
+		if(proj1[i] > max1)
+			max1 = proj1[i];
+		if(proj2[i] > max2)
+			max2 = proj2[i];
+	}
+
+	float bound1 = max1 - proj1[originIndex];
+	float bound2 = max2 - proj2[originIndex];
+
+	CVector pos = v[originIndex];
+	CVector up = bound1 * vec1;
+	CVector right = bound2 * vec2;
+	CVector speed = vehicle->m_vecMoveSpeed;
+	CVector center = v[originIndex] + (0.5f * bound1) * vec1 + (0.5f * bound2) * vec2;
+	GeneratePanesForWindow(2, pos, up, right, speed, center, 0.1f, false, false, 2, true);
+
+	PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_BREAK_L, vehicle->GetPosition());
+}
+
+bool CGlass::HasGlassBeenShatteredAtCoors(float x, float y, float z)
+{
+	CEntity *entity = nil;
+	float dist = 20.0f;
+
+	int32 nStartX = Max(GetSectorIndexX(x - 30.0f), 0);
+	int32 nStartY = Max(GetSectorIndexY(y - 30.0f), 0);
+	int32 nEndX = Min(GetSectorIndexX(x + 30.0f), NUMSECTORS_X - 1);
+	int32 nEndY = Min(GetSectorIndexY(y + 30.0f), NUMSECTORS_Y - 1);
+
+	CWorld::AdvanceCurrentScanCode();
+
+	for(int32 ys = nStartY; ys <= nEndY; ys++){
+		for(int32 xs = nStartX; xs <= nEndX; xs++){
+			CSector *sector = CWorld::GetSector(xs, ys);
+			FindWindowSectorList(sector->m_lists[ENTITYLIST_OBJECTS], &dist, &entity, x, y, z);
+			FindWindowSectorList(sector->m_lists[ENTITYLIST_DUMMIES], &dist, &entity, x, y, z);
+		}
+	}
+
+	if(entity){
+		if(entity->IsDummy())
+			return false;
+		return ((CObject*)entity)->bGlassBroken;
+	}
+	return false;
+}
+
+void CGlass::FindWindowSectorList(CPtrList &list, float *dist, CEntity **entity, float x, float y, float z)
+{
+	CPtrNode *node = list.first;
+	while(node){
+		CEntity *ent = (CEntity*)node->item;
+		node = node->next;
+		if(IsGlass(ent->GetModelIndex())){
+			if(ent->m_scanCode != CWorld::GetCurrentScanCode()){
+				ent->m_scanCode = CWorld::GetCurrentScanCode();
+				float dst = Sqrt((x - ent->GetPosition().x) * (x - ent->GetPosition().x) + (y - ent->GetPosition().y) * (y - ent->GetPosition().y) + (z - ent->GetPosition().z) * (z - ent->GetPosition().z));
+				if(dst < *dist){
+					*dist = dst;
+					*entity = ent;
+				}
+			}
+		}
+	}
+}
+
+void CGlass::BreakGlassPhysically(CVector pos, float radius)
+{
+	static uint32 breakTime = 0;
+
+	CObjectPool *pool = CPools::GetObjectPool();
+	int32 n = pool->GetSize();
+
+	if(CTimer::GetTimeInMilliseconds() < breakTime + 1000)
+		return;
+
+	CColSphere sphere;
+	sphere.radius = radius;
+	sphere.surface.piece = 0;
+	sphere.surface.type = 0;
+
+	for(int32 i = n - 1; i >= 0; i--){
+		CObject *object = pool->GetSlot(i);
+		if(object && IsGlass(object->GetModelIndex()) && object->bUsesCollision){
+			CColModel *col = object->GetColModel();
+			if(col->numTriangles < 2)
+				continue;
+
+			bool hit = false;
+			CVector dist = pos - object->GetPosition();
+			sphere.center.x = DotProduct(dist, object->GetRight());
+			sphere.center.y = DotProduct(dist, object->GetForward());
+			sphere.center.z = DotProduct(dist, object->GetUp());
+
+			CCollision::CalculateTrianglePlanes(col);
+			for(int32 j = 0; j < col->numTriangles; j++)
+				if(CCollision::TestSphereTriangle(sphere, col->vertices, col->triangles[j], col->trianglePlanes[j]))
+					hit = true;
+
+			if(hit){
+				breakTime = CTimer::GetTimeInMilliseconds();
+
+				if(object->bGlassCracked){
+					CVector v[4];
+					col->vertices[0].Get(v[0]);
+					col->vertices[1].Get(v[1]);
+					col->vertices[2].Get(v[2]);
+					col->vertices[3].Get(v[3]);
+
+					float minx = Min(Min(v[0].x, v[1].x), Min(v[2].x, v[3].x));
+					float maxx = Max(Max(v[0].x, v[1].x), Max(v[2].x, v[3].x));
+					float miny = Min(Min(v[0].y, v[1].y), Min(v[2].y, v[3].y));
+					float maxy = Max(Max(v[0].y, v[1].y), Max(v[2].y, v[3].y));
+					float minz = Min(Min(v[0].z, v[1].z), Min(v[2].z, v[3].z));
+					float maxz = Max(Max(v[0].z, v[1].z), Max(v[2].z, v[3].z));
+
+					CVector pa = *object * CVector(minx, miny, minz);
+					CVector pb = *object * CVector(maxx, maxy, minz);
+
+					PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_BREAK_S, object->GetPosition());
+					GeneratePanesForWindow(1, pa, CVector(0.0f, 0.0f, maxz - minz), pb - pa, CVector(0.0f, 0.0f, 0.0f), pos, 0.1f, object->bGlassCracked, false, 1, false);
+
+					object->bGlassBroken = true;
+					object->bIsVisible = false;
+					object->bUsesCollision = false;
+				}else{
+					PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_CRACK, object->GetPosition());
+					object->bGlassCracked = true;
+				}
+			}
+		}
+	}
+}
+
+uint32 CGlass::NumGlassEntities = 0;
+CEntity *CGlass::apEntitiesToBeRendered[NUM_GLASSENTITIES];
+CFallingGlassPane CGlass::aGlassPanes[NUM_GLASSPANES];
+
+int32 TempBufferIndicesStoredHiLight     = 0;
+int32 TempBufferVerticesStoredHiLight    = 0;
+int32 TempBufferIndicesStoredShattered   = 0;
+int32 TempBufferVerticesStoredShattered  = 0;
+int32 TempBufferIndicesStoredReflection  = 0;
+int32 TempBufferVerticesStoredReflection = 0;
+
+// Data that is declared elsewhere; values from the original executable (pc/data.py)
+extern const RslV2 CoorsWithTriangle[5][3] = {
+	{ { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.4f, 0.5f } },
+	{ { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 0.4f, 0.5f } },
+	{ { 0.0f, 0.0f }, { 0.4f, 0.5f }, { 0.7f, 0.0f } },
+	{ { 0.7f, 0.0f }, { 0.4f, 0.5f }, { 1.0f, 1.0f } },
+	{ { 0.7f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } },
+};	// 0x3891C0
+#ifdef LCS_PC	// on the PS2 it is declared only: defined here it changes the static initialiser of this file
+CVector2D CentersWithTriangle[5];	// 0x3F9620
+#endif

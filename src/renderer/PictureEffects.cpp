@@ -1,0 +1,570 @@
+// Effects over the whole picture and the two functions that draw rectangles for them. All names ours.
+// Rectangles are drawn in strips 32 pixels wide: that is the size of the pages of the texture memory, the GS is faster then
+#include "display.h"
+#include "stages.h"
+#include "rgba.h"
+#include "camera.h"
+#include "coronas.h"
+#include "lights.h"
+#include "render.h"
+
+int32 GetDrawnPictureAddress();
+int32 GetShownPictureAddress();
+int32 GetScreenX();		// page of the depth buffer
+int32 GetScreenWidth();
+int32 GetScreenHeight();
+int32 GetPictureFormat();
+int32 GetDepthFormat();
+void WaitForVU1();
+extern int32 gVideoMemoryStart;
+extern "C" float atan2f(float, float);
+
+inline CRGBA MakeColour(uint32 rgba) { CRGBA c; c.r = rgba >> 24; c.g = rgba >> 16; c.b = rgba >> 8; c.a = rgba; return c; }
+
+struct sGsRegister { uint64 value, reg; };
+struct sGsList { uint64 dma; uint32 vif0, vif1; uint64 gif, regs; sGsRegister data[1]; };	// DMA tag with the code DIRECT, GIF tag A+D
+
+inline uint64 PackXY(uint32 x, uint32 y) { return (uint64)y << 16 | (uint64)x; }
+inline uint64 PackColour(uint32 r, uint32 g, uint32 b) { return (uint64)r | ((uint64)b << 16 | (uint64)g << 8); }
+inline uint64 PackAlpha(uint32 a, uint32 b, uint32 c, uint32 d, int8 fix) { return (int64)fix << 32 | (uint64)d << 6 | (uint64)c << 4 | (uint64)b << 2 | (uint64)a; }	// (a - b) * c + d
+inline uint64 PackGifTag(uint32 num, uint32 eop) { return (uint64)num | (uint64)1 << 60 | (uint64)eop << 15; }
+
+enum { GS_PRIM = 0, GS_RGBAQ = 1, GS_UV = 3, GS_XYZ2 = 5, GS_XYOFFSET_2 = 0x19 };
+
+// ---- 0x1D17D8
+static void DrawRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint32 x, uint32 y, uint64 primitive, CRGBA colour);
+
+// Glow: a small copy of the picture (1 << logSize pixels wide and high) is drawn over the picture three times, each time shifted a little,
+// then the copy, coloured with the inverted colour, is added. Called with alpha 64, logSize 9, format 0
+void
+DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, float shiftY)	// 0x1D17D8
+{
+	colour.r = 255 - colour.r;
+	colour.g = 255 - colour.g;
+	colour.b = 255 - colour.b;
+	uint32 picture = GetDrawnPictureAddress() << 11;
+	uint32 width = GetScreenWidth();
+	uint32 height = GetScreenHeight();
+	uint32 pictureFormat = GetPictureFormat();
+	uint32 depth = GetScreenX() << 11;
+	uint32 depthFormat = GetDepthFormat();
+	uint32 size = 1 << logSize;
+	uint32 address = ((uint32)0x400000 - ((format == 2 ? 2 : 4) << (logSize * 2))) >> 2;	// at the end of the memory of the GS
+	SetFrameBuffer(1, address, size, size, format, 0);
+	SetZBuffer(1, depth, depthFormat, 1);
+
+	sDisplayRect source, dest;
+	uint32 logWidth, logHeight;
+	for(logWidth = 0; (uint32)(1 << logWidth) < width; logWidth++);
+	for(logHeight = 0; (uint32)(1 << logHeight) < height; logHeight++);
+	SetTextureInMemory(1, pictureFormat, width >> 6, logWidth, logHeight, false, picture);
+	SetTextureFunction(1, 0);
+	SetGSRegister(GS_XYOFFSET_2, 0);
+	SetGSRegister(GS_TEST_2, 0x30003);
+	SetGSRegister(GS_SCISSOR_2, (uint64)(uint32)(1 << logSize) << 16 | (uint64)(uint32)(1 << logSize) << 48);
+	FlushState();
+	source.x = 0.0f;
+	source.y = 0.0f;
+	source.w = width;
+	source.h = height;
+	dest.x = 0.0f;
+	dest.y = 0.0f;
+	dest.w = dest.h = (float)(1 << logSize);
+	DrawRectangle(&source, &dest, 0, 0, 0x31C, MakeColour(0xFFFFFFFF));
+
+	SetFrameBuffer(1, picture, width, height, pictureFormat, 0);
+	SetTextureInMemory(1, format, 1 << (logSize - 6), logSize, logSize, false, address);
+	uint64 scissor = (uint64)height << 48 | (uint64)width << 16;
+	SetGSRegister(GS_SCISSOR_2, scissor);
+	SetGSRegister(GS_ALPHA_2, PackAlpha(0, 1, 2, 1, (uint32)alpha >> 1));	// picture + (copy - picture) * alpha
+	FlushState();
+	source.x = shiftX;
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, MakeColour(0xFFFFFFFF));
+	source.x = shiftX;
+	source.y = shiftY;
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, MakeColour(0xFFFFFFFF));
+	source.y = shiftY;
+	source.x = 0.0f;
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, MakeColour(0xFFFFFFFF));
+	source.x = 0.0f;
+	SetGSRegister(GS_ALPHA_2, PackAlpha(0, 2, 2, 1, 0x80));	// picture + copy * 1.0
+	FlushState();
+	source.y = 0.0f;
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, colour);
+
+	SetZBuffer(1, depth, depthFormat, 0);
+	SetGSRegister(GS_XYOFFSET_2, (uint64)((0x800 - (height >> 1)) << 4) << 32 | (0x800 - (width >> 1)) << 4);
+	SetGSRegister(GS_SCISSOR_2, scissor);
+	FlushState();
+}
+
+// ---- 0x20CD68
+static uint32 *AllocFromDisplayList(uint32 numQuads) { return (uint32*)gDisplayList.Alloc(numQuads * 16); }	// 0x20CE98
+static uint32 *AllocFromHeap(uint32 numQuads) { return (uint32*)new uint64[numQuads * 2]; }	// 0x20CEB8
+
+static uint32
+ToFixed4(float x)	// 0x20D130, and again 0x2E7E00: four bits behind the point
+{
+	return (uint32)(x * 16.0f);
+}
+
+static sGsList *
+MakeRectangle(uint32 width, uint32 height, uint32 x, uint32 y, uint32 *(*alloc)(uint32), int32 forCall)	// 0x20CED8
+{
+	uint32 numVertices = ((width >> 5) + 1) * 2;
+	sGsList *list = (sGsList*)alloc(numVertices + 4);
+	uint32 dma, size;
+	if(forCall){
+		size = numVertices + 3;
+		dma = size | 0x60000000;	// `ret`
+	}else{
+		size = numVertices + 3;
+		dma = size | 0x10000000;	// `cnt`
+	}
+	list->vif1 = size | 0x50000000;	// DIRECT
+	list->dma = dma;
+	list->vif0 = 0;
+	list->gif = PackGifTag(numVertices + 2, 1);
+	list->regs = 0xE;
+	list->data[0].value = 0x10C;	// strip of triangles, IIP
+	list->data[0].reg = GS_PRIM;
+	list->data[1].value = 0x80808080;	// the caller puts the colour here
+	list->data[1].reg = GS_RGBAQ;
+	float left = x;
+	sGsRegister *p = &list->data[2];
+	for(uint32 i = 0; i < numVertices >> 1; i++){
+		p[0].reg = GS_XYZ2;
+		p[0].value = PackXY(ToFixed4(left), ToFixed4(y));
+		p[1].reg = GS_XYZ2;
+		p[1].value = PackXY(ToFixed4(left), ToFixed4(y + height));
+		p += 2;
+		left += 32.0f;
+	}
+	return list;
+}
+
+static void
+SetRectangleColour(uint32 r, uint32 g, uint32 b, uint32 a, sGsList *list)	// 0x20CE68
+{
+	list->data[1].value = (uint64)(uint8)a << 24 | (uint64)(uint8)b << 16 | (uint64)(uint8)g << 8 | (uint8)r;
+}
+
+// Draws a rectangle in one colour with context 1; x and y in the coordinates of the GS (centre 0x800)
+void
+ClearRectangle(uint32 width, uint32 height, uint32 a, uint32 b, uint32 g, uint32 r, uint32 x, uint32 y)	// 0x20CD68
+{
+	sGsList *list = MakeRectangle(width, height, x, y, AllocFromDisplayList, 0);
+	SetRectangleColour(r, g, b, a, list);
+}
+
+// The same as a list on the heap that can be called; only the movie player uses it
+sGsList *
+CreateRectangleList(uint32 width, uint32 height, uint32 a, uint32 b, uint32 g, uint32 r, uint32 x, uint32 y)	// 0x20CDE0
+{
+	sGsList *list = MakeRectangle(width, height, x, y, AllocFromHeap, 1);
+	SetRectangleColour(r, g, b, a, list);
+	return list;
+}
+
+// ---- 0x263FD8
+void
+ClearDepthBuffer(int32 contexts, uint32 mask, bool noDepth)	// name not good: sets the picture as target again. contexts 1, 2 or both; mask: colours that are written
+{
+	int32 picture = GetDrawnPictureAddress();
+	uint32 width = GetScreenWidth();
+	uint32 height = GetScreenHeight();
+	int32 depth = GetScreenX();
+	uint32 format = GetPictureFormat();
+	uint32 depthFormat = GetDepthFormat();
+	if(contexts & 1){
+		SetZBuffer(0, depth << 11, depthFormat, noDepth);
+		SetFrameBuffer(0, picture << 11, width, height, format, ~mask);
+	}
+	if(contexts & 2){
+		SetZBuffer(1, depth << 11, depthFormat, noDepth);
+		SetFrameBuffer(1, picture << 11, width, height, format, ~mask);
+	}
+	FlushState();
+}
+
+void
+DrawFullScreenAlpha(uint32 colour)	// 0x2640E8
+{
+	uint32 width = GetScreenWidth();
+	uint32 height = GetScreenHeight();
+	ClearRectangle(width, height, colour >> 24, colour >> 16 & 0xFF, colour >> 8 & 0xFF, colour & 0xFF, 0x800 - (width >> 1), 0x800 - (height >> 1));
+}
+
+// ---- 0x272348
+// Draws the picture that is on the screen over the new one, with half of the alpha of the colour: trails
+void
+DrawLastPicture(CRGBA colour)	// 0x272348
+{
+	uint32 logWidth = 0, logHeight = 0;
+	uint8 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1, a = colour.a >> 1;
+	int32 source = GetShownPictureAddress();
+	GetDrawnPictureAddress();
+	int32 width = GetScreenWidth();
+	int32 height = GetScreenHeight();
+	uint32 format = GetPictureFormat();
+	int32 depth = GetScreenX();
+	uint32 depthFormat = GetDepthFormat();
+	SetZBuffer(0, depth << 11, depthFormat, 1);
+	while((1 << logWidth) < width)
+		logWidth++;
+	while((1 << logHeight) < height)
+		logHeight++;
+	SetTextureInMemory(0, format, width >> 6, logWidth, logHeight, false, source << 11);
+	SetGSRegister(GS_TEST_1, 0x30003);	// all pixels
+	SetGSRegister(GS_PRIM, 0x15C);		// strip, IIP, TME, ABE, FST
+	SetGSRegister(GS_ALPHA_1, PackAlpha(0, 1, 2, 1, a));
+	FlushState();
+
+	uint32 numStrips = width >> 5;
+	uint32 num = (numStrips + 1) * 6;
+	sGsList *list = (sGsList*)gDisplayList.Alloc(num * 16 + 0x20);
+	list->dma = (uint32)((num + 1) | 0x10000000);
+	list->vif0 = 0;
+	list->vif1 = (num + 1) | 0x51000000;	// DIRECTHL
+	list->gif = PackGifTag(num, 1);
+	list->regs = 0xE;
+	uint64 rgba = PackColour(r, g, b);
+	int32 top = 0x800 - (height >> 1);
+	uint32 y1 = top << 4;
+	uint32 y2 = (top + height) << 4;
+	uint32 v2 = (height << 4) + 8;
+	uint32 x = (0x800 - (width >> 1)) << 4;
+	uint32 u = 8;
+	sGsRegister *p = list->data;
+	for(uint32 i = 0; i <= numStrips; i++){
+		p[0].value = PackXY(u, 8);	p[0].reg = GS_UV;
+		p[1].value = rgba;			p[1].reg = GS_RGBAQ;
+		p[2].value = PackXY(x, y1);	p[2].reg = GS_XYZ2;
+		p[3].value = PackXY(u, v2);	p[3].reg = GS_UV;
+		p[4].value = rgba;			p[4].reg = GS_RGBAQ;
+		p[5].value = PackXY(x, y2);	p[5].reg = GS_XYZ2;
+		x += 32 << 4;
+		u += 32 << 4;
+		p += 6;
+	}
+	SetZBuffer(0, depth << 11, depthFormat, 0);
+	SetGSRegister(GS_TEST_1, 0x50003);
+	FlushState();
+	WaitForVU1();
+}
+
+// ---- 0x274910
+void
+ClearDepth()	// 0x274910: sets the depth buffer to 0
+{
+	uint32 picture = GetDrawnPictureAddress() << 11;
+	uint32 width = GetScreenWidth();
+	uint32 height = GetScreenHeight();
+	uint32 format = GetPictureFormat();
+	uint32 depth = GetScreenX() << 11;
+	uint32 depthFormat = GetDepthFormat();
+	SetFrameBuffer(0, picture, width, height, format, 0xFFFFFFFF);
+	SetZBuffer(0, depth, depthFormat, 0);
+	SetGSRegister(GS_TEST_1, 0x30002);
+	FlushState();
+	ClearRectangle(width, height, 0, 0, 0, 0, 0x800 - (width >> 1), 0x800 - (height >> 1));
+	SetFrameBuffer(0, picture, width, height, format, 0);
+	SetZBuffer(0, depth, depthFormat, 0);
+	FlushState();
+}
+
+// ---- 0x2BA240
+static int32 gSoftenPicture = 1;	// 3D7498
+static int32 gSoftenStretch = 16;	// 3D749C, these in 1/16 pixels
+static int32 gSoftenBottom = 32;	// 3D74A0
+static int32 gSoftenU = 15;		// 3D74A4
+static int32 gSoftenV = 15;		// 3D74A8
+
+// Draws the picture over itself, moved by nearly a pixel and stretched by one or two: with the filter that softens it
+void
+SoftenPicture(CRGBA colour)	// 0x2BA280
+{
+	uint32 logWidth = 0, logHeight = 0;
+	uint8 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1;
+	GetDrawnPictureAddress();
+	int32 source = GetDrawnPictureAddress();
+	int32 width = GetScreenWidth();
+	int32 height = GetScreenHeight();
+	uint32 format = GetPictureFormat();
+	int32 depth = GetScreenX();
+	uint32 depthFormat = GetDepthFormat();
+	SetZBuffer(0, depth << 11, depthFormat, 1);
+	while((1 << logWidth) < width)
+		logWidth++;
+	while((1 << logHeight) < height)
+		logHeight++;
+	SetTextureInMemory(0, format, width >> 6, logWidth, logHeight, false, source << 11);
+	gGSDevice.SetRegion(1, 1, 0, width - 1, 0, height - 1);
+	SetGSRegister(GS_TEST_1, 0x50003);
+	SetGSRegister(GS_PRIM, 0x11C);		// strip, IIP, TME, FST
+	SetMinFilter(0, 0);
+	SetMagFilter(0, 0);
+	FlushState();
+
+	uint32 numStrips = width >> 5;
+	uint32 num = (numStrips + 1) * 6;
+	sGsList *list = (sGsList*)gDisplayList.Alloc(num * 16 + 0x20);
+	list->dma = (uint32)((num + 1) | 0x10000000);
+	list->vif0 = 0;
+	list->vif1 = (num + 1) | 0x51000000;
+	list->gif = PackGifTag(num, 1);
+	list->regs = 0xE;
+	int32 top = 0x800 - (height >> 1);
+	float step = 512.0f + (float)gSoftenStretch / (float)numStrips;
+	uint32 v1 = gSoftenV;
+	uint32 v2 = gSoftenV + (height << 4) + gSoftenBottom;
+	uint32 y1 = top << 4;
+	uint32 y2 = (top + height) << 4;
+	uint64 rgba = PackColour(r, g, b);
+	uint32 x = (0x800 - (width >> 1)) << 4;
+	float u = gSoftenU;
+	sGsRegister *p = list->data;
+	for(uint32 i = 0; i <= numStrips; i++){
+		uint32 iu = (int32)u;
+		p[0].value = PackXY(iu, v1);	p[0].reg = GS_UV;
+		p[1].value = rgba;				p[1].reg = GS_RGBAQ;
+		p[2].value = PackXY(x, y1) | (uint64)1 << 32;	p[2].reg = GS_XYZ2;
+		p[3].value = PackXY(iu, v2);	p[3].reg = GS_UV;
+		p[4].value = rgba;				p[4].reg = GS_RGBAQ;
+		p[5].value = PackXY(x, y2) | (uint64)1 << 32;	p[5].reg = GS_XYZ2;
+		x += 32 << 4;
+		u += step;
+		p += 6;
+	}
+	FlushState();
+	WaitForVU1();
+	SetZBuffer(0, depth << 11, depthFormat, 0);
+	SetGSRegister(GS_TEST_1, 0x50003);
+	SetGSRegister(GS_PRIM, 0x15C);
+	SetMinFilter(0, 5);
+	SetMagFilter(0, 1);
+	gGSDevice.SetWrap(0, 0);
+	FlushState();
+	WaitForVU1();
+}
+
+void
+SoftenPicture()	// 0x2BA240
+{
+	if(gSoftenPicture)
+		SoftenPicture(CRGBA(255, 255, 255, 255));
+}
+
+// ---- 0x2C9288
+bool DrawVertices2D(uint32 type, uint32 flags, uint32 num, uint16 *indices, cVertex2D *vertices, int32 context, int32 inPixels);
+
+inline void SetVertexColour(cVertex2D *v, uint32 rgba) { v->r = rgba >> 24; v->g = rgba >> 16; v->b = rgba >> 8; v->a = rgba; }
+
+static void
+DrawTexturedRectangle(int32 left, int32 top, int32 u1, int32 v1, int32 right, int32 bottom, int32 u2, int32 v2)	// 0x2C9288: does not use the texture coordinates, always the whole texture
+{
+	cVertex2D vertices[4];
+	int16 x1 = left + 0x800;
+	int16 y1 = top + 0x800;
+	int16 x2 = right + 0x800;
+	int16 y2 = bottom + 0x800;
+	vertices[0].x = x1; vertices[0].y = y1; vertices[0].u = 0; vertices[0].v = 0;
+	vertices[1].x = x2; vertices[1].y = y1; vertices[1].u = 0x8000; vertices[1].v = 0;
+	vertices[2].x = x1; vertices[2].y = y2; vertices[2].u = 0; vertices[2].v = 0x8000;
+	vertices[3].x = x2; vertices[3].y = y2; vertices[3].u = 0x8000; vertices[3].v = 0x8000;
+	for(int32 i = 0; i != 4; i++){
+		SetVertexColour(&vertices[i], 0xFFFFFFFF);
+		vertices[i].z = 0;
+	}
+	DrawVertices2D(4, 0, 4, 0, vertices, 1, 1);
+}
+
+static float gReflectionLight1X = 0.20000002f;		// 3D757C, position and size of the two lights, 1.0 is the width of the texture
+static float gReflectionLight1Y = 0.0f;		// 3D7580
+static float gReflectionLight1Size = 0.7f;	// 3D7584
+static float gReflectionLight2X = 0.9f;		// 3D7588
+static float gReflectionLight2Y = 0.1f;		// 3D758C
+static float gReflectionLight2Size = 0.3f;	// 3D7590
+
+// Makes the texture that the cars reflect: a small copy of the last picture (128 x 128) and two coronas, which move with the direction of the camera
+void
+MakeEnvironmentTexture()	// 0x2C9378
+{
+	int32 picture = GetDrawnPictureAddress();
+	int32 width = GetScreenWidth();
+	int32 height = GetScreenHeight();
+	uint32 format = GetPictureFormat();
+	int32 depth = GetScreenX();
+	uint32 depthFormat = GetDepthFormat();
+	GetDisplayState()->environment->MakeTexture(picture << 11, format, width, height, depth, depthFormat, gVideoMemoryStart, 7, 7, 2);
+
+	float angle = Atan2(-TheCamera.GetForward().x, TheCamera.GetForward().y);
+	int32 shift = (int32)((angle * (1.0f / TWOPI) + 0.5f) * 128.0f);
+	int32 x = gReflectionLight1X * 128.0f;
+	int32 y = gReflectionLight1Y * 128.0f;
+	int32 size = gReflectionLight1Size * 128.0f;
+	int32 shift2 = shift - 128;
+	C_Texture *texture = *(C_Texture**)gpCoronaTexture[0];
+	gGSDevice.SetTextureStage(texture, 1, 0);
+	SetGSRegister(&gDisplayList, GS_ALPHA_2, (uint64)0xFF << 32 | 0x68);	// add
+	DrawTexturedRectangle(shift + x, y, 0, 0, shift + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+	DrawTexturedRectangle(shift2 + x, y, 0, 0, shift2 + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+	x = gReflectionLight2X * 128.0f;
+	y = gReflectionLight2Y * 128.0f;
+	size = gReflectionLight2Size * 128.0f;
+	DrawTexturedRectangle(shift + x, y, 0, 0, shift + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+	DrawTexturedRectangle(shift2 + x, y, 0, 0, shift2 + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+
+	SetFrameBuffer(1, picture << 11, width, height, format, 0);
+	SetZBuffer(1, depth << 11, depthFormat, 0);
+	SetGSRegister(GS_XYOFFSET_2, (uint64)(uint32)((0x800 - (width >> 1)) << 4) | (uint64)(uint32)((0x800 - (height >> 1)) << 4) << 32);
+	SetGSRegister(GS_TEST_2, 0x50002);
+	gGSDevice.FlushTextures();
+}
+
+void unk_2C9700() { MakeEnvironmentTexture(); }	// 0x2C9700, does nothing else
+
+// ---- 0x2E75A8
+static uint32 *AllocFromDisplayList2(uint32 numQuads) { return (uint32*)gDisplayList.Alloc(numQuads * 16); }	// 0x2E7608
+static uint32 *AllocFromHeap2(uint32 numQuads) { return (uint32*)new uint64[numQuads * 2]; }	// 0x2E7628
+
+struct sLinear { float scale, offset; };
+
+static void
+GetMapping(const sDisplayRect *from, const sDisplayRect *to, sLinear *map)	// 0x2E7F50: only across
+{
+	map->scale = to->w / from->w;
+	map->offset = to->x - from->x * to->w / from->w;
+}
+
+static float
+Truncate(float x)	// 0x2E7E28: whole part of a number that is not negative, without the conversion to int; below 1 it is 0
+{
+	uint32 bits = *(uint32*)&x;
+	if(x < 1.0f)
+		return 0.0f;
+	bits &= ~(0x7FFFFF >> ((bits >> 23) + 1));
+	return *(float*)&bits;
+}
+
+// The next multiple of 32, or the end
+static float
+NextStrip(uint32 end, int32 *atEnd, float x)	// 0x2E7E78
+{
+	uint32 n = (uint32)(Truncate(x));
+	*atEnd = 0;
+	int32 step;
+	if((n & 31) == 0)
+		step = 32;
+	else
+		step = ((n + 31) & ~31) - n;
+	n += step;
+	if(n >= end){
+		*atEnd = 1;
+		return end;
+	}
+	*atEnd = 0;
+	return n;
+}
+
+inline uint64 HalfColour(const CRGBA &c) { return (uint64)(c.a >> 1) << 24 | (uint64)(c.b >> 1) << 16 | (uint64)(c.g >> 1) << 8 | (uint64)(c.r >> 1); }
+
+// Draws a part of a texture into a rectangle; a new strip begins where the page of the texture or of the picture changes
+static sGsList *
+MakeTexturedRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint32 x, uint32 y, uint64 primitive, uint32 *(*alloc)(uint32), int32 forCall, CRGBA colour)	// 0x2E7648
+{
+	sLinear toDest, toSource;
+	GetMapping(source, dest, &toDest);
+	GetMapping(dest, source, &toSource);
+	int32 sourceEnd = 0, destEnd = 0;
+	uint32 num = 2;
+	float s = source->x;
+	float d = dest->x;
+	d = NextStrip((uint32)(dest->x + dest->w), &destEnd, d);
+	while(!sourceEnd){
+		s = NextStrip((uint32)(source->x + source->w), &sourceEnd, s);
+		if(d <= toDest.scale * s + toDest.offset){
+			s = toSource.scale * d + toSource.offset;
+			if(destEnd)
+				sourceEnd = 1;
+			else
+				sourceEnd = 0;
+			d = NextStrip((uint32)(dest->x + dest->w), &destEnd, d);
+		}
+		num += 2;
+	}
+	num = num * 3 + 1;
+	sGsList *list = (sGsList*)alloc((num * 16 + (forCall ? 0x30 : 0x20)) >> 4);
+	list->dma = (uint32)((num + 1) | 0x10000000);
+	list->vif0 = 0;
+	list->vif1 = (num + 1) | 0x51000000;
+	list->gif = PackGifTag(num, 1);
+	list->regs = 0xE;
+	list->data[0].value = primitive;
+	list->data[0].reg = GS_PRIM;
+
+	sGsRegister *p = &list->data[1];
+	sourceEnd = 0;
+	destEnd = 0;
+	s = source->x;
+	float left = dest->x;
+	d = NextStrip((uint32)(dest->x + dest->w), &destEnd, left);
+	p[0].reg = GS_UV;
+	p[0].value = PackXY(ToFixed4(s + 0.5f), ToFixed4(source->y + 0.5f));
+	p[1].reg = GS_RGBAQ;
+	p[1].value = HalfColour(colour);
+	p[2].reg = GS_XYZ2;
+	p[2].value = PackXY(ToFixed4(left + x), ToFixed4(dest->y + y));
+	p[3].reg = GS_UV;
+	p[3].value = PackXY(ToFixed4(s + 0.5f), ToFixed4(source->y + source->h + 0.5f));
+	p[4].reg = GS_RGBAQ;
+	p[4].value = HalfColour(colour);
+	p[5].reg = GS_XYZ2;
+	p[5].value = PackXY(ToFixed4(left + x), ToFixed4(dest->y + y + dest->h));
+	p += 6;
+	while(!sourceEnd){
+		s = NextStrip((uint32)(source->x + source->w), &sourceEnd, s);
+		left = toDest.scale * s + toDest.offset;
+		if(d <= left){
+			left = d;
+			s = toSource.scale * left + toSource.offset;
+			if(destEnd)
+				sourceEnd = 1;
+			else
+				sourceEnd = 0;
+			d = NextStrip((uint32)(dest->x + dest->w), &destEnd, d);
+		}
+		p[0].reg = GS_UV;
+		p[0].value = PackXY(ToFixed4(s + 0.5f), ToFixed4(source->y + 0.5f));
+		p[1].reg = GS_RGBAQ;
+		p[1].value = HalfColour(colour);
+		p[2].reg = GS_XYZ2;
+		p[2].value = PackXY(ToFixed4(left + x), ToFixed4(dest->y + y));
+		p[3].reg = GS_UV;
+		p[3].value = PackXY(ToFixed4(s + 0.5f), ToFixed4(source->y + source->h + 0.5f));
+		p[4].reg = GS_RGBAQ;
+		p[4].value = HalfColour(colour);
+		p[5].reg = GS_XYZ2;
+		p[5].value = PackXY(ToFixed4(left + x), ToFixed4(dest->y + y + dest->h));
+		p += 6;
+	}
+	if(forCall){
+		sGsList *end = (sGsList*)p;
+		end->dma = 0x60000000;	// `ret`
+		end->vif0 = 0;
+		end->vif1 = 0;
+	}
+	return list;
+}
+
+static void
+DrawRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint32 x, uint32 y, uint64 primitive, CRGBA colour)	// 0x2E75A8
+{
+	MakeTexturedRectangle(source, dest, x, y, primitive, AllocFromDisplayList2, 0, colour);
+}
+
+sGsList *
+CreateTexturedRectangleList(const sDisplayRect *source, const sDisplayRect *dest, uint32 x, uint32 y, uint64 primitive, CRGBA colour)	// 0x2E75D8, for the movie player
+{
+	return MakeTexturedRectangle(source, dest, x, y, primitive, AllocFromHeap2, 1, colour);
+}

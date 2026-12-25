@@ -1,0 +1,131 @@
+diff -ruN SDL2-2.32.10/src/video/offscreen/SDL_offscreenvideo.c b/src/video/offscreen/SDL_offscreenvideo.c
+--- a/src/video/offscreen/SDL_offscreenvideo.c	2025-01-01 23:47:53.000000000 +0800
++++ b/src/video/offscreen/SDL_offscreenvideo.c	2026-12-23 15:33:10.151004875 +0800
+@@ -37,6 +37,7 @@
+ #include "SDL_offscreenframebuffer_c.h"
+ #include "SDL_offscreenopengles.h"
+ #include "SDL_offscreenwindow.h"
++#include "SDL_offscreenvulkan.h"
+ 
+ #define OFFSCREENVID_DRIVER_NAME "offscreen"
+ 
+@@ -86,6 +87,13 @@
+     device->GL_SetSwapInterval = OFFSCREEN_GLES_SetSwapInterval;
+ #endif
+ 
++#ifdef SDL_VIDEO_VULKAN
++    device->Vulkan_LoadLibrary = OFFSCREEN_Vulkan_LoadLibrary;
++    device->Vulkan_UnloadLibrary = OFFSCREEN_Vulkan_UnloadLibrary;
++    device->Vulkan_GetInstanceExtensions = OFFSCREEN_Vulkan_GetInstanceExtensions;
++    device->Vulkan_CreateSurface = OFFSCREEN_Vulkan_CreateSurface;
++#endif
++
+     /* "Window" */
+     device->CreateSDLWindow = OFFSCREEN_CreateWindow;
+     device->DestroyWindow = OFFSCREEN_DestroyWindow;
+diff -ruN SDL2-2.32.10/src/video/offscreen/SDL_offscreenvulkan.c b/src/video/offscreen/SDL_offscreenvulkan.c
+--- a/src/video/offscreen/SDL_offscreenvulkan.c	1970-01-01 08:00:00.000000000 +0800
++++ b/src/video/offscreen/SDL_offscreenvulkan.c	2026-12-23 15:33:10.144837189 +0800
+@@ -0,0 +1,83 @@
++/* Not part of the SDL release: added for this project (vendor/SDL2-offscreen-vulkan.patch).
++   Vulkan for the offscreen video driver: surfaces of VK_EXT_headless_surface, nothing is ever shown. */
++#include "../../SDL_internal.h"
++
++#if defined(SDL_VIDEO_DRIVER_OFFSCREEN) && defined(SDL_VIDEO_VULKAN)
++
++#include "SDL_offscreenvideo.h"
++#include "SDL_offscreenvulkan.h"
++#include "SDL_loadso.h"
++
++int OFFSCREEN_Vulkan_LoadLibrary(_THIS, const char *path)
++{
++    if (_this->vulkan_config.loader_handle) {
++        return SDL_SetError("Vulkan already loaded");
++    }
++    if (!path) {
++        path = SDL_getenv("SDL_VULKAN_LIBRARY");
++    }
++    if (!path) {
++        path = "libvulkan.so.1";
++    }
++    _this->vulkan_config.loader_handle = SDL_LoadObject(path);
++    if (!_this->vulkan_config.loader_handle) {
++        return -1;
++    }
++    SDL_strlcpy(_this->vulkan_config.loader_path, path, SDL_arraysize(_this->vulkan_config.loader_path));
++    _this->vulkan_config.vkGetInstanceProcAddr = SDL_LoadFunction(_this->vulkan_config.loader_handle, "vkGetInstanceProcAddr");
++    if (_this->vulkan_config.vkGetInstanceProcAddr) {
++        _this->vulkan_config.vkEnumerateInstanceExtensionProperties =
++            (void *)((PFN_vkGetInstanceProcAddr)_this->vulkan_config.vkGetInstanceProcAddr)(VK_NULL_HANDLE, "vkEnumerateInstanceExtensionProperties");
++        if (_this->vulkan_config.vkEnumerateInstanceExtensionProperties) {
++            return 0;
++        }
++    }
++    OFFSCREEN_Vulkan_UnloadLibrary(_this);
++    return SDL_SetError("%s is not a Vulkan loader", path);
++}
++
++void OFFSCREEN_Vulkan_UnloadLibrary(_THIS)
++{
++    if (_this->vulkan_config.loader_handle) {
++        SDL_UnloadObject(_this->vulkan_config.loader_handle);
++        _this->vulkan_config.loader_handle = NULL;
++    }
++}
++
++SDL_bool OFFSCREEN_Vulkan_GetInstanceExtensions(_THIS, SDL_Window *window, unsigned *count, const char **names)
++{
++    static const char *const extensions[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME };
++    if (!_this->vulkan_config.loader_handle) {
++        SDL_SetError("Vulkan is not loaded");
++        return SDL_FALSE;
++    }
++    return SDL_Vulkan_GetInstanceExtensions_Helper(count, names, SDL_arraysize(extensions), extensions);
++}
++
++SDL_bool OFFSCREEN_Vulkan_CreateSurface(_THIS, SDL_Window *window, VkInstance instance, VkSurfaceKHR *surface)
++{
++    PFN_vkGetInstanceProcAddr getProc = (PFN_vkGetInstanceProcAddr)_this->vulkan_config.vkGetInstanceProcAddr;
++    PFN_vkCreateHeadlessSurfaceEXT create;
++    VkHeadlessSurfaceCreateInfoEXT info;
++    VkResult result;
++
++    if (!_this->vulkan_config.loader_handle) {
++        SDL_SetError("Vulkan is not loaded");
++        return SDL_FALSE;
++    }
++    create = (PFN_vkCreateHeadlessSurfaceEXT)getProc(instance, "vkCreateHeadlessSurfaceEXT");
++    if (!create) {
++        SDL_SetError(VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME " extension is not enabled in the Vulkan instance.");
++        return SDL_FALSE;
++    }
++    SDL_zero(info);
++    info.sType = VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT;
++    result = create(instance, &info, NULL, surface);
++    if (result != VK_SUCCESS) {
++        SDL_SetError("vkCreateHeadlessSurfaceEXT failed: %s", SDL_Vulkan_GetResultString(result));
++        return SDL_FALSE;
++    }
++    return SDL_TRUE;
++}
++
++#endif
+diff -ruN SDL2-2.32.10/src/video/offscreen/SDL_offscreenvulkan.h b/src/video/offscreen/SDL_offscreenvulkan.h
+--- a/src/video/offscreen/SDL_offscreenvulkan.h	1970-01-01 08:00:00.000000000 +0800
++++ b/src/video/offscreen/SDL_offscreenvulkan.h	2026-12-23 15:33:10.145334451 +0800
+@@ -0,0 +1,15 @@
++/* Not part of the SDL release: added for this project (vendor/SDL2-offscreen-vulkan.patch) */
++#ifndef SDL_offscreenvulkan_h_
++#define SDL_offscreenvulkan_h_
++
++#include "../SDL_vulkan_internal.h"
++#include "../SDL_sysvideo.h"
++
++#if defined(SDL_VIDEO_DRIVER_OFFSCREEN) && defined(SDL_VIDEO_VULKAN)
++extern int OFFSCREEN_Vulkan_LoadLibrary(_THIS, const char *path);
++extern void OFFSCREEN_Vulkan_UnloadLibrary(_THIS);
++extern SDL_bool OFFSCREEN_Vulkan_GetInstanceExtensions(_THIS, SDL_Window *window, unsigned *count, const char **names);
++extern SDL_bool OFFSCREEN_Vulkan_CreateSurface(_THIS, SDL_Window *window, VkInstance instance, VkSurfaceKHR *surface);
++#endif
++
++#endif

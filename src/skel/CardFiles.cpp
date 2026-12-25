@@ -1,0 +1,247 @@
+// Memory card in port 1: a directory of this machine (environment variable LCS_SAVE). Calls are done at once, sceMcSync gives the result.
+// Port 2 is empty
+#define _FILE_OFFSET_BITS 64
+#define _TIME_BITS 64
+#include <dirent.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include "skel.h"
+#include "libmc.h"
+
+static char gRoot[400], gCurrent[256];	// gCurrent: "" or "/BASLUS-21423..."
+static int32 gCommand, gResult;
+static bool gPending;
+static bool gFormatted = true;
+static int gHandles[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+
+static bool gEscaped;	// the disk does not take every name (exFAT and FAT of the handhelds: "1: Slacker"): such letters are written as %3A
+
+void
+CardDirectory(const char *path)
+{
+	if(path == nil)
+		return;
+	snprintf(gRoot, sizeof(gRoot), "%s", path);
+	char plain[420], hard[420];
+	snprintf(plain, sizeof(plain), "%s/.test", gRoot);
+	snprintf(hard, sizeof(hard), "%s/.te:st.", gRoot);
+	const int a = open(plain, O_WRONLY | O_CREAT, 0644), b = open(hard, O_WRONLY | O_CREAT, 0644);
+	gEscaped = (a >= 0 && b < 0) || getenv("LCS_CARDNAMES");	// LCS_CARDNAMES: test
+	if(a >= 0){ close(a); unlink(plain); }
+	if(b >= 0){ close(b); unlink(hard); }
+}
+
+static void
+Escape(char *out, uint32 size, const char *path)
+{
+	uint32 n = 0;
+	for(const char *p = path; *p && n + 4 < size; p++){
+		const bool last = p[1] == 0 || p[1] == '/', dot = (*p == '.' || *p == ' ') && last && p > path && p[-1] != '/';	// at the end of a name they get lost
+		if(gEscaped && ((uint8)*p < 32 || (uint8)*p >= 127 || strchr(":*?\"<>|\\%", *p) || dot))
+			n += snprintf(out + n, size - n, "%%%02X", (uint8)*p);
+		else
+			out[n++] = *p;
+	}
+	out[n] = 0;
+}
+
+static void
+Unescape(char *name)
+{
+	if(!gEscaped)
+		return;
+	char *to = name;
+	for(const char *p = name; *p; p++){
+		unsigned int c;
+		if(*p == '%' && sscanf(p + 1, "%2x", &c) == 1 && p[1] && p[2]){ *to++ = c; p += 2; }
+		else *to++ = *p;
+	}
+	*to = 0;
+}
+
+static int Done(int32 command, int32 result) { gCommand = command; gResult = result; gPending = true; PlatformSpend(CYCLES_PER_MS); return 0; }
+static bool Present(int port) { return port == 0 && gRoot[0]; }
+
+// Path of a file on the card; never outside of the directory
+static bool
+Path(char *out, uint32 size, const char *name)
+{
+	char full[512];
+	if(name[0] == '/')
+		snprintf(full, sizeof(full), "%s", name);
+	else
+		snprintf(full, sizeof(full), "%s/%s", gCurrent, name);
+	for(const char *p = full; (p = strstr(p, "..")); p += 2)	// the part ".." is refused; "1: In the beginning..." is the name of a save
+		if((p == full || p[-1] == '/') && (p[2] == 0 || p[2] == '/'))
+			return false;
+	char name2[1000];
+	Escape(name2, sizeof(name2), full);
+	snprintf(out, size, "%s%s", gRoot, name2);
+	for(uint32 n = strlen(out); n && out[n - 1] == '/'; n--) out[n - 1] = 0;
+	return true;
+}
+
+static void
+Date(sceMcStDateTime *out, time_t t)
+{
+	struct tm *d = gmtime(&t);
+	out->Resv2 = 0; out->Sec = d->tm_sec; out->Min = d->tm_min; out->Hour = d->tm_hour; out->Day = d->tm_mday; out->Month = d->tm_mon + 1; out->Year = d->tm_year + 1900;
+}
+
+// The card lists its files in the order in which they were made. The game writes ".", "..", its first file, icon.sys and the icon before the saves, whose names begin with a digit, and looks for saves from the 6th entry on
+static int32 ListGroup(const char *name) { return name[0] == '.' ? 0 : name[0] >= '0' && name[0] <= '9' ? 2 : 1; }
+static bool IsListedBefore(const char *a, const char *b) { int32 x = ListGroup(a), y = ListGroup(b); return x != y ? x < y : strcmp(a, b) < 0; }
+
+static bool
+Matches(const char *pattern, const char *name)
+{
+	if(*pattern == '*') return Matches(pattern + 1, name) || (*name && Matches(pattern, name + 1));
+	if(*pattern == 0) return *name == 0;
+	return *name && (*pattern == '?' || *pattern == *name) && Matches(pattern + 1, name + 1);
+}
+
+extern "C" {
+int sceMcInit() { return 0; }
+int
+sceMcSync(int mode, int *cmd, int *result)
+{
+	if(!gPending)
+		return -1;
+	gPending = false;
+	if(cmd) *cmd = gCommand;
+	if(result) *result = gResult;
+	return 1;
+}
+int
+sceMcGetInfo(int port, int slot, int *type, int *free, int *format)
+{
+	if(type) *type = Present(port) ? sceMcTypePS2 : sceMcTypeNoCard;
+	if(free) *free = Present(port) ? 7000 : 0;
+	if(format) *format = Present(port) && gFormatted;
+	return Done(sceMcFuncNoCardInfo, Present(port) ? sceMcResSucceed : -10);
+}
+int
+sceMcOpen(int port, int slot, const char *name, int mode)
+{
+	char path[1024];
+	if(!Present(port) || !Path(path, sizeof(path), name))
+		return Done(sceMcFuncNoOpen, sceMcResNoEntry);
+	for(int32 i = 0; i < 8; i++)
+		if(gHandles[i] < 0){
+			gHandles[i] = open(path, ((mode & 3) == SCE_RDONLY ? O_RDONLY : (mode & 3) == 2 ? O_WRONLY : O_RDWR) | (mode & SCE_CREAT ? O_CREAT : 0), 0644);
+			return Done(sceMcFuncNoOpen, gHandles[i] < 0 ? sceMcResNoEntry : i);
+		}
+	return Done(sceMcFuncNoOpen, sceMcResUpLimitHandle);
+}
+int
+sceMcClose(int fd)
+{
+	if((uint32)fd >= 8 || gHandles[fd] < 0)
+		return Done(sceMcFuncNoClose, sceMcResNoEntry);
+	fsync(gHandles[fd]);	// a handheld may be switched off at any time
+	close(gHandles[fd]);
+	gHandles[fd] = -1;
+	return Done(sceMcFuncNoClose, sceMcResSucceed);
+}
+int sceMcRead(int fd, void *buf, int size) { return Done(sceMcFuncNoRead, (uint32)fd < 8 && gHandles[fd] >= 0 ? (int32)read(gHandles[fd], buf, size) : (int32)sceMcResNoEntry); }
+int sceMcWrite(int fd, const void *buf, int size) { return Done(sceMcFuncNoWrite, (uint32)fd < 8 && gHandles[fd] >= 0 ? (int32)write(gHandles[fd], buf, size) : (int32)sceMcResNoEntry); }
+int sceMcFlush(int fd) { return Done(sceMcFuncNoFlush, sceMcResSucceed); }
+int
+sceMcMkdir(int port, int slot, const char *name)
+{
+	char path[1024];
+	if(!Present(port) || !Path(path, sizeof(path), name))
+		return Done(sceMcFuncNoMkdir, sceMcResNoEntry);
+	return Done(sceMcFuncNoMkdir, mkdir(path, 0755) == 0 ? sceMcResSucceed : sceMcResNoEntry);
+}
+int
+sceMcChdir(int port, int slot, const char *name, char *pwd)
+{
+	char path[1024];
+	struct stat st;
+	if(pwd) strcpy(pwd, gCurrent[0] ? gCurrent : "/");
+	if(!Present(port) || !Path(path, sizeof(path), name) || stat(path, &st) < 0 || !S_ISDIR(st.st_mode))
+		return Done(sceMcFuncNoChDir, sceMcResNoEntry);
+	snprintf(gCurrent, sizeof(gCurrent), "%s", path + strlen(gRoot));
+	Unescape(gCurrent);
+	return Done(sceMcFuncNoChDir, sceMcResSucceed);
+}
+int
+sceMcGetDir(int port, int slot, const char *name, unsigned int mode, int maxent, sceMcTblGetDir *table)
+{
+	char path[1024];
+	if(!Present(port) || !Path(path, sizeof(path), name))
+		return Done(sceMcFuncNoGetDir, sceMcResNoEntry);
+	char *pattern = strrchr(path, '/');
+	*pattern++ = 0;
+	Unescape(pattern);
+	DIR *d = opendir(path);
+	if(d == nil)
+		return Done(sceMcFuncNoGetDir, sceMcResNoEntry);
+	enum { MAX_FILES = 256 };
+	char *names[MAX_FILES];
+	int32 numNames = 0, n = 0;
+	while(struct dirent *e = readdir(d))
+		if(numNames < MAX_FILES){
+			Unescape(e->d_name);
+			int32 i = numNames++;
+			for(; i > 0 && IsListedBefore(e->d_name, names[i - 1]); i--) names[i] = names[i - 1];
+			names[i] = strdup(e->d_name);
+		}
+	closedir(d);
+	bool root = strcmp(path, gRoot) == 0;
+	for(int32 i = 0; i < numNames; free(names[i++])){
+		if(n >= maxent || !Matches(pattern, names[i]) || (root && names[i][0] == '.'))
+			continue;
+		char file[2100], onDisk[1000];
+		struct stat st;
+		Escape(onDisk, sizeof(onDisk), names[i]);
+		snprintf(file, sizeof(file), "%s/%s", path, names[i][0] == '.' ? names[i] : onDisk);
+		if(stat(file, &st) < 0)
+			continue;
+		memset(&table[n], 0, sizeof(table[n]));
+		Date(&table[n]._Create, st.st_mtime);
+		Date(&table[n]._Modify, st.st_mtime);
+		table[n].FileSizeByte = S_ISDIR(st.st_mode) ? 2 : st.st_size;
+		table[n].AttrFile = (S_ISDIR(st.st_mode) ? 0x8427 : 0x8417) | sceMcFileAttrClosed;
+		snprintf((char*)table[n].EntryName, sizeof(table[n].EntryName), "%s", names[i]);
+		n++;
+	}
+	return Done(sceMcFuncNoGetDir, n);
+}
+int
+sceMcDelete(int port, int slot, const char *name)
+{
+	char path[1024];
+	if(!Present(port) || !Path(path, sizeof(path), name) || strlen(path) <= strlen(gRoot) + 1)
+		return Done(sceMcFuncNoDelete, sceMcResNoEntry);
+	return Done(sceMcFuncNoDelete, unlink(path) == 0 || rmdir(path) == 0 ? sceMcResSucceed : sceMcResNoEntry);
+}
+int sceMcFormat(int port, int slot) { return Done(sceMcFuncNoFormat, Present(port) ? sceMcResSucceed : sceMcResNoEntry); }	// nothing is deleted
+int sceMcSetFileInfo(int port, int slot, const char *name, const char *info, unsigned int valid) { return Done(sceMcFuncNoFileInfo, Present(port) ? sceMcResSucceed : sceMcResNoEntry); }
+int sceMcGetEntSpace(int port, int slot, const char *path) { return Done(sceMcFuncNoEntSpace, Present(port) ? 100 : (int32)sceMcResNoEntry); }
+
+// The clock of the console: the day the program was built plus the virtual time, so that every run is the same; in real time the clock of this machine
+#define BCD(n) ((n) / 10 * 16 + (n) % 10)
+int
+sceCdReadClock(sceCdCLOCK *c)
+{
+	if(gRealTime){
+		time_t now = time(0);
+		struct tm *d = localtime(&now);
+		c->stat = 0; c->pad = 0;
+		c->second = BCD(d->tm_sec); c->minute = BCD(d->tm_min); c->hour = BCD(d->tm_hour); c->day = BCD(d->tm_mday); c->month = BCD(d->tm_mon + 1); c->year = BCD(d->tm_year % 100);
+		return 1;
+	}
+	uint32 s = (uint32)(gNow / CYCLES_PER_MS / 1000) + 12 * 3600;
+	c->stat = 0; c->pad = 0;
+	c->second = BCD(s % 60); c->minute = BCD(s / 60 % 60); c->hour = BCD(s / 3600 % 24);
+	c->day = BCD(11 + s / 86400 % 18); c->month = 5; c->year = 6;
+	return 1;
+}
+void sceScfGetLocalTimefromRTC(sceCdCLOCK *clock) {}
+}

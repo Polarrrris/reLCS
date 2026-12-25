@@ -1,0 +1,184 @@
+// Files and streams of the renderer library (0x2da938-0x2daf28). The files are read through a buffer of 32 kB
+#include "rsllib.h"
+#include "cdfile.h"
+#include "basestring.h"
+
+base::cStringT<char> gCurrentDirectory;	// 3d9a90
+
+struct RslFile {	// name ours, size 0x14
+	cUmdFile *file;
+	int32 position;
+	int32 bufferPosition;	// -1: nothing in the buffer
+	int32 bufferLength;
+	uint8 *buffer;
+};
+enum { RSLFILE_BUFFERSIZE = 32768 };
+
+void *
+RslfOpen(const char *name, const char *mode)
+{
+	base::cStringT<char> path;
+	{
+		base::cStringT<char> full(gCurrentDirectory.m_data, gCurrentDirectory.m_length, name, strlen(name));
+		path.SetImpl(full.m_data, full.m_length);
+	}
+	cUmdFile *umdFile = UmdOpen(path.m_data);
+	if(umdFile){
+		RslFile *file = new RslFile;
+		file->file = umdFile;
+		file->bufferPosition = -1;
+		file->position = 0;
+		file->buffer = nil;
+		return file;
+	}
+	return nil;
+}
+
+int32
+RslfClose(void *f)
+{
+	RslFile *file = (RslFile*)f;
+	UmdClose(file->file);
+	delete[] file->buffer;
+	delete file;
+	return true;
+}
+
+uint32
+RslfRead(void *buf, uint32 size, uint32 count, void *f)	// 2daa90
+{
+	RslFile *file = (RslFile*)f;
+	uint32 bytes = count * size;
+	uint32 done = 0;
+	while(done < bytes){
+		if((file->position & ~(RSLFILE_BUFFERSIZE - 1)) != file->bufferPosition){
+			if(file->buffer == nil)
+				file->buffer = new uint8[RSLFILE_BUFFERSIZE];
+			file->bufferPosition = file->position & ~(RSLFILE_BUFFERSIZE - 1);
+			UmdSeek(file->file, file->bufferPosition, 0);
+			int32 left = UmdGetSize(file->file) - file->bufferPosition;
+			file->bufferLength = UmdRead(file->file, file->buffer, RSLFILE_BUFFERSIZE < left ? RSLFILE_BUFFERSIZE : left);
+		}
+		int32 offset = file->position - file->bufferPosition;
+		int32 available = file->bufferLength - offset;
+		if(available == 0)
+			break;
+		int32 length = bytes - done;
+		if(available < length)
+			length = available;
+		memcpy((uint8*)buf + done, file->buffer + offset, length);
+		done += length;
+		file->position += length;
+	}
+	return done;
+}
+
+int32
+RslfSeek(void *f, long offset, int32 origin)
+{
+	RslFile *file = (RslFile*)f;
+	if(origin == 0)
+		file->position = offset;
+	else if(origin == 1)
+		file->position += (int32)offset;
+	else if(origin == 2)
+		file->position = UmdGetSize(file->file) - (int32)offset;
+	int32 size = UmdGetSize(file->file);
+	int32 position = file->position;
+	return file->position = position < 0 ? 0 : size < position ? size : position;
+}
+
+extern "C" void
+SkySetDirectory(const char *directory)
+{
+	gCurrentDirectory.SetImpl(directory, directory ? strlen(directory) : 0);
+}
+
+void SkyRegisterFileOnCd(const char *name) {}
+
+RslStream *
+RslStreamOpen(RslStreamType streamType, RslStreamAccessType access, const void *data)
+{
+	int32 type = streamType;
+	if(type == rslSTREAMFILENAME){
+		char mode[8];
+		char *p = mode;
+		if(access & 1) *p++ = 'r';
+		if(access & 2) *p++ = 'w';
+		p[0] = 'b';
+		p[1] = '\0';
+		void *file = RslfOpen((const char*)data, mode);
+		if(file == nil)
+			return nil;
+		data = file;
+		type = rslSTREAMFILE;
+	}
+	if(type == rslSTREAMFILE){
+		RslStream *stream = new RslStream;
+		stream->type = type;
+		stream->access = access;
+		stream->file = (void*)data;
+		return stream;
+	}
+	if(type == rslSTREAMMEMORY){
+		RslStream *stream = new RslStream;
+		stream->type = type;
+		stream->access = access;
+		stream->memory = ((const RslMemory*)data)->start;
+		stream->size = ((const RslMemory*)data)->length;
+		stream->position = 0;
+		return stream;
+	}
+	return nil;
+}
+
+bool
+RslStreamClose(RslStream *stream, void *data)
+{
+	if(stream){
+		switch(stream->type){
+		case rslSTREAMFILE:
+			RslfClose(stream->file);
+			break;
+		case rslSTREAMMEMORY:
+			break;
+		default:
+			return false;
+		}
+		delete stream;
+	}
+	return true;
+}
+
+RslStream *
+RslStreamSkip(RslStream *stream, uint32 offset)
+{
+	if(stream->type == rslSTREAMFILE){
+		RslfSeek(stream->file, offset, 1);
+		return stream;
+	}
+	if(stream->type == rslSTREAMMEMORY){
+		uint32 left = stream->size - stream->position;
+		if(left < offset)
+			offset = left;
+		stream->position += offset;
+		return stream;
+	}
+	return nil;
+}
+
+uint32
+RslStreamRead(RslStream *stream, void *buf, uint32 length)
+{
+	if(stream->type == rslSTREAMFILE)
+		return RslfRead(buf, 1, length, stream->file);
+	if(stream->type == rslSTREAMMEMORY){
+		uint32 left = stream->size - stream->position;
+		if(left < length)
+			length = left;
+		memcpy(buf, stream->memory + stream->position, length);
+		stream->position += length;
+		return length;
+	}
+	return 0;
+}

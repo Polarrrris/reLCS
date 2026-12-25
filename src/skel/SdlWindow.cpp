@@ -1,0 +1,128 @@
+// The window, its events and the real clock, with SDL2. What the events mean for the pad: SdlInput.cpp. The window itself is opened by librw (rw/gfx.cpp or EmptyDevice.cpp)
+#include <SDL.h>
+#include "window.h"
+#include "device.h"
+#include "sdlinput.h"
+#include "sdlsound.h"
+#include "situation.h"
+#include "../extras/settings.h"
+
+static bool gOpen, gQuit;
+static bool gFocusLost, gMinimised;	// the program stands still as long as one of them is true
+static bool gMouseCaught;
+static void InputLog(const char *text) { PlatformLog("%s\n", text); }
+
+void
+WindowInit()
+{
+	sNormalFloats normal;	// also for the threads that SDL and the driver start here
+#ifdef LCS_EMPTY_DEVICE	// otherwise RslEngineInit opens the window, because the objects of librw need their plugins first
+	gfx::InitParams params = { "Liberty City Stories", 640, 448, nullptr, false };
+	if(!gfx::Init(params))
+		PlatformFail("no window");
+#endif
+	gOpen = true;
+	SkelInputInit(InputLog);
+}
+
+static void
+HandleEvent(const SDL_Event &event)
+{
+#ifndef LCS_EMPTY_DEVICE
+	if(event.type == SDL_KEYDOWN && event.key.keysym.scancode == SDL_SCANCODE_RETURN && (event.key.keysym.mod & KMOD_ALT)){
+		if(!event.key.repeat){
+			SetSettingFullscreen(!gfx::IsFullscreen());
+			gfx::SetFullscreen(!gfx::IsFullscreen());
+		}
+		return;
+	}
+#endif
+	SkelInputEvent(&event);
+	if(event.type == SDL_QUIT)
+		gQuit = true;
+	else if(event.type == SDL_WINDOWEVENT)
+		switch(event.window.event){
+		case SDL_WINDOWEVENT_FOCUS_LOST: gFocusLost = true; break;
+		case SDL_WINDOWEVENT_FOCUS_GAINED: gFocusLost = false; break;
+		case SDL_WINDOWEVENT_MINIMIZED: gMinimised = true; break;
+		case SDL_WINDOWEVENT_RESTORED:
+		case SDL_WINDOWEVENT_MAXIMIZED: gMinimised = false; break;
+		}
+}
+
+// The game wants the movements of the mouse, menus and other programs want the pointer
+static void
+CatchMouse(bool on)
+{
+	if(on != gMouseCaught){
+		SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
+		gMouseCaught = on;
+	}
+}
+
+void
+WindowPicture()
+{
+	int situation = GameSituation();
+	const bool stickDownLooksUp = GameStickDownLooksUp();
+	sNormalFloats normal;
+#ifdef LCS_EMPTY_DEVICE
+	gfx::EndFrame(nullptr);	// otherwise the end of the frame in fakersl has done it
+#endif
+	SDL_Event event;
+	while(SDL_PollEvent(&event))
+		HandleEvent(event);
+	if((gFocusLost || gMinimised) && !gQuit){	// game, clock and sound stand still together
+		CatchMouse(false);
+		SkelAudioPause(true);
+		while((gFocusLost || gMinimised) && !gQuit)
+			if(SDL_WaitEvent(&event))
+				HandleEvent(event);
+		SkelAudioPause(false);
+		PlatformResume();
+	}
+	if(gQuit)
+		PlatformExit(0);
+	CatchMouse(situation != SITUATION_MENU);
+	SkelInputSetMouse(1.0f, false, stickDownLooksUp);
+	SkelInputPicture((eSkelSituation)situation);
+}
+
+void
+WindowExit()
+{
+	if(!gOpen)
+		return;
+	gOpen = false;
+	sNormalFloats normal;
+	SkelInputShutdown();
+	gfx::Shutdown();
+}
+
+bool
+WindowPad(int port, sPadState *state)
+{
+	if(!gOpen || !SkelInputPadConnected(port))
+		return false;
+	*state = SkelInputPad(port);
+	return true;
+}
+
+void
+WindowShake(int port, bool small, unsigned char large)
+{
+	if(!gOpen)
+		return;
+	sNormalFloats normal;
+	SkelInputShake(port, small, large);
+}
+
+unsigned long long
+WindowClock()
+{
+	static const unsigned long long frequency = SDL_GetPerformanceFrequency();
+	unsigned long long t = SDL_GetPerformanceCounter();
+	return t / frequency * (CYCLES_PER_MS * 1000) + t % frequency * (CYCLES_PER_MS * 1000) / frequency;	// t % frequency < 1e9: no overflow
+}
+
+void WindowSleep(unsigned long long cycles) { SDL_Delay((Uint32)(cycles / CYCLES_PER_MS)); }	// less than a millisecond is left over: the caller asks again

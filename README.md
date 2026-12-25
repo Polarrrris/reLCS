@@ -1,0 +1,114 @@
+# reLCS
+
+GTA: Liberty City Stories, decompiled from the PlayStation 2 version to C++, running natively on Linux (x86-64 and ARM64) with a Vulkan renderer.
+
+This is a decompilation of the original executable, not a modification of reVC or of the earlier reLCS projects. The code was written from the machine code of the American version (SLUS-21423) and compared with it: **4,012 of 4,779 functions compile to the same instructions as the original** (289,990 of 582,411 instructions). The others were written from the same machine code, but still differ in their instructions. Names of functions and variables that the executable doesn't contain follow reVC where the game has the same thing.
+
+- **Vulkan** through [librw](https://github.com/aap/librw), with the Vulkan backend of [librw-vulkan](https://github.com/Polarrrris/librw-vulkan)
+- **The game at its original 30 Hz, the picture at the rate of the screen**: camera, people, vehicles and moving parts are interpolated
+- **Wide screen**, or the original 4:3
+- Two ways of drawing: one that follows the PS2's graphics chip closely, and a short one for handhelds
+- Sound, radio and saving as in the PS2 version
+- The files of the PS2 disc are used as they are, without converting them
+
+No game files, executables or saves are included. You need your own disc of the American PS2 version.
+
+**Looking for the R36S / PortMaster package?** See [reLCS-PortMaster](https://github.com/Polarrrris/reLCS-PortMaster).
+
+[繁體中文說明](#繁體中文說明)
+
+**The previous reLCS**, which was built on the source of reVC, is now [reLCS-Legacy](https://github.com/Polarrrris/reLCS-Legacy). Its converted game files and its saves don't work here.
+
+## State
+
+- Automatic tests start the missions, side jobs and other activities of the game with a player that goes to the targets by itself. They look for crashes and wrong memory accesses. Not every mission was played to its end, neither by the tests nor by hand.
+- Played on the Steam Deck and the R36S.
+- The movies at the start aren't played.
+- Only SLUS-21423 was tested. Other versions will not work: the tables of the game fit this one.
+
+## Build on Linux
+
+You need Bash, Git, CMake, Ninja, GCC with its plugin headers (`gcc-14-plugin-dev` on Debian, included on Arch), and development files for SDL2 and zlib. Clang doesn't work, because the build uses a GCC plugin to group floating point products like the original compiler. Running the game needs a Vulkan driver.
+
+```bash
+git clone https://github.com/Polarrrris/reLCS.git
+cd reLCS
+./build.sh
+```
+
+This gives `build/reLCS`. `JOBS` sets the number of parallel jobs (default 4). `ARM64=1 ./build.sh` builds `build-arm64/reLCS` for handhelds with a cross compiler in a Docker container.
+
+## Play
+
+Copy all files of your disc into a folder (the one with `SYSTEM.CNF` and `SLUS_214.23`). The files are only read. Then:
+
+```bash
+mkdir -p ~/reLCS/saves
+LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves RW_VK_CACHE_DIR=~/reLCS/cache build/reLCS
+```
+
+Controllers work through SDL2; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter switches to full screen.
+
+`settings.txt` beside the saves (1 = on, 0 = off; the variable has priority):
+
+| Entry | Variable | |
+|---|---|---|
+| `widescreen` | `LCS_WIDE` | the picture fills the window; off: 4:3 |
+| `highrate` | `LCS_HIFPS` | pictures between the ticks of the game |
+| `fullscreen` | `LCS_FULLSCREEN` | |
+| `simpleshaders` | `LCS_SIMPLE` | the short way of drawing, for handhelds; from the next start |
+
+## Folders
+
+`src/` has the folders of reVC (`core`, `control`, `peds`, `vehicles`, `renderer` ...). In addition:
+
+| | |
+|---|---|
+| `src/leeds`, `src/rsl` | base and render library of the original |
+| `src/fakersl`, `src/rw` | stand in for that render library, on librw |
+| `src/skel` | window, input, sound, files and memory card for the PC |
+| `src/extras` | settings of the PC version |
+| `pc/` | small helpers for the build: floating point as on the PS2 |
+| `vendor/` | librw and glslang |
+
+`cmake/game_files.txt` lists the decompiled files; the others were written for this port. Addresses in comments are those of the original executable.
+
+## Origin and credits
+
+- Rockstar Leeds and Rockstar North made the game.
+- [re3/reVC](https://github.com/halpz/re3) by aap, erorcun, Fire_Head, Nick007J, Serge, shfil and other contributors: names, class members and the structure of the source.
+- [librw](https://github.com/aap/librw) by aap and contributors ([license](vendor/librw/LICENSE)), [glslang](https://github.com/KhronosGroup/glslang) ([license](vendor/glslang/LICENSE.txt)), [SDL2](https://www.libsdl.org).
+- [Sanny Builder Library](https://library.sannybuilder.com): names of script commands.
+- `src/libm`: mathematics of fdlibm, Copyright (C) 1993 by Sun Microsystems, Inc.
+
+Like re3 and reVC, this code has no license:
+
+> We don't feel like we're in a position to give this code a license.\
+> The code should only be used for educational, documentation and modding purposes.\
+> We do not encourage piracy or commercial use.\
+> Please keep derivate work open source and give proper credit.
+
+This project is unofficial, isn't connected to Rockstar Games or Take-Two, and gives no rights to the original game.
+
+## 繁體中文說明
+
+這是《GTA：Liberty City Stories》PS2 版的反編譯專案：從原版執行檔還原成 C++ 原始碼，可在 Linux（x86-64 與 ARM64）上原生執行，使用 Vulkan 繪圖。
+
+它不是 reVC 或先前各個 reLCS 專案的修改版。程式碼是依照美版（SLUS-21423）的機器碼寫成，並逐一比對：**4,779 個函式中有 4,012 個編譯後與原版指令完全相同**（582,411 條指令中的 289,990 條）。其餘函式同樣依機器碼寫成，但編譯後的指令仍有差異。
+
+這裡不含遊戲檔案、執行檔或存檔，請自備美版 PS2 光碟。R36S 等掌機請看 [reLCS-PortMaster](https://github.com/Polarrrris/reLCS-PortMaster)。
+
+**建置**：備妥 CMake、Ninja、GCC（含外掛標頭檔）、SDL2 與 zlib 的開發套件後執行 `./build.sh`，完成後會有 `build/reLCS`。不支援 Clang。`ARM64=1 ./build.sh` 會用 Docker 內的交叉編譯器建置掌機版。
+
+**遊玩**：把光碟裡的所有檔案複製到一個資料夾（含 `SYSTEM.CNF` 的那一層），不需要轉檔，然後執行：
+
+```bash
+mkdir -p ~/reLCS/saves
+LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves build/reLCS
+```
+
+遊戲邏輯維持原本的 30 Hz，畫面則內插到螢幕的更新率。寬螢幕、高更新率、全螢幕與簡化著色器可在存檔旁的 `settings.txt` 切換（1 開、0 關），Alt + Enter 可切換全螢幕。
+
+**目前狀態**：自動測試會啟動各個任務、支線與其他活動，檢查有沒有當機或錯誤的記憶體存取；並不是每個任務都從頭玩到尾過。已在 Steam Deck 與 R36S 上實際玩過。開頭影片不會播放；只測試過美版。
+
+**舊版 reLCS**（以 reVC 原始碼為基礎）已改名為 [reLCS-Legacy](https://github.com/Polarrrris/reLCS-Legacy)，它轉換過的遊戲檔與存檔不能用在這裡。
