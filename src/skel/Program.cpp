@@ -88,6 +88,9 @@ void PlatformExit(int32 code) { CoverageExit(); TraceExit(); SoundExit(); Window
 int
 main(int argc, char **argv)
 {
+#ifdef _WIN32
+	_set_fmode(0x8000);	// _O_BINARY: no file is changed on the way, saved games above all
+#endif
 	const char *data = argc > 1 ? argv[1] : getenv("LCS_DATA"), *clock = getenv("LCS_CLOCK");
 	if(data == nil)
 		PlatformFail("where are the files of the disc? First argument or LCS_DATA");

@@ -66,10 +66,12 @@ ps2_r: .long 0
 	movss %xmm0, ps2_r
 	.endm
 	.globl ps2_add, ps2_sub, ps2_div, ps2_toi
+#ifdef __ELF__
 	.type ps2_add, @function
 	.type ps2_sub, @function
 	.type ps2_div, @function
 	.type ps2_toi, @function
+#endif
 	.balign 16
 ps2_add:
 	ENTER
@@ -115,4 +117,6 @@ ps2_toi:
 	pxor %xmm2, %xmm0
 	movd %xmm0, ps2_r
 	LEAVE
+#ifdef __ELF__
 	.section .note.GNU-stack,"",@progbits
+#endif

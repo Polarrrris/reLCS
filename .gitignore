@@ -9,3 +9,4 @@ __pycache__/
 /data/
 /vendor/SDL2/
 *.tar.gz
+reLCS*-windows-x86_64.zip

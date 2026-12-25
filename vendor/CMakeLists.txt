@@ -27,6 +27,18 @@ if(NOT TARGET SDL2::SDL2)
 	add_library(SDL2::SDL2 ALIAS SDL2-static)
 endif()
 
+if(WIN32)	# the library to link with vulkan-1.dll, which comes with the graphics driver: made from the names in the headers
+	file(STRINGS librw/src/vulkan/ext/include/vulkan/vulkan_core.h names REGEX "^VKAPI_ATTR .* VKAPI_CALL vk[A-Za-z0-9]*\\($")
+	set(def "LIBRARY vulkan-1.dll\nEXPORTS\n")
+	foreach(name ${names})
+		string(REGEX REPLACE ".* VKAPI_CALL (vk[A-Za-z0-9]*).*" "\\1" name "${name}")
+		string(APPEND def "${name}\n")
+	endforeach()
+	file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/vulkan-1.def "${def}")
+	execute_process(COMMAND x86_64-w64-mingw32-dlltool -d ${CMAKE_CURRENT_BINARY_DIR}/vulkan-1.def -l ${CMAKE_CURRENT_BINARY_DIR}/libvulkan-1.a COMMAND_ERROR_IS_FATAL ANY)
+	set(VULKAN_LIBRARY ${CMAKE_CURRENT_BINARY_DIR}/libvulkan-1.a CACHE FILEPATH "" FORCE)
+endif()
+
 # --- glslang, without optimizer, HLSL and programs
 set(BUILD_EXTERNAL OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)

@@ -8,19 +8,8 @@ if [ -z "$IN_CONTAINER" ]; then
 	docker build -q -t relcs-linux package
 	exec docker run --rm -u "$(id -u):$(id -g)" -e IN_CONTAINER=1 -e JOBS="${JOBS:-4}" ${PORTS:+-e PORTS=/ports -v "$(realpath "$PORTS"):/ports:ro"} -v "$PWD:$PWD" -w "$PWD" relcs-linux package/build.sh "$1"
 fi
-SDL=2.32.10 SUM=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
 B=build-linux; mkdir -p $B
-if [ ! -e vendor/SDL2/CMakeLists.txt ]; then
-	[ -f $B/SDL2.tar.gz ] || curl -fsSL -o $B/SDL2.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-$SDL/SDL2-$SDL.tar.gz"
-	echo "$SUM  $B/SDL2.tar.gz" | sha256sum -c -
-	rm -rf $B/sdl; mkdir $B/sdl; tar xzf $B/SDL2.tar.gz -C $B/sdl
-	patch -s -d $B/sdl/SDL2-$SDL -p1 < vendor/SDL2-offscreen-vulkan.patch
-	rm -rf vendor/SDL2; mv $B/sdl/SDL2-$SDL vendor/SDL2
-fi
-if [ -z "$PORTS" ]; then
-	PORTS=$B/PortMaster-Ports
-	[ -d $PORTS ] || git clone -q --depth 1 https://github.com/Polarrrris/PortMaster-Ports $PORTS
-fi
+. package/sdl.sh
 cmake -G Ninja -S . -B $B -DCMAKE_TOOLCHAIN_FILE="$PWD/vendor/linux64.cmake" -DLCS_SYSTEM_SDL=OFF -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
 cmake --build $B -j "${JOBS:-4}" --target reLCS
 

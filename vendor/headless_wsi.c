@@ -2,7 +2,12 @@
    These functions stand in front of those of the Vulkan loader. Only when SDL_VIDEODRIVER=offscreen they do something of their own: the swapchain is a few ordinary images,
    acquiring gives the next one, presenting only waits for the drawing. Otherwise every call goes on to the loader. librw is not changed. */
 #define _GNU_SOURCE
+#ifdef _WIN32
+#include <windows.h>
+#define dlsym(next, name) (void*)GetProcAddress(LoadLibraryA("vulkan-1.dll"), name)
+#else
 #include <dlfcn.h>
+#endif
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

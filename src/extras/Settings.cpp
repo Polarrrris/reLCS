@@ -21,6 +21,9 @@ Write()
 	bool good = true;
 	for(const sSetting &s : gSettings) good &= fprintf(f, "%s %d\n", s.name, s.value) > 0;
 	good &= fclose(f) == 0;
+#ifdef _WIN32
+	if(good) remove(gPath);	// rename does not replace
+#endif
 	if(good) rename(temporary, gPath);
 	else remove(temporary);
 }

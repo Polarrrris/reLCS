@@ -50,7 +50,7 @@ mkdir -p saves cache
 ulimit -c 0
 start=$SECONDS
 ./reLCS; code=$?
-[ $code = 0 ] || [ $((SECONDS - start)) -gt 15 ] || message "The game could not start. It needs a graphics card with a Vulkan driver. More in $GAMEDIR/log.txt:
+[ $code = 0 ] || [ $((SECONDS - start)) -gt 15 ] || message "The game could not start. If this is about Vulkan, your graphics card may need another driver. The end of $GAMEDIR/log.txt:
 
 $(tail -n 3 log.txt | cut -c 1-300)"
 exit $code

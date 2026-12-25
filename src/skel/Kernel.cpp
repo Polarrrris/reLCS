@@ -8,6 +8,10 @@ static uint64 gClockStart;	// real time - gNow
 static uint64 gNextEdge = CYCLES_PER_VBLANK;
 static bool gInVBlank;
 uint8 gIoRegisters[0x12000] __attribute__((aligned(16)));	// of the PS2; only memory here
+#ifdef _WIN32
+#define __executable_start __ImageBase
+#define _end __bss_end__
+#endif
 extern "C" char __executable_start[], _end[];
 static int32 (*gHandlers[4])(int32);	// for the causes 2 and 3
 static int32 gDisabled;
@@ -178,7 +182,9 @@ void InitIOPModules(int32 mode, int32 reset, const char *directory, int32 unk) {
 bool LoadIOPModule(const char *name, int32 unk1, const char *arg, int32 unk2) { return true; }
 void sceGsResetGraph(int16 mode, int16 interlace, int16 videoMode, int16 frameMode) {}
 void sceGsResetPath() {}
+#ifndef _WIN32	// there it is the function that runs them, once
 void __main() {}	// the constructors have run already
+#endif
 }
 
 // Movies are skipped
@@ -192,4 +198,11 @@ void PlayMovie(const char *name, int32 x, int32 y) { PlatformLog("movie %s skipp
 #else
 #define LCS_HEAP "0x1FE0000 - 0x673168"
 #endif
-asm(".pushsection .bss\n\t.globl gProgramEnd, gStackEnd\n\t.balign 64\n\t.skip 0x28\ngProgramEnd:\n\t.skip " LCS_HEAP "\ngStackEnd:\n\t.skip 64\n\t.popsection");
+#ifdef _WIN32
+#define LCS_BSS "\t.bss\n"
+#define LCS_BSS_END "\n\t.text"
+#else
+#define LCS_BSS ".pushsection .bss\n"
+#define LCS_BSS_END "\n\t.popsection"
+#endif
+asm(LCS_BSS "\t.globl gProgramEnd, gStackEnd\n\t.balign 64\n\t.skip 0x28\ngProgramEnd:\n\t.skip " LCS_HEAP "\ngStackEnd:\n\t.skip 64" LCS_BSS_END);

@@ -1727,7 +1727,11 @@ Init(const InitParams &given)
 		gWholeScreen = driver && strcmp(driver, "KMSDRM") == 0;
 		if(gWholeScreen && SDL_GetCurrentDisplayMode(0, &mode) == 0 && mode.w > 0 && mode.h > 0){ params.width = mode.w; params.height = mode.h; }
 	}
+#ifdef _WIN32
+	if(getenv("RW_VK_ASTC") == nil) _putenv("RW_VK_ASTC=0");
+#else
 	setenv("RW_VK_ASTC", "0", 0);	// textures stay exact
+#endif
 	memset(&open, 0, sizeof(open));
 	open.window = &gWindow; open.width = params.width; open.height = params.height; open.windowtitle = params.title;
 	if(!Engine::init()) return false;

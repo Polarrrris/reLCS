@@ -8,7 +8,12 @@ int vsnprintf(char *, size_t, const char *, va_list_); int vsscanf(const char *,
 }
 
 static void SetGameFloats() { SetFloatMode(FLOATS_PS2); }
-static void (*gBeforeConstructors)() __attribute__((section(".preinit_array"), used)) = SetGameFloats;
+#ifdef _WIN32
+#define FIRST_OF_ALL ".CRT$XCB"
+#else
+#define FIRST_OF_ALL ".preinit_array"
+#endif
+static void (*gBeforeConstructors)() __attribute__((section(FIRST_OF_ALL), used)) = SetGameFloats;
 
 // How much vsnprintf may write from here on: buffer + size must not pass the end of the memory, or it writes nothing at all (buffers on the stack of a 32-bit program)
 static size_t Room(const char *to) { size_t room = ~(size_t)to; return room < 0x7FFFFFFF ? room : 0x7FFFFFFF; }

@@ -1,0 +1,52 @@
+name: build
+
+# Builds the Linux and the Windows package after every change, as files of the run. A tag v... makes a release with them.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - { system: linux, script: package/build.sh }
+          - { system: windows, script: package/windows/build.sh }
+    name: ${{ matrix.system }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          SCRIPT: ${{ matrix.script }}
+        run: JOBS=$(nproc) $SCRIPT "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.system }}-x86_64
+          path: |
+            reLCS*-linux-x86_64.tar.gz
+            reLCS*-windows-x86_64.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" packages/* --verify-tag --title "reLCS $GITHUB_REF_NAME" --notes-file package/NOTES.md

@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "winfiles.h"
 #include "skel.h"
 #include "libmc.h"
 
@@ -33,6 +34,9 @@ CardDirectory(const char *path)
 	gEscaped = (a >= 0 && b < 0) || getenv("LCS_CARDNAMES");	// LCS_CARDNAMES: test
 	if(a >= 0){ close(a); unlink(plain); }
 	if(b >= 0){ close(b); unlink(hard); }
+#ifdef _WIN32
+	gEscaped = true;	// "a:b" can be opened there, but it is a hidden part of the file "a"
+#endif
 }
 
 static void

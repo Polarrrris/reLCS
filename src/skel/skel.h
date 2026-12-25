@@ -14,7 +14,14 @@ extern "C" { char *strstr(const char *, const char *); char *strrchr(const char 
 extern "C" {
 	int printf(const char *, ...); int fprintf(struct _IO_FILE *, const char *, ...); int snprintf(char *, size_t, const char *, ...); char *getenv(const char *); void exit(int) __attribute__((noreturn)); void abort() __attribute__((noreturn));
 	char *strcat(char *, const char *); char *strdup(const char *); int strncmp(const char *, const char *, size_t); int memcmp(const void *, const void *, size_t);
-	extern struct _IO_FILE *stdout, *stderr; int fflush(struct _IO_FILE *);
+#ifdef _WIN32	// those of its own library do not know every format
+#define vsnprintf __mingw_vsnprintf
+#define vfprintf __mingw_vfprintf
+#define vsscanf __mingw_vsscanf
+#else
+	extern struct _IO_FILE *stdout, *stderr;
+#endif
+	int fflush(struct _IO_FILE *);
 }
 const uint64 CYCLES_PER_VBLANK = 2460049;	// 59.94 pictures a second
 extern uint64 gNow;		// virtual time in cycles

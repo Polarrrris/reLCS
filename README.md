@@ -1,6 +1,6 @@
 # reLCS
 
-GTA: Liberty City Stories, decompiled from the PlayStation 2 version to C++, running natively on Linux (x86-64 and ARM64) with a Vulkan renderer.
+GTA: Liberty City Stories, decompiled from the PlayStation 2 version to C++, running natively on Linux (x86-64 and ARM64) and Windows with a Vulkan renderer.
 
 This is a decompilation of the original executable, not a modification of reVC or of the earlier reLCS projects. The code was written from the machine code of the American version (SLUS-21423) and compared with it: **4,012 of 4,779 functions compile to the same instructions as the original** (289,990 of 582,411 instructions). The others were written from the same machine code, but still differ in their instructions. Names of functions and variables that the executable doesn't contain follow reVC where the game has the same thing.
 
@@ -28,13 +28,13 @@ No game files, executables or saves are included. You need your own disc of the 
 
 ## Download and play
 
-For Linux and the Steam Deck (x86-64, a Vulkan driver, glibc 2.38 or newer: Ubuntu 24.04, Debian 13, SteamOS 3.7, or newer ones):
+You need a 64-bit PC with a Vulkan driver, and Windows 10 or 11, the Steam Deck, or Linux with glibc 2.38 or newer (Ubuntu 24.04, Debian 13, SteamOS 3.7, or newer ones).
 
-1. Download `reLCS-…-linux-x86_64.tar.gz` from the [releases](https://github.com/Polarrrris/reLCS/releases) and unpack it.
+1. Download `reLCS-…-windows-x86_64.zip` or `reLCS-…-linux-x86_64.tar.gz` from the [releases](https://github.com/Polarrrris/reLCS/releases) and unpack it.
 2. Copy the image of your disc into the folder, as an `.iso` or `.chd`. Any name will do.
-3. Start `play.sh`. The first start makes the game's files from the image and needs 1.9 GB; then you can delete the image.
+3. Start `play.exe` or `play.sh`. The first start makes the game's files from the image and needs 1.9 GB; then you can delete the image.
 
-On the Steam Deck, unpack it in Desktop Mode, add `play.sh` with "Add a Non-Steam Game", and start it in Game Mode. GitHub builds the package after every change ([`package/`](package)); the builds between releases are under [Actions](https://github.com/Polarrrris/reLCS/actions/workflows/linux.yml).
+On the Steam Deck, unpack it in Desktop Mode, add `play.sh` with "Add a Non-Steam Game", and start it in Game Mode. Windows may warn about a program it doesn't know (it isn't signed): "More info", "Run anyway". GitHub builds the packages after every change ([`package/`](package)); the builds between releases are under [Actions](https://github.com/Polarrrris/reLCS/actions/workflows/build.yml).
 
 ## Build on Linux
 
@@ -46,7 +46,7 @@ cd reLCS
 ./build.sh
 ```
 
-This gives `build/reLCS`. `JOBS` sets the number of parallel jobs (default 4). `ARM64=1 ./build.sh` builds `build-arm64/reLCS` for handhelds with a cross compiler in a Docker container.
+This gives `build/reLCS`. `JOBS` sets the number of parallel jobs (default 4). `ARM64=1 ./build.sh` builds `build-arm64/reLCS` for handhelds with a cross compiler in a Docker container. `package/windows/build.sh` builds the Windows package on Linux, also in a container.
 
 ## Play your own build
 
@@ -81,7 +81,7 @@ Controllers work through SDL2; keyboard and mouse are laid out as in the PC vers
 | `pc/` | small helpers for the build: floating point as on the PS2 |
 | `vendor/` | librw and glslang |
 
-`package/` builds the download. `cmake/game_files.txt` lists the decompiled files; the others were written for this port. Addresses in comments are those of the original executable.
+`package/` builds the downloads. `cmake/game_files.txt` lists the decompiled files; the others were written for this port. Addresses in comments are those of the original executable.
 
 ## Origin and credits
 
@@ -102,13 +102,13 @@ This project is unofficial, isn't connected to Rockstar Games or Take-Two, and g
 
 ## 繁體中文說明
 
-這是《GTA：Liberty City Stories》PS2 版的反編譯專案：從原版執行檔還原成 C++ 原始碼，可在 Linux（x86-64 與 ARM64）上原生執行，使用 Vulkan 繪圖。
+這是《GTA：Liberty City Stories》PS2 版的反編譯專案：從原版執行檔還原成 C++ 原始碼，可在 Linux（x86-64 與 ARM64）與 Windows 上原生執行，使用 Vulkan 繪圖。
 
 它不是 reVC 或先前各個 reLCS 專案的修改版。程式碼是依照美版（SLUS-21423）的機器碼寫成，並逐一比對：**4,779 個函式中有 4,012 個編譯後與原版指令完全相同**（582,411 條指令中的 289,990 條）。其餘函式同樣依機器碼寫成，但編譯後的指令仍有差異。
 
 這裡不含遊戲檔案、執行檔或存檔，請自備美版 PS2 光碟。R36S 等掌機請看 [reLCS-PortMaster](https://github.com/Polarrrris/reLCS-PortMaster)。
 
-**下載即玩**（Linux 與 Steam Deck）：從 [Releases](https://github.com/Polarrrris/reLCS/releases) 下載 `reLCS-…-linux-x86_64.tar.gz` 並解壓縮，把自己的光碟映像（`.iso` 或 `.chd`）放進資料夾，執行 `play.sh`。第一次啟動會自動匯入，需要 1.9 GB，之後就可以刪除映像。需要 Vulkan 驅動程式與 glibc 2.38 以上（Ubuntu 24.04、Debian 13、SteamOS 3.7 或更新版本）。
+**下載即玩**（Windows、Linux 與 Steam Deck）：從 [Releases](https://github.com/Polarrrris/reLCS/releases) 下載 `reLCS-…-windows-x86_64.zip` 或 `reLCS-…-linux-x86_64.tar.gz` 並解壓縮，把自己的光碟映像（`.iso` 或 `.chd`）放進資料夾，執行 `play.exe` 或 `play.sh`。第一次啟動會自動匯入，需要 1.9 GB，之後就可以刪除映像。需要 Vulkan 驅動程式，以及 64 位元的 Windows 10／11，或 glibc 2.38 以上的 Linux（Ubuntu 24.04、Debian 13、SteamOS 3.7 或更新版本）。
 
 **自行建置**：備妥 CMake、Ninja、GCC（含外掛標頭檔）、SDL2 與 zlib 的開發套件後執行 `./build.sh`，完成後會有 `build/reLCS`。不支援 Clang。`ARM64=1 ./build.sh` 會用 Docker 內的交叉編譯器建置掌機版。
 

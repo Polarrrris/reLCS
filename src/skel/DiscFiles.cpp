@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "winfiles.h"
 #include "skel.h"
 
 sStops gStops;

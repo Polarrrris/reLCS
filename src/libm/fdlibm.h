@@ -28,7 +28,11 @@ extern "C" {
 #ifdef LCS_PC
 #define __infinity_double HUGE	// the PS2 takes infinity and NaN for ordinary numbers above 3.4e38; on the PC the largest number stands for them
 #define NAN_DOUBLE HUGE
+#ifdef _WIN32
+#define __errno _errno
+#else
 #define __errno __errno_location
+#endif
 #else
 	extern const double __infinity_double;	// 0x3CCBA8, name ours
 #define NAN_DOUBLE (0.0 / 0.0)

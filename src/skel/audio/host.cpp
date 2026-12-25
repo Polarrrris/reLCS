@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include "../winfiles.h"
 #include "host.h"
 #include "audiolib.h"
 

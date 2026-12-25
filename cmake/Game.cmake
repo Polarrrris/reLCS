@@ -99,7 +99,11 @@ function(lcs_in_constructor_order result)
 	if(list)
 		list(REMOVE_ITEM rest ${list})
 	endif()
-	set(${result} ${list} ${rest} PARENT_SCOPE)
+	set(list ${list} ${rest})
+	if(WIN32)	# there the last object is the first
+		list(REVERSE list)
+	endif()
+	set(${result} ${list} PARENT_SCOPE)
 endfunction()
 
 # --- what both programs have in common
@@ -123,6 +127,10 @@ function(lcs_program target)	# further arguments: the folders of the render libr
 	foreach(directory ${ARGN} ${LCS_INCLUDES} ${CMAKE_CURRENT_SOURCE_DIR}/pc)
 		target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-iquote${directory}>)	# only for #include "...": names like date.h must not hide those of the system
 	endforeach()
-	target_link_options(${target} PRIVATE -no-pie -Wl,--build-id=none -Wl,-Map,${CMAKE_BINARY_DIR}/${target}.map)
+	if(WIN32)	# our own data in the lower 2 GB, as with -no-pie: pc/ps2div.sed uses 32-bit addresses
+		target_link_options(${target} PRIVATE -static -Wl,--stack,0x800000 -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va -Wl,-Map,${CMAKE_BINARY_DIR}/${target}.map)
+	else()
+		target_link_options(${target} PRIVATE -no-pie -Wl,--build-id=none -Wl,-Map,${CMAKE_BINARY_DIR}/${target}.map)
+	endif()
 	set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 endfunction()
