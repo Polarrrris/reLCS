@@ -23,6 +23,7 @@ No game files, executables or saves are included. You need your own disc of the 
 
 - Automatic tests start the missions, side jobs and other activities of the game with a player that goes to the targets by itself. They look for crashes and wrong memory accesses. Not every mission was played to its end, neither by the tests nor by hand.
 - Played on the Steam Deck and the R36S.
+- The Windows version is new and was only tested in Wine so far. [Reports](https://github.com/Polarrrris/reLCS/issues) from real Windows PCs are welcome.
 - The movies at the start aren't played.
 - Only SLUS-21423 was tested. Other versions will not work: the tables of the game fit this one.
 
@@ -121,6 +122,6 @@ LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves build/reLCS
 
 遊戲邏輯維持原本的 30 Hz，畫面則內插到螢幕的更新率。寬螢幕、高更新率、全螢幕與簡化著色器可在存檔旁的 `settings.txt` 切換（1 開、0 關），Alt + Enter 可切換全螢幕。
 
-**目前狀態**：自動測試會啟動各個任務、支線與其他活動，檢查有沒有當機或錯誤的記憶體存取；並不是每個任務都從頭玩到尾過。已在 Steam Deck 與 R36S 上實際玩過。開頭影片不會播放；只測試過美版。
+**目前狀態**：自動測試會啟動各個任務、支線與其他活動，檢查有沒有當機或錯誤的記憶體存取；並不是每個任務都從頭玩到尾過。已在 Steam Deck 與 R36S 上實際玩過；Windows 版是新的，目前只在 Wine 裡測過，歡迎回報。開頭影片不會播放；只測試過美版。
 
 **舊版 reLCS**（以 reVC 原始碼為基礎）已改名為 [reLCS-Legacy](https://github.com/Polarrrris/reLCS-Legacy)，它轉換過的遊戲檔與存檔不能用在這裡。

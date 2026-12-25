@@ -1,6 +1,7 @@
 name: build
 
-# Builds the Linux and the Windows package after every change, as files of the run. A tag v... makes a release with them.
+# Builds the Linux and the Windows package after every change, as files of the run. A tag v... makes a release with them,
+# one with a - (v1.0-test1) a pre-release that asks for reports.
 on:
   push:
     branches: [main]
@@ -49,4 +50,9 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" packages/* --verify-tag --title "reLCS $GITHUB_REF_NAME" --notes-file package/NOTES.md
+        run: |
+          case $GITHUB_REF_NAME in
+            *-*) cat package/TESTING.md package/NOTES.md > notes.md; kind=--prerelease ;;
+            *) cp package/NOTES.md notes.md; kind=--latest ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" packages/* --verify-tag $kind --title "reLCS $GITHUB_REF_NAME" --notes-file notes.md
