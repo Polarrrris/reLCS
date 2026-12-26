@@ -162,7 +162,7 @@ MakeRoom(sAtPlace *p, uint32 num)
 	const double from = ThreadTime();
 	uint32 left = 0;	// free when nobody has drawn them for long
 	for(std::unordered_map<uint64, sAtPlace>::iterator it = gAtPlaces.begin(); it != gAtPlaces.end(); )
-		if(gTick - it->second.tick > UNUSED && it->second.prepared + 1 < gPrepared){
+		if(&it->second != p && gTick - it->second.tick > UNUSED && it->second.prepared + 1 < gPrepared){	// p itself: was here long ago, comes back now
 			left += it->second.page >= 0;
 			Leave(&it->second, 0);
 			it = gAtPlaces.erase(it);

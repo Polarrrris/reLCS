@@ -307,7 +307,7 @@ void CMessages::AddBigMessageQ(uint16 *msg, uint32 time, uint16 style)
 void CMessages::AddToPreviousBriefArray(uint16 *text, int32 n1, int32 n2, int32 n3, int32 n4, int32 n5, int32 n6, uint16 *string)
 {
 	uint16 i;
-	for(i = 0; PreviousBriefs[i].m_pText != nil && i < NUMPREVIOUSBRIEFS; i++){
+	for(i = 0; PC_ONLY(i < NUMPREVIOUSBRIEFS &&) PreviousBriefs[i].m_pText != nil && i < NUMPREVIOUSBRIEFS; i++){
 		if(PreviousBriefs[i].m_pText == text && PreviousBriefs[i].m_pString == string){
 			if(i != 0){
 				for(uint32 j = i - 1; j < NUMPREVIOUSBRIEFS + 1 && PreviousBriefs[j].m_pText != nil; j--){

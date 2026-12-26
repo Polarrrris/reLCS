@@ -263,6 +263,8 @@ int32 CPhoneInfo::GrabPhone(float xPos, float yPos)
 			nearestPhoneId = phoneId;
 		}
 	}
+	// none left: the original goes on with place -1, that is what lies in front of the list (reVC too). It gives the script phone 0, so do we
+	PC_ONLY(if(nearestPhoneId < 0){ DebugPrintf("no phone for the script at %.1f %.1f, %d of %d in use\n", xPos, yPos, m_nScriptPhonesMax, m_nMax); return 0; })
 	m_aPhones[nearestPhoneId].m_nState = PHONE_STATE_MESSAGE_REMOVED;
 
 	oldFirstPhone = m_aPhones[m_nScriptPhonesMax];

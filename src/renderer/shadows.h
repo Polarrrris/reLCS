@@ -42,7 +42,7 @@ struct CPermanentShadow {	// 0x40
 	CPermanentShadow() {}
 };
 struct CStaticShadow {	// 0x80
-	uint32 m_nId;		// 0x00
+	uintptr m_nId;		// 0x00 an address
 	sVertexLong *m_pVertices;	// 0x04 one triangle strip, new[]
 	uint32 m_nNumVertices;	// 0x08
 	uint32 m_nTimeCreated;	// 0x0C

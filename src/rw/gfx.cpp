@@ -1081,22 +1081,29 @@ DrawSky()
 }
 
 // The small picture for the reflections on cars. The game makes it in the middle of a picture from what is there so far, and once more after the effects.
-// Changing the target is dear on a small card (the whole picture is written and read again), so it is made once, from the finished scene before the effects:
-// the cars show the picture before
+// Changing the target is dear on a small card (the whole picture is written and read again), so it is made once.
+// LCS: from the finished scene before the effects, the cars show the picture before.
+// VCS: the one in the middle. The finished scene has the car itself in it and the brighter colours of the end, and what a car reflects of itself adds up from picture to picture: green cars
 static Surface *gReflection;
 static Word gReflectionPicture;
+enum Reflection { NO_REFLECTION, REFLECTION_LEFT_OUT, REFLECTION_NOW };	// now: before the effects that wait
 
-static bool
-IsReflection(const State &st, const ScreenVertex *vertices, Word numVertices, const Half *indices)	// true: nothing more to do
+static Reflection
+IsReflection(const State &st, const ScreenVertex *vertices, Word numVertices, const Half *indices)
 {
-	static bool making, leaving;
-	if(!gSimple || st.target == nil || st.target->width != 128) return making = leaving = false;
+	static Reflection how;
+	if(!gSimple || st.target == nil || st.target->width != 128) return how = NO_REFLECTION;
 	if(st.textureSurface && st.textureSurface->width >= 512){
-		making = gEffect.shrunk && gEffect.numLayers && gEffect.shrink.textureSurface == st.textureSurface;
-		leaving = !making && gReflection == st.target && gPicture - gReflectionPicture <= 2;
-		if(making){ gReflection = st.target; gReflectionPicture = gPicture; }
+		const bool end = gEffect.shrunk && gEffect.numLayers && gEffect.shrink.textureSurface == st.textureSurface;
+#ifdef GTA_VCS
+		how = !end ? NO_REFLECTION : gReflection == st.target && gReflectionPicture == gPicture ? REFLECTION_LEFT_OUT : REFLECTION_NOW;
+		if(!end){ gReflection = st.target; gReflectionPicture = gPicture; }
+#else
+		how = end ? REFLECTION_NOW : gReflection == st.target && gPicture - gReflectionPicture <= 2 ? REFLECTION_LEFT_OUT : NO_REFLECTION;
+		if(end){ gReflection = st.target; gReflectionPicture = gPicture; }
+#endif
 	}
-	return leaving || making;
+	return how;
 }
 
 void
@@ -1108,8 +1115,8 @@ DrawScreen(const State &state, Primitive primitive, const ScreenVertex *vertices
 		return;
 	}
 	if(AddToEffect(state, primitive, vertices, numVertices, indices)) return;
-	if(IsReflection(state, vertices, numVertices, indices)){
-		if(gReflectionPicture == gPicture && gEffect.shrunk){	// before the effects that wait
+	if(const Reflection how = IsReflection(state, vertices, numVertices, indices)){
+		if(how == REFLECTION_NOW && gEffect.shrunk){
 			gHold = true;
 			DrawScreenNow(state, primitive, vertices, numVertices, indices, numIndices);
 			gHold = false;

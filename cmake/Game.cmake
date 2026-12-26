@@ -20,7 +20,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/pc/foldplugin.cpp)
 	execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=plugin OUTPUT_VARIABLE plugins OUTPUT_STRIP_TRAILING_WHITESPACE)
 	set(LCS_FOLDPLUGIN ${CMAKE_BINARY_DIR}/foldplugin.so)
 	add_custom_command(OUTPUT ${LCS_FOLDPLUGIN} DEPENDS pc/foldplugin.cpp VERBATIM
-		COMMAND ${LCS_HOST_CXX} -shared -fPIC -fno-rtti -O1 -w -I${plugins}/include ${CMAKE_CURRENT_SOURCE_DIR}/pc/foldplugin.cpp -o ${LCS_FOLDPLUGIN})
+		COMMAND ${LCS_HOST_CXX} -shared -fPIC -fno-rtti -O1 -w -DGTA_LCS -I${plugins}/include ${CMAKE_CURRENT_SOURCE_DIR}/pc/foldplugin.cpp -o ${LCS_FOLDPLUGIN})
 	add_custom_target(foldplugin DEPENDS ${LCS_FOLDPLUGIN})
 	set(LCS_LIBM_FLAGS -fno-math-errno)
 	foreach(f sin cos tan asin acos atan atan2 exp fmod pow floor ceil)

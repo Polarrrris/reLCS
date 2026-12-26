@@ -6,6 +6,9 @@
 //   p * (t ? a : b) -> t ? p * a : p * b, then the rules above; the same for /
 // Sums stay as they are written. One rule of its back end is not here because it depends on the surroundings: (a + 1) * b -> a * b + b if the 1 is not needed elsewhere (option list prints the places).
 // x / y stays a division if the constant only appears by inlining (that is why -freciprocal-math is the wrong switch).
+#if !defined(GTA_LCS) && !defined(GTA_VCS)
+#error "which game? cmake/Game.cmake compiles this with a command of its own, that add_compile_definitions does not reach"
+#endif
 #ifdef GTA_VCS
 // Arguments of a call are calculated from left to right, as on the PS2 (`CVector(random, random, random)`: x comes first). C++ leaves this open: g++ takes them from right to left on x86 and from left to right on ARM64,
 // so the three programs shot in different directions. CALL_EXPR_ORDERED_ARGS is what g++ itself sets for CVector{ a, b, c }.

@@ -232,16 +232,18 @@ void MoviePlayerOpen() {}
 void MoviePlayerClose() {}
 void PlayMovie(const char *name, int32 x, int32 y) { PlatformLog("movie %s skipped\n", name); }
 
-// The memory that the linker script of the PS2 leaves free: LCS 0x673168, VCS 0x74DF54 to 0x1FE0000. In our own data, so that it lies below 0x10000000 (addresses in tags for the DMA controller)
+// The memory that the linker script of the PS2 leaves free: LCS 0x673168, VCS 0x74DF54 to 0x1FE0000. In our own data, so that it lies below 0x10000000 (addresses in tags for the DMA controller).
+// It begins and ends at the same place within 1 KB as on the PS2: cMemoryManager::Init cuts the end of a heap down to a whole KB, so what is left for the streaming, and with it
+// which models go when, would else depend on where the linker puts it, and be another one with every build
 #ifdef GTA_VCS
 #define FREE_FROM "0x74DF54"
-#define FREE_BEGIN "0x14"	// in its 64 bytes
+#define FREE_BEGIN "0x354"	// in its KB
 #else
 #define FREE_FROM "0x673168"
-#define FREE_BEGIN "0x28"
+#define FREE_BEGIN "0x168"
 #endif
 #ifdef LCS_64
-#define FREE_SIZE "0x3000000"	// the objects are larger, and there are copies of some chunks. The streaming heap at its end keeps its size
+#define FREE_SIZE "0x3000000 - " FREE_BEGIN	// the objects are larger, and there are copies of some chunks. The streaming heap at its end keeps its size
 #else
 #define FREE_SIZE "0x1FE0000 - " FREE_FROM
 #endif
@@ -252,7 +254,7 @@ void PlayMovie(const char *name, int32 x, int32 y) { PlatformLog("movie %s skipp
 #define FREE_SECTION ".pushsection .bss\n"
 #define FREE_SECTION_END "\n\t.popsection"
 #endif
-asm(FREE_SECTION "\t.globl gProgramEnd, gStackEnd\n\t.balign 64\n\t.skip " FREE_BEGIN "\ngProgramEnd:\n\t.skip " FREE_SIZE "\ngStackEnd:\n\t.skip 64" FREE_SECTION_END);
+asm(FREE_SECTION "\t.globl gProgramEnd, gStackEnd\n\t.balign 1024\n\t.skip " FREE_BEGIN "\ngProgramEnd:\n\t.skip " FREE_SIZE "\ngStackEnd:\n\t.skip 64" FREE_SECTION_END);
 
 #ifdef GTA_VCS
 // LCS_BIGHEAP=1: 32 MB for the streaming, so that nothing has to be thrown out. For tests: what the 32-bit and the 64-bit program throw out differs, because the blocks have other sizes

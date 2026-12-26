@@ -557,7 +557,7 @@ void CScrollBar::Update()
 
 	for(int32 i = 0; i < 39; i++)
 		m_MessageBar[i] = m_MessageBar[i + 1];
-	m_MessageBar[39] = counter < 5 ? ScrollCharSet[m_pMessage[m_MessageCurrentChar] - ' '][counter] : 0;
+	m_MessageBar[39] = counter < 5 ? ScrollCharSet[PC_ONLY(m_pMessage[m_MessageCurrentChar] == '\222' ? ')' - ' ' :) m_pMessage[m_MessageCurrentChar] - ' '][counter] : 0;
 }
 
 void CScrollBar::Render()

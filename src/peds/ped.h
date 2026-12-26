@@ -924,7 +924,7 @@ class CCopPed : public CPed { public:	// offsets from the constructor (0x352D08)
 	eCopType m_nCopType;		// 0x818 ok
 	bool m_bThrowsSpikeTrap;	// 0x81C
 	CEntity *m_pRopeEntity;		// 0x820
-	uint32 m_nRopeID;		// 0x824
+	uintptr m_nRopeID;		// 0x824 an address
 	uint32 m_nHassleTimer;		// 0x828
 	uint32 field_61C;		// 0x82C ok
 	CStinger *m_pStinger;		// 0x830 ok
