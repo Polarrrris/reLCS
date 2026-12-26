@@ -81,7 +81,11 @@ RslTexListDestroy(RslTexList *list)
 }
 
 // ----- from the chunk; layouts of game/rsl.h and C_Texture in display.h
+#ifndef GTA_VCS
 struct sDiscTexture { uint32 data, flags; };
+#else /* GTA_VCS */
+struct sDiscTexture { uint32 unk_0, unk_4, data, flags; };	// VCS: two words in front; the second one says how the texture moves (sLevelTexture in WorldStream.cpp)
+#endif /* GTA_VCS */
 struct sDiscRslTexture { uint32 raster, list, next, prev; char name[32], mask[32]; int32 refCount; };
 
 RslRaster *
@@ -99,6 +103,8 @@ NativeRaster(const void *pixels, uint32 flags)
 	for(uint32 i = 0; i < d.numLevels; i++)
 		all += size >> 2 * i;
 	d.palette = (const uint8*)pixels + all;
+	gfx::sWorkTime time(gfx::gWork.textures);
+	gfx::gWork.numTextures++;
 	const uint64 from = StopClock();
 	RslRaster *raster = gfx::CreateTexture(d);
 	gStops.textures += StopClock() - from;

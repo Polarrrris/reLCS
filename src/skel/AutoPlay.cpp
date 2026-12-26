@@ -446,4 +446,4 @@ AutoPicture()	// TestScript.cpp, when the game reads the pad
 		if(!died){ player->m_fHealth = 100.0f; player->m_Wanted.m_bIgnoredByCops = gGod != 3; if(player->InVehicle()) player->m_pMyVehicle->m_fHealth = 1000.0f; }
 	}
 }
-void AutoLog() { static const bool log = getenv("LCS_LOG_GAME") != nil; if(log && CPools::GetPedPool() && FindPlayerPed()) LogGame(); }
+void AutoLog() { static const bool log = getenv(GAME_ENV "LOG_GAME") != nil; if(log && CPools::GetPedPool() && FindPlayerPed()) LogGame(); }

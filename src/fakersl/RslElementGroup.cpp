@@ -4,7 +4,7 @@
 #include "native.h"
 
 bool DefaultElementGroupVisibilityCB(RslElementGroup *group);
-void MainMemoryFreeAligned(void *p);
+#include "gameside.h"
 
 RslElementGroup *
 RslElementGroupCreate()
@@ -24,7 +24,7 @@ RslElementGroupDestroy(RslElementGroup *group)
 	if(RslElementGroupGetAnimBlend(group)){
 		RslAnimBlendElementGroupRemoveAllAssociations(group);
 		RslElementGroupGetAnimBlend(group)->~CAnimBlendElementGroupData();	// made by the game, so it goes back to its heap (platform.h, LCS_SYSTEM_NEW)
-		MainMemoryFreeAligned(RslElementGroupGetAnimBlend(group));
+		FreeGameMemory(RslElementGroupGetAnimBlend(group));
 	}
 	FORLIST(link, group->atomics)
 		RslElementDestroy(RslElement::fromClump(link));
@@ -74,7 +74,11 @@ RslElementGroupRemoveElement(RslElementGroup *group, RslElement *element)
 }
 
 RslElementGroup *
+#ifndef GTA_VCS
 RslElementGroupDuplicate(RslElementGroup *source)	// rw::Clump::clone would keep the order of the elements, the original turns it round
+#else /* GTA_VCS */
+RslElementGroupDuplicate(RslElementGroup *source, bool copyGeometry)	// rw::Clump::clone would keep the order of the elements, the original turns it round
+#endif /* GTA_VCS */
 {
 	RslElementGroup *group = RslElementGroupCreate();
 	group->object.parent = Rsl_NodeDuplicateAndLinkDuplicates(RslElementGroupGetNode(source));
@@ -82,7 +86,11 @@ RslElementGroupDuplicate(RslElementGroup *source)	// rw::Clump::clone would keep
 		RslElement *from = RslElement::fromClump(link);
 		if(RslElementGetNode(from) == nil)
 			break;
+#ifndef GTA_VCS
 		RslElement *element = RslElementDuplicate(from);
+#else /* GTA_VCS */
+		RslElement *element = RslElementDuplicate(from, copyGeometry);
+#endif /* GTA_VCS */
 		RslElementSetNode(element, RslElementGetNode(from)->root);	// for the moment the node that was made from it
 		RslElementGroupAddElement(group, element);
 	}

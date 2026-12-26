@@ -236,14 +236,22 @@ vkResolveShaderUniforms(Shader *sh)
 	sd->resolvedUniforms = uniformRegistry.numUniforms;
 }
 
-// another number whenever one of the shader's uniforms was changed: serial numbers only grow
+// another number whenever one of the shader's uniforms was changed: serial numbers only grow.
+// The engine writes its own (alpha reference, fog, matrices ..) into their blocks without a number, so those count
+// by block: blockWrites is how often the block went to the card, a dirty one goes with this draw
 uint32
-vkGenericSerial(VkShaderData *sd)
+vkGenericSerial(VkShaderData *sd, const uint32 *blockWrites)
 {
-	uint32 sum = 0;
+	uint32 sum = 0, blocks = 0;
 	for(GenericEntry &e : sd->entries)
-		if(e.reg >= 0)
+		if(e.reg >= 0){
 			sum += uniformRegistry.uniforms[e.reg].serialNum;
+			if(uniBlock[e.reg] >= 0)
+				blocks |= 1<<uniBlock[e.reg];
+		}
+	for(int i = 0; i < UB_NUM; i++)
+		if(blocks & 1<<i)
+			sum += blockWrites[i] + (uniformDirty[i] ? 1 : 0);
 	return sum;
 }
 
@@ -585,6 +593,32 @@ buildSource(const char **src, bool vertex)
 	return s;
 }
 
+// The bone indices are integers in the vertex data (R8G8B8A8_UINT), but the GL header declares them as vec4 for
+// glVertexAttribPointer. A shader that uses them gets the type of the data; the source of all others stays as it is
+// and with it their hash (shader cache, pipeline lists). Returns whether the input is an integer one; unused: it is the
+// header's vec4 and nothing reads it. Games with inputs of their own (other names, other types at this location) have neither.
+static bool
+declareIndices(std::string *vs, bool *unused)
+{
+	const std::string name = "in_indices";
+	*unused = false;
+	size_t decl = vs->find(name);
+	if(decl == std::string::npos)
+		return false;
+	size_t end = decl;
+	while(end > 0 && (*vs)[end-1] <= ' ') end--;
+	if(end >= 5 && vs->compare(end-5, 5, "uvec4") == 0)
+		return true;
+	if(end < 4 || vs->compare(end-4, 4, "vec4") != 0)
+		return false;
+	if(vs->find(name, decl + name.size()) == std::string::npos){
+		*unused = true;
+		return false;
+	}
+	vs->insert(end-4, "u");
+	return true;
+}
+
 static VkShaderModule
 makeModule(const std::vector<uint32> &code)
 {
@@ -602,6 +636,8 @@ Shader::create(const char **vsrc, const char **fsrc)
 {
 	std::string vs = buildSource(vsrc, true);
 	std::string fs = buildSource(fsrc, false);
+	bool unusedIndices;
+	bool intIndices = declareIndices(&vs, &unusedIndices);
 	uint64 hash = hashSource(vs, fs);
 	CompiledShader c;
 	if(!loadCached(hash, &c)){
@@ -616,6 +652,8 @@ Shader::create(const char **vsrc, const char **fsrc)
 	sd->inputMask = c.inputMask;
 	sd->numTexStages = c.numTexStages < 1 ? 1 : c.numTexStages;
 	sd->generic = true;
+	sd->intIndices = intIndices;
+	sd->unusedIndices = unusedIndices;
 	sd->blockSize = c.blockSize;
 	sd->entries = c.entries;
 	sd->resolvedUniforms = -1;

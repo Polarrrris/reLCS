@@ -23,4 +23,8 @@ pread(int file, void *out, size_t bytes, long long offset)	// from several threa
 }
 inline int mkdir(const char *path, int) { return _mkdir(path); }
 inline int fsync(int file) { return _commit(file); }
+#define lstat stat
+inline int RenameOver(const char *from, const char *to) { return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ? 0 : -1; }	// rename does not replace there
+#else
+#define RenameOver rename
 #endif

@@ -199,7 +199,7 @@ UseReader()
 {
 	static int32 state = -1;
 	if(state < 0){
-		const char *s = getenv("LCS_DISCTHREAD"), *slow = getenv("LCS_DISCSLOW");
+		const char *s = getenv(GAME_ENV "DISCTHREAD"), *slow = getenv(GAME_ENV "DISCSLOW");
 		state = gRealTime && !(s && *s == '0');
 		gSlow = slow ? atoi(slow) : 0;
 		pthread_t thread;
@@ -245,6 +245,9 @@ sceDopen(const char *name)
 		}
 	return -1;
 }
+#ifdef GTA_VCS
+extern "C" int sceCdDiskReady(int mode) { return 2; }	// ready
+#endif /* GTA_VCS */
 extern "C" int sceDclose(int fd) { gDirs[fd].used = false; return 0; }
 extern "C" int
 sceDread(int fd, sceDirent *out)
@@ -300,7 +303,7 @@ CheckMemory(const sRequest &r)
 {
 	if(!IsOurMemory(r.buffer, Bytes(r)))
 		PlatformFail("disc: read of %u bytes to %p, not our memory", Bytes(r), r.buffer);
-	static const char *log = getenv("LCS_DISCLOG");
+	static const char *log = getenv(GAME_ENV "DISCLOG");
 	if(log)
 		LogRead(r.sector, Bytes(r));
 }

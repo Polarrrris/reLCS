@@ -169,7 +169,11 @@ FinishDuplicate(RslNode *node)
 	RslTAnimTree *tree = rw::HAnimHierarchy::get(node);
 	if(tree){
 		RslTAnimTreeInitFrames(tree);
+#ifndef GTA_VCS
 		const uint32 sizes[3] = { 0x5C + (uint32)tree->interpolator->maxInterpKeyFrameSize * tree->numNodes, 0x40 * (uint32)tree->numNodes, 8 * (uint32)tree->numNodes };	// RslTAnimTree, its matrices and RslTAnimNodeInfo of the original
+#else /* GTA_VCS */
+		const uint32 sizes[3] = { 0x38 + (uint32)tree->interpolator->maxInterpKeyFrameSize * tree->numNodes, 0x40 * (uint32)tree->numNodes, 8 * (uint32)tree->numNodes };	// RslTAnimTree, its matrices and RslTAnimNodeInfo of the original
+#endif /* GTA_VCS */
 		for(int32 i = 0; i < 3; i++)
 			GetNodePlugin(node)->treePlace[i] = HeapPlace(sizes[i]);
 	}

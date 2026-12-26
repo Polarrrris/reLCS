@@ -122,9 +122,22 @@ A game controls it with these functions in `rwgl3.h`:
 | Function | Effect |
 |---|---|
 | `setPS2Options`, `getPS2Options` | on/off, frame buffer size, flicker filter, 16 bit dithering, smoothing, picture shape; can change while running |
+| `setPS2OutputOnly` | for a game that does the GS's math itself: only size, flicker filter, dithering, scaling and shape |
 | `setPS2Menu` | the next frames are a menu, drawn sharp at the size of the window |
 | `beginPS2Overlay` | the rest of the frame is drawn sharp on top, for the HUD |
 | `ps2FrameSize` | size of the emulated frame buffer |
+
+### PS2 effects
+
+`src/vulkan/vkps2fx.cpp`: what a PS2 game lays over its finished picture, with the GS's cut to whole steps after each
+layer. Independent of the PS2 mode, and nothing is made unless a game calls `openPS2Effects`. The game says how strong each
+effect is, the player which are drawn (`setPS2Effects`):
+
+| Flag | Effect |
+|---|---|
+| `PS2FX_BLOOM` | bright parts are blurred and added: rounds of `drawPS2Bloom`, seven reads a pixel |
+| `PS2FX_LAYERS` | the picture over itself, softer and in the colour of the hour: `drawPS2Final` |
+| `PS2FX_TRAILS` | a part of the picture before stays: in the same draw |
 
 ### Environment variables
 
@@ -146,6 +159,7 @@ A game controls it with these functions in `rwgl3.h`:
 | `RW_VK_PS2_FLICKER=0` | no blending of neighbouring lines |
 | `RW_VK_PS2_FILTER=nearest` | scales to the window without smoothing |
 | `RW_VK_PS2_16BIT=1` | dithered 16 bit frame buffer |
+| `RW_VK_PS2_EFFECTS=n` | which PS2 effects are drawn: the sum of 1 bloom, 2 layers, 4 trails |
 
 The `RW_VK_PS2*` variables only count when the engine starts; the game can change the options
 later.

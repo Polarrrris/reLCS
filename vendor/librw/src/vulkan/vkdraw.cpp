@@ -845,6 +845,8 @@ vkCreateShaders(void)
 		sd->id = i;
 		sd->numTexStages = i >= SH_ENV && i <= SH_ENV_FL_NOAT ? 2 : 1;
 		sd->generic = false;
+		sd->intIndices = true;
+		sd->unusedIndices = false;
 		sd->blockSize = 0;
 		sd->resolvedUniforms = 0;
 		Shader *sh = &builtinShaders[i];
@@ -1047,7 +1049,7 @@ struct PipeDesc
 	PipeKey k;
 	VkShaderModule vs, fs;
 	uint32 inputMask;
-	bool generic;
+	bool intIndices, unusedIndices;
 	VertexLayout vl;
 	VkRenderPass pass;
 	VkSampleCountFlagBits samples;
@@ -1057,7 +1059,7 @@ static PipeDesc
 describePipeline(const PipeKey &k)
 {
 	VkShaderData *sh = vkGetShaderData(k.shader);
-	return PipeDesc{ k, sh->vs, sh->fs, sh->inputMask, sh->generic, vertexLayouts[k.layout],
+	return PipeDesc{ k, sh->vs, sh->fs, sh->inputMask, sh->intIndices, sh->unusedIndices, vertexLayouts[k.layout],
 		k.rt ? vkGlobals.targetPass : vkGlobals.renderPass,
 		k.rt ? VK_SAMPLE_COUNT_1_BIT : vkGlobals.samples };
 }
@@ -1084,6 +1086,8 @@ createPipeline(const PipeDesc &desc)
 		const AttribDesc *a = &vl.attribs[i];
 		if((sh->inputMask & (1<<a->index)) == 0)
 			continue;
+		if(a->index == ATTRIB_INDICES && sh->unusedIndices)
+			continue;	// a vec4 for integer data, but not used: zeros from binding 1. A game's own input at this place is bound like any other
 		attr[numAttr].location = a->index;
 		attr[numAttr].binding = 0;
 		attr[numAttr].format = (VkFormat)a->type;
@@ -1097,9 +1101,9 @@ createPipeline(const PipeDesc &desc)
 			continue;
 		attr[numAttr].location = loc;
 		attr[numAttr].binding = 1;
-		// indices are the only integer input of the built-in shaders; zero them.
-		// The runtime compiled (GL style) shaders declare them as vec4: 16 zero bytes, read as float
-		bool intIn = loc == ATTRIB_INDICES && !sh->generic;
+		// indices are the only integer input; zero them.
+		// Runtime compiled (GL style) shaders that don't use them declare them as vec4: 16 zero bytes, read as float
+		bool intIn = loc == ATTRIB_INDICES && sh->intIndices;
 		attr[numAttr].format = intIn ? VK_FORMAT_R32G32B32A32_UINT : VK_FORMAT_R32G32B32A32_SFLOAT;
 		attr[numAttr].offset = loc == ATTRIB_INDICES ? 16 : 0;
 		numAttr++;
@@ -1565,7 +1569,7 @@ samplerKey(int stage)
 	return ts->filter | ts->addressingU<<4 | ts->addressingV<<8 | aniso<<12;
 }
 
-uint32 vkGenericSerial(VkShaderData *sd);	// vkshader.cpp
+uint32 vkGenericSerial(VkShaderData *sd, const uint32 *blockWrites);	// vkshader.cpp
 static void
 flushUniforms(VkCommandBuffer cmd, VkShaderData *sd)
 {
@@ -1586,7 +1590,8 @@ flushUniforms(VkCommandBuffer cmd, VkShaderData *sd)
 		bool generic = sd->generic && sd->blockSize;
 		static VkShaderData *packedShader;
 		static uint32 packedSerial;
-		uint32 serial = generic ? vkGenericSerial(sd) : 0;
+		static uint32 blockWrites[UB_NUM];
+		uint32 serial = generic ? vkGenericSerial(sd, blockWrites) : 0;
 		// the block of the draw before is still bound and holds the same
 		if(generic && !(sd == packedShader && serial == packedSerial && boundUboSet != VK_NULL_HANDLE && boundUboSet == vkCurrentUboSet() && !uboOffsetsDirty)){
 			packedShader = sd;
@@ -1615,6 +1620,7 @@ flushUniforms(VkCommandBuffer cmd, VkShaderData *sd)
 			}
 			memcpy(dst, data[i], sizes[i]);
 			uniformDirty[i] = false;
+			blockWrites[i]++;
 			uboOffsets[i] = off;
 			uboOffsetsDirty = true;
 		}

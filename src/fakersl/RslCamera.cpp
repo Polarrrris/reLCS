@@ -6,10 +6,10 @@
 #include "draw.h"
 
 static RslCamera *gpCurrentCamera = nil;
-int32 gVideoMemoryStart, gClutMemory, gFreeTextureMemory;	// of the GS; only game code that counts textures reads them
+int32 gVideoMemoryStart, gVideoMemoryStart2, gClutMemory, gFreeTextureMemory;	// of the GS; only game code that counts textures reads them
 float gMipmapBias PC_NAME("gMipmapBias"), gMipmapBiasOpaque, gMipmapBiasTransparent;
 uint32 gFogColour;
-extern bool gbInitialisingLanguage;
+#include "gameside.h"
 void gpuReleaseReferences();
 void SetEnvironmentVectors();
 void EnablePicture(int32 on);
@@ -27,7 +27,11 @@ SetViewOffset(const CVector &offset)
 	RslMatrix *m = RslNodeGetLTM(RslCameraGetNode(Scene.camera));
 	CVuVector position(m->pos.x + offset.x, m->pos.y + offset.y, m->pos.z + offset.z, 1.0f);
 	CVuVector axes[3] = { CVuVector(-m->right.x, -m->right.y, -m->right.z, 0.0f), CVuVector(m->up.x, m->up.y, m->up.z, 0.0f), CVuVector(m->at.x, m->at.y, m->at.z, 0.0f) };
+#ifndef GTA_VCS
 	SetViewMatrix(axes, &position, offset);
+#else /* GTA_VCS */
+	SetViewMatrix(axes, &position);
+#endif /* GTA_VCS */
 	UpdateViewProjection();
 }
 
@@ -44,7 +48,7 @@ RslCameraBeginUpdate(RslCamera *camera)
 	gDisplayList.SelectBuffer();
 
 	int32 address = GetFreeVideoMemory() << 11;
-	gVideoMemoryStart = address;
+	gVideoMemoryStart = gVideoMemoryStart2 = address;
 	gClutMemory = address + 0x2400;
 	int32 textures[2] = { address + 0x2600, address + 0x2600 };
 	gFreeTextureMemory = (0xFAAB0 - textures[0]) << 2;
@@ -62,14 +66,22 @@ RslCameraBeginUpdate(RslCamera *camera)
 		SetMinFilter(1, 5);
 		SetMagFilter(1, 1);
 	}
+#ifndef GTA_VCS
 	SetViewport(&rect, 1728.0f, 1824.0f, 24);
+#else /* GTA_VCS */
+	SetViewport(&rect, 24, 1728.0f, 1824.0f);
+#endif /* GTA_VCS */
 	SetProjection(camera->viewWindow.x, camera->viewWindow.x / camera->viewWindow.y, camera->nearPlane, 2000.0f);
 	gCurrentViewOffs = CVector(0.0f, 0.0f, 0.0f);
 	SetViewOffset(gCurrentViewOffs);
 	uint32 colour = gFogColour;
 	SetFogColour((colour & 0xFF) << 16 | (colour & 0xFF00) | (colour >> 16 & 0xFF));
 	SetFogRange(RslCameraGetFogDistance(camera), camera->farPlane);
+#ifndef GTA_VCS
 	gMipmapBias = gMipmapBiasOpaque = gMipmapBiasTransparent = camera->viewWindow.x * (1.0f / 640.0f);
+#else /* GTA_VCS */
+	gMipmapBias = gMipmapBiasOpaque = gMipmapBiasTransparent = camera->viewWindow.x * (1.0f / 640.0f) * 0.6f;	// 0.6 is new in VCS: larger pictures of the mipmaps
+#endif /* GTA_VCS */
 	gGSDevice.Flush();
 	EnablePicture(1);
 	gGSDevice.SetWrap(0, 0);

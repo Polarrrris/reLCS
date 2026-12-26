@@ -1,6 +1,11 @@
 // NativeImage.cpp : the resource image (GAME.DTZ) holds some objects of the renderer library ready to use, unlike the other chunks with their textures
+#ifndef GTA_VCS
 // linked instead of named: texture lists (hud, generic, particle, race_arrow), the models of the wheels, the groups of the 3d markers, and pointers from
 // the lights among the 2d effects to textures (tmp/fk/dtz.py lists every pointer of the file to such an object). They are replaced where they stand
+#else /* GTA_VCS */
+// linked instead of named: texture lists (fsfonts, hud, generic, particle), the models of the wheels, the groups of the 3d markers, and pointers from
+// the lights among the 2d effects to textures (tmp/dtz.py lists every pointer of the file to a texture: 1258 of lights, 32 of materials of the wheels and of the markers 1, 2, 3, 6, 7 and 8). They are replaced where they stand
+#endif /* GTA_VCS */
 #include "modelinfo.h"
 #include "effect2d.h"
 #include "pools.h"
@@ -58,7 +63,11 @@ NativeResourceImage(CPool<TexListDef, TexListDef> *texLists, CBaseModelInfo **mo
 			memcpy(light + 0x30, textures, sizeof(textures));	// 64 bits: the second one then lies at 0x38, the type keeps its size
 		}
 	void **groups = (void**)markers;	// C3dMarkers::m_pRslElementGroupArray
+#ifndef GTA_VCS
 	for(int32 i = 0; i <= MARKERTYPE_CYLINDER; i++)
+#else /* GTA_VCS */
+	for(int32 i = 0; i <= MARKERTYPE_8; i++)
+#endif /* GTA_VCS */
 		groups[i] = reader.Group(groups[i]);
 	rwFree(gPairs);
 	gPairs = nil;

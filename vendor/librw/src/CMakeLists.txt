@@ -172,6 +172,8 @@ if(LIBRW_PLATFORM_GL3 AND LIBRW_GL3_VULKAN)
         vulkan/hosted/pipelines.cpp
         vulkan/hosted/cache.cpp
         vulkan/hosted/draw.cpp
+        vulkan/hosted/picture.cpp
+        vulkan/hosted/console.cpp
         vulkan/vkdevice.cpp
         vulkan/vkdraw.cpp
         vulkan/vkhost.cpp
@@ -188,6 +190,7 @@ if(LIBRW_PLATFORM_GL3 AND LIBRW_GL3_VULKAN)
         vulkan/vkraster.cpp
         vulkan/vkpipe.cpp
         vulkan/vkimmed.cpp
+        vulkan/vkps2fx.cpp
         vulkan/vkvma.cpp
         vulkan/vkshader.cpp
         vulkan/vkastc.cpp

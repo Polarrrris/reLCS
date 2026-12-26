@@ -3,12 +3,47 @@
 #include <string.h>
 #include "settings.h"
 
-static struct sSetting { const char *name, *environment; int value; bool fixed; } gSettings[] = {	// fixed: by the environment, not written to the file
-	{ "widescreen", "LCS_WIDE", 1, false }, { "highrate", "LCS_HIFPS", 1, false }, { "fullscreen", "LCS_FULLSCREEN", 0, false },
-	{ "simpleshaders", "LCS_SIMPLE", 0, false } };
-enum { WIDE, HIGHRATE, FULLSCREEN, SIMPLE, NUM_SETTINGS };
+static const int gFrameRates[] = { 30, 40, 60, 90, 120, 0 };	// 0: that of the screen
+enum { NUM_RATES = sizeof(gFrameRates) / sizeof(gFrameRates[0]) };
+
+#ifdef __aarch64__
+enum { SIMPLE_AT_FIRST = 1 };	// the handhelds
+#else
+enum { SIMPLE_AT_FIRST = 0 };
+#endif
+
+static struct sSetting {
+	const char *name, *environment;
+	int value, ps2;		// ps2: value for tests (virtual clock)
+	int last;		// 0 to last; -1: one of gFrameRates
+	bool fixed;		// by the environment: the file keeps its value (file)
+	int file;
+	bool chosen;		// in the menu
+} gSettings[NUM_SETTINGS] = {	// order of eSetting
+	{ "widescreen", GAME_ENV "WIDE", 1, 0, 1 },
+	{ "framerate", GAME_ENV "FRAMERATE", 0, 30, -1 },
+	{ "fullscreen", GAME_ENV "FULLSCREEN", 0, 0, 1 },
+	{ "simpleshaders", GAME_ENV "SIMPLE", SIMPLE_AT_FIRST, 0, 1 },
+	{ "ps2graphics", GAME_ENV "PS2GRAPHICS", 1, 1, 1 },
+	{ "glow", GAME_ENV "GLOW", 1, 1, 1 },
+	{ "colourfilter", GAME_ENV "COLOURFILTER", 1, 1, 1 },
+	{ "resolution", GAME_ENV "RESOLUTION", RESOLUTION_SCREEN, RESOLUTION_SCREEN, RESOLUTION_SCREEN },
+	{ "sharpscaling", GAME_ENV "SHARPSCALING", 0, 0, 1 },
+	{ "tvsoftening", GAME_ENV "TVSOFTENING", 0, 0, 1 },
+	{ "colours16bit", GAME_ENV "COLOURS16BIT", 0, 0, 1 },
+};
 static char gPath[600];
 static bool gRealTime;
+
+static bool
+IsAllowed(const sSetting &s, int value)
+{
+	if(s.last >= 0)
+		return value >= 0 && value <= s.last;
+	for(int rate : gFrameRates)
+		if(rate == value) return true;
+	return false;
+}
 
 static void
 Write()
@@ -19,7 +54,7 @@ Write()
 	FILE *f = fopen(temporary, "w");
 	if(f == nullptr) return;
 	bool good = true;
-	for(const sSetting &s : gSettings) good &= fprintf(f, "%s %d\n", s.name, s.value) > 0;
+	for(const sSetting &s : gSettings) good &= fprintf(f, "%s %d%s\n", s.name, s.fixed ? s.file : s.value, s.chosen ? " chosen" : "") > 0;
 	good &= fclose(f) == 0;
 #ifdef _WIN32
 	if(good) remove(gPath);	// rename does not replace
@@ -33,45 +68,64 @@ SettingsInit(const char *directory, bool realTime)
 {
 	gRealTime = realTime;
 	if(!realTime)
-		for(sSetting &s : gSettings) s.value = 0;
+		for(sSetting &s : gSettings) s.value = s.ps2;
 	else if(directory && *directory){
 		snprintf(gPath, sizeof(gPath), "%s/settings.txt", directory);
 		if(FILE *f = fopen(gPath, "r")){
-			char line[200], name[100];
+			char line[200], name[100], more[100];
 			int value;
-			while(fgets(line, sizeof(line), f))
-				if(sscanf(line, "%99s %d", name, &value) == 2)
+			while(fgets(line, sizeof(line), f)){
+				const int words = sscanf(line, "%99s %d %99s", name, &value, more);
+				if(words >= 2){
+					if(strcmp(name, "highrate") == 0)	// up to version 1.1: 0 for 30 pictures, 1 for as many as the screen shows
+						gSettings[SETTING_FRAMERATE].value = value ? 0 : 30;
 					for(sSetting &s : gSettings)
-						if(strcmp(s.name, name) == 0) s.value = value != 0;
+						if(strcmp(s.name, name) == 0 && IsAllowed(s, value)){
+							s.value = value;
+							s.chosen = &s == &gSettings[SETTING_SIMPLE] && words == 3 && strcmp(more, "chosen") == 0;
+						}
+				}
+			}
 			fclose(f);
-		}else
-			Write();	// so that there is something to edit
+		}
+		Write();	// so that there is something to edit, also what is new since then
 	}
-	for(sSetting &s : gSettings)
-		if(const char *e = getenv(s.environment))
-			if(*e){ s.value = atoi(e) != 0; s.fixed = true; }
+	for(sSetting &s : gSettings){
+		const char *e = getenv(s.environment);
+		s.file = s.value;
+		if(e && *e && !s.chosen && IsAllowed(s, atoi(e))){ s.value = atoi(e); s.fixed = true; }
+	}
+	if(const char *e = getenv(GAME_ENV "HIFPS"))		// 0/1, as "highrate"
+		if(*e){ gSettings[SETTING_FRAMERATE].value = atoi(e) ? 0 : 30; gSettings[SETTING_FRAMERATE].fixed = true; }
 }
 
-static void
-Set(int which, bool on)
+int GetSetting(eSetting which) { return gSettings[which].value; }
+
+void
+SetSetting(eSetting which, int value)
 {
 	sSetting &s = gSettings[which];
-	if(s.value == (int)on) return;
-	s.value = on;
-	if(!s.fixed) Write();
+	if(s.value == value || !IsAllowed(s, value)) return;
+	s.value = value;
+	s.fixed = false;	// the player has decided
+	s.chosen = which == SETTING_SIMPLE;	// the start scripts of the handhelds set the environment every time: from now on that does not count any more
+	Write();
 }
 
-bool SettingWide() { return gSettings[WIDE].value != 0; }
-void SetSettingWide(bool on) { Set(WIDE, on); }
-bool SettingHighRate() { return gSettings[HIGHRATE].value != 0; }
-bool SettingSimple() { return gSettings[SIMPLE].value != 0; }
-bool SettingFullscreen() { return gSettings[FULLSCREEN].value != 0; }
-void SetSettingFullscreen(bool on) { Set(FULLSCREEN, on); }
+int
+FrameRateIndex()
+{
+	int i = 0;
+	while(i < NUM_RATES - 1 && gFrameRates[i] != gSettings[SETTING_FRAMERATE].value) i++;
+	return i;
+}
+
+void SetFrameRateIndex(int index) { if(index >= 0 && index < NUM_RATES) SetSetting(SETTING_FRAMERATE, gFrameRates[index]); }
 
 bool
 SettingSize(unsigned int *width, unsigned int *height)
 {
-	static const char *size = getenv("LCS_SIZE");
+	static const char *size = getenv(GAME_ENV "SIZE");
 	return size && sscanf(size, "%ux%u", width, height) == 2 && *width >= 64 && *height >= 64 && *width <= 8192 && *height <= 8192;
 }
 bool SettingAdapt() { unsigned int w, h; return gRealTime || SettingSize(&w, &h); }

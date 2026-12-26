@@ -2,6 +2,7 @@
 #   cmake -G Ninja -S . -B build -DCMAKE_TOOLCHAIN_FILE=vendor/linux64.cmake && cmake --build build --target reLCS
 cmake_minimum_required(VERSION 3.20)
 project(reLCS C CXX ASM)
+add_compile_definitions(GTA_LCS GAME_ENV="LCS_")	# for the files that reLCS and reVCS have in common
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
 	add_compile_definitions(LCS_64)	# src/rw/DiscObjects.h: the data of the disc is made into objects with 64-bit pointers
 endif()

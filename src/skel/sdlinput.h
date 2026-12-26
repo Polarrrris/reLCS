@@ -1,4 +1,4 @@
-// Pads, keyboard and mouse (SDL2) as the pad of the PS2: the game reads the same data as from libpad. Default keys: notes/input.md
+// Pads, keyboard and mouse (SDL2) as the pad of the PS2: the game reads the same data as from libpad. Default keys: notes/controls.md
 #pragma once
 #include <stdint.h>
 #include "window.h"
@@ -9,13 +9,14 @@ enum {	// bits as libpad gives them
 	SKELPAD_SELECT = 0x100, SKELPAD_L3 = 0x200, SKELPAD_R3 = 0x400, SKELPAD_START = 0x800, SKELPAD_UP = 0x1000, SKELPAD_RIGHT = 0x2000, SKELPAD_DOWN = 0x4000, SKELPAD_LEFT = 0x8000
 };
 // A key means different things in different places, a button of the pad does not. The platform layer asks the game before each picture
-enum eSkelSituation { SITUATION_FOOT, SITUATION_FIRSTPERSON, SITUATION_CAR, SITUATION_SCENE, SITUATION_MENU, NUM_SITUATIONS };
+enum eSkelSituation { SITUATION_FOOT, SITUATION_FIRSTPERSON, SITUATION_CAR, SITUATION_FLY, SITUATION_SCENE, SITUATION_MENU, NUM_SITUATIONS };
 
 bool SkelInputInit(void (*log)(const char *text));	// false: no pads, keyboard and mouse still work
 void SkelInputShutdown();
 void SkelInputEvent(const SDL_Event *event);	// every event of the window's loop
 void SkelInputPicture(eSkelSituation situation);	// once for each picture of the game, before it reads the pad
 const sPadState &SkelInputPad(int32_t port);	// port 0: pad, keyboard and mouse together. Port 1: the second pad
+uint16_t SkelInputControllers();	// buttons of all controllers in this picture, without the keyboard
 bool SkelInputPadConnected(int32_t port);	// port 0 is always there because of the keyboard
 void SkelInputShake(int32_t port, bool small, uint8_t large);	// as scePadSetActDirect; 0 stops
 // 1.0 and false: mouse up looks up. stickDownLooksUp: what the game makes of the stick, !CPad::bInvertLook4Pad (true on a new PS2 game); keys and mouse look the right way in both settings

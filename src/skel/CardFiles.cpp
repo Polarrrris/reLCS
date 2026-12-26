@@ -18,6 +18,98 @@ static int32 gCommand, gResult;
 static bool gPending;
 static bool gFormatted = true;
 static int gHandles[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+static char gWritten[8][1024];	// path of the file that is being written, "" for the others
+static bool gOldFiles;		// there are files with the end OLD
+
+// The game deletes the old save, then writes the new one. If the program is killed in between or the power goes, a save must not be lost or half there. So a file is written as NAME.new
+// and gets its name when it is complete and on the disk; what the game deletes becomes NAME.old and is really deleted with the next picture (CardPicture), when the game has done
+// everything that belongs together. What is left over from a killed program is put in order at the start (Restore). The game sees none of these names
+#define OLD ".old"
+#define NEW ".new"
+
+static bool
+EndsWith(const char *name, const char *end)
+{
+	uint32 n = strlen(name), m = strlen(end);
+	return n > m && strcmp(name + n - m, end) == 0;
+}
+
+static void
+SyncDirectoryOf(const char *path)	// the names in it are on the disk
+{
+#ifndef _WIN32	// there RenameOver has seen to it
+	char dir[1024];
+	snprintf(dir, sizeof(dir), "%s", path);
+	if(char *p = strrchr(dir, '/')) *p = 0;
+	int f = open(dir, O_RDONLY | O_DIRECTORY);
+	if(f >= 0){ fsync(f); close(f); }
+#endif
+}
+
+// restore false: the files with the end OLD are not needed any more. True: only if there is a new one: the same name, or for a save (its name begins with the number of the slot) any with this number
+static void
+CleanDirectory(const char *path, bool restore)
+{
+	enum { MAX_FILES = 256 };
+	char *names[MAX_FILES], from[1400], to[1400];
+	int32 num = 0;
+	DIR *d = opendir(path);
+	if(d == nil)
+		return;
+	while(struct dirent *e = readdir(d))
+		if(num < MAX_FILES) names[num++] = strdup(e->d_name);
+	closedir(d);
+	bool changed = false;
+	for(int32 i = 0; i < num; i++){
+		snprintf(from, sizeof(from), "%s/%s", path, names[i]);
+		if(EndsWith(names[i], NEW)){
+			if(restore) changed |= unlink(from) == 0;
+		}else if(EndsWith(names[i], OLD)){
+			const uint32 length = strlen(names[i]) - strlen(OLD);
+			bool replaced = !restore;
+			for(int32 j = 0; j < num && !replaced; j++)
+				if(!EndsWith(names[j], OLD) && !EndsWith(names[j], NEW))
+					replaced = names[i][0] >= '0' && names[i][0] <= '9' ? names[j][0] == names[i][0] : strlen(names[j]) == length && strncmp(names[j], names[i], length) == 0;
+			snprintf(to, sizeof(to), "%s/%.*s", path, (int)length, names[i]);
+			changed |= (replaced ? unlink(from) : RenameOver(from, to)) == 0;
+			if(!replaced) PlatformLog("memory card: %s was not replaced completely, the old one is back\n", to);
+		}
+	}
+	if(changed) SyncDirectoryOf(from);
+	for(int32 i = 0; i < num; i++) free(names[i]);
+}
+
+static void
+CleanCard(bool restore)
+{
+	DIR *d = opendir(gRoot);
+	if(d == nil)
+		return;
+	while(struct dirent *e = readdir(d)){
+		char path[1024];
+		snprintf(path, sizeof(path), "%s/%s", gRoot, e->d_name);
+		struct stat st;
+		if(e->d_name[0] != '.' && lstat(path, &st) == 0 && S_ISDIR(st.st_mode))
+			CleanDirectory(path, restore);
+	}
+	closedir(d);
+}
+
+// after each picture
+void
+CardPicture()
+{
+	if(gOldFiles) CleanCard(false);
+	gOldFiles = false;
+}
+
+bool
+CardIsWriting()
+{
+	for(int32 i = 0; i < 8; i++)
+		if(gHandles[i] >= 0 && gWritten[i][0]) return true;
+	return false;
+}
 
 static bool gEscaped;	// the disk does not take every name (exFAT and FAT of the handhelds: "1: Slacker"): such letters are written as %3A
 
@@ -31,12 +123,13 @@ CardDirectory(const char *path)
 	snprintf(plain, sizeof(plain), "%s/.test", gRoot);
 	snprintf(hard, sizeof(hard), "%s/.te:st.", gRoot);
 	const int a = open(plain, O_WRONLY | O_CREAT, 0644), b = open(hard, O_WRONLY | O_CREAT, 0644);
-	gEscaped = (a >= 0 && b < 0) || getenv("LCS_CARDNAMES");	// LCS_CARDNAMES: test
+	gEscaped = (a >= 0 && b < 0) || getenv(GAME_ENV "CARDNAMES");	// LCS_CARDNAMES: test
 	if(a >= 0){ close(a); unlink(plain); }
 	if(b >= 0){ close(b); unlink(hard); }
 #ifdef _WIN32
 	gEscaped = true;	// "a:b" can be opened there, but it is a hidden part of the file "a"
 #endif
+	CleanCard(true);
 }
 
 static void
@@ -136,7 +229,13 @@ sceMcOpen(int port, int slot, const char *name, int mode)
 		return Done(sceMcFuncNoOpen, sceMcResNoEntry);
 	for(int32 i = 0; i < 8; i++)
 		if(gHandles[i] < 0){
-			gHandles[i] = open(path, ((mode & 3) == SCE_RDONLY ? O_RDONLY : (mode & 3) == 2 ? O_WRONLY : O_RDWR) | (mode & SCE_CREAT ? O_CREAT : 0), 0644);
+			gWritten[i][0] = 0;
+			if(mode & SCE_CREAT){	// the game makes only new files, or writes the old ones again from the beginning
+				strcpy(gWritten[i], path);
+				strcat(path, NEW);
+				gHandles[i] = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+			}else
+				gHandles[i] = open(path, ((mode & 3) == SCE_RDONLY ? O_RDONLY : (mode & 3) == 2 ? O_WRONLY : O_RDWR) | (mode & SCE_CREAT ? O_CREAT : 0), 0644);
 			return Done(sceMcFuncNoOpen, gHandles[i] < 0 ? sceMcResNoEntry : i);
 		}
 	return Done(sceMcFuncNoOpen, sceMcResUpLimitHandle);
@@ -146,10 +245,16 @@ sceMcClose(int fd)
 {
 	if((uint32)fd >= 8 || gHandles[fd] < 0)
 		return Done(sceMcFuncNoClose, sceMcResNoEntry);
-	fsync(gHandles[fd]);	// a handheld may be switched off at any time
+	bool ok = true;
+	if(gWritten[fd][0]){
+		char path[1040];
+		snprintf(path, sizeof(path), "%s%s", gWritten[fd], NEW);
+		ok = fsync(gHandles[fd]) == 0 && RenameOver(path, gWritten[fd]) == 0;
+		SyncDirectoryOf(path);
+	}
 	close(gHandles[fd]);
 	gHandles[fd] = -1;
-	return Done(sceMcFuncNoClose, sceMcResSucceed);
+	return Done(sceMcFuncNoClose, ok ? sceMcResSucceed : sceMcResNoEntry);
 }
 int sceMcRead(int fd, void *buf, int size) { return Done(sceMcFuncNoRead, (uint32)fd < 8 && gHandles[fd] >= 0 ? (int32)read(gHandles[fd], buf, size) : (int32)sceMcResNoEntry); }
 int sceMcWrite(int fd, const void *buf, int size) { return Done(sceMcFuncNoWrite, (uint32)fd < 8 && gHandles[fd] >= 0 ? (int32)write(gHandles[fd], buf, size) : (int32)sceMcResNoEntry); }
@@ -190,7 +295,7 @@ sceMcGetDir(int port, int slot, const char *name, unsigned int mode, int maxent,
 	char *names[MAX_FILES];
 	int32 numNames = 0, n = 0;
 	while(struct dirent *e = readdir(d))
-		if(numNames < MAX_FILES){
+		if(numNames < MAX_FILES && !EndsWith(e->d_name, OLD) && !EndsWith(e->d_name, NEW)){
 			Unescape(e->d_name);
 			int32 i = numNames++;
 			for(; i > 0 && IsListedBefore(e->d_name, names[i - 1]); i--) names[i] = names[i - 1];
@@ -223,7 +328,20 @@ sceMcDelete(int port, int slot, const char *name)
 	char path[1024];
 	if(!Present(port) || !Path(path, sizeof(path), name) || strlen(path) <= strlen(gRoot) + 1)
 		return Done(sceMcFuncNoDelete, sceMcResNoEntry);
-	return Done(sceMcFuncNoDelete, unlink(path) == 0 || rmdir(path) == 0 ? sceMcResSucceed : sceMcResNoEntry);
+	struct stat st;
+	bool ok = false;
+	if(stat(path, &st) == 0){
+		if(S_ISDIR(st.st_mode)){
+			CleanDirectory(path, false);	// it is empty for the game
+			ok = rmdir(path) == 0;
+		}else{
+			char old[1040];
+			snprintf(old, sizeof(old), "%s%s", path, OLD);
+			gOldFiles = true;
+			ok = RenameOver(path, old) == 0;
+		}
+	}
+	return Done(sceMcFuncNoDelete, ok ? sceMcResSucceed : sceMcResNoEntry);
 }
 int sceMcFormat(int port, int slot) { return Done(sceMcFuncNoFormat, Present(port) ? sceMcResSucceed : sceMcResNoEntry); }	// nothing is deleted
 int sceMcSetFileInfo(int port, int slot, const char *name, const char *info, unsigned int valid) { return Done(sceMcFuncNoFileInfo, Present(port) ? sceMcResSucceed : sceMcResNoEntry); }

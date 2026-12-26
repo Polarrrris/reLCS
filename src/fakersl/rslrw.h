@@ -46,7 +46,7 @@ enum { rslGEOMETRYMODULATEMATERIALCOLOR = rw::Geometry::MODULATE };
 // ----- plugins
 // place, treePlace: see sHeapPlace in native.h
 struct sNodePlugin { const char *name; int32 treeId; void *place, *treePlace[3]; };
-struct sElementPlugin { int16 modelId; uint16 visibilityFlags; void *place; };
+struct sElementPlugin { int16 modelId; uint16 visibilityFlags; void *place; uint32 lowered; };	// lowered: unk_30 of the original's RslElement, see RslElementSetLowered
 struct sElementGroupPlugin { bool (*visibilityCallback)(RslElementGroup *); int32 alpha; CAnimBlendElementGroupData *animBlend; void *place; };
 struct sGeometryMeshInfo { float uvScale[2]; int32 mipmapBias; };	// of one mesh; its material is in the instance data
 struct sGeometryPlugin {	// what the converter of the game wrote for the drawing (sGeometryData in RslElement.cpp of the original)
@@ -72,7 +72,12 @@ bool RslNodeDestroy(RslNode *node);
 RslNode *RslNodeCreate();
 RslNode *RslNodeForAllObjects(RslNode *node, RslObject *(*callback)(RslObject *, void *), void *data);
 RslMatrix *RslNodeGetLTM(RslNode *node);
+#ifndef GTA_VCS
 RslElement *RslElementDuplicate(RslElement *element);
+#else /* GTA_VCS */
+RslElement *RslElementDuplicate(RslElement *element, bool copyGeometry);	// the default value is in animblend.h and where else the game declares it
+RslSphere *RslElementGetBoundingSphere(RslElement *element);
+#endif /* GTA_VCS */
 RslElement *RslElementSetNode(RslElement *element, RslNode *node);
 RslObject *GetFirstObject(RslNode *node);
 RslElementGroup *RslElementGroupForAllElements(RslElementGroup *group, RslElement *(*callback)(RslElement *, void *), void *data);
@@ -85,6 +90,7 @@ inline void RslV3Sub(RslV3 *out, const RslV3 *a, const RslV3 *b) { out->x = a->x
 inline float RslV3DotProduct(const RslV3 *a, const RslV3 *b) { return a->x * b->x + a->y * b->y + a->z * b->z; }
 
 inline RslRaster *RslTextureGetRaster(RslTexture *texture) { return texture->raster; }
+inline uint8 RslMaterialGetAlpha(RslMaterial *material) { return material->color.alpha; }
 inline void RslMaterialSetAlpha(RslMaterial *material, uint8 alpha) { material->color.alpha = alpha; }
 inline void RslMaterialSetRed(RslMaterial *material, uint8 r) { material->color.red = r; }
 inline void RslMaterialSetGreen(RslMaterial *material, uint8 g) { material->color.green = g; }
@@ -118,6 +124,7 @@ inline int32 RslElementGetModelId(RslElement *element) { return GetElementPlugin
 inline void RslElementSetModelId(RslElement *element, int32 id) { GetElementPlugin(element)->modelId = id; }
 inline uint16 RslElementGetVisibilityFlags(RslElement *element) { return GetElementPlugin(element)->visibilityFlags; }
 inline void RslElementSetVisibilityFlags(RslElement *element, uint16 flags) { GetElementPlugin(element)->visibilityFlags = flags; }
+inline void RslElementSetLowered(RslElement *element, uint32 on) { GetElementPlugin(element)->lowered = on; }
 inline void RslElementSetTAnimTree(RslElement *element, RslTAnimTree *tree) { RslSkin::setHierarchy(element, tree); }
 
 inline int32 RslElementGroupGetType(RslElementGroup *group) { return group->object.type; }

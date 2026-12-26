@@ -13,6 +13,7 @@
 #include "pipelines.inc"	// pipeShaders, pipeDefaults
 using namespace rw;
 
+unsigned long long WindowClock();	// SdlWindow.cpp
 namespace gfx {
 struct Surface {
 	Word width, height;		// for the game
@@ -33,12 +34,12 @@ static void DrawWaiting();	// see DrawMesh
 static SDL_Window *gWindow;
 static Camera *gWindowCamera;
 static Surface *gTarget;		// between beginUpdate and endUpdate
-static gl3::Shader *gScreenShader, *gExactShader, *gCopyShader, *gEffectShader, *gMeshShaders[256];
+static gl3::Shader *gScreenShader, *gExactShader, *gCopyShader, *gMeshShaders[256];
 static bool gSimple;			// InitParams::simple
 enum { SIMPLE_TEXTURED = 1, SIMPLE_TEST = 2, SIMPLE_DIRECT = 4, NUM_SIMPLE = 8, SIMPLE_SHINE = 8, NUM_SIMPLE_MESH = 16 };
 static gl3::Shader *gFlatShader, *gSimpleScreenShaders[NUM_SIMPLE], *gSimpleMeshShaders[256][NUM_SIMPLE_MESH];
 static int32 gTextureInfoOffset;
-static int32 u_pixel, u_target, u_vertex, u_bones, u_copy, u_simple, u_place, u_shine, u_effect;
+static int32 u_pixel, u_target, u_vertex, u_bones, u_copy, u_simple, u_place, u_shine;
 
 static void
 NotSupported(const char *what, Word value)
@@ -103,9 +104,11 @@ void DestroyTexture(Texture *t) { DrawWaiting(); if(t){ ForgetLooks(t); t->destr
 TextureInfo *GetTextureInfo(Texture *t) { return PLUGINOFFSET(TextureInfo, t, gTextureInfoOffset); }
 
 // ----- pictures
+static rw::Texture *gBeforeName;	// only names for rasters that belong to others, see Shutdown
 static Surface *gStale, *gStaleFrom;	// the first one should hold what is in the second, see ShowSurface
 static Surface *gFresh;		// its depth was cleared and nothing is drawn yet, see IsSky
 static void Restore(Surface *s);
+static void ForgetAlpha(Surface *s);
 
 static void
 SetTarget(Surface *s)
@@ -167,6 +170,7 @@ DestroySurface(Surface *s)
 	if(gStaleFrom == s) Restore(gStale);
 	if(gStale == s) gStale = nil;
 	if(gFresh == s) gFresh = nil;
+	ForgetAlpha(s);
 	if(gTarget == s) SetTarget(nil);
 	DestroySurface(s->copy);
 	if(s->spare) s->spare->destroy();
@@ -281,7 +285,7 @@ DrawCopy(Raster *source, float mode, int filter, float x = 1.0f, float y = 1.0f,
 static void
 ListDraw(const char *what, const State &st, const void *mesh, Word stages, int how, Word numIndices, int pass)
 {
-	static const char *wanted = getenv("LCS_DRAWLIST");
+	static const char *wanted = getenv(GAME_ENV "DRAWLIST");
 	static State last;
 	static const void *lastMesh;
 	if(wanted == nil || gPicture != (Word)atoi(wanted)) return;
@@ -613,7 +617,9 @@ SimplePass(const State &st, const Prepared &p, int i, float (*out)[4] = nil)	// 
 // ----- drawing
 // The card rounds after the multiplication of the blending, the GS cuts off. That is half a step for each layer, but where a picture is drawn into the next one
 // (trails, glow) it adds up from picture to picture. These few draws blend in the shader, with a copy of the target. Their triangles do not lie over each other
-static bool ExactBlending(const State &state) { return !gSimple && state.textureSurface != nil && (state.frame >> 32 & 0xFFFFFF) == 0; }
+// The bloom of VCS (PictureEffects.cpp) subtracts a colour from the picture, (0 - source) * FIX + picture; the card has no blending for it, so that is done here too
+static bool Subtracts(const State &state) { return (state.prim & 0x40) && (state.alpha & 0x3) == 2 && (state.alpha >> 2 & 0x3) == 0; }
+static bool ExactBlending(const State &state) { return ((!gSimple && state.textureSurface != nil) || Subtracts(state)) && (state.frame >> 32 & 0xFFFFFF) == 0; }
 
 static gl3::Shader *GetSimpleScreenShader(int how);
 static gl3::Shader *GetFlatShader();
@@ -682,9 +688,27 @@ CoversTarget(const State &st, const ScreenVertex *v, Word numVertices, const Hal
 	return corners == 15;
 }
 
+// The alpha of all pixels that IsWithoutColour only noted. Where the game now changes the alpha of some pixels alone (the inside of boats, where no water is
+// drawn), the others need it too: without it there was no water in front of the sky as soon as a boat was near
+static struct { Surface *target; State state; Primitive primitive; ScreenVertex vertices[4]; } gUnwritten;
+static void DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *vertices, Word numVertices, const Half *indices, Word numIndices);
+
+static void ForgetAlpha(Surface *s) { if(gUnwritten.target == s) gUnwritten.target = nil; }
+
+static void
+WriteAlpha(const State &st)	// before a draw
+{
+	Surface *target = st.target;
+	if(target == nil || gUnwritten.target != target || st.frame >> 56 == 0xFF || (st.frame >> 32 & 0xFFFFFF) != 0xFFFFFF) return;
+	gUnwritten.target = nil;	// first: drawing comes back here
+	if(target->sameVersion != target->alphaVersion) return;
+	DrawScreenNow(gUnwritten.state, gUnwritten.primitive, gUnwritten.vertices, 4, nil, 0);
+}
+
 static void
 DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *vertices, Word numVertices, const Half *indices, Word numIndices)
 {
+	WriteAlpha(given);
 	static const PrimitiveType types[] = { PRIMTYPELINELIST, PRIMTYPEPOLYLINE, PRIMTYPETRILIST, PRIMTYPETRISTRIP, PRIMTYPETRIFAN };
 	Prepared p;
 	State state = given;
@@ -708,11 +732,10 @@ DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *verti
 		{ 1, gl3::ATTRIBTYPE_FLOAT, 0, 3, sizeof(ScreenVertex), offsetof(ScreenVertex, s) },
 		{ 2, gl3::ATTRIBTYPE_UBYTE, 0, 4, sizeof(ScreenVertex), offsetof(ScreenVertex, colour) } };
 	if(p.before){
-		static rw::Texture *second;	// only a name for the raster
-		if(second == nil) second = rw::Texture::create(nil);
-		second->raster = p.before;
-		second->filterAddressing = rw::Texture::NEAREST | rw::Texture::CLAMP << 8 | rw::Texture::CLAMP << 12;
-		gl3::setTexture(1, second);
+		if(gBeforeName == nil) gBeforeName = rw::Texture::create(nil);
+		gBeforeName->raster = p.before;
+		gBeforeName->filterAddressing = rw::Texture::NEAREST | rw::Texture::CLAMP << 8 | rw::Texture::CLAMP << 12;
+		gl3::setTexture(1, gBeforeName);
 	}
 	gl3::im2dOverrideShader = p.before ? gExactShader : gScreenShader;
 	for(int i = 0; i < p.numPasses; i++){
@@ -721,9 +744,9 @@ DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *verti
 			int how = SimplePass(state, p, i);
 			gCounters.complete += how < 0;
 			if(how < 0) gl3::setUniform(u_pixel, p.pixel);
-			gl3::im2dOverrideShader = how < 0 ? gScreenShader : IsFlat(how, vertices, numVertices) ? GetFlatShader() : GetSimpleScreenShader(how);
+			gl3::im2dOverrideShader = how < 0 ? (p.before ? gExactShader : gScreenShader) : IsFlat(how, vertices, numVertices) ? GetFlatShader() : GetSimpleScreenShader(how);
 			ListDraw("screen", state, nil, 0, how, numIndices, i);
-			if(getenv("LCS_DRAWLIST") && gPicture == (Word)atoi(getenv("LCS_DRAWLIST")) && primitive >= TRIANGLES){
+			if(getenv(GAME_ENV "DRAWLIST") && gPicture == (Word)atoi(getenv(GAME_ENV "DRAWLIST")) && primitive >= TRIANGLES){
 				float area = 0.0f;
 				const int step = primitive == TRIANGLES ? 3 : 1;
 				for(Word k = 0; k + 2 < numIndices; k += step){
@@ -814,20 +837,30 @@ DrawLayers(Primitive primitive)
 	DrawScreenNow(gLayers.state, primitive, gLayers.vertices, 4, nil, 0);
 }
 
-// The effects at the end of a picture. The original makes the picture smaller (512 x 512), lays that over it several times (softer, colours of the time of the day), then the
-// picture before (trails), and clears the depth. Each of them fills the whole screen and reads it again, more work for a small card than the city itself. When all of it
-// comes one after the other it is one draw from the picture into another raster, and the rasters change places. The small picture is not made then
-static struct { bool shrunk, trail, clearDepth; State shrink, trailState; ScreenVertex shrinkVertices[4], trailVertices[4]; Primitive primitive; } gEffect;
+// The effects at the end of a picture. The original makes the picture smaller (512 x 512), lays that over it three times (softer, each time moved by
+// two pixels to another side), then the picture before (trails), and clears the depth. Each of them fills the whole screen and reads it again, more work for a small
+// card than the city itself. When all of it comes one after the other it is one draw from the picture into another raster, and the rasters change places. The small
+// picture is not made then. The shader cuts off after each layer like the GS: a card that rounds makes the picture brighter
+enum { MAX_EFFECT_LAYERS = 3 };
+static struct {
+	bool shrunk, trail, clearDepth, added;
+	State shrink, trailState;
+	ScreenVertex shrinkVertices[4], trailVertices[4];
+	Primitive primitive;
+	int numLayers;
+	struct { float x, y, factor; } layers[MAX_EFFECT_LAYERS];	// moved by, in pixels
+	Byte colour[4], addedColour[4];	// of all the layers; of the one that is added after them
+} gEffect;
 
 static bool
-ReadsWholePicture(const State &st, const ScreenVertex *v, float width, float height)	// width, height: what of the texture holds the picture
+ReadsWholePicture(const State &st, const ScreenVertex *v, float width, float height, float move = 1.0f)	// width, height: what of the texture holds the picture; move: so far it may lie beside its place
 {
 	const float w = (float)(1 << BITS(st.tex0, 26, 4)), h = (float)(1 << BITS(st.tex0, 30, 4));
 	const Surface *t = st.target;
 	int corners = 0;
 	for(int i = 0; i < 4; i++){
-		const bool left = v[i].x < 1.0f, up = v[i].y < 1.0f;
-		if(v[i].q != 1.0f || (!left && fabsf(v[i].x - t->width) > 1.0f) || (!up && fabsf(v[i].y - t->height) > 1.0f) ||
+		const bool left = v[i].x < move + 1.0f, up = v[i].y < move + 1.0f;
+		if(v[i].q != 1.0f || fabsf(v[i].x - (left ? 0.0f : t->width)) > move || fabsf(v[i].y - (up ? 0.0f : t->height)) > move ||
 		   fabsf(v[i].s * w - (left ? 0.0f : width)) > 1.0f || fabsf(v[i].t * h - (up ? 0.0f : height)) > 1.0f) return false;
 		corners |= 1 << (left + 2 * up);
 	}
@@ -841,26 +874,38 @@ AddToEffect(const State &st, Primitive primitive, const ScreenVertex *v, Word nu
 	if(!gEffect.shrunk){
 		if(st.target->width != 512 || !IsWholeTarget(st, v, numVertices, indices) || !ReadsWholePicture(st, v, (float)st.textureSurface->width, (float)st.textureSurface->height)) return false;
 		DrawWaiting();
-		gEffect.shrunk = true; gEffect.trail = gEffect.clearDepth = false;
+		gEffect.shrunk = true; gEffect.trail = gEffect.clearDepth = gEffect.added = false; gEffect.numLayers = 0;
 		gEffect.shrink = st; gEffect.primitive = primitive;
 		memcpy(gEffect.shrinkVertices, v, sizeof(gEffect.shrinkVertices));
 		return true;
 	}
 	if(st.target != gEffect.shrink.textureSurface || gEffect.clearDepth) return false;
 	if(IsLayer(st, primitive, v, numVertices, indices)){
+		const bool added = ((Word)st.alpha & 0xFF) == 0x68;
 		if(gEffect.trail) return false;
 		if(st.textureSurface == gEffect.shrink.target){
-			if((gLayers.any && !IsOnLayers(st, v)) || !ReadsWholePicture(st, v, 512.0f, 512.0f)) return false;
-			AddLayer(st, v);
-			gLayerPrimitive = primitive;
+			if(!ReadsWholePicture(st, v, 512.0f, 512.0f, 4.0f)) return false;
+			if(added){	// in VCS always black, which does nothing; in LCS the colour of the hour
+				if((v[0].colour[0] | v[0].colour[1] | v[0].colour[2]) == 0) return true;
+				if(!gEffect.numLayers || gEffect.added || BITS(st.alpha, 32, 8) != 0x80) return false;
+				gEffect.added = true;
+				memcpy(gEffect.addedColour, v[0].colour, 4);
+				return true;
+			}
+			if(gEffect.added || gEffect.numLayers == MAX_EFFECT_LAYERS || (gEffect.numLayers && memcmp(gEffect.colour, v[0].colour, 3) != 0)) return false;
+			auto &l = gEffect.layers[gEffect.numLayers++];
+			l.x = v[0].x; l.y = v[0].y;
+			for(int i = 1; i < 4; i++){ l.x = fminf(l.x, v[i].x); l.y = fminf(l.y, v[i].y); }
+			l.factor = (float)BITS(st.alpha, 32, 8);
+			memcpy(gEffect.colour, v[0].colour, 4);
 			return true;
 		}
-		if(!gLayers.any || ((Word)st.alpha & 0xFF) != 0x64 || !ReadsWholePicture(st, v, (float)st.textureSurface->width, (float)st.textureSurface->height)) return false;
+		if(!gEffect.numLayers || added || !ReadsWholePicture(st, v, (float)st.textureSurface->width, (float)st.textureSurface->height)) return false;
 		gEffect.trail = true; gEffect.trailState = st;
 		memcpy(gEffect.trailVertices, v, sizeof(gEffect.trailVertices));
 		return true;
 	}
-	if(gLayers.any && st.frame >> 32 == 0xFFFFFFFF && !BITS(st.zbuf, 32, 1) && CoversTarget(st, v, numVertices, indices) && v[0].z == 0.0f && v[1].z == 0.0f && v[2].z == 0.0f && v[3].z == 0.0f){
+	if(gEffect.numLayers && st.frame >> 32 == 0xFFFFFFFF && !BITS(st.zbuf, 32, 1) && CoversTarget(st, v, numVertices, indices) && v[0].z == 0.0f && v[1].z == 0.0f && v[2].z == 0.0f && v[3].z == 0.0f){
 		gEffect.clearDepth = true;
 		return true;
 	}
@@ -871,13 +916,12 @@ static void
 DrawEffect()	// what AddToEffect has taken
 {
 	auto e = gEffect;
-	auto l = gLayers;
-	gEffect.shrunk = gLayers.any = false;	// first: drawing comes back here
-	if(!l.any || l.weight <= 0.0f){
+	gEffect.shrunk = false;		// first: drawing comes back here
+	if(e.numLayers == 0){
 		DrawScreenNow(e.shrink, e.primitive, e.shrinkVertices, 4, nil, 0);
 		return;
 	}
-	Surface *s = l.state.target;
+	Surface *s = e.shrink.textureSurface;
 	Raster *from = s->raster;
 	if(s->spare == nil) s->spare = Raster::create(s->rasterWidth, s->rasterHeight, 32, Raster::CAMERATEXTURE | Raster::C8888);
 	SetTarget(nil);
@@ -887,35 +931,47 @@ DrawEffect()	// what AddToEffect has taken
 	s->camera->clear(&c, Camera::CLEARIMAGE | (e.clearDepth ? Camera::CLEARZ : 0));
 	SetTarget(s);
 	ResetState();
-	SetRenderStatePtr(TEXTURERASTER, from);
-	SetBlend(false, 0, 0);
-	const float trail = e.trail ? BITS(e.trailState.alpha, 32, 8) / 128.0f : 0.0f;
-	float x = 1e9f, y = 1e9f;		// how far the layers are moved
-	for(int i = 0; i < 4; i++){ x = fminf(x, l.x[i] / l.weight); y = fminf(y, l.y[i] / l.weight); }
-	float u[3][4];
-	memset(u, 0, sizeof(u));
-	for(int k = 0; k < 3; k++){
-		u[0][k] = l.a[k] * (1.0f - trail);
-		u[1][k] = trail * e.trailVertices[0].colour[k] / 128.0f;
+	gl3::PS2Final f;
+	memset(&f, 0, sizeof(f));
+	f.numLayers = e.numLayers;
+	for(int i = 0; i < e.numLayers; i++){
+		f.layers[i].x = e.layers[i].x / s->width; f.layers[i].y = e.layers[i].y / s->height;
+		f.layers[i].factor = e.layers[i].factor / 128.0f;
 	}
-	u[0][3] = l.b * (1.0f - trail);
-	u[2][0] = -x / s->width; u[2][1] = -y / s->height;
-	u[2][2] = 0.43f / s->width; u[2][3] = 0.29f / s->height;	// two reads at this distance are as soft as the way through 512 x 512
-	gl3::setUniform(u_effect, u);
-	static rw::Texture *second;	// only a name for the raster
-	if(second == nil) second = rw::Texture::create(nil);
-	second->raster = e.trail ? e.trailState.textureSurface->raster : from;
-	second->filterAddressing = rw::Texture::LINEAR | rw::Texture::CLAMP << 8 | rw::Texture::CLAMP << 12;
-	gl3::setTexture(1, second);
-	DrawCopy(from, 0, rw::Texture::LINEAR, 1.0f, 1.0f, gEffectShader);
-	gl3::setTexture(1, nil);
+	for(int k = 0; k < 3; k++){
+		f.colour[k] = e.colour[k] / 128.0f;
+		if(e.added) f.addedColour[k] = e.addedColour[k] / 128.0f;
+		if(e.trail) f.trailColour[k] = e.trailVertices[0].colour[k] / 128.0f;
+	}
+	if(e.trail) f.trailFactor = BITS(e.trailState.alpha, 32, 8) / 128.0f;
+	gl3::drawPS2Final(from, e.trail ? e.trailState.textureSurface->raster : nil, &f);
+	ListDraw("effects", e.shrink, nil, e.numLayers, e.trail | e.clearDepth << 1, 6, 0);
 	s->alphaVersion++;
 	s->sameVersion = s->alphaVersion; s->allOne = false;
 }
 
+static void
+DrawBlur(const State &st, const ScreenVertex *v)	// BLUR in gfx.h
+{
+	Surface *s = st.target, *from = st.textureSurface;
+	if(s == nil || from == nil || s == from) return;
+	if(s == gStale) gStale = nil;
+	SetTarget(s);
+	RGBA c = makeRGBA(0, 0, 0, 0);
+	s->camera->clear(&c, Camera::CLEARIMAGE);
+	ResetState();
+	gl3::PS2Bloom b;
+	for(int i = 0; i < 4; i++){ b.moves[i][0] = v[i].s; b.moves[i][1] = v[i].t; }
+	b.brightness = v[0].colour[0] / 128.0f; b.limit = v[0].z; b.width = s->width;
+	gl3::drawPS2Bloom(from->raster, &b);
+	ListDraw("blur", st, nil, 0, 0, 6, 0);
+	s->alphaVersion++;
+	s->sameVersion = s->alphaVersion; s->allOne = true;
+}
+
 // Two draws over the whole target that show nothing: the game clears the depth with one, and sets the alpha of all pixels with the other
 static bool
-IsWithoutColour(const State &st, const ScreenVertex *v, Word numVertices, const Half *indices)
+IsWithoutColour(const State &st, Primitive primitive, const ScreenVertex *v, Word numVertices, const Half *indices)
 {
 	if(((Word)(st.frame >> 32) & 0xFFFFFF) != 0xFFFFFF || !CoversTarget(st, v, numVertices, indices)) return false;
 	const bool writeAlpha = st.frame >> 56 != 0xFF, writeZ = !BITS(st.zbuf, 32, 1);
@@ -923,7 +979,8 @@ IsWithoutColour(const State &st, const ScreenVertex *v, Word numVertices, const 
 		if(writeZ || (st.prim & 0x10 && BITS(st.tex0, 34, 1))) return false;
 		const bool one = v[0].colour[3] >= 0x80;
 		for(int i = 1; i < 4; i++) if((v[i].colour[3] >= 0x80) != one) return false;
-		st.target->alphaVersion++;		// only the test of the destination alpha asks for it, see Prepare; the alpha itself is not written
+		st.target->alphaVersion++;		// only the test of the destination alpha asks for it, see Prepare; the alpha itself is not written, unless WriteAlpha has to
+		gUnwritten.target = st.target; gUnwritten.state = st; gUnwritten.primitive = primitive; memcpy(gUnwritten.vertices, v, sizeof(gUnwritten.vertices));
 		st.target->sameVersion = st.target->alphaVersion; st.target->allOne = one;
 		return true;
 	}
@@ -1035,7 +1092,7 @@ IsReflection(const State &st, const ScreenVertex *vertices, Word numVertices, co
 	static bool making, leaving;
 	if(!gSimple || st.target == nil || st.target->width != 128) return making = leaving = false;
 	if(st.textureSurface && st.textureSurface->width >= 512){
-		making = gEffect.shrunk && gLayers.any && gEffect.shrink.textureSurface == st.textureSurface;
+		making = gEffect.shrunk && gEffect.numLayers && gEffect.shrink.textureSurface == st.textureSurface;
 		leaving = !making && gReflection == st.target && gPicture - gReflectionPicture <= 2;
 		if(making){ gReflection = st.target; gReflectionPicture = gPicture; }
 	}
@@ -1045,6 +1102,11 @@ IsReflection(const State &st, const ScreenVertex *vertices, Word numVertices, co
 void
 DrawScreen(const State &state, Primitive primitive, const ScreenVertex *vertices, Word numVertices, const Half *indices, Word numIndices)
 {
+	if(primitive == BLUR){
+		DrawWaiting();
+		DrawBlur(state, vertices);
+		return;
+	}
 	if(AddToEffect(state, primitive, vertices, numVertices, indices)) return;
 	if(IsReflection(state, vertices, numVertices, indices)){
 		if(gReflectionPicture == gPicture && gEffect.shrunk){	// before the effects that wait
@@ -1064,7 +1126,7 @@ DrawScreen(const State &state, Primitive primitive, const ScreenVertex *vertices
 	}
 	if(gSky.size() && state.target == gSky[0].state.target && state.frame >> 56 != 0xFF && BITS(state.zbuf, 32, 1)){	// only the alpha of all pixels: the sky can go on waiting
 		DrawWaitingMesh();
-		if(IsWithoutColour(state, vertices, numVertices, indices)) return;
+		if(IsWithoutColour(state, primitive, vertices, numVertices, indices)) return;
 	}
 	gFresh = nil;
 	if(gSky.size()) DrawWaiting();
@@ -1082,7 +1144,7 @@ DrawScreen(const State &state, Primitive primitive, const ScreenVertex *vertices
 		return;
 	}
 	DrawWaiting();
-	if(gSimple && IsWithoutColour(state, vertices, numVertices, indices)) return;
+	if(gSimple && IsWithoutColour(state, primitive, vertices, numVertices, indices)) return;
 	DrawScreenNow(state, primitive, vertices, numVertices, indices, numIndices);
 }
 
@@ -1158,7 +1220,7 @@ void DestroyMesh(Mesh *m) { if(gWaiting.any && gWaiting.mesh == m) DrawWaitingMe
 static gl3::Shader *
 MakeShader(const char *defines, const char *vertex, const char *fragment)
 {
-	const char *vs[] = { gl3::shaderDecl, defines, vertex, nil }, *fs[] = { gl3::shaderDecl, defines, fragment, nil };
+	const char *vs[] = { gl3::shaderDecl, gSimple ? "#define FARCUT\n" : "", defines, vertex, nil }, *fs[] = { gl3::shaderDecl, defines, fragment, nil };
 	gl3::Shader *s = gl3::Shader::create(vs, fs);
 	if(s == nil) fprintf(stderr, "gfx: a shader cannot be made: %s\n", defines);
 	return s;
@@ -1233,7 +1295,7 @@ MakeUsedShaders()	// a slow computer needs a second for a new one: those of the 
 	gMakingShaders = true;
 	for(int how = 0; how < NUM_SIMPLE; how++) GetSimpleScreenShader(how);
 	GetFlatShader();
-	if(getenv("LCS_NOPIPELINES") == nil)	// see pc/record_pipelines.sh
+	if(getenv(GAME_ENV "NOPIPELINES") == nil)	// see pc/record_pipelines.sh
 		for(auto &s : pipeShaders) GetMeshShader(s[0], s[1]);
 	if(FILE *f = fopen(GetShaderList(), "r")){
 		unsigned stages;
@@ -1271,6 +1333,7 @@ SetShine(const State &state, const Constants &c)
 static bool
 DrawMeshNow(const State &state, Word stages, const Constants &c, Mesh *mesh, gl3::InstanceData *inst, const State *shine = nil)	// false: nothing was drawn
 {
+	WriteAlpha(state);
 	Prepared p;
 	if(shine && !SetShine(*shine, c)) return false;
 	if(mesh->numAttribs < 6) stages &= ~STAGE_SKIN;
@@ -1551,7 +1614,7 @@ MakeLook(const State &given, Word stages, const Constants &c, const Mesh *mesh, 
 	}
 	// Leaves, fences: the game draws them twice, the solid pixels with depth and the edges without. If the texture has hardly anything but solid and empty pixels they
 	// are drawn once: from half of the alpha on solid (mixed edges with depth would show the sky around the leaves). Glass stays as it is
-	static const bool softEdges = getenv("LCS_SOFTEDGES") && atoi(getenv("LCS_SOFTEDGES"));	// 1: twice, as the game
+	static const bool softEdges = getenv(GAME_ENV "SOFTEDGES") && atoi(getenv(GAME_ENV "SOFTEDGES"));	// 1: twice, as the game
 	if(!softEdges && l.numPasses == 2 && full && st.texture && GetTextureInfo(st.texture)->soft <= 25 && ((Word)st.alpha & 0xFF) == 0x44 && l.passes[0].depth && !l.passes[1].depth && p.passes[0].test == 1.0f && p.passes[1].test == 2.0f){
 		l.numPasses = 1;
 		l.passes[0].simple[1][3] = 63.75f / 128.0f;
@@ -1737,7 +1800,7 @@ Init(const InitParams &given)
 	if(!Engine::init()) return false;
 	gTextureInfoOffset = Raster::registerPlugin(sizeof(TextureInfo), 0x4C4353, nil, nil, nil);
 	if(params.registerPlugins) params.registerPlugins();
-	if(params.simple && getenv("LCS_NOPIPELINES") == nil) gl3::setPipelineList(pipeDefaults, sizeof(pipeDefaults) / sizeof(pipeDefaults[0]));
+	if(params.simple && getenv(GAME_ENV "NOPIPELINES") == nil) gl3::setPipelineList(pipeDefaults, sizeof(pipeDefaults) / sizeof(pipeDefaults[0]));
 	if(!Engine::open(&open) || !Engine::start()){ fprintf(stderr, "gfx: %s\n", SDL_GetError()); return false; }
 	gWindowCamera = CreateCamera(Raster::create(params.width, params.height, 0, Raster::CAMERA), Raster::create(params.width, params.height, 0, Raster::ZBUFFER));
 	u_pixel = gl3::registerUniform("u_pixel", gl3::UNIFORM_VEC4, 12);
@@ -1748,20 +1811,23 @@ Init(const InitParams &given)
 	u_simple = gl3::registerUniform("u_simple", gl3::UNIFORM_VEC4, 4);
 	u_place = gl3::registerUniform("u_place", gl3::UNIFORM_VEC4, 1);
 	u_shine = gl3::registerUniform("u_shine", gl3::UNIFORM_VEC4, 3);
-	u_effect = gl3::registerUniform("u_effect", gl3::UNIFORM_VEC4, 3);
 	gSimple = params.simple;
 	gScreenShader = MakeShader("", gScreenVertexSource, gFragmentSource);
 	gExactShader = MakeShader("#define EXACT\n", gScreenVertexSource, gFragmentSource);
 	gCopyShader = MakeShader("", gCopyVertexSource, gCopyFragmentSource);
-	if(gSimple && (gEffectShader = MakeShader("", gCopyVertexSource, gEffectFragmentSource)) == nil) return false;
+	gl3::setPS2Effects(params.effects);
+	if(!gl3::openPS2Effects()) return false;
 	if(gSimple) MakeUsedShaders();
 	return gScreenShader && gExactShader && gCopyShader;
 }
 
+void SetEffects(Word effects) { gl3::setPS2Effects(effects); }
+bool HasEffect(Effect which) { return (gl3::getPS2Effects() & which) != 0; }
+
 void
 Shutdown()
 {
-	if(getenv("LCS_RATE")) fprintf(stderr, "pipelines: %.1f ms while drawing\n", gl3::pipelineTime);	// what pipelines.inc and the cache did not prevent
+	if(getenv(GAME_ENV "RATE")) fprintf(stderr, "pipelines: %.1f ms while drawing\n", gl3::pipelineTime);	// what pipelines.inc and the cache did not prevent
 	DrawWaiting();
 	SetTarget(nil);
 	for(int i = 0; i < 256; i++)
@@ -1771,23 +1837,61 @@ Shutdown()
 	for(int i = 0; i < NUM_SIMPLE; i++)
 		if(gSimpleScreenShaders[i]) gSimpleScreenShaders[i]->destroy();
 	gScreenShader->destroy(); gCopyShader->destroy();
-	if(gEffectShader) gEffectShader->destroy();
+	gl3::closePS2Effects();
 	if(gFlatShader) gFlatShader->destroy();
+	if(gBeforeName) gBeforeName->raster = nil;	// the engine destroys the textures, and with them their rasters, which are gone or have another owner
 	DestroyCamera(gWindowCamera);
 	Engine::stop(); Engine::close(); Engine::term();
 }
 
+sWork gWork;
+sWorkTime::sWorkTime(Long &s) : sum(s), start(WindowClock()) {}
+sWorkTime::~sWorkTime() { sum += WindowClock() - start; }
+
+static Output gOutput;
+static bool gOutputByLibrw;
+
 void
-EndFrame(Surface *picture, bool keepShape, bool vsync)
+SetOutput(const Output &o)
 {
+	static gl3::PS2Options plain;
+	static bool first = true;
+	if(memcmp(&o, &gOutput, sizeof(o)) == 0) return;
+	if(first) gl3::getPS2Options(&plain);
+	first = false;
+	gOutput = o;
+	gOutputByLibrw = o.softening || o.colours16;
+	gl3::PS2Options options = plain;
+	if(gOutputByLibrw){
+		options.enabled = 1;
+		options.width = o.width; options.height = o.height;
+		options.flicker = o.softening; options.dither16 = o.colours16; options.nearest = o.sharp;
+		options.aspect = o.shownWidth && o.shownHeight ? (float)o.shownWidth / o.shownHeight : 0.0f;
+	}
+	gl3::setPS2OutputOnly(1);	// the shaders here do the sums of the GS
+	gl3::setPS2Options(&options);
+}
+
+float
+GetScreenRate()
+{
+	SDL_DisplayMode mode;
+	int display = gWindow ? SDL_GetWindowDisplayIndex(gWindow) : -1;
+	return display >= 0 && SDL_GetCurrentDisplayMode(display, &mode) == 0 ? mode.refresh_rate : 0;
+}
+
+void
+EndFrame(Surface *picture, bool vsync)
+{
+	sWorkTime time(gWork.show);
 	DrawWaiting();
 	SetTarget(nil);
 	float x = 1.0f, y = 1.0f;
-	if(picture && keepShape){
+	if(picture && gOutput.shownWidth && gOutput.shownHeight && !gOutputByLibrw){
 		Word w, h;
 		GetWindowSize(&w, &h);
 		if(w && h){
-			x = (float)picture->rasterWidth / w; y = (float)picture->rasterHeight / h;
+			x = (float)gOutput.shownWidth / w; y = (float)gOutput.shownHeight / h;
 			float most = x > y ? x : y;	// the window may just have changed
 			x /= most; y /= most;
 		}
@@ -1799,7 +1903,7 @@ EndFrame(Surface *picture, bool keepShape, bool vsync)
 		ResetState();
 		SetRenderStatePtr(TEXTURERASTER, picture->raster);
 		SetBlend(false, 0, 0);
-		DrawCopy(picture->raster, 2, rw::Texture::LINEAR, x, y);
+		DrawCopy(picture->raster, 2, gOutput.sharp ? rw::Texture::NEAREST : rw::Texture::LINEAR, x, y);
 	}
 	gWindowCamera->endUpdate();
 	gWindowCamera->showRaster(vsync ? Raster::FLIPWAITVSYNCH : 0);

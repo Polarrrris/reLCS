@@ -1,5 +1,8 @@
 // CMenuManager: the menus. The statistics page is in StatPage.cpp
 #include "renderer.h"
+#ifdef LCS_LIBRW
+#include "../extras/menuentries.h"
+#endif
 #include "musicmanager.h"
 #include "types.h"
 #include "general.h"
@@ -419,6 +422,7 @@ uint16 *FindStringWithGameMap(int32 map)
 
 void CMenuManager::InitMenu()
 {
+	REPLAY(AddOwnEntries();)
 	unk_4A0 = 0;
 	m_bNoController = false;
 	if(!m_bTexturesLoaded && cVolatileRam::msInstance.m_locked){
@@ -477,9 +481,6 @@ struct RslRasterPS2 { uint8 *data; uint32 width : 6; uint32 height : 6; uint32 d
 struct RslTexturePS2 { RslRasterPS2 *raster; uint8 unk_4[0x50]; };
 #ifdef LCS_LIBRW
 #include "gfx.h"
-#ifdef LCS_LIBRW
-#include "../extras/settings.h"
-#endif
 static void *gBackgroundMemory;
 #endif
 #define RASTER_SIZE(raster) ((((raster)->depth << (raster)->width) >> 3) << (raster)->height)
@@ -1246,6 +1247,8 @@ void CMenuManager::Draw()
 					break;
 				}
 
+				REPLAY(if(uint16 *own = GetOwnChoice(ENTRY.m_Action)){ rightText = own; RIGHT_TEXT_POSITION(); })
+
 				if(i == m_nCurrOption && m_bPageActive && pass == 0){	// the frame around the chosen entry
 					int32 left, top, right, bottom;
 					float fLeft, fRight, fTop, fBottom;
@@ -1356,6 +1359,7 @@ void CMenuManager::Draw()
 						}
 						break;
 					}
+					REPLAY(if(GetOwnChoice(ENTRY.m_Action)) right += CFont::GetStringWidth(rightText, true) + 10.0f;)
 					if(m_nFrameStep == 0){
 						gFrame.Start();
 						gFrame.SetTarget(left - rand() % 10, top - rand() % 7, right + rand() % 10, top - rand() % 7,
@@ -1377,6 +1381,7 @@ void CMenuManager::Draw()
 							CFont::SetColor(CRGBA(255, 255, 255, 255));
 						else
 							CFont::SetColor(CRGBA(118, 176, 220, 255));
+						REPLAY(if(IsOwnEntryDark(ENTRY.m_Action)) CFont::SetColor(i == m_nCurrOption && m_bPageActive ? CRGBA(128, 128, 128, 255) : CRGBA(39, 59, 73, 255));)
 						int16 textY = ENTRY.m_Y;
 						int16 textX = ENTRY.m_X;
 						if((!strcasecmp(CHOSEN.m_EntryName, "FEU_YES") || !strcasecmp(CHOSEN.m_EntryName, "FEU_NO")) && i == m_nCurrOption){
@@ -2598,6 +2603,7 @@ bool CMenuManager::ProcessButtonPresses()
 			case MENUACTION_BRIGHTNESS: DMAudio.PlayFrontEndSound(196, 0); break;
 			}
 		}
+		REPLAY(if(ProcessOwnEntries()) return false;)
 		if(CPad::GetPad(0)->GetCrossJustDown_() && m_nTextAlpha == 255){
 			if(m_nCurrScreen != MENUPAGE_NEW_GAME && m_nCurrScreen != MENUPAGE_CHOOSE_DELETE_SLOT && m_nCurrScreen != MENUPAGE_CHOOSE_LOAD_SLOT && m_nCurrScreen != MENUPAGE_LANGUAGE){
 				switch(ENTRY.m_Action){
@@ -3074,6 +3080,7 @@ bool CMenuManager::ProcessButtonPresses()
 			SaveSettings();
 			break;
 		}
+		REPLAY(ChangeOwnEntry(ENTRY.m_Action, change);)
 		CheckSliderMovement(change);
 		if(ENTRY.m_Action != MENUACTION_LEGEND)
 			ProcessOnOffMenuOptions();
@@ -3295,7 +3302,7 @@ void CMenuManager::ProcessOnOffMenuOptions()
 		break;
 	case MENUACTION_WIDESCREEN:
 		m_PrefsUseWideScreen = !m_PrefsUseWideScreen;
-		REPLAY(SetSettingWide(m_PrefsUseWideScreen);)
+		REPLAY(SetSetting(SETTING_WIDE, m_PrefsUseWideScreen);)
 		SaveSettings();
 		break;
 	case MENUACTION_HUD:
@@ -3741,11 +3748,12 @@ void CMenuManager::DrawHints()
 		case MENUPAGE_CONTROLLER:
 		case MENUPAGE_SOUND:
 		case MENUPAGE_DISPLAY:
+		REPLAY(case MENUPAGE_OWN:)
 		case MENUPAGE_MULTIPLAYER:
 			DrawHint(MENUHINT_NAVIGATE_ALL);
 			HINT_POS(20, 233);
 			DrawHint(MENUHINT_BACK);
-			if(m_nCurrScreen == MENUPAGE_DISPLAY){
+			if(m_nCurrScreen == MENUPAGE_DISPLAY REPLAY(|| m_nCurrScreen == MENUPAGE_OWN)){
 				HINT_POS(20, 248);
 				DrawHint(MENUHINT_SELECT);
 			}

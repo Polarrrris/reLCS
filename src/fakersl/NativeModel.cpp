@@ -62,13 +62,22 @@ cNativeReader::Tree(const uint8 *from)
 	if(tree || from == nil)
 		return tree;
 	int32 num = Get32(from, 0x04);
+#ifndef GTA_VCS
 	tree = RslTAnimTreeCreate(num, nil, nil, (RslTAnimTreeFlag)Get32(from, 0x00), Get32(from, 0x38));
+#else /* GTA_VCS */
+	tree = RslTAnimTreeCreate(num, nil, nil, (RslTAnimTreeFlag)Get32(from, 0x00));
+#endif /* GTA_VCS */
 	Add(from, tree);
 	if(tree->matrices)
 		for(int32 i = 0; i < num; i++)
 			RslMatrixSetIdentity(&tree->matrices[i]);
+#ifndef GTA_VCS
 	const uint8 *info = GetP(from, 0x30), *frame = from + 0x5C;
 	for(int32 i = 0; i < num; i++, info += 8, frame += Get32(from, 0x3C)){
+#else /* GTA_VCS */
+	const uint8 *info = GetP(from, 0x30), *frame = from + 0x38;
+	for(int32 i = 0; i < num; i++, info += 8, frame += 0x24){
+#endif /* GTA_VCS */
 		tree->nodeInfo[i].id = info[0];
 		tree->nodeInfo[i].index = info[1];
 		tree->nodeInfo[i].flags = info[2];
@@ -90,9 +99,15 @@ cNativeReader::NodeTree(const uint8 *from, RslNode *parent, RslNode *root)
 	memcpy(&node->ltm, from + 0x50, 64);
 	if(from[3] & 1) node->object.privateFlags |= RslNode::HIERARCHYSYNCLTM;
 	if(from[3] & 2) node->object.privateFlags |= RslNode::SUBTREESYNCLTM;
+#ifndef GTA_VCS
 	rw::HAnimData::get(node)->id = Get32(from, 0x9C);
 	GetNodePlugin(node)->name = KeepName((const char*)GetP(from, 0xA4));
 	GetNodePlugin(node)->treeId = Get32(from, 0xA8);
+#else /* GTA_VCS */
+	rw::HAnimData::get(node)->id = Get32(from, 0xA0);
+	GetNodePlugin(node)->name = KeepName((const char*)GetP(from, 0xA8));
+	GetNodePlugin(node)->treeId = Get32(from, 0xAC);
+#endif /* GTA_VCS */
 	node->object.parent = parent;
 	node->root = root ? root : node;
 	RslNode **last = &node->child;
@@ -106,8 +121,13 @@ cNativeReader::NodeTree(const uint8 *from, RslNode *parent, RslNode *root)
 void
 cNativeReader::Trees(const uint8 *from)	// when all nodes are known
 {
+#ifndef GTA_VCS
 	if(GetP(from, 0xA0))
 		rw::HAnimData::get((RslNode*)Find(from))->hierarchy = Tree(GetP(from, 0xA0));
+#else /* GTA_VCS */
+	if(GetP(from, 0xA4))
+		rw::HAnimData::get((RslNode*)Find(from))->hierarchy = Tree(GetP(from, 0xA4));
+#endif /* GTA_VCS */
 	for(const uint8 *child = GetP(from, 0x90); child; child = GetP(child, 0x94))
 		Trees(child);
 }
@@ -133,6 +153,10 @@ cNativeReader::Geometry(const uint8 *from)
 	sGeometryPlugin *plugin = GetGeometryPlugin(geometry);
 	const uint8 *data = from + 0x20;	// sGeometryData
 	uint32 num = Get32(data, 0x10) >> 20;
+#ifdef GTA_VCS
+	if(Get32(data, 0x14) == 0xAAAAAAAA)	// "fingers.mdl" (GTA3PS2.IMG at 0x1731000): the exporter never wrote this part, the bytes are its unused memory. The original only fails if it is drawn
+		num = 0;
+#endif /* GTA_VCS */
 	plugin->flags = from[2];
 	plugin->lightFlags = plugin->vertexFormat = Get32(data, 0x14);	// two names of one field
 	plugin->size = Get32(data, 0x10) & 0xFFFFF;
@@ -174,6 +198,8 @@ cNativeReader::Geometry(const uint8 *from)
 		RslSkin::set(geometry, s);
 	}
 
+	gfx::sWorkTime time(gfx::gWork.models);
+	gfx::gWork.numModels++;
 	// All lists of the geometry -> one buffer of vertices. The original cuts a model into lists because the memory of the vector unit is small (a person: about twenty with the
 	// same material); lists that follow each other and look the same become one part here. Not those of 0x47: they are drawn twice each
 	const uint8 *lists = data + Get16(data, 0x1A);

@@ -1,5 +1,5 @@
 // DiscObjects.h : the files of the disc hold objects as they lie in the memory of the PS2, with pointers of 32 bits. The 64-bit program makes objects of its own from them,
-// member by member (the table is DiscLayouts.cpp, made by tools/disc/layouts.sh from the debug information of both programs). What has no pointers in it stays in the chunk.
+// member by member (the table is DiscLayouts.cpp, made by tools64/layouts.sh from the debug information of both programs). What has no pointers in it stays in the chunk.
 // The 32-bit program uses the objects of the file where they are, as the original does. Names ours.
 #pragma once
 #ifdef LCS_64
@@ -30,6 +30,9 @@ class cDiscObjects { public:
 	static void FreeMemory(void *memory);
 	int32 NumUnused(bool print = true);	// pointers in the file that nobody has asked for: a type or a length is wrong
 	bool IsUsed() const { return m_memory != nil; }
+	// The blocks of the streaming heap move (DefragmentHeap) and the pointers in our objects would not follow. So the objects point into a copy of the chunk, which goes with them;
+	// the block stays as long as in the original, because the room in that heap decides what is loaded and thrown out. The copy lies in the main heap, after Fixup
+	static void *CopyChunk(const void *chunk);
 	static uint32 Address(const void *p);	// as Fixup writes it, FromDisc() is the way back
 private:
 	struct sArray { uint32 address, size; uint8 *native; int16 type, element; int32 num; };

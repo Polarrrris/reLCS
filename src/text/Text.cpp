@@ -4,6 +4,9 @@
 #include "frontend.h"
 #include "messages.h"
 #include "timer.h"
+#ifdef LCS_LIBRW
+#include "../extras/graphicsrows.h"
+#endif
 
 extern "C" int strncmp(const char *, const char *, size_t);
 uint16 GameToAsciiCode(uint16 c, uint8 font);
@@ -441,6 +444,7 @@ ConvertGameTextToUnicode(uint16 *dst, const uint16 *src, uint8)
 uint16*
 CText::Get(const char *key)
 {
+	REPLAY(if(uint16 *own = FindOwnText(key)) return own;)
 	uint8 result = false;
 	uint16 *outstr = keyArray.Search(key, &result);
 	if(!result && bHasMissionTextOffsets && bIsMissionTextLoaded)

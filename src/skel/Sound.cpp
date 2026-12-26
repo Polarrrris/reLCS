@@ -16,10 +16,10 @@ SoundInit(const char *directory)
 {
 	sNormalFloats normal;	// also for the thread of the device
 #ifdef LCS_SDL
-	const tSkelAudio config = { directory, gRealTime, getenv("LCS_AUDIO_DEVICE"), getenv("LCS_WAV"), getenv("LCS_CALLS"), SoundLog, DiscPath };
+	const tSkelAudio config = { directory, gRealTime, getenv(GAME_ENV "AUDIO_DEVICE"), getenv(GAME_ENV "WAV"), getenv(GAME_ENV "CALLS"), SoundLog, DiscPath };
 	const bool ok = SkelAudioInit(&config);
 #else
-	const tSoundHost config = { directory, getenv("LCS_WAV"), getenv("LCS_CALLS"), DiscPath };
+	const tSoundHost config = { directory, getenv(GAME_ENV "WAV"), getenv(GAME_ENV "CALLS"), DiscPath };
 	const bool ok = SoundHostInit(&config);
 #endif
 	if(!ok)

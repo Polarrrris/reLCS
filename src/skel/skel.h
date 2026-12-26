@@ -49,8 +49,11 @@ void SampleRpc(uint32 function, const void *send, void *receive);
 void StreamRpc(uint32 function, const void *send, void *receive);
 // Pads: Input.cpp. The state is the script of LCS_PAD or, without a script, what WindowPad gives
 void PadScriptInit(const char *file);
+void LeavePicture();		// after each picture: ends the program when SELECT and START are held
 
 void CardDirectory(const char *path);	// CardFiles.cpp
+void CardPicture();
+bool CardIsWriting();	// a file is open for writing
 // Pictures
 struct sDmaPiece {	// what one tag of a chain sends
 	const uint32 *tag;	// the tag itself; its second half (tag + 2, 8 bytes) is sent before the data when tagSent. nil: a transfer without chain

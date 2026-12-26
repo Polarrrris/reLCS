@@ -7,6 +7,7 @@ This is a decompilation of the original executable, not a modification of reVC o
 - **Vulkan** through [librw](https://github.com/aap/librw), with the Vulkan backend of [librw-vulkan](https://github.com/Polarrrris/librw-vulkan)
 - **The game at its original 30 Hz, the picture at the rate of the screen**: camera, people, vehicles and moving parts are interpolated
 - **Wide screen**, or the original 4:3
+- **A menu page for the picture** ("PS2 Graphics"): glow, colour filter, frame rate, resolution, screen shape, shaders
 - Two ways of drawing: one that follows the PS2's graphics chip closely, and a short one for handhelds
 - Sound, radio and saving as in the PS2 version
 - The files of the PS2 disc are used as they are, without converting them
@@ -60,14 +61,21 @@ LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves RW_VK_CACHE_DIR=~/reLCS/cache build
 
 Controllers work through SDL2; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter switches to full screen.
 
-`settings.txt` beside the saves (1 = on, 0 = off; the variable has priority):
+The menu has a page for the picture: Display, "PS2 Graphics". The same and more is in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
 
 | Entry | Variable | |
 |---|---|---|
 | `widescreen` | `LCS_WIDE` | the picture fills the window; off: 4:3 |
-| `highrate` | `LCS_HIFPS` | pictures between the ticks of the game |
+| `framerate` | `LCS_FRAMERATE` | 30, 40, 60, 90 or 120; 0: that of the screen. The game itself always runs at 30 |
 | `fullscreen` | `LCS_FULLSCREEN` | |
-| `simpleshaders` | `LCS_SIMPLE` | the short way of drawing, for handhelds; from the next start |
+| `simpleshaders` | `LCS_SIMPLE` | the short way of drawing, for handhelds; from the next start. What was chosen in the menu has priority over the variable |
+| `ps2graphics` | `LCS_PS2GRAPHICS` | what the PS2 does to the whole picture; off: none of the next four, and no trails |
+| `glow` | `LCS_GLOW` | bright parts shine |
+| `colourfilter` | `LCS_COLOURFILTER` | softer, in the colour of the hour |
+| `tvsoftening` | `LCS_TVSOFTENING` | neighbouring lines are blended |
+| `colours16bit` | `LCS_COLOURS16BIT` | 16 bit colours, dithered |
+| `resolution` | `LCS_RESOLUTION` | 0: 640 x 448, 1: 1280 x 896, 2: that of the screen |
+| `sharpscaling` | `LCS_SHARPSCALING` | pixels with hard edges |
 
 ## Folders
 
@@ -120,7 +128,7 @@ mkdir -p ~/reLCS/saves
 LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves build/reLCS
 ```
 
-遊戲邏輯維持原本的 30 Hz，畫面則內插到螢幕的更新率。寬螢幕、高更新率、全螢幕與簡化著色器可在存檔旁的 `settings.txt` 切換（1 開、0 關），Alt + Enter 可切換全螢幕。
+遊戲邏輯維持原本的 30 Hz，畫面則內插到螢幕的更新率。畫面設定在遊戲選單的 Display →「PS2 Graphics」頁：PS2 效果、更新率、解析度、畫面比例、著色器等；也可以改存檔旁的 `settings.txt`。Alt + Enter 可切換全螢幕。
 
 **目前狀態**：自動測試會啟動各個任務、支線與其他活動，檢查有沒有當機或錯誤的記憶體存取；並不是每個任務都從頭玩到尾過。已在 Steam Deck 與 R36S 上實際玩過；Windows 版是新的，目前只在 Wine 裡測過，歡迎回報。開頭影片不會播放；只測試過美版。
 

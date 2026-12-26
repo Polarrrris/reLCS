@@ -15,11 +15,19 @@ RslTAnimTreeInitFrames(RslTAnimTree *tree)	// name ours: librw leaves them unset
 }
 
 RslTAnimTree *
+#ifndef GTA_VCS
 RslTAnimTreeCreate(int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTreeFlag flags, int32 maxKeyFrameSize)
+#else /* GTA_VCS */
+RslTAnimTreeCreate(int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTreeFlag flags)
+#endif /* GTA_VCS */
 {
+#ifndef GTA_VCS
 	if((uint32)maxKeyFrameSize < sizeof(RslTAnimInterpFrame))
 		maxKeyFrameSize = sizeof(RslTAnimInterpFrame);
 	RslTAnimTree *tree = RslTAnimTree::create(numNodes, (int32*)nodeFlags, nodeIDs, flags, maxKeyFrameSize);
+#else /* GTA_VCS */
+	RslTAnimTree *tree = RslTAnimTree::create(numNodes, (int32*)nodeFlags, nodeIDs, flags, sizeof(RslTAnimInterpFrame));
+#endif /* GTA_VCS */
 	RslTAnimTreeInitFrames(tree);
 	return tree;
 }

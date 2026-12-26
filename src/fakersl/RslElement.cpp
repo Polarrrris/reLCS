@@ -28,8 +28,16 @@ RslElementSetGeometry(RslElement *element, RslGeometry *geometry, uint32 flags)
 }
 
 RslElement *
+#ifndef GTA_VCS
 RslElementDuplicate(RslElement *source)	// render callback, flags, geometry, tree, model and visibility go along; group and node do not
+#else /* GTA_VCS */
+RslElementDuplicate(RslElement *source, bool copyGeometry)	// render callback, flags, geometry, tree, model and visibility go along; group and node do not
+#endif /* GTA_VCS */
 {
+#ifdef GTA_VCS
+	if(copyGeometry)	// new in VCS: with a geometry of its own, whose materials can be changed. Nothing that is written so far asks for it
+		DebugPrintf("RslElementDuplicate: THE GEOMETRY IS SHARED, NOT COPIED\n");
+#endif /* GTA_VCS */
 	return source->clone();
 }
 
@@ -50,4 +58,8 @@ RslElementSetNode(RslElement *element, RslNode *node)
 	return element;
 }
 
+#ifndef GTA_VCS
 const RslSphere *RslElementGetBoundingSphere(RslElement *element) { return RslGeometryGetBoundingSphere(element->geometry); }
+#else /* GTA_VCS */
+RslSphere *RslElementGetBoundingSphere(RslElement *element) { return RslGeometryGetBoundingSphere(element->geometry); }
+#endif /* GTA_VCS */

@@ -6,7 +6,7 @@
 #include "render.h"
 #include "lights.h"
 #include "fakersl.h"
-#include "frontend.h"
+#include "gameside.h"
 
 static inline uint16 GetIndex(const uint16 *indices, uint32 i) { return indices ? indices[i] : i; }
 void InitDisplay();	// 0x29CF80
@@ -65,7 +65,27 @@ GetScreenVertices(uint32 num)
 // ----- the layout of the screen displays is made for 16:9; in a window with another shape they get narrower or lower around the centre and keep their form.
 // What reaches from edge to edge (fades, bars, the scope) stays
 static bool gHudLayout;
-void HudLayout(bool on) { gHudLayout = on && CMenuManager::m_PrefsUseWideScreen; }
+void HudLayout(bool on) { gHudLayout = on && IsWideWanted(); }
+
+// The clipping of the texts and of the panels goes with them; a side that reaches from edge to edge clips nothing and stays
+void
+HudClip(float *left, float *top, float *width, float *height)
+{
+	const float shape = PictureAspect() * (9.0f / 16.0f);
+	if(!gHudLayout)
+		return;
+	// to whole pixels inwards: the mask of the radar must cover all of its map
+	if(shape > 1.005f && *width < FAKERSL_PICTURE_WIDTH - 2.0f){
+		const float right = FAKERSL_PICTURE_WIDTH * 0.5f + (*left + *width - FAKERSL_PICTURE_WIDTH * 0.5f) / shape;
+		*left = __builtin_ceilf(FAKERSL_PICTURE_WIDTH * 0.5f + (*left - FAKERSL_PICTURE_WIDTH * 0.5f) / shape);
+		*width = right - *left;
+	}
+	if(shape < 0.995f && *height < FAKERSL_PICTURE_HEIGHT - 2.0f){
+		const float bottom = FAKERSL_PICTURE_HEIGHT * 0.5f + (*top + *height - FAKERSL_PICTURE_HEIGHT * 0.5f) * shape;
+		*top = __builtin_ceilf(FAKERSL_PICTURE_HEIGHT * 0.5f + (*top - FAKERSL_PICTURE_HEIGHT * 0.5f) * shape);
+		*height = bottom - *top;
+	}
+}
 
 static void
 FitLayout(int32 primitive, sScreenVertex *v, uint32 num)

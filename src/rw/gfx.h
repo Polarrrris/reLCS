@@ -12,6 +12,11 @@ typedef rw::Raster Texture;	// RslTexture::raster; what the GS wants to know of 
 struct Surface;		// a picture that can be drawn to and used as texture
 typedef rw::gl3::InstanceDataHeader Mesh;	// RslGeometry::instData: vertices and indices that stay on the card, with one entry for each mesh of the geometry
 
+// ----- where the time of a picture goes, for LCS_TIMES (Program.cpp writes it). In cycles of WindowClock
+struct sWork { Long textures, models, show; Word numTextures, numModels; };
+extern sWork gWork;
+struct sWorkTime { Long &sum, start; sWorkTime(Long &s); ~sWorkTime(); };	// adds the time until the end of the block
+
 // ----- textures (texture.cpp)
 struct TextureData {
 	const void *pixels;	// the levels one after the other, each a quarter of the one before
@@ -52,7 +57,8 @@ struct State {		// registers of one context of the GS, and the two that exist on
 };
 
 // ----- drawing
-enum Primitive { LINES, LINE_STRIP, TRIANGLES, TRIANGLE_STRIP, TRIANGLE_FAN };
+enum Primitive { LINES, LINE_STRIP, TRIANGLES, TRIANGLE_STRIP, TRIANGLE_FAN,
+	BLUR };	// one round of the bloom in one draw: the whole target becomes the sum of seven layers of state.textureSurface. Four vertices, one for each move: s, t: the move in pixels; colour[0]: brightness of a layer; z: what is taken off the source first (0 to 255)
 struct ScreenVertex { float x, y, z, fog; float s, t, q; Byte colour[4]; };	// x, y in pixels of the target, z of the GS: 0 far, 0xFFFFFF near; fog 255: none
 void DrawScreen(const State &state, Primitive primitive, const ScreenVertex *vertices, Word numVertices, const Half *indices, Word numIndices);
 
@@ -117,12 +123,24 @@ Word LooksVersion();	// another one: some looks or bases are gone
 void DrawLookOfPage(int look, const float *toScreen, const float (*rows)[4], Mesh *page, Word first, Word num);
 
 // ----- the device (gfx.cpp)
-struct InitParams { const char *title; Word width, height; void (*registerPlugins)(); bool simple; };	// registerPlugins: plugins of the objects of librw, or nil; simple: short shaders for slow cards
+enum Effect { EFFECT_BLOOM = 1, EFFECT_LAYERS = 2, EFFECT_TRAILS = 4 };	// drawn and switched by librw: PS2FX_... in rwgl3.h
+bool HasEffect(Effect which);
+void SetEffects(Word effects);	// from the next draw on
+struct InitParams { const char *title; Word width, height; void (*registerPlugins)(); bool simple; Word effects; };	// registerPlugins: plugins of the objects of librw, or nil; simple: short shaders for slow cards; effects: Effect, what the player wants of the effects over the whole picture
 bool Init(const InitParams &params);
 bool IsSimple();	// InitParams::simple
 void Shutdown();
-// Shows it in the window. keepShape: a picture that is smaller than the window gets black bars and is not stretched. vsync: waits for the screen
-void EndFrame(Surface *picture, bool keepShape = false, bool vsync = false);
+// How the finished picture gets into the window; without a call it fills the window. The softening and the 16 bit are those of librw (PS2 mode, only its output)
+struct Output {
+	Word shownWidth, shownHeight;	// the part of the window that it fills, in the middle; 0: all of it
+	Word width, height;		// of the picture
+	bool sharp;			// scaled without smoothing
+	bool softening;			// neighbouring lines are blended as by the video output of the PS2
+	bool colours16;			// dithered 16 bit
+};
+void SetOutput(const Output &output);	// from the next EndFrame on
+float GetScreenRate();	// pictures a second that the screen shows, 0: not known
+void EndFrame(Surface *picture, bool vsync = false);	// shows it. vsync: waits for the screen
 void GetWindowSize(Word *width, Word *height);	// in pixels
 void SetFullscreen(bool on);
 bool IsFullscreen();

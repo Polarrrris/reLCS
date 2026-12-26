@@ -222,10 +222,45 @@ struct PS2Options
 };
 void setPS2Options(const PS2Options *opt);
 void getPS2Options(PS2Options *opt);
+// The game does the GS's math itself (or doesn't want it): PS2 mode is only the way from the finished
+// picture to the window, draws are as without it. Takes effect with the next change of the options
+void setPS2OutputOnly(bool32 only);
 // The next frames are a menu: sharp, as large as the picture in the window
 void setPS2Menu(bool32 menu);
 // The rest of this frame is a sharp overlay (HUD), as large as the picture in the window
 void beginPS2Overlay(void);
+// PS2 effects over the finished picture (vkps2fx.cpp), with or without the mode above. The game calculates how strong
+// each one is and asks getPS2Effects what the player wants to have; each costs a slow graphics chip time.
+enum
+{
+	PS2FX_BLOOM = 1,	// bright parts are blurred and added
+	PS2FX_LAYERS = 2,	// the picture over itself, softer and in the colour of the hour
+	PS2FX_TRAILS = 4,	// a part of the picture before stays
+	PS2FX_ALL = 7
+};
+void setPS2Effects(uint32 effects);	// default: all. RW_VK_PS2_EFFECTS has priority. At any time
+uint32 getPS2Effects(void);
+bool32 openPS2Effects(void);		// after Engine::start, by games that draw them; nothing is made without it
+void closePS2Effects(void);		// before Engine::stop
+// Both fill the target of the camera that is being drawn to, and leave the render states as they were.
+struct PS2Bloom		// one round of the blur
+{
+	float32 moves[4][2];	// of the four layers, in pixels of the source
+	float32 brightness;	// of each layer
+	float32 limit;		// is taken off the source first, 0 to 255
+	float32 width;		// of the target
+};
+void drawPS2Bloom(Raster *source, const PS2Bloom *bloom);
+struct PS2Final		// layers and trails in one draw
+{
+	enum { MAXLAYERS = 3 };
+	int32 numLayers;
+	struct { float32 x, y, factor; } layers[MAXLAYERS];	// moved by, in parts of the picture; how much of it, 0 to 1
+	float32 colour[3];	// of the layers, 1.0 is the picture's own
+	float32 trailColour[3], trailFactor;
+	float32 addedColour[3];	// after the layers the picture is added to itself in this colour. Black: nothing
+};
+void drawPS2Final(Raster *picture, Raster *before, const PS2Final *effects);	// before: nil without trails
 #endif
 void setAttribPointers(AttribDesc *attribDescs, int32 numAttribs);
 void disableAttribPointers(AttribDesc *attribDescs, int32 numAttribs);

@@ -2,6 +2,7 @@
 #ifdef LCS_64
 #include "DiscObjects.h"
 #include "native.h"
+#include "heap.h"
 #include <stdlib.h>
 #include <string.h>
 extern uint8 gProgramEnd[];
@@ -9,9 +10,19 @@ void PlatformFail(const char *format, ...) __attribute__((noreturn));
 void PlatformLog(const char *format, ...);
 namespace base { uint32 CalcHashKey(const char *name); const void *GetChunkClassTable(uint32 hash); }
 
-enum { DISC_START = 0x10000 };	// address of the beginning of the game's heap, so that no address is 0
+enum { DISC_START = 1 };	// address of the beginning of the game's heap: odd, so that no address is 0. Static data lies before it: negative
 uint32 cDiscObjects::Address(const void *p) { return (uint32)((const uint8*)p - gProgramEnd) + DISC_START; }
-const uint8 *FromDisc(uint32 address) { return address ? gProgramEnd + address - DISC_START : nil; }
+const uint8 *FromDisc(uint32 address) { return address ? gProgramEnd + (int32)(address - DISC_START) : nil; }
+
+void*
+cDiscObjects::CopyChunk(const void *chunk)
+{
+	uint32 size = ((const base::sChunkHeader*)chunk)->fileSize;
+	void *copy = cMainMemoryManager::Instance()->Allocate(size);
+	memcpy(copy, chunk, size);
+	base::cRelocatableChunk(((const base::sChunkHeader*)chunk)->ident).Fixup(copy);
+	return copy;
+}
 
 static inline uint32 Get(const uint8 *p) { uint32 v; memcpy(&v, p, 4); return v; }
 static uint32 DiscSize(int32 type) { return type == DISC_POINTERS ? 4 : gDiscTypes[type].discSize; }
@@ -98,7 +109,11 @@ cDiscObjects::ClassOf(uint32 address)
 	if(classes.empty())
 		for(int32 i = 0; i < DISC_NUM_TYPES; i++)
 			classes[base::CalcHashKey(gDiscTypes[i].name)] = i;
+#ifndef GTA_VCS
 	std::map<uint32, int32>::const_iterator it = classes.find(Get(FromDisc(address) + 0x20));
+#else /* GTA_VCS */
+	std::map<uint32, int32>::const_iterator it = classes.find(Get(FromDisc(address) + 0x24));
+#endif /* GTA_VCS */
 	if(it == classes.end())
 		PlatformFail("%s: no class for the model info at %x", m_name, address - Address(m_data));
 	return it->second;
@@ -202,7 +217,7 @@ cDiscObjects::Pointer(const uint8 *at, int32 type)
 	}
 	if(a){
 		if(type == DISC_RAW && (value - a->address) % DiscSize(a->type))	// something without a type of its own in the middle of an array: is the array too long?
-			if(getenv("LCS_CHECKDISC")) PlatformLog("%s: pointer at %x to %x, %x behind the start of %d %s\n", m_name, word * 4, value - Address(m_data), value - a->address, a->num, a->type >= 0 ? gDiscTypes[a->type].name : "pointers");
+			if(getenv(GAME_ENV "CHECKDISC")) PlatformLog("%s: pointer at %x to %x, %x behind the start of %d %s\n", m_name, word * 4, value - Address(m_data), value - a->address, a->num, a->type >= 0 ? gDiscTypes[a->type].name : "pointers");
 		return Inside(*a, value);
 	}
 	if(type == DISC_RAW)
@@ -253,7 +268,7 @@ cDiscObjects::Finish()
 int32
 cDiscObjects::NumUnused(bool print)
 {
-	static const bool check = getenv("LCS_CHECKDISC") != nil;	// for tests
+	static const bool check = getenv(GAME_ENV "CHECKDISC") != nil;	// for tests
 	if(!check)
 		return 0;
 	int32 n = 0;

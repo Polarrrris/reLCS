@@ -4,16 +4,12 @@
 #include "fakersl.h"
 #include "../extras/picturefiles.h"
 #include "../extras/settings.h"
-#include "frontend.h"
+#include "gameside.h"
 #include "replay.h"
 
 enum { CLEAR_DEPTH = 1, CLEAR_COLOUR = 2 };
 enum { CAUSE_VBLANK = 2, CAUSE_VBLANK_END = 3 };
 
-extern "C" {
-int32 AddIntcHandler(int32 cause, int32 (*handler)(int32), int32 next, void *arg);
-int32 RemoveIntcHandler(int32 cause, int32 id);
-}
 void ResetGsContexts(uint32 picturePage, uint32 depthPage);	// Display.cpp
 void PlatformShowPicture();
 void PlatformWait();
@@ -93,8 +89,8 @@ CreateOffscreenTextures(int32 interlace, int32 kind, int16 displayWidth, int16 d
 	gScreen.freePage = gScreen.depthPage + GetNumPages(width, height, depthFormat);
 	gScreen.clear = CLEAR_DEPTH | CLEAR_COLOUR;
 	if(gVBlankHandler < 0){
-		gVBlankHandler = AddIntcHandler(CAUSE_VBLANK, VBlankHandler, 0, nil);
-		gVBlankEndHandler = AddIntcHandler(CAUSE_VBLANK_END, VBlankHandler, 0, nil);
+		gVBlankHandler = AddInterruptHandler(CAUSE_VBLANK, VBlankHandler, 0, nil);
+		gVBlankEndHandler = AddInterruptHandler(CAUSE_VBLANK_END, VBlankHandler, 0, nil);
 	}
 	ResetGsContexts(gScreen.drawnPage, gScreen.depthPage);
 }
@@ -104,8 +100,8 @@ DestroyOffscreenTextures()
 {
 	if(gVBlankHandler < 0)
 		return false;
-	RemoveIntcHandler(CAUSE_VBLANK, gVBlankHandler);
-	RemoveIntcHandler(CAUSE_VBLANK_END, gVBlankEndHandler);
+	RemoveInterruptHandler(CAUSE_VBLANK, gVBlankHandler);
+	RemoveInterruptHandler(CAUSE_VBLANK_END, gVBlankEndHandler);
 	gVBlankHandler = gVBlankEndHandler = -1;
 	return true;
 }
@@ -135,19 +131,43 @@ CopyToShownPicture(gfx::Surface *from, gfx::Surface *to)
 static float gAspect = 16.0f / 9.0f;
 float PictureAspect() { return gAspect; }
 
-// Between two pictures: as many pixels as the window has. Without the wide picture the largest 4:3 that fits
+uint32
+WantedEffects()
+{
+	if(!GetSetting(SETTING_PS2GRAPHICS))
+		return 0;
+	return gfx::EFFECT_TRAILS | (GetSetting(SETTING_GLOW) ? gfx::EFFECT_BLOOM : 0) | (GetSetting(SETTING_COLOURFILTER) ? gfx::EFFECT_LAYERS : 0);	// the trails have their own entry in the game's menu
+}
+
+// Between two pictures: as many pixels as the window has, or what the player wants. Without the wide picture the largest 4:3 that fits
 static void
 FollowWindow()
 {
 	gfx::Word w, h;
 	if(!SettingAdapt() || !(SettingSize(&w, &h) || (gfx::GetWindowSize(&w, &h), w >= 64 && h >= 64)))
 		return;
-	if(CMenuManager::m_PrefsUseWideScreen)
+	gfx::Output o;
+	memset(&o, 0, sizeof(o));
+	if(IsWideWanted())
 		gAspect = (float)w / h;
-	else if(w * 3 > h * 4)
-		w = (h * 4 + 1) / 3;
-	else
-		h = (w * 3 + 2) / 4;
+	else{
+		if(w * 3 > h * 4)
+			w = (h * 4 + 1) / 3;
+		else
+			h = (w * 3 + 2) / 4;
+		o.shownWidth = w;
+		o.shownHeight = h;
+	}
+	switch(GetSetting(SETTING_RESOLUTION)){
+	case RESOLUTION_PS2: w = FAKERSL_PICTURE_WIDTH; h = FAKERSL_PICTURE_HEIGHT; break;
+	case RESOLUTION_DOUBLE: w = 2 * FAKERSL_PICTURE_WIDTH; h = 2 * FAKERSL_PICTURE_HEIGHT; break;
+	}
+	o.width = w;
+	o.height = h;
+	o.sharp = GetSetting(SETTING_SHARPSCALING) != 0;
+	o.softening = SettingPs2(SETTING_TVSOFTENING);
+	o.colours16 = SettingPs2(SETTING_COLOURS16BIT);
+	gfx::SetOutput(o);
 	SetPictureRaster(w, h);
 }
 
@@ -159,12 +179,15 @@ ShowPicture(int32 part)
 	if(gfx::ShowSurface(drawn, shown)) drawn = shown;
 	else CopyToShownPicture(drawn, shown);
 	SavePicture(drawn, part);
-	gfx::EndFrame(drawn, SettingAdapt(), gRealTime && SettingHighRate());
+	gfx::EndFrame(drawn, gRealTime);
 }
 
 void
 NextPicture()
 {
+	static uint32 effects = WantedEffects();	// the menu may have changed them. Not in the middle of a picture
+	if(effects != WantedEffects())
+		gfx::SetEffects(effects = WantedEffects());
 	FollowWindow();
 	gfx::Surface *drawn = GetPicture(gScreen.drawnPage);
 	ResetGsContexts(gScreen.drawnPage, gScreen.depthPage);

@@ -1,5 +1,8 @@
 // The window, its events and the real clock, with SDL2. What the events mean for the pad: SdlInput.cpp. The window itself is opened by librw (rw/gfx.cpp or EmptyDevice.cpp)
 #include <SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include "window.h"
 #include "device.h"
 #include "sdlinput.h"
@@ -17,7 +20,7 @@ WindowInit()
 {
 	sNormalFloats normal;	// also for the threads that SDL and the driver start here
 #ifdef LCS_EMPTY_DEVICE	// otherwise RslEngineInit opens the window, because the objects of librw need their plugins first
-	gfx::InitParams params = { "Liberty City Stories", 640, 448, nullptr, false };
+	gfx::InitParams params = { "GTA", 640, 448, nullptr, false };
 	if(!gfx::Init(params))
 		PlatformFail("no window");
 #endif
@@ -31,7 +34,7 @@ HandleEvent(const SDL_Event &event)
 #ifndef LCS_EMPTY_DEVICE
 	if(event.type == SDL_KEYDOWN && event.key.keysym.scancode == SDL_SCANCODE_RETURN && (event.key.keysym.mod & KMOD_ALT)){
 		if(!event.key.repeat){
-			SetSettingFullscreen(!gfx::IsFullscreen());
+			SetSetting(SETTING_FULLSCREEN, !gfx::IsFullscreen());
 			gfx::SetFullscreen(!gfx::IsFullscreen());
 		}
 		return;
@@ -60,9 +63,21 @@ CatchMouse(bool on)
 	}
 }
 
+// A library ends the program with exit(): Xlib does it when the connection is gone, for example because Steam closes the session. Then nothing is to be torn down any more, neither the
+// global variables of the driver nor ours: threads still run and the window system is not there to answer. Registered late, so it comes first
+static void
+LeaveAtOnce()
+{
+	fprintf(stderr, "ended by a library with exit(): is the window system gone?\n");
+	fflush(stdout);
+	_exit(1);
+}
+
 void
 WindowPicture()
 {
+	static bool first = atexit(LeaveAtOnce) == 0;	// the device is open by now, with everything the driver has registered
+	(void)first;
 	int situation = GameSituation();
 	const bool stickDownLooksUp = GameStickDownLooksUp();
 	sNormalFloats normal;
@@ -107,6 +122,8 @@ WindowPad(int port, sPadState *state)
 	*state = SkelInputPad(port);
 	return true;
 }
+
+unsigned short WindowControllers() { return gOpen ? SkelInputControllers() : 0; }
 
 void
 WindowShake(int port, bool small, unsigned char large)

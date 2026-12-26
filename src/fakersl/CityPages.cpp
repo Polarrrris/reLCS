@@ -74,7 +74,7 @@ static bool IsBefore(const sHole &a, const sHole &b) { return a.first < b.first;
 void
 CityStartTick()
 {
-	static const bool log = getenv("LCS_CITY") != nil;
+	static const bool log = getenv(GAME_ENV "CITY") != nil;
 	if(log){
 		static uint32 version;
 		uint32 numHoles = 0;
@@ -144,7 +144,7 @@ MakeRoom(sAtPlace *p, uint32 num)
 {
 	if(FindHole(p, num))
 		return true;
-	static const uint32 most = getenv("LCS_PAGES") ? atoi(getenv("LCS_PAGES")) : MAX_PAGES;	// fewer, to test
+	static const uint32 most = getenv(GAME_ENV "PAGES") ? atoi(getenv(GAME_ENV "PAGES")) : MAX_PAGES;	// fewer, to test
 	if(gPages.size() < most){
 		sPage page;
 		page.mesh = gfx::CreateWorldPage(PAGE_VERTICES);

@@ -10,6 +10,8 @@
 #include "lights.h"
 #include "render.h"
 #include "fakersl.h"
+#include "draw.h"
+#include "replay.h"
 
 int32 GetDrawnPictureAddress();
 int32 GetShownPictureAddress();
@@ -24,7 +26,7 @@ extern "C" float atan2f(float, float);
 inline CRGBA MakeColour(uint32 rgba) { CRGBA c; c.r = rgba >> 24; c.g = rgba >> 16; c.b = rgba >> 8; c.a = rgba; return c; }
 
 inline uint64 PackAlpha(uint32 a, uint32 b, uint32 c, uint32 d, int8 fix) { return (int64)fix << 32 | (uint64)d << 6 | (uint64)c << 4 | (uint64)b << 2 | (uint64)a; }	// (a - b) * c + d
-enum { GS_XYOFFSET_2 = 0x19 };
+enum { GS_XYOFFSET_1 = 0x18, GS_XYOFFSET_2 = 0x19 };
 
 static void
 SetVertex(sScreenVertex *v, float x, float y, uint32 z, float s, float t, CRGBA colour)	// colour: 0x80 is 1.0
@@ -59,6 +61,7 @@ static void DrawRectangle(const sDisplayRect *source, const sDisplayRect *dest, 
 void
 DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, float shiftY)	// 0x1D17D8
 {
+	if(!gfx::HasEffect(gfx::EFFECT_LAYERS)) return;
 	colour.r = 255 - colour.r;
 	colour.g = 255 - colour.g;
 	colour.b = 255 - colour.b;
@@ -118,7 +121,7 @@ DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, f
 	FlushState();
 }
 
-// Draws a rectangle in one colour with context 1; x and y in the coordinates of the GS (centre 0x800)
+// Draws a rectangle in one colour with the first context, in VCS with blending; x and y in the coordinates of the GS (centre 0x800)
 void
 ClearRectangle(uint32 width, uint32 height, uint32 a, uint32 b, uint32 g, uint32 r, uint32 x, uint32 y)
 {
@@ -132,7 +135,11 @@ ClearRectangle(uint32 width, uint32 height, uint32 a, uint32 b, uint32 g, uint32
 	SetVertex(&vertices[1], left, top + height, 0, 0.0f, 0.0f, colour);
 	SetVertex(&vertices[2], left + width, top, 0, 0.0f, 0.0f, colour);
 	SetVertex(&vertices[3], left + width, top + height, 0, 0.0f, 0.0f, colour);
+#ifndef GTA_VCS
 	DrawScreenVertices(0, PRIMTYPE_TRISTRIP | PRIM_IIP, vertices, 4, nil, 0);
+#else /* GTA_VCS */
+	DrawScreenVertices(0, PRIMTYPE_TRISTRIP | PRIM_IIP | PRIM_ABE, vertices, 4, nil, 0);
+#endif /* GTA_VCS */
 }
 
 // ---- 0x263FD8
@@ -169,6 +176,7 @@ DrawFullScreenAlpha(uint32 colour)	// 0x2640E8
 void
 DrawLastPicture(CRGBA colour)	// 0x272348
 {
+	if(!gfx::HasEffect(gfx::EFFECT_TRAILS)) return;
 	uint32 logWidth = 0, logHeight = 0;
 	uint8 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1, a = colour.a >> 1;
 	int32 source = GetShownPictureAddress();
@@ -218,6 +226,110 @@ ClearDepth()	// 0x274910: sets the depth buffer to 0
 	ClearRectangle(width, height, 0, 0, 0, 0, 0x800 - (width >> 1), 0x800 - (height >> 1));
 	SetFrameBuffer(0, picture, width, height, format, 0);
 	SetZBuffer(0, depth, depthFormat, 0);
+	FlushState();
+}
+
+// ---- 0x32D258. New in VCS: the bright parts of the picture are blurred and added to it. The work pictures are 256 x 256
+extern int32 gVideoMemoryStart2;
+int32 gBloomFormat = 0;	// 0x488780
+
+// The texture of the first context over a whole target of width x height; (u, v) to (u + sourceWidth, v + sourceHeight): the part of the texture in pixels
+static void
+DrawPicture(uint32 width, uint32 height, float u, float v, float sourceWidth, float sourceHeight, uint32 primitive, CRGBA colour)
+{
+	sScreenVertex vertices[4];
+	const uint64 tex0 = GetGsState().context[0].tex0;
+	const float scaleS = 1.0f / (1 << (uint32)(tex0 >> 26 & 0xF)), scaleT = 1.0f / (1 << (uint32)(tex0 >> 30 & 0xF));
+	for(int32 i = 0; i != 4; i++){
+		const float right = i & 2 ? 1.0f : 0.0f, bottom = i & 1 ? 1.0f : 0.0f;
+		SetVertex(&vertices[i], right * width, bottom * height, 0, (u + right * sourceWidth) * scaleS, (v + bottom * sourceHeight) * scaleT, colour);
+	}
+	DrawScreenVertices(0, primitive, vertices, 4, nil, 0);
+}
+
+static void
+SetBlurOrigin(uint32 width, uint32 height)	// the target begins at 0, 0
+{
+	SetGSRegister((uint64)GS_XYOFFSET_1, (uint64)((0x800 - (height >> 1)) << 4) << 32 | (uint64)((0x800 - (width >> 1)) << 4));
+	SetGSRegister((uint64)GS_SCISSOR_1, (uint64)height << 48 | (uint64)width << 16);
+}
+
+// `dest` becomes the sum of the picture `source` moved by (x, y) pixels, four times, after `limit` (0 to 255) was taken off it.
+// The original (0x32D258 and 0x32D480, one call for each move) does not write PRIM between them, so the GS takes them as one strip: the two triangles from the
+// right edge of one to the left edge of the next cover the picture once more. Seven layers, not four; the brightness of the bloom comes from that.
+// Here it is one draw with seven reads: 28 pictures of 256 x 256 would be much for a small card, and only the shader can cut off each layer like the GS
+static void
+Blur(uint32 source, uint32 dest, uint32 size, uint32 logSize, int32 format, const int32 (*moves)[2], int32 brightness, int32 limit)
+{
+	SetFrameBuffer(0, dest, size, size, format, 0);
+	SetBlurOrigin(size, size);
+	SetTextureInMemory(0, format, size >> 6, logSize, logSize, false, source);
+	FlushState();
+	gfx::ScreenVertex vertices[4];
+	memset((void*)vertices, 0, sizeof(vertices));
+	for(int32 i = 0; i != 4; i++){
+		vertices[i].s = moves[i][0];
+		vertices[i].t = moves[i][1];
+		vertices[i].z = limit;
+		vertices[i].colour[0] = brightness;
+	}
+	SubmitScreen(MakeGfxState(0, PRIMTYPE_TRISTRIP | PRIM_TME), gfx::BLUR, vertices, 4, nil, 0);
+}
+
+void
+unk_32D880(int32 intensity, int32 limit)	// 0x32D880: a small copy of the picture, less the colour `limit`, is blurred and added with `intensity`
+{
+	if(intensity <= 0 || !gfx::HasEffect(gfx::EFFECT_BLOOM)) return;	// 0: nothing would be added, but the card would work for it
+	enum { LOG_SIZE = 8, SIZE = 1 << LOG_SIZE, BRIGHTNESS = 0x13 };
+	uint32 logWidth = 0, logHeight = 0;
+	uint32 picture = GetDrawnPictureAddress() << 11;
+	int32 width = GetScreenWidth();
+	int32 height = GetScreenHeight();
+	uint32 format = GetPictureFormat();
+	uint32 depth = GetScreenX() << 11;
+	uint32 depthFormat = GetDepthFormat();
+	intensity = Clamp(intensity * 4, 0, 255);
+	limit = Clamp(limit / 4, 0, 128);
+	while((1 << logWidth) < width)
+		logWidth++;
+	while((1 << logHeight) < height)
+		logHeight++;
+	const CRGBA white(0x80, 0x80, 0x80, 0x80);
+
+	uint32 first = gVideoMemoryStart2;
+	uint32 second = first + SIZE * SIZE;
+	SetFrameBuffer(0, first, SIZE, SIZE, gBloomFormat, 0);
+	SetZBuffer(0, depth, depthFormat, 1);
+	SetBlurOrigin(SIZE, SIZE);
+	SetTextureInMemory(0, format, width >> 6, logWidth, logHeight, false, picture);
+	gGSDevice.SetWrap(1, 1);
+	SetGSRegister((uint64)GS_TEST_1, 0x30003);
+	SetMinFilter(0, 1);
+	SetMagFilter(0, 1);
+	FlushState();
+	DrawPicture(SIZE, SIZE, 0.5f, 0.5f, width, height, PRIMTYPE_TRISTRIP | PRIM_IIP | PRIM_TME, white);
+
+	static const int32 sides[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }, corners[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
+	for(int32 i = 0; i < 2; i++){
+		// the original takes the limit off the picture before the first round: picture - white * limit
+		Blur(first, second, SIZE, LOG_SIZE, gBloomFormat, sides, BRIGHTNESS, i == 0 ? (255 * limit + 127) >> 7 : 0);
+		Blur(second, first, SIZE, LOG_SIZE, gBloomFormat, corners, BRIGHTNESS, 0);
+	}
+
+	SetFrameBuffer(0, picture, width, height, format, 0);
+	SetZBuffer(0, depth, depthFormat, 1);
+	SetBlurOrigin(width, height);
+	SetTextureInMemory(0, gBloomFormat, SIZE >> 6, LOG_SIZE, LOG_SIZE, false, first);
+	SetGSRegister((uint64)GS_ALPHA_1, PackAlpha(0, 2, 2, 1, intensity));	// picture + blurred copy * intensity
+	SetMinFilter(0, 1);
+	SetMagFilter(0, 1);
+	FlushState();
+	DrawPicture(width, height, 0.5f, 0.5f, SIZE, SIZE, PRIMTYPE_TRISTRIP | PRIM_IIP | PRIM_TME | PRIM_ABE, white);
+	SetZBuffer(0, depth, depthFormat, 0);
+	SetGSRegister((uint64)GS_TEST_1, 0x50003);
+	SetMinFilter(0, 5);
+	SetMagFilter(0, 1);
+	gGSDevice.SetWrap(0, 0);
 	FlushState();
 }
 

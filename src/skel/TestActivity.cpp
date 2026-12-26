@@ -42,7 +42,7 @@ ScriptRuns(uint32 ip)
 void
 CoverageExit()
 {
-	const char *name = getenv("LCS_COVERAGE");
+	const char *name = getenv(GAME_ENV "COVERAGE");
 	FILE *f = name ? fopen(name, "w") : nil;
 	if(f == nil) return;
 	for(uint32 i = 0; i < 1 << 21; i++) if(gRan[i]) fprintf(f, "%u %u\n", i, gRan[i] - 1);

@@ -315,7 +315,7 @@ ReplayMover(const void *thing, const float *matrix, const float *centre, const f
 			m.moved = m.moved || memcmp((const void*)&m.world, (const void*)&m.old, 48) != 0;
 		}
 	}
-	static const bool wanted = getenv("LCS_MOVERS") == nil || atoi(getenv("LCS_MOVERS")) != 0;	// 0: they jump from tick to tick, to compare
+	static const bool wanted = getenv(GAME_ENV "MOVERS") == nil || atoi(getenv(GAME_ENV "MOVERS")) != 0;	// 0: they jump from tick to tick, to compare
 	if(!m.moved || !wanted)
 		return;
 	cVuMatrix from = m.old;
@@ -372,7 +372,7 @@ void
 KeepModel(const void *instance, uint32 resource, gfx::Mesh *mesh, const cVuMatrix &world, const sKeptPart *parts, uint32 num)
 {
 	extern uint32 gCityKept; extern double gCityKeptMs;
-	static const bool log = getenv("LCS_CITY") != nil;
+	static const bool log = getenv(GAME_ENV "CITY") != nil;
 	struct sTime { double from; ~sTime() { if(log){ gCityKept++; gCityKeptMs += ThreadTime() - from; } } } time = { log ? ThreadTime() : 0.0 };
 	sKeptModel &m = gKept[instance];
 	for(uint32 i = 0; i < gNew->kept.size(); i++)
@@ -1308,7 +1308,7 @@ TestParts()	// LCS_REPLAY=n with the virtual clock: n pictures for each tick, at
 {
 	static int32 parts = -1;
 	if(parts < 0){
-		const char *s = getenv("LCS_REPLAY");
+		const char *s = getenv(GAME_ENV "REPLAY");
 		parts = s ? atoi(s) : 0;
 	}
 	return parts;
@@ -1327,7 +1327,7 @@ BeginRecording()
 	gfx::StartLooks();
 	CityStartTick();
 	gRun.any = false;
-	static const int32 how = getenv("LCS_JOIN") ? atoi(getenv("LCS_JOIN")) : 1;	// 0: never; 2: every second tick, to measure (LCS_WORKFROM)
+	static const int32 how = getenv(GAME_ENV "JOIN") ? atoi(getenv(GAME_ENV "JOIN")) : 1;	// 0: never; 2: every second tick, to measure (LCS_WORKFROM)
 	gJoining = how == 2 ? (gNumPictures & 1) == 0 : how != 0;	// (the picture before is not counted yet: odd ones)
 	if(gKept.size() > 4096)	// those of sectors that are gone
 		gKept.clear();
@@ -1382,7 +1382,7 @@ static uint32 gNumStops;
 static void
 Report(double game, double draw, double show, uint32 pictures, double gameWork, double drawWork)	// ...Work: ms without waiting
 {
-	static const bool wanted = getenv("LCS_RATE") != nil;
+	static const bool wanted = getenv(GAME_ENV "RATE") != nil;
 	static double games, draws, shows, longest, start, gameWorks, drawWorks;
 	static uint32 numPictures, ticks, drawsBefore, copiesBefore, marksBefore;
 	if(!wanted)
@@ -1416,6 +1416,25 @@ Report(double game, double draw, double show, uint32 pictures, double gameWork, 
 		GamePlace(place, &hour, &weather);
 		PlatformLog("work: game %.2f a tick, pictures %.2f each; at %.0f %.0f %.0f, %d o'clock, weather %d; %s\n", gameWorks / ticks, drawWorks / numPictures, place[0], place[1], place[2], hour, weather, DeviceState());
 		start = now; games = draws = shows = longest = gameWorks = drawWorks = 0.0; numPictures = ticks = 0;
+	}
+}
+
+// The player may want fewer pictures than the screen can show (menu, "FRAME RATE")
+static void
+WaitForWantedRate(double *now)
+{
+	static double due;
+	const int rate = GetSetting(SETTING_FRAMERATE);
+	const float screen = gfx::GetScreenRate();
+	if(rate <= 0 || (screen > 0.0f && rate >= screen - 1.0f))
+		return;
+	const double period = 1000.0 * (double)CYCLES_PER_MS / rate;
+	due += period;
+	if(due < *now - period || due > *now + 2.0 * period)	// a stop, or another rate before
+		due = *now;
+	while(due - *now >= (double)CYCLES_PER_MS){
+		WindowSleep((uint64)(due - *now));
+		*now = (double)WindowClock();
 	}
 }
 
@@ -1467,12 +1486,13 @@ ReplayTick()
 		draw += drawn - from;
 		show += now - drawn;
 		pictures++;
-		static const double slow = getenv("LCS_SCREEN_MS") ? atof(getenv("LCS_SCREEN_MS")) : 0.0;	// for tests: a machine that needs so long for each picture
+		static const double slow = getenv(GAME_ENV "SCREEN_MS") ? atof(getenv(GAME_ENV "SCREEN_MS")) : 0.0;	// for tests: a machine that needs so long for each picture
 		const double least = (slow > 0.0 ? slow : 4.0) * CYCLES_PER_MS;	// a screen that does not hold us up
 		if(now - gLastTime < least && (slow > 0.0 || (gNumTimes > NUM_TIMES && gPeriod < least))){
 			WindowSleep((uint64)(gLastTime + least - now) + CYCLES_PER_MS);
 			now = (double)WindowClock();
 		}
+		WaitForWantedRate(&now);
 		Measure(now);
 		gNext += gPeriod;
 		PlatformSpend(0);	// sound, disc and vertical blank go on

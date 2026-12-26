@@ -6,7 +6,12 @@
 #include "world.h"
 #include "pools.h"
 #include "ped.h"
+#ifndef GTA_VCS
 #include "frontend.h"
+#else /* GTA_VCS */
+#include "menu.h"
+#include "particle.h"
+#endif /* GTA_VCS */
 typedef struct _IO_FILE FILE;
 extern "C" { FILE *fopen(const char *, const char *); int fputc(int, FILE *); int fclose(FILE *); }
 static FILE *gTrace;
@@ -18,9 +23,9 @@ int32 TraceRandomSeed();	// Random.cpp
 void
 TraceInit()
 {
-	if(const char *file = getenv("LCS_TRACE")) gTrace = fopen(file, "w");
-	if(const char *picture = getenv("LCS_SAVEMENU")) gSaveMenu = atoi(picture);
-	gRaw = getenv("LCS_TRACE_RAW"); gPrintRpc = getenv("LCS_TRACE_RPC") != nil;
+	if(const char *file = getenv(GAME_ENV "TRACE")) gTrace = fopen(file, "w");
+	if(const char *picture = getenv(GAME_ENV "SAVEMENU")) gSaveMenu = atoi(picture);
+	gRaw = getenv(GAME_ENV "TRACE_RAW"); gPrintRpc = getenv(GAME_ENV "TRACE_RPC") != nil;
 }
 
 void TraceExit() { if(gTrace) fclose(gTrace); gTrace = nil; }
@@ -55,10 +60,33 @@ TracePicture()
 	if(gTrace){
 		fprintf(gTrace, "T %u %08x now:%x cycles:%x rpc:%u-%x snd:%x", gNumPictures, TraceRandomSeed(), (uint32)gNow, CTimer::m_snFrameTimeInCycles, gRpcCount, gRpcSum, gSoundSum);
 		TracePool('p', CPools::ms_pPedPool); TracePool('v', CPools::ms_pVehiclePool); TracePool('o', CPools::ms_pObjectPool);
+#ifdef GTA_VCS
+		if(CPools::ms_pPedPool) for(int32 i = 0; i < CPools::ms_pPedPool->GetSize(); i++)	// the bones of the peds and how they aim
+			if(CPed *ped = CPools::ms_pPedPool->GetSlot(i)){
+				uint32 h = 0;
+				if(CAnimBlendElementGroupData *data = ped->m_rslObject ? RslElementGroupGetAnimBlend((RslElementGroup*)ped->m_rslObject) : nil)
+					for(int32 k = 0; k < data->numNodes; k++)
+						if(RslTAnimInterpFrame *frame = data->nodes[k].hanimFrame)
+							for(int32 j = 0; j < 7; j++) h = h * 31 + (j < 4 ? ((uint32*)&frame->q)[j] : ((uint32*)&frame->t)[j - 4]);
+				uint32 k = 0; for(int32 j = 0; j < 3; j++) k = k * 31 + ((uint32*)&ped->m_pedIK.m_torsoOrient)[j] + ((uint32*)&ped->m_pedIK.m_upperArmOrient)[j < 2 ? j : 0] + ((uint32*)&ped->m_pedIK.m_lowerArmOrient)[j < 2 ? j : 0];
+				fprintf(gTrace, " b%d:%08x.%08x", i, h, k);
+				fprintf(gTrace, " s%d:%x.%x.%d.%d.%d", i, ped->m_speech.m_lastSoundStart, ped->m_speech.m_soundStart, ped->m_speech.m_lastQueuedSound, ped->m_speech.m_queuedSound, ped->m_audioEntityId);	// what he says
+			}
+		for(int32 i = 0; mod_ParticleSystemManager.m_aParticles && i < MAX_PARTICLES; i++){	// place and ground of the particles of each kind
+			uint32 h = 0, n = 0;
+			for(CParticle *p = mod_ParticleSystemManager.m_aParticles[i].m_pParticles; p; p = p->m_pNext, n++)
+				h = ((h * 31 + *(uint32*)&p->m_vecPosition.x) * 31 + *(uint32*)&p->m_vecPosition.y) * 31 + *(uint32*)&p->m_vecPosition.z + *(uint32*)&p->m_fZGround;
+			if(n) fprintf(gTrace, " P%d:%u.%08x", i, n, h);
+		}
+#endif /* GTA_VCS */
 		fputc('\n', gTrace);
 	}
 	if(gSaveMenu && gNumPictures == gSaveMenu)
+#ifndef GTA_VCS
 		FrontEndMenuManager.m_bActivateSaveMenu = true;
+#else /* GTA_VCS */
+		gbOpenSaveMenu = true;
+#endif /* GTA_VCS */
 }
 
 void

@@ -6,6 +6,10 @@
 //   p * (t ? a : b) -> t ? p * a : p * b, then the rules above; the same for /
 // Sums stay as they are written. One rule of its back end is not here because it depends on the surroundings: (a + 1) * b -> a * b + b if the 1 is not needed elsewhere (option list prints the places).
 // x / y stays a division if the constant only appears by inlining (that is why -freciprocal-math is the wrong switch).
+#ifdef GTA_VCS
+// Arguments of a call are calculated from left to right, as on the PS2 (`CVector(random, random, random)`: x comes first). C++ leaves this open: g++ takes them from right to left on x86 and from left to right on ARM64,
+// so the three programs shot in different directions. CALL_EXPR_ORDERED_ARGS is what g++ itself sets for CVector{ a, b, c }.
+#endif /* GTA_VCS */
 #include "gcc-plugin.h"
 #include "plugin-version.h"
 #include "tree.h"
@@ -109,9 +113,18 @@ static tree combine(location_t loc, tree_code code, tree type, tree a, tree b, i
 	if(list) for(int k = 0; k < 2; k++) { tree c = strip(k ? a : b), o = k ? b : a; if(TREE_CODE(c) == PLUS_EXPR && !isConst(o) && ((isConst(TREE_OPERAND(c, 1)) && real_onep(value(TREE_OPERAND(c, 1)))) || (isConst(TREE_OPERAND(c, 0)) && real_onep(value(TREE_OPERAND(c, 0)))))) { expanded_location l = expand_location(loc); fprintf(stderr, "plus one: %s:%d\n", l.file, l.line); } }
 	return product(loc, type, a, b);
 }
+#ifdef GTA_VCS
+static void order(tree t) {
+	if(TREE_CODE(t) == AGGR_INIT_EXPR) { int n = aggr_init_expr_nargs(t); if(n > 1 && !CALL_EXPR_REVERSE_ARGS(t)) CALL_EXPR_ORDERED_ARGS(t) = 1; }
+	else if(TREE_CODE(t) == CALL_EXPR && CALL_EXPR_FN(t) && call_expr_nargs(t) > 1 && !CALL_EXPR_REVERSE_ARGS(t)) CALL_EXPR_ORDERED_ARGS(t) = 1;
+}
+#endif /* GTA_VCS */
 static tree visit(tree *p, int *subtrees, void *data) {
 	tree t = *p;
 	if(TYPE_P(t)) { *subtrees = 0; return NULL_TREE; }
+#ifdef GTA_VCS
+	order(t);
+#endif /* GTA_VCS */
 	if((TREE_CODE(t) == MULT_EXPR || TREE_CODE(t) == RDIV_EXPR) && SCALAR_FLOAT_TYPE_P(TREE_TYPE(t))) {
 		hash_set<tree> *seen = (hash_set<tree>*)data;
 		*subtrees = 0; if(seen->add(t)) return NULL_TREE;

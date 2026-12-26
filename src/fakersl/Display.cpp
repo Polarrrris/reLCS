@@ -121,13 +121,21 @@ SetWorldMatrix(const RslMatrix *matrix)
 void SetSkinWorldMatrix() { SetWorldMatrix((const RslMatrix*)&gIdentity); }
 
 void
+#ifndef GTA_VCS
 SetViewMatrix(const CVuVector *axes, const CVuVector *position, const CVector &offset)	// offset: in position already. (Not gCurrentViewOffs: cWorldStream::Render sets that afterwards)
+#else /* GTA_VCS */
+SetViewMatrix(const CVuVector *axes, const CVuVector *position)
+#endif /* GTA_VCS */
 {
 	cVuMatrix rotation, translation;
 	for(int32 i = 0; i < 3; i++)
 		gViewAxes[i] = CVuVector(axes[i].x, axes[i].y, axes[i].z, 0.0f);
 	gViewPosition = CVuVector(position->x, position->y, position->z, 1.0f);
+#ifndef GTA_VCS
 	gViewOffset = CVuVector(offset.x, offset.y, offset.z, 0.0f);
+#else /* GTA_VCS */
+	gViewOffset = CVuVector(gCurrentViewOffs.x, gCurrentViewOffs.y, gCurrentViewOffs.z, 0.0f);
+#endif /* GTA_VCS */
 	rotation.SetIdentity();
 	translation.SetTranslate((const CVector&)(const RslV3&)(*position * -1.0f));
 	rotation.SetRow(1, axes[0].x, axes[0].y, axes[0].z, 0.0f);
@@ -149,7 +157,11 @@ SetProjection(float width, float height, float nearZ, float farZ)
 }
 
 void
+#ifndef GTA_VCS
 SetViewport(const sDisplayRect *rect, float offsetX, float offsetY, int32 depthBits)
+#else /* GTA_VCS */
+SetViewport(const sDisplayRect *rect, int32 depthBits, float offsetX, float offsetY)
+#endif /* GTA_VCS */
 {
 	float maxZ = (1 << depthBits) - 1;
 	float nearZ = -gDepthNear[gDepthOffset] * maxZ + maxZ;	// the depth buffer is turned round: near is large
@@ -168,19 +180,29 @@ SetViewport(const sDisplayRect *rect, float offsetX, float offsetY, int32 depthB
 	gCullingDirty |= 1;
 }
 
+static void
+UpdateViewport()
+{
+#ifdef GTA_VCS
+	SetViewport(&gViewport, gDepthBits, gViewportOffsetX, gViewportOffsetY);
+#else
+	SetViewport(&gViewport, gViewportOffsetX, gViewportOffsetY, gDepthBits);
+#endif
+}
+
 void
 SetDepthRange(float nearZ, float farZ)
 {
 	gDepthNear[1] = nearZ;
 	gDepthFar[1] = farZ;
-	SetViewport(&gViewport, gViewportOffsetX, gViewportOffsetY, gDepthBits);
+	UpdateViewport();
 }
 
 void
 EnableDepthOffset(bool on)
 {
 	gDepthOffset = on ? 1 : 0;
-	SetViewport(&gViewport, gViewportOffsetX, gViewportOffsetY, gDepthBits);
+	UpdateViewport();
 }
 
 void
@@ -493,7 +515,9 @@ ResetGsContexts(uint32 picturePage, uint32 depthPage)
 }
 
 // ----- pictures in the memory of the GS
-struct sNamedSurface { uint32 page, width, height; gfx::Surface *surface; };
+// The bloom, the glow and the texture of the reflections take turns at the same address, with other sizes, in every picture. Each size keeps its surface: making
+// them anew each time costs time and forgets what the renderer has kept. What is in an old one does not matter, the game always fills it completely first
+struct sNamedSurface { uint32 page, width, height; bool current; gfx::Surface *surface; };	// current: the size that was set last for the page
 static sNamedSurface gSurfaces[32];
 static uint32 gRasterWidth = FAKERSL_PICTURE_WIDTH, gRasterHeight = FAKERSL_PICTURE_HEIGHT;	// pixels that the picture of the game really has
 static const uint32 LARGE_PICTURE = 512;	// those of the whole screen, and the copy for the glow; not the texture of the reflections
@@ -518,21 +542,31 @@ gfx::Surface *
 GetSurface(uint32 address, uint32 width, uint32 height, bool make)
 {
 	uint32 page = address >> 11;
-	sNamedSurface *s = gSurfaces;
-	while(s < &gSurfaces[ARRAY_SIZE(gSurfaces) - 1] && s->width && s->page != page)
-		s++;
-	if(width && (s->page != page || s->width != width || s->height != height)){
-		if(s->surface)
-			LaterDestroySurface(s->surface);
-		s->page = page;
-		s->width = width;
-		s->height = height;
-		s->surface = nil;
+	sNamedSurface *s = nil, *end = gSurfaces;
+	for(; end < &gSurfaces[ARRAY_SIZE(gSurfaces)] && end->width; end++)
+		if(end->page == page && (width ? end->width == width && end->height == height : end->current))
+			s = end;
+	if(width == 0 && s == nil)
+		return nil;
+	if(width && (s == nil || !s->current)){
+		if(s == nil){
+			s = end < &gSurfaces[ARRAY_SIZE(gSurfaces)] ? end : end - 1;
+			if(s->surface)
+				LaterDestroySurface(s->surface);
+			s->page = page;
+			s->width = width;
+			s->height = height;
+			s->surface = nil;
+		}
+		for(sNamedSurface *other = gSurfaces; other < &gSurfaces[ARRAY_SIZE(gSurfaces)]; other++)
+			if(other->page == page)
+				other->current = false;
+		s->current = true;
 	}
-	if(make && s->surface == nil && s->width)
+	if(make && s->surface == nil)
 		s->surface = s->width < LARGE_PICTURE ? gfx::CreateSurface(s->width, s->height) :
 			gfx::CreateSurface(s->width, s->height, false, s->width * gRasterWidth / FAKERSL_PICTURE_WIDTH, s->height * gRasterHeight / FAKERSL_PICTURE_HEIGHT);
-	return s->page == page ? s->surface : nil;
+	return s->surface;
 }
 
 gfx::State

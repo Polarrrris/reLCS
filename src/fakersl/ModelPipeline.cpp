@@ -9,11 +9,18 @@
 #include "visibility.h"
 #include "waterlevel.h"
 #include "draw.h"
+#ifdef GTA_VCS
+#include "cutscenemgr.h"
+#endif /* GTA_VCS */
 #include "native.h"
 #include "replay.h"
 
-extern bool gbInitialisingLanguage;
+#include "gameside.h"
 bool gbForceEnvOff = false, gGlassCarsCheat = false;
+#ifdef GTA_VCS
+bool gbUseDepthOffset = false;	// set by CRenderer; the original never switches the offset off again here, the next user of it does
+void PS2SetDepthOffset(float offset);	// WorldStream.cpp
+#endif /* GTA_VCS */
 void gpuAddReference(CBaseModelInfo *mi);	// keeps the model until the frame is drawn
 
 static uint32 sEnvironmentFrame;
@@ -44,7 +51,9 @@ EnvironmentAlpha(RslMaterial *material)
 {
 	float coefficient = RslMaterialGetEnvMapCoefficient(material) * (CClock::ms_EnvMapTimeMultiplicator * 0.5f);
 	int32 alpha = (int32)((coefficient < 0.0f ? 0.0f : Min(1.0f, coefficient)) * 255.0f);
+#ifndef GTA_VCS
 	alpha = (int32)(alpha * 1.05f);
+#endif /* ! GTA_VCS */
 	if(alpha > 255)
 		alpha = 255;
 	if(gbForceEnvOff)
@@ -113,7 +122,11 @@ DrawReflectingMeshes(RslGeometry *geometry)
 		RslMaterial *material = mesh->inst[i].material;
 		if((RslMaterialGetEffects(material) & 2) == 0)
 			continue;
+#ifndef GTA_VCS
 		if(!shaderSet){
+#else /* GTA_VCS */
+		if(!shaderSet && !CCutsceneMgr::GetProcessing()){	// VCS: no reflections in cutscenes, the last shader stays
+#endif /* GTA_VCS */
 			shaderSet = true;
 			SetShader(GetDisplayState()->environmentShader);
 		}
@@ -171,6 +184,10 @@ RenderModel(rw::ObjPipeline *, RslElement *element)
 	RslSkin *skin = RslSkinGeometryGetSkin(geometry);
 	sDisplayState *state = GetDisplayState();
 	CMatrix matrix(RslNodeGetLTM(RslElementGetNode(element)), false);
+#ifdef GTA_VCS
+	if(GetElementPlugin(element)->lowered && matrix.pz < -180.0f && matrix.px > 0.0f)
+		matrix.pz = -200.0f;
+#endif /* GTA_VCS */
 	matrix.GetPosition() += gCurrentViewOffs;
 	matrix.rw = matrix.uw = matrix.fw = 0.0f;
 	matrix.pw = 1.0f;
@@ -195,6 +212,10 @@ RenderModel(rw::ObjPipeline *, RslElement *element)
 	matrix.GetUp() *= data->scale.z;
 	SetWorldMatrix2(matrix);
 
+#ifdef GTA_VCS
+	if(gbUseDepthOffset && data->vertexFormat != 0x47)
+		PS2SetDepthOffset(3.0f);
+#endif /* GTA_VCS */
 	SetDrawnThing(element, &data->position.x, &data->scale.x);
 	if(data->vertexFormat == 0x47){
 		PSPLightsForElement(element, true);

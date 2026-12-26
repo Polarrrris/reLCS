@@ -14,6 +14,7 @@ LABEL(vuLightCode); LABEL(vuLightCodeEnd); LABEL(vuOneLightCode); LABEL(vuOneLig
 LABEL(vuSkinCode); LABEL(vuSkinCodeEnd); LABEL(vuSkinLoad2);
 LABEL(vuReflectionCode); LABEL(vuReflectionCodeEnd); LABEL(vuReflectionCode2); LABEL(vuReflectionCode2End); LABEL(vuReflectionData); LABEL(vuReflectionDataEnd);
 LABEL(vuFadeCode); LABEL(vuFadeCodeEnd); LABEL(vuFadeData); LABEL(vuFadeDataEnd);
+LABEL(vuLightStart); LABEL(vuOneLightStart); LABEL(vuReflectionStart); LABEL(vuReflectionStart2);	// only their addresses are used
 void *gColourFunctions[1], *gLightFunctions[1], *gOneLightFunctions[1], *gSkinFunctions[1], *gReflectionFunctions[1], *gReflectionFunctions2[1], *gFadeFunctions[1];
 
 static const struct { uint8 *function, *code; uint32 bit; } gStageNames[] = {
@@ -94,4 +95,8 @@ void sDmaLink::SetPrev(sDmaLink *) {}
 void sDmaLink::SetNext(sDmaLink *) {}
 void sDmaLink::SetNoData() {}
 void sDmaLink::SetReturn() {}
+#ifndef GTA_VCS
 void cVertexFormat::Create(void *program, int32 format, int32) {}
+#else /* GTA_VCS */
+uint32 cVertexFormat::Create(void *program, int32 format, int32) { return numVertices; }	// nobody uses the result
+#endif /* GTA_VCS */
