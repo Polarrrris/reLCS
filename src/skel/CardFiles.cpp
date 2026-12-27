@@ -249,10 +249,16 @@ sceMcClose(int fd)
 	if(gWritten[fd][0]){
 		char path[1040];
 		snprintf(path, sizeof(path), "%s%s", gWritten[fd], NEW);
-		ok = fsync(gHandles[fd]) == 0 && RenameOver(path, gWritten[fd]) == 0;
+		ok = fsync(gHandles[fd]) == 0;
+		ok = close(gHandles[fd]) == 0 && ok;	// first: Windows does not rename an open file
+		ok = ok && RenameOver(path, gWritten[fd]) == 0;
 		SyncDirectoryOf(path);
-	}
-	close(gHandles[fd]);
+		if(!ok){
+			gOldFiles = false;	// the old ones stay and come back with the next start
+			PlatformLog("memory card: %s could not be written\n", gWritten[fd]);
+		}
+	}else
+		close(gHandles[fd]);
 	gHandles[fd] = -1;
 	return Done(sceMcFuncNoClose, ok ? sceMcResSucceed : sceMcResNoEntry);
 }
