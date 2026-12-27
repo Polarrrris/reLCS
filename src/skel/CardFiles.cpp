@@ -19,7 +19,10 @@ static bool gPending;
 static bool gFormatted = true;
 static int gHandles[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 static char gWritten[8][1024];	// path of the file that is being written, "" for the others
+static bool gFailed[8];		// not everything could be written into it (the disk is full)
 static bool gOldFiles;		// there are files with the end OLD
+static bool gSaveFailed;	// until the next picture: a file of this save could not be written. The rest of it fails too, and nothing is deleted: when the only save of a card fails, the
+				// game takes the directory for damaged and deletes all of it, with the old save
 
 // The game deletes the old save, then writes the new one. If the program is killed in between or the power goes, a save must not be lost or half there. So a file is written as NAME.new
 // and gets its name when it is complete and on the disk; what the game deletes becomes NAME.old and is really deleted with the next picture (CardPicture), when the game has done
@@ -95,12 +98,25 @@ CleanCard(bool restore)
 	closedir(d);
 }
 
+// A file could not be written: what the game has deleted for it comes back at once, before the next picture throws it away
+static void
+KeepOldFiles(const char *path)
+{
+	char dir[1024];
+	snprintf(dir, sizeof(dir), "%s", path);
+	if(char *p = strrchr(dir, '/')) *p = 0;
+	PlatformLog("memory card: %s could not be written\n", path);
+	CleanDirectory(dir, true);
+	gOldFiles = false;
+	gSaveFailed = true;
+}
+
 // after each picture
 void
 CardPicture()
 {
 	if(gOldFiles) CleanCard(false);
-	gOldFiles = false;
+	gOldFiles = gSaveFailed = false;
 }
 
 bool
@@ -230,10 +246,12 @@ sceMcOpen(int port, int slot, const char *name, int mode)
 	for(int32 i = 0; i < 8; i++)
 		if(gHandles[i] < 0){
 			gWritten[i][0] = 0;
+			gFailed[i] = false;
 			if(mode & SCE_CREAT){	// the game makes only new files, or writes the old ones again from the beginning
 				strcpy(gWritten[i], path);
 				strcat(path, NEW);
 				gHandles[i] = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+				if(gHandles[i] < 0) KeepOldFiles(gWritten[i]);
 			}else
 				gHandles[i] = open(path, ((mode & 3) == SCE_RDONLY ? O_RDONLY : (mode & 3) == 2 ? O_WRONLY : O_RDWR) | (mode & SCE_CREAT ? O_CREAT : 0), 0644);
 			return Done(sceMcFuncNoOpen, gHandles[i] < 0 ? sceMcResNoEntry : i);
@@ -250,20 +268,25 @@ sceMcClose(int fd)
 		char path[1040];
 		snprintf(path, sizeof(path), "%s%s", gWritten[fd], NEW);
 		ok = fsync(gHandles[fd]) == 0;
-		ok = close(gHandles[fd]) == 0 && ok;	// first: Windows does not rename an open file
+		ok = close(gHandles[fd]) == 0 && ok && !gFailed[fd] && !gSaveFailed;	// first: Windows does not rename an open file
 		ok = ok && RenameOver(path, gWritten[fd]) == 0;
+		if(!ok) KeepOldFiles(gWritten[fd]);
 		SyncDirectoryOf(path);
-		if(!ok){
-			gOldFiles = false;	// the old ones stay and come back with the next start
-			PlatformLog("memory card: %s could not be written\n", gWritten[fd]);
-		}
 	}else
 		close(gHandles[fd]);
 	gHandles[fd] = -1;
 	return Done(sceMcFuncNoClose, ok ? sceMcResSucceed : sceMcResNoEntry);
 }
 int sceMcRead(int fd, void *buf, int size) { return Done(sceMcFuncNoRead, (uint32)fd < 8 && gHandles[fd] >= 0 ? (int32)read(gHandles[fd], buf, size) : (int32)sceMcResNoEntry); }
-int sceMcWrite(int fd, const void *buf, int size) { return Done(sceMcFuncNoWrite, (uint32)fd < 8 && gHandles[fd] >= 0 ? (int32)write(gHandles[fd], buf, size) : (int32)sceMcResNoEntry); }
+int
+sceMcWrite(int fd, const void *buf, int size)
+{
+	if((uint32)fd >= 8 || gHandles[fd] < 0)
+		return Done(sceMcFuncNoWrite, sceMcResNoEntry);
+	const int32 written = (int32)write(gHandles[fd], buf, size);
+	if(written != size) gFailed[fd] = true;	// the game looks only at the result of sceMcClose
+	return Done(sceMcFuncNoWrite, written);
+}
 int sceMcFlush(int fd) { return Done(sceMcFuncNoFlush, sceMcResSucceed); }
 int
 sceMcMkdir(int port, int slot, const char *name)
@@ -332,7 +355,7 @@ int
 sceMcDelete(int port, int slot, const char *name)
 {
 	char path[1024];
-	if(!Present(port) || !Path(path, sizeof(path), name) || strlen(path) <= strlen(gRoot) + 1)
+	if(gSaveFailed || !Present(port) || !Path(path, sizeof(path), name) || strlen(path) <= strlen(gRoot) + 1)
 		return Done(sceMcFuncNoDelete, sceMcResNoEntry);
 	struct stat st;
 	bool ok = false;
