@@ -1187,7 +1187,9 @@ void Render2dStuff()
 			CSprite2d::DrawRect(CRect(0.0f, 346.0f, 480.0f, 272.0f), black, true);
 		}
 	}
+	REPLAY(HudPlace(0, -1);)
 	MusicManager.DisplayRadioStationName();
+	REPLAY(HudPlace(0, 0);)
 	CHud::Draw();
 	if(!CSpecialFX::bVideoCam)	// with the video camera they were drawn before the texts
 		CSpecialFX::Render2DFXs();
@@ -1220,6 +1222,7 @@ void Render2dStuffAfterFade()
 {
 	REPLAY(HudLayout(true);)
 	CHud::DrawAfterFade();
+	REPLAY(HudPlace(0, 0);)
 	DrawLoadingText();
 	CFont::DrawFonts();
 	REPLAY(HudLayout(false);)

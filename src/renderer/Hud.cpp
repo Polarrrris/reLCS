@@ -36,7 +36,7 @@ extern char gString[];
 extern uint16 gUString[];
 
 #define PLAYERINFO CWorld::Players[CWorld::PlayerInFocus]
-#define WIDESCREEN (CMenuManager::m_PrefsFogLightEffects)
+#define WIDESCREEN WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects)
 // text is narrower with the wide screen setting
 #define TEXT_SCALE_X(x) (WIDESCREEN ? (x)*0.54f*0.9f : (x)*0.54f)
 #define SetTextScale(x, y) CFont::SetScale(TEXT_SCALE_X(x), (y))
@@ -484,6 +484,7 @@ CHud::Draw()
 					RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDONE);
 					RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void*)FALSE);
 					RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpRocketSightTex));
+					REPLAY(ReplayFixed();)
 					CSprite::RenderOneXLUSprite(320.0f, 224.0f, 1.0f, 40.0f, 40.0f, 100.0f * bright, 200.0f * bright, 100.0f * bright, 255, 1.0f, 255);
 					RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)FALSE);
 					RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)TRUE);
@@ -495,6 +496,7 @@ CHud::Draw()
 				RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDONE);
 				RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void*)FALSE);
 				RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpRocketSightTex));
+				REPLAY(ReplayFixed();)
 				CSprite::RenderOneXLUSprite(320.0f, 224.0f, 1.0f, WIDESCREEN ? 30.0f : 40.0f, 40.0f, 100.0f * bright, 200.0f * bright, 100.0f * bright, 255, 1.0f, 255);
 				RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)FALSE);
 				RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)TRUE);
@@ -544,6 +546,7 @@ CHud::Draw()
 					dotPos = CVector(320.0f, 224.0f, 90.0f);
 					if(WIDESCREEN)
 						size *= 0.75f;
+					REPLAY(ReplayFixed();)
 					CSprite::RenderOneXLUSprite(dotPos.x, dotPos.y, dotPos.z, size, height, 255, 0, 0, intens, 1.0f, 255);
 					RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)FALSE);
 				}
@@ -555,6 +558,7 @@ CHud::Draw()
 			SpriteBrightness = 0;
 
 		// money
+		REPLAY(HudPlace(1, -1);)
 		float alpha;
 		if(m_LastDisplayScore != PLAYERINFO.m_nVisibleMoney){
 			alpha = DrawFadeState(HUD_SCORE_FADING, 1);
@@ -596,6 +600,7 @@ CHud::Draw()
 							rect.bottom *= CSprite2d::ScaleY;
 							float halfWidth = (rect.right - rect.left) * 0.5f;
 							float halfHeight = (rect.bottom - rect.top) * 0.5f;
+							REPLAY(ReplayFixed();)
 							CSprite::RenderOneXLUSprite(rect.left + halfWidth, rect.top + halfHeight, 1.0f, halfWidth, halfHeight, 255, 255, 255, 255, 1.0f, m_HudAlpha);
 							RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)FALSE);
 						}
@@ -755,6 +760,7 @@ CHud::Draw()
 		}
 
 		// zone name
+		REPLAY(HudPlace(1, 1);)
 		if(m_pZoneName){
 			if(m_pZoneName != m_pLastZoneName){
 				switch(m_ZoneState){
@@ -929,6 +935,7 @@ CHud::Draw()
 		}
 
 		// clock
+		REPLAY(HudPlace(1, -1);)
 		if(m_ClockState == 1 && FrontEndMenuManager.unk_3462b0())
 			DrawTime();
 
@@ -1031,6 +1038,7 @@ CHud::Draw()
 		}
 
 		// radar
+		REPLAY(HudPlace(-1, 1);)
 		if(FrontEndMenuManager.unk_3462c0() != 2 && !bScriptDontDisplayRadar){
 			if(m_ItemToFlash != ITEM_RADAR || CTimer::GetFrameCounter() & 8){
 				RslRenderStateSet(rslRENDERSTATETEXTUREFILTER, (void*)rslFILTERLINEAR);
@@ -1049,8 +1057,9 @@ CHud::Draw()
 		}
 	}
 
+	REPLAY(HudPlace(0, 0);)
 	if(m_Wants_To_Draw_3dMarkers == 1 && !TheCamera.m_WideScreenOn)
-		CRadar::Draw3dMarkers();
+		{ REPLAY(HudLayout(false);) CRadar::Draw3dMarkers(); REPLAY(HudLayout(true);) }	// at points of the world
 
 	if(!CTimer::m_UserPause){
 		uint16 i;
@@ -1102,6 +1111,7 @@ CHud::Draw()
 		}
 
 		// subtitles
+		REPLAY(HudPlace(0, 1);)
 		if(m_Message[0] && !m_BigMessage[2][0] && !m_MessageAfterFade){
 			if(m_VehicleState != 0)
 				m_VehicleState = 3;
@@ -1145,6 +1155,7 @@ CHud::Draw()
 		}
 
 		// help text
+		REPLAY(HudPlace(-1, -1);)
 		if(m_HelpMessage[0]){
 			if(!CMessages::WideStringCompare(m_HelpMessage, m_LastHelpMessage, HELP_MSG_LENGTH)){
 				switch(m_HelpMessageState){
@@ -1242,6 +1253,7 @@ CHud::Draw()
 			m_HelpMessageState = 0;
 
 		// mission passed or failed
+		REPLAY(HudPlace(0, 0);)
 		if(m_BigMessage[0][0]){
 			if(BigMessageInUse[0] != 0.0f){
 				CFont::SetJustifyOff();
@@ -1344,6 +1356,7 @@ CHud::Draw()
 			BigMessageInUse[2] = 0.0f;
 
 		// mission title
+		REPLAY(HudPlace(1, 1);)
 		if(m_BigMessage[6][0] && !m_BigMessage[1][0]){
 			if(BigMessageInUse[6] == 0.0f){
 				BigMessageX[6] = -60.0f;
@@ -1388,6 +1401,7 @@ CHud::Draw()
 		}else
 			BigMessageInUse[6] = 0.0f;
 	}
+	REPLAY(HudPlace(0, 0);)
 	gGSDevice.SetWrap(0, 0);
 	unk_2437c8(100);
 }
@@ -1446,6 +1460,7 @@ CHud::DrawAfterFade()
 	if(CTimer::m_UserPause)
 		return;
 
+	REPLAY(HudPlace(0, 1);)
 	if(m_Message[0] && !m_BigMessage[2][0] && m_MessageAfterFade == 1){
 		if(m_VehicleState != 0)
 			m_VehicleState = 3;
@@ -1536,6 +1551,7 @@ CHud::DrawAfterFade()
 		}
 	}
 
+	REPLAY(HudPlace(0, 1);)
 	if(m_BigMessage[3][0]){
 		CFont::SetJustifyOff();
 		CFont::SetBackgroundOff();
@@ -1620,6 +1636,7 @@ CHud::DrawAfterFade()
 	}
 
 	// mission title
+	REPLAY(HudPlace(1, 1);)
 	if(m_BigMessage[1][0]){
 		if(BigMessageInUse[1] == 0.0f){
 			BigMessageX[1] = -60.0f;

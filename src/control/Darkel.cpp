@@ -117,6 +117,7 @@ CDarkel::DrawMessages()
 					CFont::PrintString(320.0f, 224.0f, pStartMessage);
 			}
 		}
+		REPLAY(HudPlace(1, -1);)
 		if(TimeLimit >= 0){
 			uint32 timeLeft = TimeLimit - (CTimer::GetTimeInMilliseconds() - TimeOfFrenzyStart);
 			if(timeLeft > 4000 || CTimer::GetFrameCounter() & 1)
@@ -137,6 +138,7 @@ CDarkel::DrawMessages()
 			CFont::SetPropOn();
 			CFont::PrintString(x, y, TheText.Get("KILLS"));
 		}
+		REPLAY(HudPlace(0, 0);)
 		break;
 	}
 	case KILLFRENZY_FAILED:

@@ -199,23 +199,11 @@ PlatformShowPicture()
 	uint32 errors = gDisplayStats.errors;
 	memset(&gDisplayStats, 0, sizeof(gDisplayStats));
 	gDisplayStats.errors = errors;	// of the whole run
-	static const uint32 gWorkFrom = getenv(GAME_ENV "WORKFROM") ? atoi(getenv(GAME_ENV "WORKFROM")) : 0;
-	static double gWorkBefore, gWork[2];	// even and odd pictures: something can be done in every second one, to compare (LCS_JOIN=2)
-	if(gWorkFrom && gNumPictures >= gWorkFrom){
-		const double now = ThreadTime();
-		if(gNumPictures > gWorkFrom)
-			gWork[gNumPictures - 1 & 1] += now - gWorkBefore;
-		if(times && gNumPictures > gWorkFrom)	// with LCS_TIMES: each picture, to find the ones that take long
-			printf("WORK %u %.2f\n", gNumPictures, now - gWorkBefore);
-		gWorkBefore = now;
-	}
 	if((int32)gNumPictures == gLastPicture){
 		StateLine();
 #ifdef GTA_VCS
 		ScriptLines();
 #endif /* GTA_VCS */
-		if(gWorkFrom)	// LCS_WORKFROM=n: what the main thread worked from picture n on, without waiting. With LCS_CLOCK=virtual the same content every time
-			printf("work: %.1f ms for %u pictures, even %.1f odd %.1f\n", gWork[0] + gWork[1], gNumPictures - gWorkFrom, gWork[0], gWork[1]);
 		printf("END after %u pictures\n", gNumPictures);
 		PlatformExit(0);
 	}

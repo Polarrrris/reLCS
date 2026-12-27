@@ -1485,7 +1485,7 @@ CGarages::PrintMessages()
 		CRadar::unk_3d9c78 = true;
 		CFont::DrawFonts();
 		float scaleX = 0.3834f;
-		if(CMenuManager::m_PrefsFogLightEffects)
+		if(WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects))
 			scaleX *= 0.9f;
 		CFont::SetScale(scaleX, 0.71f);
 		CFont::SetPropOn();

@@ -27,10 +27,11 @@ static struct sSetting {
 	{ "ps2graphics", GAME_ENV "PS2GRAPHICS", 1, 1, 1 },
 	{ "glow", GAME_ENV "GLOW", 1, 1, 1 },
 	{ "colourfilter", GAME_ENV "COLOURFILTER", 1, 1, 1 },
-	{ "resolution", GAME_ENV "RESOLUTION", RESOLUTION_SCREEN, RESOLUTION_SCREEN, RESOLUTION_SCREEN },
+	{ "scale", GAME_ENV "SCALE", SCALE_FULL, SCALE_FULL, SCALE_FULL },
 	{ "sharpscaling", GAME_ENV "SHARPSCALING", 0, 0, 1 },
 	{ "tvsoftening", GAME_ENV "TVSOFTENING", 0, 0, 1 },
 	{ "colours16bit", GAME_ENV "COLOURS16BIT", 0, 0, 1 },
+	{ "ps2resolution", GAME_ENV "PS2RESOLUTION", 0, 0, 1 },
 };
 static char gPath[600];
 static bool gRealTime;
@@ -79,6 +80,8 @@ SettingsInit(const char *directory, bool realTime)
 				if(words >= 2){
 					if(strcmp(name, "highrate") == 0)	// up to version 1.1: 0 for 30 pictures, 1 for as many as the screen shows
 						gSettings[SETTING_FRAMERATE].value = value ? 0 : 30;
+					if(strcmp(name, "resolution") == 0)	// up to version 1.1: 0: 640 x 448, 1: 1280 x 896, 2: that of the screen
+						gSettings[SETTING_PS2RESOLUTION].value = value == 0;
 					for(sSetting &s : gSettings)
 						if(strcmp(s.name, name) == 0 && IsAllowed(s, value)){
 							s.value = value;

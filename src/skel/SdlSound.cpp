@@ -195,12 +195,12 @@ SkelAudioInit(const tSkelAudio *config)
 	SDL_AudioSpec want, have;
 	SDL_zero(want);
 	// Handhelds: ALSA mixes at 44100 Hz and has only its coarsest converter
-	const char *rate = getenv(GAME_ENV "AUDIO_RATE"), *block = getenv(GAME_ENV "AUDIO_BLOCK");
+	const char *rate = getenv(GAME_ENV "AUDIO_RATE");
 	gRate = rate && atoi(rate) >= 8000 && atoi(rate) <= 192000 ? atoi(rate) : AUDIO_RATE;
 	want.freq = gRate;
 	want.format = AUDIO_S16SYS;
 	want.channels = 2;
-	want.samples = gFrames = block && atoi(block) >= 256 && atoi(block) <= 8192 ? atoi(block) : DEVICE_FRAMES;
+	want.samples = gFrames = DEVICE_FRAMES;
 	if(gRate != AUDIO_RATE)
 		gStream = SDL_NewAudioStream(AUDIO_S16SYS, 2, AUDIO_RATE, AUDIO_S16SYS, 2, gRate);
 	want.callback = Fill;

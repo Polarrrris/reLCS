@@ -59,7 +59,7 @@ LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves RW_VK_CACHE_DIR=~/reLCS/cache build
 
 Controllers work through SDL2; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter switches to full screen.
 
-The menu has a page for the picture: Display, "PS2 Graphics". The same and more is in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
+The menu has two pages for the picture, both in Display. "Graphics": the shape of the screen, the resolution, the frame rate, the scaling and the shaders. "PS2 Graphics": what the picture of the PS2 has. The same and more is in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
 
 | Entry | Variable | |
 |---|---|---|
@@ -67,12 +67,13 @@ The menu has a page for the picture: Display, "PS2 Graphics". The same and more 
 | `framerate` | `LCS_FRAMERATE` | 30, 40, 60, 90 or 120; 0: that of the screen. The game itself always runs at 30 |
 | `fullscreen` | `LCS_FULLSCREEN` | |
 | `simpleshaders` | `LCS_SIMPLE` | the short way of drawing, for handhelds; from the next start. What was chosen in the menu has priority over the variable |
-| `ps2graphics` | `LCS_PS2GRAPHICS` | what the PS2 does to the whole picture; off: none of the next four, and no trails |
+| `ps2graphics` | `LCS_PS2GRAPHICS` | what the PS2 does to the whole picture; off: none of the next five, and no trails |
+| `ps2resolution` | `LCS_PS2RESOLUTION` | drawn with 640 x 448 pixels |
 | `glow` | `LCS_GLOW` | bright parts shine |
 | `colourfilter` | `LCS_COLOURFILTER` | softer, in the colour of the hour |
 | `tvsoftening` | `LCS_TVSOFTENING` | neighbouring lines are blended |
 | `colours16bit` | `LCS_COLOURS16BIT` | 16 bit colours, dithered |
-| `resolution` | `LCS_RESOLUTION` | 0: 640 x 448, 1: 1280 x 896, 2: that of the screen |
+| `scale` | `LCS_SCALE` | the size at which the picture is drawn: 0: half, 1: three quarters, 2: all pixels that are shown |
 | `sharpscaling` | `LCS_SHARPSCALING` | pixels with hard edges |
 
 ## Folders

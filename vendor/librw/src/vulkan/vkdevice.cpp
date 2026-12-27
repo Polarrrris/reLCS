@@ -22,6 +22,7 @@
 
 #include "rwvkimpl.h"
 #include "vkcore.h"
+#include "vkgsrules.h"
 
 #define PLUGIN_ID 0
 
@@ -63,6 +64,12 @@ static struct {
 	int winWidth, winHeight;
 	const char *winTitle;
 } win;
+
+SDL_Window*
+vkGameWindow(void)
+{
+	return win.window;
+}
 
 static void
 addVideoMode(int displayIndex, int modeIndex)
@@ -469,8 +476,12 @@ submitCmds(bool endOfFrame, bool present)
 		cmds[numCmds++] = up;
 		uploadRecording = false;
 	}
+	VkSemaphore secondWait = VK_NULL_HANDLE, secondReady = VK_NULL_HANDLE;
+	bool second = false;
 	if(cmdRecording){
 		endPass(endOfFrame);
+		if(endOfFrame && present)
+			second = vkRecordSecond(f->cmd, curFrame, &secondWait, &secondReady);
 		VKCHECK(vkEndCommandBuffer(f->cmd));
 		cmds[numCmds++] = f->cmd;
 		cmdRecording = false;
@@ -481,7 +492,9 @@ submitCmds(bool endOfFrame, bool present)
 	acquireWaited |= acquired;
 	VKCHECK(core.submit(cmds, numCmds,
 		acquired ? VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT : 0,
-		doPresent ? core.display.ready[curImage] : VK_NULL_HANDLE));
+		doPresent ? core.display.ready[curImage] : VK_NULL_HANDLE, secondWait, secondReady));
+	if(second)
+		vkPresentSecond();
 
 	if(doPresent){
 		breakLastFrame = breakThisFrame;
@@ -540,14 +553,8 @@ vkGetTransferCmd(bool *isMain)
 static VkRect2D
 pictureRect(void)
 {
-	VkRect2D r = { { 0, 0 }, swapExtent };
-	if(ps2Wanted.aspect > 0.0f){
-		r.extent.width = std::min(swapExtent.width, (uint32)(swapExtent.height*ps2Wanted.aspect + 0.5f));
-		r.extent.height = std::min(swapExtent.height, (uint32)(swapExtent.width/ps2Wanted.aspect + 0.5f));
-		r.offset.x = (swapExtent.width - r.extent.width)/2;
-		r.offset.y = (swapExtent.height - r.extent.height)/2;
-	}
-	return r;
+	const rwvk::GsPicture p = rwvk::gsPicture(swapExtent.width, swapExtent.height, ps2Wanted.aspect);
+	return { { (int32)p.x, (int32)p.y }, { p.width, p.height } };
 }
 
 static void
@@ -1829,6 +1836,11 @@ startVulkan(void)
 	SDL_Vulkan_GetInstanceExtensions(w, &numExt, nil);
 	std::vector<const char*> exts(numExt);
 	SDL_Vulkan_GetInstanceExtensions(w, &numExt, exts.data());
+	if(const char *second = vkSecondExtension()){
+		bool there = false;
+		for(const char *e : exts) there |= strcmp(e, second) == 0;
+		if(!there) exts.push_back(second);
+	}
 	std::vector<const char*> layers;
 	const char *val = getenv("RW_VK_VALIDATE");
 	if(val && atoi(val)){
@@ -2197,6 +2209,7 @@ static int
 stopVulkan(void)
 {
 	VkDevice dev = vkGlobals.device;
+	vkCloseSecond();
 	destroySwapchainResources();
 	vmaDestroyBuffer(vkGlobals.allocator, vkGlobals.dummyVbuf, vkGlobals.dummyValloc);
 	core.close();

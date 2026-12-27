@@ -66,7 +66,7 @@ struct sTick {
 };
 static sTick gTicks[2], *gNew = &gTicks[0], *gOld = &gTicks[1];
 static std::vector<int32> gMeshLinks, gScreenLinks, gWorldLinks, gSpriteLinks;	// new -> old, -1
-static bool gRecording, gCut, gJoining;	// gJoining: the parts of the city that look the same are one draw
+static bool gRecording, gCut;
 bool gReplaying;
 
 static const float JUMP = 5.0f;		// units in a tick (150 a second): not a movement
@@ -88,6 +88,7 @@ static float gMovePosition[3];
 static sSprite gProjected[2], gBuffered[256];	// the last two points (a trail projects its end as well); the sprites in the buffer of CSprite
 static uint32 gNumWaiting, gFirstWaiting;	// of gBuffered: belong to the next draws
 static float gFlare;
+static bool gFixed;
 
 static float gPivot[3];
 static int32 gFrom = -1;	// the model that is drawn now, of gNew->movers
@@ -102,6 +103,7 @@ SetDrawnThing(const void *element, const float *position, const float *scale)
 void ReplayKey(uintptr key) { gKey = key; gMoves = false; }
 void ReplayMoves(uintptr key, const float *position) { gKey = key; gMoves = true; memcpy(gMovePosition, position, sizeof(gMovePosition)); }
 void ReplayFlare(float factor) { gFlare = factor; }
+void ReplayFixed() { gFixed = true; }
 
 void
 ReplayProjected(const float *world, const float *screen)	// CSprite::CalcScreenCoors
@@ -119,11 +121,21 @@ void
 ReplaySprite(float x, float y, int32 index)	// CSprite: a sprite with this centre is the next one of the buffer; index -1: is drawn at once
 {
 	sSprite &s = gBuffered[index < 0 ? 0 : index];
+	if(gFixed){
+		gFixed = false;
+		gFlare = 0.0f;
+		memset(&s, 0, sizeof(s));
+		if(index < 0)
+			ReplayFlush(1);
+		return;
+	}
 	const bool second = gFlare == 0.0f && (x != gProjected[0].x || y != gProjected[0].y);
 	s = gProjected[second];
 	s.flare = gFlare != 0.0f ? gFlare : 1.0f;
-	if(second && (x != s.x || y != s.y))
+	if(second && (x != s.x || y != s.y)){	// belongs to no point (the picture of the weapon). Without its key too: that of a cloud made it fade in between two ticks
 		s.w = 0.0f;
+		s.key = 0;
+	}
 	gFlare = 0.0f;
 	if(index < 0)
 		ReplayFlush(1);
@@ -315,8 +327,7 @@ ReplayMover(const void *thing, const float *matrix, const float *centre, const f
 			m.moved = m.moved || memcmp((const void*)&m.world, (const void*)&m.old, 48) != 0;
 		}
 	}
-	static const bool wanted = getenv(GAME_ENV "MOVERS") == nil || atoi(getenv(GAME_ENV "MOVERS")) != 0;	// 0: they jump from tick to tick, to compare
-	if(!m.moved || !wanted)
+	if(!m.moved)
 		return;
 	cVuMatrix from = m.old;
 	from.pos.x += offset.x - m.oldOffset.x; from.pos.y += offset.y - m.oldOffset.y; from.pos.z += offset.z - m.oldOffset.z;
@@ -343,7 +354,7 @@ IsFresh(const sKeptModel &m)
 bool
 DrawKeptModel(const void *instance, uint32 resource, gfx::Mesh *mesh, const cVuMatrix &world)
 {
-	if(!gRecording || gThing || !gRun.any || !gJoining)
+	if(!gRecording || gThing || !gRun.any)
 		return false;
 	std::unordered_map<const void*, sKeptModel>::iterator it = gKept.find(instance);
 	if(it == gKept.end())
@@ -362,7 +373,7 @@ DrawKeptModel(const void *instance, uint32 resource, gfx::Mesh *mesh, const cVuM
 bool
 IsKeepingModel(const void *instance)
 {
-	if(!gRecording || gThing || !gRun.any || !gJoining)
+	if(!gRecording || gThing || !gRun.any)
 		return false;
 	std::unordered_map<const void*, sKeptModel>::iterator it = gKept.find(instance);
 	return it == gKept.end() || (!it->second.draws.empty() && it->second.tried != CityTick()) || CityTick() - it->second.tried >= 8;
@@ -1155,7 +1166,7 @@ static void
 JoinCity()
 {
 	gCommands.clear(); gJoined.clear(); gItems.clear(); gSameView.clear();
-	if(!gJoining || CityNumPages() == 0){
+	if(CityNumPages() == 0){
 		gCommands = gNew->commands;
 		return;
 	}
@@ -1327,8 +1338,6 @@ BeginRecording()
 	gfx::StartLooks();
 	CityStartTick();
 	gRun.any = false;
-	static const int32 how = getenv(GAME_ENV "JOIN") ? atoi(getenv(GAME_ENV "JOIN")) : 1;	// 0: never; 2: every second tick, to measure (LCS_WORKFROM)
-	gJoining = how == 2 ? (gNumPictures & 1) == 0 : how != 0;	// (the picture before is not counted yet: odd ones)
 	if(gKept.size() > 4096)	// those of sectors that are gone
 		gKept.clear();
 	gKey = gThing = 0;
@@ -1486,9 +1495,8 @@ ReplayTick()
 		draw += drawn - from;
 		show += now - drawn;
 		pictures++;
-		static const double slow = getenv(GAME_ENV "SCREEN_MS") ? atof(getenv(GAME_ENV "SCREEN_MS")) : 0.0;	// for tests: a machine that needs so long for each picture
-		const double least = (slow > 0.0 ? slow : 4.0) * CYCLES_PER_MS;	// a screen that does not hold us up
-		if(now - gLastTime < least && (slow > 0.0 || (gNumTimes > NUM_TIMES && gPeriod < least))){
+		const double least = 4.0 * CYCLES_PER_MS;	// a screen that does not hold us up
+		if(now - gLastTime < least && gNumTimes > NUM_TIMES && gPeriod < least){
 			WindowSleep((uint64)(gLastTime + least - now) + CYCLES_PER_MS);
 			now = (double)WindowClock();
 		}

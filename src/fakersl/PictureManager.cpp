@@ -139,28 +139,57 @@ WantedEffects()
 	return gfx::EFFECT_TRAILS | (GetSetting(SETTING_GLOW) ? gfx::EFFECT_BLOOM : 0) | (GetSetting(SETTING_COLOURFILTER) ? gfx::EFFECT_LAYERS : 0);	// the trails have their own entry in the game's menu
 }
 
-// Between two pictures: as many pixels as the window has, or what the player wants. Without the wide picture the largest 4:3 that fits
-static void
-FollowWindow()
+// The size at which the picture is drawn, for the menu as well. shown: what it covers of the window: all, or the largest 4:3 that fits. False: there is no window to follow
+static bool
+PictureSize(int32 scale, gfx::Word *width, gfx::Word *height, gfx::Word *shownWidth, gfx::Word *shownHeight)
 {
 	gfx::Word w, h;
 	if(!SettingAdapt() || !(SettingSize(&w, &h) || (gfx::GetWindowSize(&w, &h), w >= 64 && h >= 64)))
-		return;
-	gfx::Output o;
-	memset(&o, 0, sizeof(o));
-	if(IsWideWanted())
-		gAspect = (float)w / h;
-	else{
+		return false;
+	if(!IsWideWanted()){
 		if(w * 3 > h * 4)
 			w = (h * 4 + 1) / 3;
 		else
 			h = (w * 3 + 2) / 4;
-		o.shownWidth = w;
-		o.shownHeight = h;
 	}
-	switch(GetSetting(SETTING_RESOLUTION)){
-	case RESOLUTION_PS2: w = FAKERSL_PICTURE_WIDTH; h = FAKERSL_PICTURE_HEIGHT; break;
-	case RESOLUTION_DOUBLE: w = 2 * FAKERSL_PICTURE_WIDTH; h = 2 * FAKERSL_PICTURE_HEIGHT; break;
+	*shownWidth = w;
+	*shownHeight = h;
+	switch(scale){
+	case SCALE_HALF: w = w / 2 & ~1; h = h / 2 & ~1; break;
+	case SCALE_THREE_QUARTERS: w = w * 3 / 4 & ~1; h = h * 3 / 4 & ~1; break;
+	}
+	if(SettingPs2(SETTING_PS2RESOLUTION)){
+		w = FAKERSL_PICTURE_WIDTH;
+		h = FAKERSL_PICTURE_HEIGHT;
+	}
+	*width = w;
+	*height = h;
+	return true;
+}
+
+void
+GetPictureSize(int32 scale, uint32 *width, uint32 *height)
+{
+	gfx::Word w = FAKERSL_PICTURE_WIDTH, h = FAKERSL_PICTURE_HEIGHT, shownWidth, shownHeight;
+	PictureSize(scale, &w, &h, &shownWidth, &shownHeight);
+	*width = w;
+	*height = h;
+}
+
+// Between two pictures: what the player wants
+static void
+FollowWindow()
+{
+	gfx::Word w, h, shownWidth, shownHeight;
+	if(!PictureSize(GetSetting(SETTING_SCALE), &w, &h, &shownWidth, &shownHeight))
+		return;
+	gfx::Output o;
+	memset(&o, 0, sizeof(o));
+	if(IsWideWanted())
+		gAspect = (float)shownWidth / shownHeight;
+	else{
+		o.shownWidth = shownWidth;
+		o.shownHeight = shownHeight;
 	}
 	o.width = w;
 	o.height = h;

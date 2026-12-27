@@ -183,7 +183,7 @@ void CFont::PrintChar(float x, float y, int16 ch)
 				if(RenderState.slant == 0.0f && ch >= 192){
 					float size = w * 32.0f;
 					float scale = RenderState.scaleY;
-					float width = scale * (CMenuManager::m_PrefsFogLightEffects ? 0.54f*0.9f : 0.54f);
+					float width = scale * (WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects) ? 0.54f*0.9f : 0.54f);
 					CSprite2d::AddToBuffer(
 						CRect(x, y + scale * 4.0f, x + width * size, y + scale * 4.0f + scale * 16.0f),
 						RenderState.color,

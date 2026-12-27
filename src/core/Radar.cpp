@@ -856,7 +856,7 @@ uint8 CRadar::CalculateBlipAlpha(float dist)
 void CRadar::TransformRadarPointToScreenSpace(CVector2D &out, const CVector2D &in, bool scale)
 {
 	float yScale = 0.6f;
-	if(!CMenuManager::m_PrefsFogLightEffects && scale)
+	if(!WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects) && scale)
 		yScale = 0.45000002f;
 	if(FrontEndMenuManager.m_bMenuMapActive || (FrontEndMenuManager.m_nCurrScreen == 7 && FrontEndMenuManager.m_bPageActive && FrontEndMenuManager.m_bMenuActive)){
 		float px = in.x - 0.039200004f;
@@ -874,7 +874,7 @@ void CRadar::TransformRadarPointToScreenSpace(CVector2D &out, const CVector2D &i
 void CRadar::TransformScreenSpaceToRadarPoint(CVector2D &out, const CVector2D &in, bool scale)
 {
 	float yScale = 0.6f;
-	if(!CMenuManager::m_PrefsFogLightEffects && scale)
+	if(!WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects) && scale)
 		yScale = 0.45000002f;
 	out.x = (in.x - (FrontEndMenuManager.m_fMapCenterX - 240.0f + 240.0f)) / (FrontEndMenuManager.m_fMapSize * 0.6f) + 0.039200004f;
 	out.y = ((FrontEndMenuManager.m_fMapCenterY - 114.0f + 114.0f) - in.y) / (yScale * FrontEndMenuManager.m_fMapSize) + -0.53172f;
@@ -1467,7 +1467,7 @@ void CRadar::DrawRadarMap()
 }
 float CRadar::AdjustForWideScreen(float x)
 {
-	if(!CMenuManager::m_PrefsFogLightEffects)
+	if(!WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects))
 		x *= 1.1111112f;
 	return x;
 }

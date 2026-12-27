@@ -34,7 +34,7 @@
 #include "worldstream.h"
 #include "zones.h"
 
-#define WIDESCREEN (CMenuManager::m_PrefsUseWideScreen)
+#define WIDESCREEN WIDE_LAYOUT(CMenuManager::m_PrefsUseWideScreen)
 #define SCALE_X(x) (WIDESCREEN ? (x)*0.9f : (x))	// width of a text
 #define ICON_X(x) (WIDESCREEN ? (x) : (x)/0.75f)	// width of a button or of a gap
 #define TEXT_WIDTH (0.54f*0.71f)	// usual size
@@ -894,25 +894,25 @@ void CMenuManager::DrawFrame()
 	}else if(m_nMenuFadeAlpha >= 255){
 		m_nMenuFadeAlpha = 255;
 		m_nTextAlpha = 255;
-		uint8 wide = WIDESCREEN;
-		WIDESCREEN = true;
+		uint8 wide = m_PrefsUseWideScreen;
+		m_PrefsUseWideScreen = true;
 		CSprite2d::SetScaleValues();
 		if(m_nCurrScreen != MENUPAGE_MAP)
 			m_aFrontEndSprites[MENUSPRITE_BACKGROUND].Draw(0.0f, 0.0f, SCREEN_W, SCREEN_H, CRGBA(255, 255, 255, 255));
 		else
 			BLACK_SCREEN();
-		WIDESCREEN = wide;
+		m_PrefsUseWideScreen = wide;
 		CSprite2d::SetScaleValues();
 		SetScissor(0, 0, 479, 224);
 		if(m_nCurrScreen == MENUPAGE_MAP)
 			PrintMap();
 		SetScissor(0, 0, 479, 272);
 	}else if(m_bBarVisible){
-		uint8 wide = WIDESCREEN;
-		WIDESCREEN = true;
+		uint8 wide = m_PrefsUseWideScreen;
+		m_PrefsUseWideScreen = true;
 		CSprite2d::SetScaleValues();
 		m_aFrontEndSprites[MENUSPRITE_BACKGROUND].Draw(0.0f, 0.0f, SCREEN_W, SCREEN_H, CRGBA(255, 255, 255, 255));
-		WIDESCREEN = wide;
+		m_PrefsUseWideScreen = wide;
 		CSprite2d::SetScaleValues();
 		SetScissor(0, 0, 480, 224);
 		if(m_nCurrScreen == MENUPAGE_MAP)
@@ -1694,7 +1694,7 @@ void CMenuManager::PrintMap()
 	float scale = 1.0f;
 	if(!WIDESCREEN)
 		scale = 0.75f;
-	int32 wide = WIDESCREEN;
+	int32 wide = m_PrefsUseWideScreen;
 	CSprite2d::SetScaleValues();
 	m_aFrontEndSprites[MENUSPRITE_MAP].Draw(CRect(m_fMapCenterX - m_fMapSize, m_fMapCenterY - m_fMapSize*scale, m_fMapCenterX + m_fMapSize, m_fMapCenterY + m_fMapSize*scale),
 		CRGBA(255, 255, 255, m_nMenuFadeAlpha));
@@ -1747,7 +1747,7 @@ void CMenuManager::PrintMap()
 		float x = m_fMapCursorX + SCREEN_W/2.0f;
 		CSprite2d::DrawRect(CRect(x - 1.0f, 0.0f, x + 1.0f, 225.0f), CRGBA(252, 178, 54, 150), true);
 	}
-	WIDESCREEN = wide;
+	m_PrefsUseWideScreen = wide;
 	CSprite2d::SetScaleValues();
 	if(CWorld::Players[CWorld::PlayerInFocus].m_pPed){
 		CRadar::DrawBlips();
@@ -3748,12 +3748,12 @@ void CMenuManager::DrawHints()
 		case MENUPAGE_CONTROLLER:
 		case MENUPAGE_SOUND:
 		case MENUPAGE_DISPLAY:
-		REPLAY(case MENUPAGE_OWN:)
+		REPLAY(case MENUPAGE_OWN: case MENUPAGE_OWN_LAST:)
 		case MENUPAGE_MULTIPLAYER:
 			DrawHint(MENUHINT_NAVIGATE_ALL);
 			HINT_POS(20, 233);
 			DrawHint(MENUHINT_BACK);
-			if(m_nCurrScreen == MENUPAGE_DISPLAY REPLAY(|| m_nCurrScreen == MENUPAGE_OWN)){
+			if(m_nCurrScreen == MENUPAGE_DISPLAY REPLAY(|| m_nCurrScreen == MENUPAGE_OWN || m_nCurrScreen == MENUPAGE_OWN_LAST)){
 				HINT_POS(20, 248);
 				DrawHint(MENUHINT_SELECT);
 			}

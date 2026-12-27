@@ -30,6 +30,7 @@ typedef bool bool4;	// a bool in data that comes from files or save games: 4 byt
 #define ENABLE_INTERRUPTS() asm volatile("ei")
 #define PC_ONLY(...)	// what only the PC program has: a defined result where the original has none (value or return missing, index outside of an array). List: notes/pc.md
 #define REPLAY(...)	// see below
+#define WIDE_LAYOUT(wanted) (wanted)
 #define PC_NAME(symbol)	// the same variable has another name in the file that defines it; on the PC this is the name for the linker
 #define BREAKPOINT() __asm__ volatile("break")
 #define CopyDown(to, from, size) memcpy(to, from, size)	// to a lower address, the two may overlap: memcpy of the PS2 library goes upwards
@@ -65,6 +66,7 @@ void PlatformDebugPrint(const char *format, __builtin_va_list args);	// src/skel
 extern "C" float fabsf(float);
 #ifndef LCS_LIBRW
 #define REPLAY(...)
+#define WIDE_LAYOUT(wanted) (wanted)
 #endif
 #define PC_ONLY(...) __VA_ARGS__
 #ifdef LCS_64
@@ -78,13 +80,17 @@ void ReplayPart(uintptr key, int32 first);	// many things in one draw: the corne
 void ReplayMoves(uintptr key, const float *position);	// the vertices that follow move with this point; several things may have the same key
 void ReplayMover(const void *thing, const float *matrix, const float *centre, const float *scale);	// cWorldStream: the model that follows can move (street lights, garage doors, bridges). matrix: of the model, 4 x 4; nil: the next ones cannot
 void ReplayFlare(float factor);	// the next sprite lies on the line from the centre of the picture to the last projected point; 1: beside this point and moves with it
+void ReplayFixed();	// the next sprite belongs to the screen (HUD) and to no point of the world
 void ReplayProjected(const float *world, const float *screen);	// CSprite: this point lies there (x, y, distance)
 void ReplaySprite(float x, float y, int32 index);	// CSprite: number index of the buffer has its centre there; -1: is drawn at once
 void ReplayFlush(int32 num);	// CSprite: so many are drawn now
 void ReplayFrameTime(uint32 *cycles);	// CTimer: how long the tick is shown
 float ReplayWiden(float window);	// tangent of the half angle of view, with room for the camera of the last tick
 extern bool gReplaying;		// pictures between the ticks are made: nothing may be cut off at the edge
-void HudLayout(bool on);	// 2D drawing for 16:9 keeps its shape in other windows
+void HudLayout(bool on);	// 2D drawing keeps its shape in windows for which the game has no layout
+void HudPlace(int32 x, int32 y);	// the next group of it stays at this side of the picture: -1 left or top, 0 centre, 1 right or bottom
+bool WideLayoutFits();
+#define WIDE_LAYOUT(wanted) ((wanted) && WideLayoutFits())	// which of the two layouts of the game; not for the camera, that knows every shape
 float PictureAspect();		// of the wide picture
 #endif
 #define PC_NAME(symbol) __asm__(symbol)

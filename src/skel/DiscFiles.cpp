@@ -154,7 +154,7 @@ ReadSectors(uint32 lsn, uint8 *out, uint32 bytes)
 
 // In real time a thread of its own reads, as the second processor of the PS2 and the thread of reVC (CdStreamPosix.cpp) do: a card may need 70 ms for one read, and
 // without it the game stands still for so long. One read at a time, in the order of the requests; the game sees the end of it in DiscUpdate.
-// LCS_DISCTHREAD=0: without. For tests LCS_DISCSLOW=N: every read takes N ms more, and it is reported when somebody writes into the memory that is waiting for the data
+// For tests LCS_DISCSLOW=N: every read takes N ms more, and it is reported when somebody writes into the memory that is waiting for the data
 static struct {
 	pthread_mutex_t mutex; pthread_cond_t start, end;
 	bool running, wanted, done;
@@ -199,8 +199,8 @@ UseReader()
 {
 	static int32 state = -1;
 	if(state < 0){
-		const char *s = getenv(GAME_ENV "DISCTHREAD"), *slow = getenv(GAME_ENV "DISCSLOW");
-		state = gRealTime && !(s && *s == '0');
+		const char *slow = getenv(GAME_ENV "DISCSLOW");
+		state = gRealTime;
 		gSlow = slow ? atoi(slow) : 0;
 		pthread_t thread;
 		if(state && pthread_create(&thread, nil, ReaderThread, nil) != 0){

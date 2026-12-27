@@ -62,27 +62,63 @@ GetScreenVertices(uint32 num)
 	return gScreenVertices;
 }
 
-// ----- the layout of the screen displays is made for 16:9; in a window with another shape they get narrower or lower around the centre and keep their form.
-// What reaches from edge to edge (fades, bars, the scope) stays
+// ----- the layout of the screen displays. The game has two, for 4:3 and for 16:9: the one that is nearer to the window is used (WIDE_LAYOUT in platform.h).
+// What is left of the difference: each group gets narrower or lower, keeps its form and stays at its corner of the picture (HudPlace), as SCREEN_SCALE_FROM_RIGHT
+// of reVC does it. What reaches from edge to edge (fades, bars, the scope) stays
 static bool gHudLayout;
-void HudLayout(bool on) { gHudLayout = on && IsWideWanted(); }
+static int32 gPlaceX, gPlaceY;	// -1, 0, 1: left, centre, right; top, centre, bottom
+
+bool WideLayoutFits() { return PictureAspect() > 1.54f; }	// between 4:3 and 16:9
+
+static bool
+GetLayout(float *x, float *y)	// how much narrower and lower
+{
+	const float shape = PictureAspect() / (WideLayoutFits() ? 16.0f / 9.0f : 4.0f / 3.0f);
+	*x = shape > 1.0f ? 1.0f / shape : 1.0f;
+	*y = shape < 1.0f ? shape : 1.0f;
+	return gHudLayout && (*x < 0.995f || *y < 0.995f);
+}
+
+void
+HudPlace(int32 x, int32 y)	// where the next group belongs
+{
+	float narrower, lower;
+	if(x == gPlaceX && y == gPlaceY)
+		return;
+	if(GetLayout(&narrower, &lower))
+		FlushTexts();	// those that wait belong to the group before
+	gPlaceX = x;
+	gPlaceY = y;
+}
+
+void
+HudLayout(bool on)
+{
+	HudPlace(0, 0);
+	on = on && IsWideWanted();
+	if(on != gHudLayout)
+		FlushTexts();
+	gHudLayout = on;
+}
+
+static float FromEdge(int32 place, float size) { return (place + 1) * 0.5f * size; }
 
 // The clipping of the texts and of the panels goes with them; a side that reaches from edge to edge clips nothing and stays
 void
 HudClip(float *left, float *top, float *width, float *height)
 {
-	const float shape = PictureAspect() * (9.0f / 16.0f);
-	if(!gHudLayout)
+	float x, y;
+	if(!GetLayout(&x, &y))
 		return;
 	// to whole pixels inwards: the mask of the radar must cover all of its map
-	if(shape > 1.005f && *width < FAKERSL_PICTURE_WIDTH - 2.0f){
-		const float right = FAKERSL_PICTURE_WIDTH * 0.5f + (*left + *width - FAKERSL_PICTURE_WIDTH * 0.5f) / shape;
-		*left = __builtin_ceilf(FAKERSL_PICTURE_WIDTH * 0.5f + (*left - FAKERSL_PICTURE_WIDTH * 0.5f) / shape);
+	if(x < 1.0f && *width < FAKERSL_PICTURE_WIDTH - 2.0f){
+		const float fixed = FromEdge(gPlaceX, FAKERSL_PICTURE_WIDTH), right = fixed + (*left + *width - fixed) * x;
+		*left = __builtin_ceilf(fixed + (*left - fixed) * x);
 		*width = right - *left;
 	}
-	if(shape < 0.995f && *height < FAKERSL_PICTURE_HEIGHT - 2.0f){
-		const float bottom = FAKERSL_PICTURE_HEIGHT * 0.5f + (*top + *height - FAKERSL_PICTURE_HEIGHT * 0.5f) * shape;
-		*top = __builtin_ceilf(FAKERSL_PICTURE_HEIGHT * 0.5f + (*top - FAKERSL_PICTURE_HEIGHT * 0.5f) * shape);
+	if(y < 1.0f && *height < FAKERSL_PICTURE_HEIGHT - 2.0f){
+		const float fixed = FromEdge(gPlaceY, FAKERSL_PICTURE_HEIGHT), bottom = fixed + (*top + *height - fixed) * y;
+		*top = __builtin_ceilf(fixed + (*top - fixed) * y);
 		*height = bottom - *top;
 	}
 }
@@ -90,9 +126,10 @@ HudClip(float *left, float *top, float *width, float *height)
 static void
 FitLayout(int32 primitive, sScreenVertex *v, uint32 num)
 {
-	const float shape = PictureAspect() * (9.0f / 16.0f), x = shape > 1.0f ? 1.0f / shape : 1.0f, y = shape < 1.0f ? shape : 1.0f;
-	if(x > 0.995f && y > 0.995f)
+	float x, y;
+	if(!GetLayout(&x, &y))
 		return;
+	const float fixedX = FromEdge(gPlaceX, FAKERSL_PICTURE_WIDTH), fixedY = FromEdge(gPlaceY, FAKERSL_PICTURE_HEIGHT);
 	const uint32 step = primitive == PRIMTYPE_TRIANGLE ? num % 6 == 0 ? 6 : 3 : num;
 	for(uint32 i = 0; i + step <= num; i += step, v += step){
 		float left = v[0].x, right = left, top = v[0].y, bottom = top;
@@ -103,8 +140,8 @@ FitLayout(int32 primitive, sScreenVertex *v, uint32 num)
 		if((left <= 1.0f && right >= FAKERSL_PICTURE_WIDTH - 2.0f) || (top <= 1.0f && bottom >= FAKERSL_PICTURE_HEIGHT - 2.0f))
 			continue;
 		for(uint32 k = 0; k < step; k++){
-			v[k].x = FAKERSL_PICTURE_WIDTH * 0.5f + (v[k].x - FAKERSL_PICTURE_WIDTH * 0.5f) * x;
-			v[k].y = FAKERSL_PICTURE_HEIGHT * 0.5f + (v[k].y - FAKERSL_PICTURE_HEIGHT * 0.5f) * y;
+			v[k].x = fixedX + (v[k].x - fixedX) * x;
+			v[k].y = fixedY + (v[k].y - fixedY) * y;
 		}
 	}
 }

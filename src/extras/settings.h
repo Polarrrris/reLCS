@@ -1,21 +1,22 @@
 // What only the PC program lets the player choose: kept in settings.txt beside the save games. No header of the game or the system in it.
-// Each has a variable of the environment that comes before the file: Settings.cpp. The page "PS2 GRAPHICS" of the menu (MenuRows.cpp) has most of them
+// Each has a variable of the environment that comes before the file: Settings.cpp. The pages "GRAPHICS" and "PS2 GRAPHICS" of the menu (GraphicsRows.cpp) have most of them
 #pragma once
 enum eSetting {
-	SETTING_WIDE,		// the picture fills the window, whatever its shape; otherwise 4:3 in the middle. The entry "wide screen" of the game's menu as well
+	SETTING_WIDE,		// the picture fills the window, whatever its shape; otherwise 4:3 in the middle. Instead of the entry "wide screen" of the game's menu
 	SETTING_FRAMERATE,	// pictures a second: 30 as on the PS2; others are made between the ticks of the game (fakersl/Replay.cpp); 0: that of the screen
 	SETTING_FULLSCREEN,	// changed with Alt + Enter
 	SETTING_SIMPLE,		// short shaders for slow graphics chips, not the last bit of the PS2 (rw/gfx.cpp). At the next start. The environment only says what it is until the player chooses in the menu
 	SETTING_PS2GRAPHICS,	// what the PS2 does to the whole picture, all of it drawn by librw. Off: none of the ones below that say (PS2), and no trails
 	SETTING_GLOW,		// (PS2) bright parts shine
 	SETTING_COLOURFILTER,	// (PS2) the picture over itself, softer and in the colour of the hour
-	SETTING_RESOLUTION,	// of the picture, before it is scaled to the window
+	SETTING_SCALE,		// the size at which the picture is drawn, as a part of the one that is shown: PictureSize
 	SETTING_SHARPSCALING,	// 1: pixels with hard edges
 	SETTING_TVSOFTENING,	// (PS2) neighbouring lines are blended, as the video output does
 	SETTING_COLOURS16BIT,	// (PS2) dithered
+	SETTING_PS2RESOLUTION,	// (PS2) drawn with 640 x 448 pixels, whatever SETTING_SCALE says
 	NUM_SETTINGS
 };
-enum { RESOLUTION_PS2, RESOLUTION_DOUBLE, RESOLUTION_SCREEN };	// 640 x 448, 1280 x 896, as many pixels as the window has
+enum { SCALE_HALF, SCALE_THREE_QUARTERS, SCALE_FULL, NUM_SCALES };	// full: as many pixels as are shown
 void SettingsInit(const char *directory, bool realTime);	// with the virtual clock (tests) everything is as on the PS2 unless the environment says otherwise
 int GetSetting(eSetting which);
 void SetSetting(eSetting which, int value);	// writes the file

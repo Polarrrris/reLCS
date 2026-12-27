@@ -133,7 +133,7 @@ void CWeaponEffects::Render()
 				RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpCrossHairTexFirstPerson));
 				int32 x = GetScreenWidth() >> 1;
 				int32 y = GetScreenHeight() >> 1;
-				CSprite::RenderOneXLUSprite_Rotate_Aspect(x, y, out.z, CMenuManager::m_PrefsUseWideScreen ? 10.5f : 14.0f, 14.0f,
+				CSprite::RenderOneXLUSprite_Rotate_Aspect(x, y, out.z, WIDE_LAYOUT(CMenuManager::m_PrefsUseWideScreen) ? 10.5f : 14.0f, 14.0f,
 					gCrossHair.m_colour.r, gCrossHair.m_colour.g, gCrossHair.m_colour.b, 255, 1.0f / out.z, 0.0f, 255);
 			}else{
 				RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpCrossHairTex));
