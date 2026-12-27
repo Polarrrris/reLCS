@@ -16,8 +16,6 @@ No game files, executables or saves are included. You need your own disc of the 
 
 **Looking for the R36S / PortMaster package?** See [reLCS-PortMaster](https://github.com/Polarrrris/reLCS-PortMaster).
 
-[繁體中文說明](#繁體中文說明)
-
 **The previous reLCS**, which was built on the source of reVC, is now [reLCS-Legacy](https://github.com/Polarrrris/reLCS-Legacy). Its converted game files and its saves don't work here.
 
 ## State
@@ -108,28 +106,3 @@ Like re3 and reVC, this code has no license:
 > Please keep derivate work open source and give proper credit.
 
 This project is unofficial, isn't connected to Rockstar Games or Take-Two, and gives no rights to the original game.
-
-## 繁體中文說明
-
-這是《GTA：Liberty City Stories》PS2 版的反編譯專案：從原版執行檔還原成 C++ 原始碼，可在 Linux（x86-64 與 ARM64）與 Windows 上原生執行，使用 Vulkan 繪圖。
-
-它不是 reVC 或先前各個 reLCS 專案的修改版。程式碼是依照美版（SLUS-21423）的機器碼寫成，並逐一比對：**4,779 個函式中有 4,012 個編譯後與原版指令完全相同**（582,411 條指令中的 289,990 條）。其餘函式同樣依機器碼寫成，但編譯後的指令仍有差異。
-
-這裡不含遊戲檔案、執行檔或存檔，請自備美版 PS2 光碟。R36S 等掌機請看 [reLCS-PortMaster](https://github.com/Polarrrris/reLCS-PortMaster)。
-
-**下載即玩**（Windows、Linux 與 Steam Deck）：從 [Releases](https://github.com/Polarrrris/reLCS/releases) 下載 `reLCS-…-windows-x86_64.zip` 或 `reLCS-…-linux-x86_64.tar.gz` 並解壓縮，把自己的光碟映像（`.iso` 或 `.chd`）放進資料夾，執行 `play.exe` 或 `play.sh`。第一次啟動會自動匯入，需要 1.9 GB，之後就可以刪除映像。需要 Vulkan 驅動程式，以及 64 位元的 Windows 10／11，或 glibc 2.38 以上的 Linux（Ubuntu 24.04、Debian 13、SteamOS 3.7 或更新版本）。
-
-**自行建置**：備妥 CMake、Ninja、GCC（含外掛標頭檔）、SDL2 與 zlib 的開發套件後執行 `./build.sh`，完成後會有 `build/reLCS`。不支援 Clang。`ARM64=1 ./build.sh` 會用 Docker 內的交叉編譯器建置掌機版。
-
-**遊玩自行建置的版本**：把光碟裡的所有檔案複製到一個資料夾（含 `SYSTEM.CNF` 的那一層），不需要轉檔，然後執行：
-
-```bash
-mkdir -p ~/reLCS/saves
-LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves build/reLCS
-```
-
-遊戲邏輯維持原本的 30 Hz，畫面則內插到螢幕的更新率。畫面設定在遊戲選單的 Display →「PS2 Graphics」頁：PS2 效果、更新率、解析度、畫面比例、著色器等；也可以改存檔旁的 `settings.txt`。Alt + Enter 可切換全螢幕。
-
-**目前狀態**：自動測試會啟動各個任務、支線與其他活動，檢查有沒有當機或錯誤的記憶體存取；並不是每個任務都從頭玩到尾過。已在 Steam Deck 與 R36S 上實際玩過；Windows 版是新的，目前只在 Wine 裡測過，歡迎回報。開頭影片不會播放；只測試過美版。
-
-**舊版 reLCS**（以 reVC 原始碼為基礎）已改名為 [reLCS-Legacy](https://github.com/Polarrrris/reLCS-Legacy)，它轉換過的遊戲檔與存檔不能用在這裡。

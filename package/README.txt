@@ -10,6 +10,3 @@ Steam Deck: unpack this in Desktop Mode, add play.sh in Steam with "Add a Non-St
 You need a Vulkan driver and glibc 2.38 or newer (Ubuntu 24.04, Debian 13, SteamOS 3.7, or newer ones).
 Controllers work as they are; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter: full screen.
 Saves and settings are in saves/, the log of the last start is log.txt. To update, unpack the new version over this one.
-
-一、把自己的美版 PS2 光碟映像(.iso 或 .chd)複製到這個資料夾,檔名不限。
-二、執行 play.sh。第一次啟動會從映像匯入遊戲檔案,需要 1.9 GB,之後就可以刪除映像。
