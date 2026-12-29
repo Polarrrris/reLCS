@@ -734,9 +734,47 @@ Link()
 // ----- in between. a: 0 the last tick, 1 this one
 static float Mix(float from, float to, float a) { return from + (to - from) * a; }
 
-// Turns and moves; the lengths of the columns are kept. Columns that do not stand at right angles are mixed as they are
+// The turn in a matrix whose columns do not stand at right angles, and the stretch that comes after it (matrix = stretch * turn):
+// a wide wheel is turned, tilted and only then stretched along the axle
+static bool
+SplitStretch(cVuMatrix *turn, float (*stretch)[3], const cVuMatrix &m)
+{
+	const CVuVector *from[3] = { &m.right, &m.up, &m.at };
+	CVuVector *to[3] = { &turn->right, &turn->up, &turn->at };
+	float q[3][3], c[3][3];
+	for(int32 i = 0; i < 3; i++){ q[i][0] = from[i]->x; q[i][1] = from[i]->y; q[i][2] = from[i]->z; }
+	for(int32 step = 0; ; step++){
+		// halfway to the matrix's inverse, transposed, until both are the same: the nearest turn
+		for(int32 i = 0; i < 3; i++){
+			const float *u = q[(i + 1) % 3], *v = q[(i + 2) % 3];
+			c[i][0] = u[1] * v[2] - u[2] * v[1]; c[i][1] = u[2] * v[0] - u[0] * v[2]; c[i][2] = u[0] * v[1] - u[1] * v[0];
+		}
+		const float volume = q[0][0] * c[0][0] + q[0][1] * c[0][1] + q[0][2] * c[0][2];
+		if(!(fabsf(volume) > 1e-9f))
+			return false;	// flat
+		float change = 0.0f;
+		for(int32 i = 0; i < 3; i++)
+			for(int32 k = 0; k < 3; k++){
+				const float next = 0.5f * (q[i][k] + c[i][k] / volume);
+				change = Max(change, fabsf(next - q[i][k]));
+				q[i][k] = next;
+			}
+		if(change < 1e-5f)
+			break;
+		if(step == 20)
+			return false;
+	}
+	for(int32 i = 0; i < 3; i++){
+		to[i]->x = q[i][0]; to[i]->y = q[i][1]; to[i]->z = q[i][2]; to[i]->w = 0.0f;
+		for(int32 k = 0; k < 3; k++)
+			stretch[i][k] = (&from[0]->x)[i] * q[0][k] + (&from[1]->x)[i] * q[1][k] + (&from[2]->x)[i] * q[2][k];
+	}
+	return true;
+}
+
+// Turns and moves; the lengths of the columns are kept. Columns that do not stand at right angles: the turn and the stretch each for itself
 static void
-MixRotation(cVuMatrix *out, const cVuMatrix &from, const cVuMatrix &to, float a)
+MixRotation(cVuMatrix *out, const cVuMatrix &from, const cVuMatrix &to, float a, bool split = true)
 {
 	const CVuVector *columns[2][3] = { { &from.right, &from.up, &from.at }, { &to.right, &to.up, &to.at } };
 	CVuVector *result[3] = { &out->right, &out->up, &out->at };
@@ -768,6 +806,19 @@ MixRotation(cVuMatrix *out, const cVuMatrix &from, const cVuMatrix &to, float a)
 			float s = sqrtf(Max(1.0f + u[i][i] - u[j][j] - u[k][k], 1e-12f)) * 2.0f;
 			p[i] = s * 0.25f; p[3] = (u[j][k] - u[k][j]) / s; p[j] = (u[i][j] + u[j][i]) / s; p[k] = (u[i][k] + u[k][i]) / s;
 		}
+	}
+	cVuMatrix turns[2];
+	float stretch[2][3][3];
+	if(!good && split && SplitStretch(&turns[0], stretch[0], from) && SplitStretch(&turns[1], stretch[1], to)){
+		cVuMatrix turn;
+		MixRotation(&turn, turns[0], turns[1], a, false);
+		const CVuVector *t[3] = { &turn.right, &turn.up, &turn.at };
+		for(int32 c = 0; c < 3; c++){
+			for(int32 i = 0; i < 3; i++)
+				(&result[c]->x)[i] = Mix(stretch[0][i][0], stretch[1][i][0], a) * t[c]->x + Mix(stretch[0][i][1], stretch[1][i][1], a) * t[c]->y + Mix(stretch[0][i][2], stretch[1][i][2], a) * t[c]->z;
+			result[c]->w = columns[1][c]->w;
+		}
+		return;
 	}
 	if(!good || (length[0][0] < 0.0f) != (length[1][0] < 0.0f)){
 		for(int32 c = 0; c < 3; c++){
