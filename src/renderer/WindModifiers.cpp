@@ -29,7 +29,9 @@ CWindModifiers::FindWindModifier(CVector pos, float *x, float *y)
 	float dirY = 0.0f;
 	CVector dist;
 	for(int32 i = 0; i < Number; i++){
-		if(Array[i].m_type != 0 && Array[i].m_type == 1){
+		if(Array[i].m_type == 0)
+			continue;
+		if(Array[i].m_type == 1){
 			float zDist = __builtin_fabsf(pos.z + 15.0f - Array[i].m_pos.z);
 			if(zDist < MAX_HEIGHT_DIST){
 				float heightFade = 1.0f - zDist * (1.0f / MAX_HEIGHT_DIST);

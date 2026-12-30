@@ -1136,7 +1136,7 @@ static void AsciiToSjisString(const char *src, uint16 *dst)
 	int32 i;
 	for(i = 0; i < len; i++){
 		uint16 sjis = Ascii2Sjis(src[i]);
-		dst[i] = (sjis & 0xFF) << 8 | (sjis >> 8 & 0xFF);
+		dst[i] = (sjis & 0xFF) << 8 | (uint8)(sjis >> 8);
 	}
 	dst[i] = 0;
 }

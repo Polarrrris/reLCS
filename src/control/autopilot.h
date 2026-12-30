@@ -74,4 +74,5 @@ class CAutoPilot { public:	// 0x160 in CVehicle, size 0x90
 	}
 	void ModifySpeed(float speed);
 	void RemoveOnePathNode();
+	int8 GetCruiseSpeed() { return m_nCruiseSpeed; }
 };

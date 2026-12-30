@@ -590,7 +590,8 @@ void CPathFind::FindNodePairClosestToCoors(CVector coors, uint8 type, int32 *nod
 {
 	CVector dir;
 	CRect rect;
-	int32 closestNode = 0, closestConnectedNode = 0;
+	int32 closestNode, closestConnectedNode;
+	closestNode = closestConnectedNode = 0;
 	float closestDist = 100000000.0f;
 	GetNodesToCheck(coors, type, maxDist, &rect);
 	for(int32 y = rect.top; y <= rect.bottom; y++)
@@ -790,7 +791,8 @@ CVector CPathFind::FindNodeCoorsForScript(int32 id)
 	CVector pos;
 	m_pathNodes[id].GetPosition(pos);
 	// Where the road has a divider, take the middle of the lane beside it
-	if(m_pathNodes[id].HasDivider() && m_pathNodes[id].numLinks != 0){
+	if(!m_pathNodes[id].HasDivider()) return pos;
+	if( m_pathNodes[id].numLinks != 0){
 		CVector2D dir;
 		m_pathNodes[ConnectedNode(m_pathNodes[id].firstLink)].GetPosition2D(dir);
 		dir.x -= pos.x;
@@ -808,14 +810,15 @@ CVector CPathFind::TakeWidthIntoAccountForWandering(CPathNode *nextNode, uint16 
 {
 	CVector pos = nextNode->GetPosition();
 	pos.x += ((random % 16) - 7) * nextNode->width * WIDTH_TO_PED_NODE_WIDTH;
-	pos.y += (((random >> 4) & 0xF) - 7) * nextNode->width * WIDTH_TO_PED_NODE_WIDTH;
+	int8 hi = random >> 4;
+	pos.y += ((hi & 15) - 7) * nextNode->width * WIDTH_TO_PED_NODE_WIDTH;
 	return pos;
 }
 
 void CPathFind::TakeWidthIntoAccountForCoors(CPathNode *node1, CPathNode *node2, uint16 random, float *x, float *y)
 {
 	*x += ((random % 16) - 7) * Min(node1->width, node2->width) * WIDTH_TO_PED_NODE_WIDTH;
-	*y += (((random >> 4) & 0xF) - 7) * Min(node1->width, node2->width) * WIDTH_TO_PED_NODE_WIDTH;
+	*y += (((int16(random) >> 4) & 15) - 7) * Min(node1->width, node2->width) * WIDTH_TO_PED_NODE_WIDTH;
 }
 
 float CCarPathLink::OneWayLaneOffset()

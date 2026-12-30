@@ -11,8 +11,6 @@ void InitCharTables()
 		gBlendTableA[i] = 0;
 		gBlendTableB[i] = 0;
 	}
-	gBlendTableB[0x88] = 1;
-	gBlendTableA[0x88] = 1;
 	gBlendTableA[0x45] = 1;
 	gBlendTableA[0x55] = 1;
 	gBlendTableA[0x56] = 1;
@@ -21,6 +19,7 @@ void InitCharTables()
 	gBlendTableA[0x67] = 1;
 	gBlendTableA[0x77] = 1;
 	gBlendTableA[0x78] = 1;
+	gBlendTableA[0x88] = 1;
 	gBlendTableB[0x44] = 1;
 	gBlendTableB[0x45] = 1;
 	gBlendTableB[0x55] = 1;
@@ -31,4 +30,5 @@ void InitCharTables()
 	gBlendTableB[0x87] = 1;
 	gBlendTableB[0x68] = 1;
 	gBlendTableB[0x78] = 1;
+	gBlendTableB[0x88] = 1;
 }

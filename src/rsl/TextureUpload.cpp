@@ -34,6 +34,7 @@ struct sUploadPacket {
 
 struct sDmaTag { uint64 tag; uint32 vif0, vif1; };
 
+
 // Writes the registers and the reference to the data into a list of 128 bytes
 void
 UploadTexture(uint8 *list, uint32 format, uint32 logWidth, uint32 logHeight, uint32 size, const void *data, uint32 address)

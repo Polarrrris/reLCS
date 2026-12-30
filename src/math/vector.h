@@ -79,6 +79,8 @@ class CVector2D { public:
 	CVector2D &operator-=(const CVector2D &b) { x -= b.x; y -= b.y; return *this; }
 	void Normalise();
 	CVector2D &operator*=(float f);
+	CVector2D &operator+=(const CVector2D &b) { x += b.x; y += b.y; return *this; }
+	bool operator==(const CVector2D &b) const { return x == b.x && y == b.y; }
 };
 inline CVector2D operator*(float f, const CVector2D &a) { return CVector2D(a.x * f, a.y * f); }
 // The scaling is used before its definition and so stays a call (0x14c278, copy in PathFind.o)

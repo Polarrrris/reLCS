@@ -39,7 +39,7 @@ SeedRandomMT(uint32 seed)
 {
 	gStateMT[0] = seed;
 	for(gIndexMT = 1; gIndexMT < MT_N; gIndexMT++)
-		gStateMT[gIndexMT] = 1812433253u * (gStateMT[gIndexMT - 1] ^ (gStateMT[gIndexMT - 1] >> 30)) + gIndexMT;
+		gStateMT[gIndexMT] = 1812433253UL * (gStateMT[gIndexMT - 1] ^ (gStateMT[gIndexMT - 1] >> 30)) + gIndexMT;
 }
 
 uint32
@@ -49,22 +49,25 @@ RandomMT()
 	uint32 y;
 
 	if(gIndexMT >= MT_N){
-		int32 k;
+		int32 k = 0;
 		if(gIndexMT == MT_N + 1)
-			SeedRandomMT(5489);
-		for(k = 0; k < MT_N - MT_M; k++){
+			SeedRandomMT(5489UL);
+		do{
 			y = (gStateMT[k] & 0x80000000) | (gStateMT[k + 1] & 0x7FFFFFFF);
-			gStateMT[k] = gStateMT[k + MT_M] ^ (y >> 1) ^ mag01[y & 1];
-		}
-		for(; k < MT_N - 1; k++){
+			gStateMT[k] = gStateMT[k + MT_M] ^ (y >> 1) ^ mag01[gStateMT[k + 1] & 1];
+			k++;
+		}while(k < MT_N - MT_M);
+		do{
 			y = (gStateMT[k] & 0x80000000) | (gStateMT[k + 1] & 0x7FFFFFFF);
-			gStateMT[k] = gStateMT[k + (MT_M - MT_N)] ^ (y >> 1) ^ mag01[y & 1];
-		}
+			gStateMT[k] = gStateMT[k + (MT_M - MT_N)] ^ (y >> 1) ^ mag01[gStateMT[k + 1] & 1];
+			k++;
+		}while(k < MT_N - 1);
 		y = (gStateMT[MT_N - 1] & 0x80000000) | (gStateMT[0] & 0x7FFFFFFF);
 		gStateMT[MT_N - 1] = gStateMT[MT_M - 1] ^ (y >> 1) ^ mag01[y & 1];
-		gIndexMT = 0;
-	}
-	y = gStateMT[gIndexMT++];
+		gIndexMT = 1;
+		y = gStateMT[0];
+	}else
+		y = gStateMT[gIndexMT++];
 	y ^= y >> 11;
 	y ^= (y << 7) & 0x9D2C5680;
 	y ^= (y << 15) & 0xEFC60000;

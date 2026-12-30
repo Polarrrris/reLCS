@@ -78,13 +78,14 @@ void CAntennas::RegisterOne(uintptr id, CVector dir, CVector position, float len
 
 void CAntenna::Update(CVector dir, CVector basepos)
 {
+	CVector newpos, straight;
 	pos[0] = basepos;
 	pos[1] = basepos + dir * segmentLength;
 	for(int32 i = 2; i < 6; i++){
-		CVector newdir = pos[i] + speed[i] + dir * 0.1f - pos[i - 1];
-		CVector straight = pos[i - 1] + (pos[i - 1] - pos[i - 2]);
-
-		CVector newpos = pos[i - 1] + newdir * (segmentLength / newdir.Magnitude());
+		newpos = pos[i] + speed[i] + dir * 0.1f;
+		float length = (newpos - pos[i - 1]).Magnitude();
+		newpos = pos[i - 1] + (newpos - pos[i - 1]) * (segmentLength / length);
+		straight = pos[i - 1] + (pos[i - 1] - pos[i - 2]);
 		newpos = (newpos + straight) * 0.5f;
 		speed[i] = (newpos - pos[i]) * 0.9f;
 		pos[i] = newpos;

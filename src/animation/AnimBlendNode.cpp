@@ -145,6 +145,8 @@ CAnimBlendNode::FindKeyFrame(float t)
 		frameA = 0;
 		frameB = 0;
 		remainingTime = 0.0f;
+		CalcDeltas();
+		return true;
 	}else{
 		size = sequence->type & CAnimBlendSequence::KF_TRANS ? sizeof(KeyFrameTrans) : sizeof(KeyFrame);
 		end = kf + size * sequence->numFrames;

@@ -27,8 +27,8 @@ inline bool ProcessLineTriangleResult(CColPoint &point, CVuVector &pnt, CVuVecto
 	if(GetVUresult(pnt, normal, dist) && dist < mindist){
 		point.point = pnt;
 		point.normal = normal;
-		point.surfaceA.type = 0;
 		mindist = dist;
+		point.surfaceA.type = 0;
 		point.surfaceA.piece = 0;
 		point.surfaceB.type = tri->surface;
 		point.surfaceB.piece = 0;
@@ -76,6 +76,7 @@ bool CCollision::TestSphereTriangle(const CColSphere &sphere, const CompressedVe
 	SphereToTriangleCollisionCompressed(vusphere, vutri);
 	return GetVUresult() != 0;
 }
+
 
 bool CCollision::TestLineOfSight(const CColLine &line, const CMatrix &matrix, CColModel &model, bool ignoreSeeThrough, bool ignoreShootThrough)
 {

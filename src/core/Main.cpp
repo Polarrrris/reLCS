@@ -841,6 +841,7 @@ void DrawLoadingBar(float progress)
 
 void setLoadingScreenMsg(int32 msg) { gLoadingScreenMsg = msg; }
 
+
 // the tables call it CMenuManager::MessageScreen. text1: not nil = with the bar; text2 is not read; final: 11 steps instead of 12
 void LoadingScreen(const char *text1, const char *text2, const char *splash, int32 final)
 {
@@ -977,6 +978,7 @@ void ProcessSlowMode()
 	CPad::GetPad(0)->OldState = state;
 	CPad::GetPad(0)->NewState = state;
 }
+
 
 // returns false when the game is to be started again
 bool GameCoreTick()

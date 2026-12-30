@@ -591,6 +591,7 @@ CPed::CheckForPointBlankPeds(CPed *pedToVerify, bool unk)
 	return NO_POINT_BLANK_PED;
 }
 
+
 void
 CPed::Attack()
 {
@@ -997,7 +998,8 @@ CPed::StartFightAttack(uint8 buttonPressure)
 	SetPedState(PED_FIGHT);
 	m_fightButtonPressure = 0;
 
-	if (m_curFightMove != FIGHTMOVE_IDLE && m_curFightMove > FIGHTMOVE_NULL) {
+	PedFightMoves move = (PedFightMoves)m_curFightMove;
+	if (move != FIGHTMOVE_IDLE && move > FIGHTMOVE_NULL) {
 		CAnimBlendAssociation *animAssoc;
 
 		if (m_curFightMove >= FIGHTMOVE_MELEE1 && m_curFightMove <= FIGHTMOVE_MELEE3)
@@ -1704,6 +1706,12 @@ CPed::PlayHitSound(CPed *hitTo)
 		Say(SOUND_PED_ATTACK);
 }
 
+
+static inline uint64 WeaponBitOf(uint32 type) { uint64 bit = 1; bit <<= type; return bit; }
+
+static inline uint64 TestBits(const uint64 &value, const uint64 &bits) { return value & bits; }
+
+
 bool
 CPed::FightStrike(CVector &touchedNodePos, bool fightWithWeapon)
 {
@@ -2143,6 +2151,7 @@ ArmourHelpsAgainst(eWeaponType method)
 		return false;
 	return true;
 }
+
 
 bool
 CPed::InflictDamage(void *damagedByPtr, eWeaponType method, float damage, ePedPieceTypes pedPiece, uint8 direction)
@@ -2686,17 +2695,17 @@ CPed::PlacePedOnDryLand()
 	CColPoint foundCol;
 	CEntity *foundEnt = NULL;
 	if(CWorld::ProcessVerticalLine(posToCheck, waterLevel - 1.0f, foundCol, foundEnt, true, true, false, true, false, false, NULL) && foundCol.GetPoint().z >= waterLevel){
+		SetPosition(posToCheck.x, posToCheck.y, foundCol.GetPoint().z + 0.8f);
 		SetIsStanding(true);
 		SetWasStanding(true);
-SetTranslateOnly(posToCheck.x, posToCheck.y, foundCol.GetPoint().z + 0.8f);
 		return true;
 	}
 	posToCheck = GetPosition() + potentialGroundDist * 5.0f;
-		posToCheck.z = waterLevel + 3.0f;
+	posToCheck.z = waterLevel + 3.0f;
 	if(CWorld::ProcessVerticalLine(posToCheck, waterLevel - 1.0f, foundCol, foundEnt, true, true, false, true, false, false, NULL) && foundCol.GetPoint().z >= waterLevel){
+		SetPosition(posToCheck.x, posToCheck.y, foundCol.GetPoint().z + 0.8f);
 		SetIsStanding(true);
 		SetWasStanding(true);
-SetTranslateOnly(posToCheck.x, posToCheck.y, foundCol.GetPoint().z + 0.8f);
 		return true;
 	}
 	return false;
@@ -2934,6 +2943,7 @@ CPed::CollideWithPed(CPed *collideWith)
 	}
 }
 
+
 void
 CPed::KillPedWithCar(CPhysical *entity, float impulse)
 {
@@ -3104,6 +3114,7 @@ CPed::KillPedWithCar(CPhysical *entity, float impulse)
 	if(IsGangMember() && car->pDriver && car->pDriver->IsPlayer())
 		RegisterThreatWithGangPeds(car->pDriver);
 }
+
 
 void
 CPed::DriveVehicle()

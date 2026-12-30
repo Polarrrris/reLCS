@@ -102,12 +102,12 @@ static RslNode *
 AnimTreeCallback(RslNode *node, void *data)	// 0x17C790, name after AnimHierarchyCB
 {
 	RslTAnimTree *tree = RslTAnimFrameGetTree(node);
-	if(tree){
-		*(RslTAnimTree**)data = tree;
-		return nil;
+	if(!tree){
+		RslNodeForAllChildren(node, AnimTreeCallback, data);
+		return node;
 	}
-	RslNodeForAllChildren(node, AnimTreeCallback, data);
-	return node;
+	*(RslTAnimTree**)data = tree;
+	return nil;
 }
 
 RslTAnimTree *
@@ -139,7 +139,7 @@ SkinGetBonePositionsToTable(RslElementGroup *group, RslV3 *table)
 {
 	int32 i, numBones, parent;
 	int32 stack[32];
-	int32 *sp;
+	int32 sp;
 
 	if(table == nil)
 		return;
@@ -152,7 +152,7 @@ SkinGetBonePositionsToTable(RslElementGroup *group, RslV3 *table)
 	table[0].y = 0.0f;
 	table[0].z = 0.0f;
 	numBones = RslSkinGetNumBones(skin);
-	sp = stack;
+	sp = 0;
 	for(; i < numBones; i++){
 		RslMatrix boneToSkin, invParent;
 		SkinGetBoneToSkinMatrix(&boneToSkin, skin, i);
@@ -160,9 +160,10 @@ SkinGetBonePositionsToTable(RslElementGroup *group, RslV3 *table)
 		RslV3TransformPoints(&table[i], (RslV3*)&boneToSkin.pos, 1, &invParent);
 		int32 flags = RslTAnimTreeGetNodeFlags(tree, i);
 		if(flags & 2)	// push
-			*++sp = parent;
-		parent = i;
+			stack[++sp] = parent;
 		if(flags & 1)	// pop
-			parent = *sp--;
+			parent = stack[sp--];
+		else
+			parent = i;
 	}
 }

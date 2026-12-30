@@ -16,7 +16,8 @@ void COnscreenTimerEntry::ProcessForDisplayClock()
 	int32 time = *SCRIPTVAR(m_nClockOffset);
 	int32 seconds = time / 1000;
 	int32 minutes = seconds / 60;
-	sprintf(m_aClockBuffer, "%d:%02d", minutes % 100, seconds % 60);
+	seconds %= 60;
+	sprintf(m_aClockBuffer, "%d:%02d", minutes % 100, seconds);
 }
 
 void COnscreenCounterEntry::ProcessForDisplayCounter()
@@ -29,9 +30,7 @@ void COnscreenCounterEntry::ProcessForDisplayCounter()
 	char maximum[6];
 	memset(maximum, 0, sizeof(maximum));
 	if(m_nMaximum != -1){
-		uint32 total = m_nMaximum;
-		if(total >= 99)
-			total = 99;
+		uint32 total = Min( m_nMaximum, 99u);
 		m_nMaximum = total;
 		if(counter >= 99)
 			counter = 99;
@@ -53,9 +52,9 @@ void COnscreenTimerEntry::Process()
 		int32 newTime = *timer;
 		if(newTime < 0){
 			*timer = 0;
-			m_bClockProcessed = false;
-			m_aClockText[0] = '\0';
 			m_nClockOffset = 0;
+			m_aClockText[0] = '\0';
+			m_bClockProcessed = false;
 		}else if(oldSeconds < 12){
 			int32 newSeconds = newTime / 1000;
 			m_bHidden = false;

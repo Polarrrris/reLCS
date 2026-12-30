@@ -72,6 +72,7 @@ RslElementSetGeometry(RslElement *element, RslGeometry *geometry, uint32 flags)
 	return element;
 }
 
+
 RslElement *
 RslElementDuplicate(RslElement *source)
 {
@@ -112,9 +113,14 @@ SetEnvironmentVectors()	// 0x2E8248, name ours; once for each frame
 	right.w = 1.0f;
 	up.w = 1.0f;
 	GetDisplayState()->environment->SetVectors(*(CVuVector*)&right, *(CVuVector*)&up);
-	CVector waterRight(-0.2266876f, 0.97396755f, 0.0f);
+	RslV4 waterRight, waterUp;
+	*(uint32*)&waterRight.x = 0xBE6820CB;	// -0.2266876f; the original writes the bits of these two from integer registers
+	*(uint32*)&waterRight.y = 0x3F7955F0;	// 0.97396755f
+	waterRight.z = 0.0f;
 	waterRight.w = 1.0f;
-	CVector waterUp(0.0f, 0.0f, -1.0f);
+	waterUp.x = 0.0f;
+	waterUp.y = 0.0f;
+	waterUp.z = -1.0f;
 	waterUp.w = 1.0f;
 	if(!gbInitialisingLanguage)
 		CWaterLevel::msWavyWaterModel->SetEnvironment(*(CVuVector*)&waterRight, *(CVuVector*)&waterUp);

@@ -791,9 +791,8 @@ bool IsObjectPointerValid(CObject *object)
 {
 	if(!IsObjectPointerValid_NotInWorld(object))
 		return false;
-	if(object->bIsBIGBuilding != 0)
-		return true;
-	return object->m_entryInfoList.first != nil;
+	if(object->bIsBIGBuilding == 0) return object->m_entryInfoList.first != nil;
+	return true;
 }
 
 bool IsObjectPointerValid_NotInWorld(CObject *object)

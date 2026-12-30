@@ -2,7 +2,8 @@
 #pragma once
 #include "types.h"
 #include "singleton.h"
-struct cPadStick { float x, y; cPadStick(float X, float Y) : x(X), y(Y) {} };	// name ours
+class cPadStickBase {};	// inferred from the stack: the compiler gives an empty base class a place of its own
+struct cPadStick : public cPadStickBase { float x, y; cPadStick(float X, float Y) : x(X), y(Y) {} };	// name ours
 class cJoyPad { public:	// size 0x64
 	int32 unk_0;
 	bool m_isOpen;		// 0x04
@@ -40,7 +41,7 @@ class cJoyPad { public:	// size 0x64
 	uint32 Get_up() { return up; }
 	uint32 Get_right() { return right; }
 	uint32 Get_down() { return down; }
-	uint32 Get_left() { return left; }
+	uint8 Get_left() { return left; }	// a byte here only, unlike the others: the original reads the byte
 	uint32 Get_l() { return l; }
 	uint32 Get_r() { return r; }
 	uint32 Get_triangle() { return triangle; }

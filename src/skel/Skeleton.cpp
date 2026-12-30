@@ -49,37 +49,38 @@ int32 RslEventHandler(int32 event, void *param)
 
 	if(event == rsQUITAPP)
 		RslGlobal.quit = true;
-	if(es == rsEVENTNOTPROCESSED){
-		switch(event){
-		case rsCOMMANDLINE:
-			result = rsCommandLine((const char*)param) ? rsEVENTPROCESSED : rsEVENTERROR;
-			break;
-		case rsPREINITCOMMANDLINE:
-			result = rsPreInitCommandLine((const char*)param) ? rsEVENTPROCESSED : rsEVENTERROR;
-			break;
-		case rsINITDEBUG:	// no result is set: the original returns what the register holds
-			PC_ONLY(result = rsEVENTPROCESSED;)
-			break;
-		case rsRSLTERMINATE:
-			RslTerminate();
-			// fall through
-		case rsREGISTERIMAGELOADER:
-		case rsSELECTDEVICE:
-		case rsTERMINATE:
-			result = rsEVENTPROCESSED;
-			break;
-		case rsRSLINITIALIZE:
-			result = RslInitialize(param) ? rsEVENTPROCESSED : rsEVENTERROR;
-			break;
-		case rsINITIALIZE:
-			result = RsInitialize() ? rsEVENTPROCESSED : rsEVENTERROR;
-			break;
-		default:
-			result = es;
-			break;
-		}
-	}else
+	if(es != rsEVENTNOTPROCESSED)
+		goto useAppStatus;
+
+	switch(event){
+	case rsCOMMANDLINE:
+		result = rsCommandLine((const char*)param) ? rsEVENTPROCESSED : rsEVENTERROR;
+		break;
+	case rsPREINITCOMMANDLINE:
+		result = rsPreInitCommandLine((const char*)param) ? rsEVENTPROCESSED : rsEVENTERROR;
+		break;
+	case rsINITDEBUG:	// no result is set: the original returns what the register holds
+		PC_ONLY(result = rsEVENTPROCESSED;)
+		break;
+	case rsRSLTERMINATE:
+		RslTerminate();
+		// fall through
+	case rsREGISTERIMAGELOADER:
+	case rsSELECTDEVICE:
+	case rsTERMINATE:
+		result = rsEVENTPROCESSED;
+		break;
+	case rsRSLINITIALIZE:
+		result = RslInitialize(param) ? rsEVENTPROCESSED : rsEVENTERROR;
+		break;
+	case rsINITIALIZE:
+		result = RsInitialize() ? rsEVENTPROCESSED : rsEVENTERROR;
+		break;
+	default:
+	useAppStatus:
 		result = es;
+		break;
+	}
 	return result;
 }
 
@@ -113,17 +114,17 @@ bool RslInitialize(void *param)
 bool RsInitialize()
 {
 	RslGlobal.appName = "GTA3";
+	RslGlobal.width = 480;
+	RslGlobal.height = 272;
 	RslGlobal.maximumWidth = 480;
 	RslGlobal.maximumHeight = 272;
 	RslGlobal.maxFPS = 30;
-	RslGlobal.mouse.type = 1;
-	RslGlobal.mouse.used = false;
-	RslGlobal.width = 480;
-	RslGlobal.height = 272;
 	RslGlobal.quit = false;
 	RslGlobal.keyboard.type = 0;
 	RslGlobal.keyboard.inputEventHandler = nil;
 	RslGlobal.keyboard.used = false;
+	RslGlobal.mouse.type = 1;
 	RslGlobal.mouse.inputEventHandler = nil;
+	RslGlobal.mouse.used = false;
 	return true;
 }

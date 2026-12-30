@@ -75,6 +75,7 @@ inline float Sqrt(float x) { return sqrtf(x); }
 inline float RecipSqrt(float x) { return 1.0f / sqrtf(x); }
 inline float RecipSqrt(float x, float y) { return x / sqrtf(y); }
 template<class T> inline T MinR(const T &a, const T &b) { return a < b ? a : b; }
+template<class T> inline T MaxRef(const T &a, const T &b) { T m = a; if(m < b) m = b; return m; }
 inline float Pow(const float &x, const float &y) { return powf(x, y); }
 inline float sq(float x) { return x * x; }
 #define SQR(x) ((x) * (x))

@@ -384,9 +384,9 @@ CParticleObject::RemoveObject(void)
 void
 CParticleObject::UpdateAll(void)
 {
+	CParticleObject *pobj, *nextpobj;
 	{
-		CParticleObject *pobj = pCloseListHead;
-		CParticleObject *nextpobj;
+		pobj = pCloseListHead;
 		if ( pobj != nil )
 		{
 			do
@@ -403,8 +403,7 @@ CParticleObject::UpdateAll(void)
 		int32 frame = CTimer::GetFrameCounter() & 31;
 		int32 counter = 0;
 	
-		CParticleObject *pobj = pFarListHead;
-		CParticleObject *nextpobj;
+		pobj = pFarListHead;
 		if ( pobj != nil )
 		{
 			do
@@ -425,6 +424,7 @@ CParticleObject::UpdateAll(void)
 		}
 	}
 }
+
 
 void CParticleObject::UpdateClose(void)
 {

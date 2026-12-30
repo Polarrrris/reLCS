@@ -83,7 +83,7 @@ int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 	CPed *pPed;
 	CVehicle *pVehicle;
 	CObject *pObject;
-	int32 bResult;
+	bool bResult;
 	switch(command){
 	case COMMAND_DISABLE_FERRY_PATH:
 		CollectParameters(&m_nIp, 1);
@@ -388,7 +388,7 @@ int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 			}else if(pObject->m_nLastWeaponToDamage == ScriptParams[1])
 				bResult = true;
 		}else
-			debug("HAS_OBJECT_BEEN_DAMAGED_BY_WEAPON - pObject doesn't exist");
+			debug("HAS_OBJECT_BEEN_DAMAGED_BY_WEAPON - Object doesn't exist\n");
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -531,8 +531,11 @@ int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 		return 0;
 	}
 	case COMMAND_IS_PLAYER_CONTROL_OFF:
-		bResult = CPad::GetPad(0)->DisablePlayerControls & PLAYERCONTROL_PLAYERINFO;
-		UpdateCompareFlag(bResult);
+		if(CPad::GetPad(0)->DisablePlayerControls & PLAYERCONTROL_PLAYERINFO)
+			bResult = true;
+		else
+			bResult = false;
+		UpdateCompareFlag(bResult != false);
 		return 0;
 	case COMMAND_PRINT_IF_FREE:
 	{
@@ -698,10 +701,10 @@ int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 		WorldStream.SwapBuilding(ScriptParams[0], ScriptParams[1]);
 		return 0;
 	case COMMAND_STREAM_BUILDING_SWAPS:
-		UpdateCompareFlag(WorldStream.StreamBuildingSwaps());
+		SetCompareFlag(WorldStream.StreamBuildingSwaps());
 		return 0;
 	case COMMAND_IS_WORLD_STREAMING_COMPLETE:
-		UpdateCompareFlag(WorldStream.IsStreamingComplete());
+		SetCompareFlag(WorldStream.IsStreamingComplete());
 		return 0;
 	case COMMAND_SWAP_TO_STREAMED_SECTOR:
 		WorldStream.SwapToStreamedSector();

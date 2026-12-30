@@ -69,6 +69,7 @@ int8 CRunningScript::ProcessCommands500To599(int32 command)
 	float x, y, z;
 	float angle;
 	int32 model;
+	int32 i;
 	bool bResult;
 	switch(command){
 	case COMMAND_IS_CAR_UPSIDEDOWN:
@@ -284,8 +285,10 @@ int8 CRunningScript::ProcessCommands500To599(int32 command)
 	{
 		CollectParameters(&m_nIp, 5);
 		model = ScriptParams[0];
-		if(model < 0)
-			model = CTheScripts::UsedObjectArray[-model].index;
+		if(model < 0){
+			i = -model;
+			model = CTheScripts::UsedObjectArray[i].index;
+		}
 		x = GET_FLOAT_PARAM(2);
 		y = GET_FLOAT_PARAM(3);
 		z = GET_FLOAT_PARAM(4);
@@ -362,7 +365,12 @@ int8 CRunningScript::ProcessCommands500To599(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CAutomobile *pCar = (CAutomobile*)CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		UpdateCompareFlag(pCar->m_bombType != 0);
+		bool bResult;
+		if(pCar->m_bombType != 0)
+			bResult = true;
+		else
+			bResult = false;
+		UpdateCompareFlag(bResult);
 		return 0;
 	}
 	case COMMAND_APPLY_BRAKES_TO_PLAYERS_CAR:
@@ -631,8 +639,10 @@ int8 CRunningScript::ProcessCommands500To599(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		model = ScriptParams[0];
-		if(model < 0)
-			model = CTheScripts::UsedObjectArray[-model].index;
+		if(model < 0){
+			i = -model;
+			model = CTheScripts::UsedObjectArray[i].index;
+		}
 		if(m_bIsMissionScript)
 			CStreaming::RequestModel(model, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_NOFADE | STREAMFLAGS_SCRIPTOWNED);
 		else
@@ -645,8 +655,10 @@ int8 CRunningScript::ProcessCommands500To599(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		model = ScriptParams[0];
-		if(model < 0)
-			model = CTheScripts::UsedObjectArray[-model].index;
+		if(model < 0){
+			i = -model;
+			model = CTheScripts::UsedObjectArray[i].index;
+		}
 		bResult = false;
 		if(CStreaming::HasModelLoaded(model))
 			bResult = true;
@@ -659,8 +671,10 @@ int8 CRunningScript::ProcessCommands500To599(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		model = ScriptParams[0];
-		if(model < 0)
-			model = CTheScripts::UsedObjectArray[-model].index;
+		if(model < 0){
+			i = -model;
+			model = CTheScripts::UsedObjectArray[i].index;
+		}
 		if(m_bIsMissionScript)
 			CStreaming::SetMissionDoesntRequireModel(model);
 		else
@@ -784,10 +798,14 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 			infY = supY;
 			supY = temp;
 		}
-		float centreX = (infX + supX) / 2;
-		float centreY = (infY + supY) / 2;
-		float ground = CWorld::FindGroundZForCoord(centreX, centreY);
-		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_GUARD_SPOT, CVector(centreX, centreY, ground), centreY - infY < centreX - infX ? centreX - infX : centreY - infY);
+		x = (infX + supX) / 2;
+		y = (infY + supY) / 2;
+		z = CWorld::FindGroundZForCoord(x, y);
+		float radius;
+		radius = x - infX;
+		if(radius < y - infY)
+			radius = y - infY;
+		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_GUARD_SPOT, CVector(x, y, z), radius);
 		return 0;
 	}
 	case COMMAND_SET_COLL_OBJ_WAIT_IN_CAR:
@@ -955,10 +973,14 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 			infY = supY;
 			supY = temp;
 		}
-		float centreX = (infX + supX) / 2;
-		float centreY = (infY + supY) / 2;
-		float ground = CWorld::FindGroundZForCoord(centreX, centreY);
-		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_RUN_TO_AREA, CVector(centreX, centreY, ground), centreY - infY < centreX - infX ? centreX - infX : centreY - infY);
+		x = (infX + supX) / 2;
+		y = (infY + supY) / 2;
+		z = CWorld::FindGroundZForCoord(x, y);
+		float radius;
+		radius = x - infX;
+		if(radius < y - infY)
+			radius = y - infY;
+		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_RUN_TO_AREA, CVector(x, y, z), radius);
 		return 0;
 	}
 	case COMMAND_SET_COLL_OBJ_RUN_TO_COORD:
@@ -1114,6 +1136,7 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 	{
 		CollectParameters(&m_nIp, 4);
 		int32 model = ScriptParams[0] >= 0 ? ScriptParams[0] : CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
+		do{ }while(0);	// inferred: the original has a barrier for the first cse pass here, as an empty statement macro (debug output of another build) leaves it
 		CObject *pObject = new CObject(model, false);
 		pObject->ObjectCreatedBy = MISSION_OBJECT;
 		x = GET_FLOAT_PARAM(1);
@@ -1306,6 +1329,9 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 	CObject *pObject;
 	uint16 *text;
 	float x, y, z;
+	float dirX, dirY;
+	float playerZ;
+	int32 handle, i;
 	switch(command){
 	case COMMAND_IS_CAR_IN_WATER:
 	{
@@ -1494,18 +1520,18 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 	case COMMAND_GET_RANDOM_CHAR_IN_AREA:
 	{
 		CollectParameters(&m_nIp, 7);
-		int32 handle = -1;
+		handle = -1;
 		float infX = GET_FLOAT_PARAM(0);
 		float infY = GET_FLOAT_PARAM(1);
 		float supX = GET_FLOAT_PARAM(2);
 		float supY = GET_FLOAT_PARAM(3);
-		int32 i = CPools::GetPedPool()->GetSize();
-		float playerZ = FindPlayerCoors().z;
+		i = CPools::GetPedPool()->GetSize();
+		playerZ = FindPlayerCoors().z;
 		while(--i != -1 && handle == -1){
 			pPed = CPools::GetPedPool()->GetSlot(i);
 			if(!pPed)
 				continue;
-			if(CTheScripts::LastRandomPedId == CPools::GetPedPool()->GetIndex(pPed))
+			if(CPools::GetPedPool()->GetIndex(pPed) == CTheScripts::LastRandomPedId)
 				continue;
 			if(pPed->CharCreatedBy != RANDOM_CHAR)
 				continue;
@@ -1545,14 +1571,14 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 			m_nIp += KEY_LENGTH_IN_SCRIPT;
 		CZone *pZone = gpTheZones->GetNavigationZone(nZone);
 		CollectParameters(&m_nIp, 3);
-		int32 handle = -1;
-		int32 i = CPools::GetPedPool()->GetSize();
-		float playerZ = FindPlayerCoors().z;
+		handle = -1;
+		i = CPools::GetPedPool()->GetSize();
+		playerZ = FindPlayerCoors().z;
 		while(--i != -1 && handle == -1){
 			pPed = CPools::GetPedPool()->GetSlot(i);
 			if(!pPed)
 				continue;
-			if(CTheScripts::LastRandomPedId == CPools::GetPedPool()->GetIndex(pPed))
+			if(CPools::GetPedPool()->GetIndex(pPed) == CTheScripts::LastRandomPedId)
 				continue;
 			if(pPed->CharCreatedBy != RANDOM_CHAR)
 				continue;
@@ -1569,9 +1595,10 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 			if(pPed->bIsLeader || pPed->m_leader)
 				continue;
 			pedPos = pPed->GetPosition();
+			float pedZ = pedPos.z;
 			if(!gpTheZones->PointLiesWithinZone(&pedPos, pZone))
 				continue;
-			if(playerZ - PED_FIND_Z_OFFSET <= pedPos.z && pedPos.z <= playerZ + PED_FIND_Z_OFFSET){
+			if(playerZ - PED_FIND_Z_OFFSET <= pedZ && pedZ <= playerZ + PED_FIND_Z_OFFSET){
 				handle = CPools::GetPedPool()->GetIndex(pPed);
 				CTheScripts::LastRandomPedId = handle;
 				pPed->CharCreatedBy = MISSION_CHAR;
@@ -1743,8 +1770,9 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pVehicle = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		float forwardX = pVehicle->GetForward().x / pVehicle->GetForward().Magnitude2D();
-		SET_FLOAT_PARAM(0, forwardX);
+		dirX = pVehicle->GetForward().x;
+		dirY = pVehicle->GetForward().y;
+		SET_FLOAT_PARAM(0, dirX / sqrtf(dirX * dirX + dirY * dirY));
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -1752,8 +1780,9 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pVehicle = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		float forwardY = pVehicle->GetForward().y / pVehicle->GetForward().Magnitude2D();
-		SET_FLOAT_PARAM(0, forwardY);
+		dirX = pVehicle->GetForward().x;
+		dirY = pVehicle->GetForward().y;
+		SET_FLOAT_PARAM(0, dirY / sqrtf(dirX * dirX + dirY * dirY));
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -1855,11 +1884,11 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 		return 0;
 	case COMMAND_REGISTER_JUMP_DISTANCE:
 		CollectParameters(&m_nIp, 1);
-		CStats::MaximumJumpDistance = FMax(GET_FLOAT_PARAM(0), CStats::MaximumJumpDistance);
+		CStats::MaximumJumpDistance = MaxA(CStats::MaximumJumpDistance, GET_FLOAT_PARAM(0));
 		return 0;
 	case COMMAND_REGISTER_JUMP_HEIGHT:
 		CollectParameters(&m_nIp, 1);
-		CStats::MaximumJumpHeight = FMax(GET_FLOAT_PARAM(0), CStats::MaximumJumpHeight);
+		CStats::MaximumJumpHeight = MaxA(CStats::MaximumJumpHeight, GET_FLOAT_PARAM(0));
 		return 0;
 	case COMMAND_REGISTER_JUMP_FLIPS:
 		CollectParameters(&m_nIp, 1);
@@ -1924,7 +1953,10 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 			if(ScriptParams[1] == WEAPONTYPE_ANYMELEE || ScriptParams[1] == WEAPONTYPE_ANYWEAPON)
 				bResult = CheckDamagedWeaponType(pPed->m_lastWepDam, ScriptParams[1]) != 0;
 			else
-				bResult = pPed->m_lastWepDam == ScriptParams[1];
+				if(pPed->m_lastWepDam == ScriptParams[1])
+					bResult = true;
+				else
+					bResult = false;
 		}else
 			debug("HAS_CHAR_BEEN_DAMAGED_BY_WEAPON - Character doesn't exist\n");
 		UpdateCompareFlag(bResult);
@@ -1939,7 +1971,10 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 			if(ScriptParams[1] == WEAPONTYPE_ANYMELEE || ScriptParams[1] == WEAPONTYPE_ANYWEAPON)
 				bResult = CheckDamagedWeaponType(pVehicle->m_nLastWeaponDamage, ScriptParams[1]) != 0;
 			else
-				bResult = pVehicle->m_nLastWeaponDamage == ScriptParams[1];
+				if(pVehicle->m_nLastWeaponDamage == ScriptParams[1])
+					bResult = true;
+				else
+					bResult = false;
 		}else
 			debug("HAS_CAR_BEEN_DAMAGED_BY_WEAPON - Vehicle doesn't exist\n");
 		UpdateCompareFlag(bResult);

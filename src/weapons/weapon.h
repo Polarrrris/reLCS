@@ -102,5 +102,7 @@ class CWeapon { public:	// size 0x1C ok
 	static void CheckForShootingVehicleOccupant(CEntity **victim, CColPoint *point, eWeaponType weapon, const CVector &source, const CVector &target);
 	static bool ProcessLineOfSight(const CVector &point1, const CVector &point2, CColPoint &point, CEntity *&entity, eWeaponType type, CEntity *shooter, bool checkBuildings, bool checkVehicles, bool checkPeds, bool checkObjects, bool checkDummies, bool ignoreSeeThrough, bool ignoreSomeObjects, bool unk);
 	static bool IsShotgun(int weapon) { return weapon == WEAPONTYPE_SHOTGUN || weapon == WEAPONTYPE_SPAS12_SHOTGUN || weapon == WEAPONTYPE_STUBBY_SHOTGUN; }
+	uint32 GetWeaponType() { return m_eWeaponType; }
+	int32 GetType() { return m_eWeaponType; }
 };
 void FireOneInstantHitRound(CVector *source, CVector *target, int32 damage);

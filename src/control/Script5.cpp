@@ -20,10 +20,12 @@
 uintptr CRunningScript::CollectLocateParameters(uint32 *pIp, bool b3D)
 {
 	CollectParameters(pIp, 1);
-	uintptr id = (uintptr)this + *pIp;
-	if(CTheScripts::ScriptSpace[*pIp] >= ARGUMENT_LOCAL){
+	uint32 id;
+	if(CTheScripts::ScriptSpace[*pIp] < ARGUMENT_LOCAL)
+		id = (uintptr)this + *pIp;
+	else{
 		uint32 ip = *pIp;
-		id = (uintptr)GetPointerToScriptVariable(&ip, 0);
+		id = (uint32)GetPointerToScriptVariable(&ip, 0);
 	}
 	if(b3D)
 		CollectParameters(pIp, 7, &ScriptParams[1]);
@@ -619,14 +621,17 @@ void CRunningScript::LocateCarCommand(int32 command, uint32 *pIp)
 	PC_ONLY(if(pVehicle == FindPlayerVehicle()) ScriptAsks(m_bIsMissionScript, command, X, Y, b3D ? Z : -100.0f, dX, dY);)
 	if(!decided){
 		pos = pVehicle->GetPosition();
-			result = false;
-			if(b3D)
-				result = X - dX <= pos.x && pos.x <= X + dX &&
-					Y - dY <= pos.y && pos.y <= Y + dY &&
-					Z - dZ <= pos.z && pos.z <= Z + dZ;
-			else
-				result = X - dX <= pos.x && pos.x <= X + dX &&
-					Y - dY <= pos.y && pos.y <= Y + dY;
+		result = false;
+		if(b3D){
+			if(X - dX <= pos.x && pos.x <= X + dX &&
+				Y - dY <= pos.y && pos.y <= Y + dY &&
+				Z - dZ <= pos.z && pos.z <= Z + dZ)
+				result = true;
+		}else{
+			if(X - dX <= pos.x && pos.x <= X + dX &&
+				Y - dY <= pos.y && pos.y <= Y + dY)
+				result = true;
+		}
 	}
 	UpdateCompareFlag(result);
 	if(debug){
@@ -661,13 +666,16 @@ void CRunningScript::LocateObjectCommand(int32 command, uint32 *pIp)
 	}
 	pos = pObject->GetPosition();
 	result = false;
-	if(b3D)
-		result = X - dX <= pos.x && pos.x <= X + dX &&
+	if(b3D){
+		if(X - dX <= pos.x && pos.x <= X + dX &&
 			Y - dY <= pos.y && pos.y <= Y + dY &&
-			Z - dZ <= pos.z && pos.z <= Z + dZ;
-	else
-		result = X - dX <= pos.x && pos.x <= X + dX &&
-			Y - dY <= pos.y && pos.y <= Y + dY;
+			Z - dZ <= pos.z && pos.z <= Z + dZ)
+			result = true;
+	}else{
+		if(X - dX <= pos.x && pos.x <= X + dX &&
+			Y - dY <= pos.y && pos.y <= Y + dY)
+			result = true;
+	}
 	UpdateCompareFlag(result);
 	if(debug){
 		if(b3D)
@@ -867,43 +875,46 @@ void CRunningScript::PlayerInAngledAreaCheckCommand(int32 command, uint32 *pIp)
 	side2 = CVector2D(rotatedInfX - infX, rotatedInfY - infY);
 	float side2Length = side2.Magnitude();
 	if(!decided){
-	pos = pPlayerInfo->GetPos();
-	result = false;
-	diff = CVector2D(pos.x - infX, pos.y - infY);
-	bool in_area = false;
-	side1.Normalise();
-	float dot = DotProduct2D(diff, side1);
-	if(dot >= 0.0f && dot <= side1Length){
-		side2.Normalise();
-		dot = DotProduct2D(diff, side2);
-		if(dot >= 0.0f && dot <= side2Length){
-			if(!b3D || (infZ <= pos.z && pos.z <= supZ))
-				in_area = true;
+		pos = pPlayerInfo->GetPos();
+		result = false;
+		diff = CVector2D(pos.x - infX, pos.y - infY);
+		side1.Normalise();
+		float dot = DotProduct2D(diff, side1);
+		bool in_area = false;
+		if(dot >= 0.0f && dot <= side1Length){
+			side2.Normalise();
+			dot = DotProduct2D(diff, side2);
+			if(dot >= 0.0f && dot <= side2Length){
+				if(b3D){
+					if(infZ <= pos.z && pos.z <= supZ)
+						in_area = true;
+				}else
+					in_area = true;
+			}
 		}
-	}
-	if(in_area){
-		switch(command){
-		case COMMAND_IS_PLAYER_IN_ANGLED_AREA_2D:
-		case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_2D:
-		case COMMAND_IS_PLAYER_IN_ANGLED_AREA_3D:
-		case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_3D:
-			result = true;
-			break;
-		case COMMAND_IS_PLAYER_IN_ANGLED_AREA_ON_FOOT_2D:
-		case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_ON_FOOT_2D:
-		case COMMAND_IS_PLAYER_IN_ANGLED_AREA_ON_FOOT_3D:
-		case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_ON_FOOT_3D:
-			result = !pPlayerInfo->m_pPed->bInVehicle;
-			break;
-		case COMMAND_IS_PLAYER_IN_ANGLED_AREA_IN_CAR_2D:
-		case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_IN_CAR_2D:
-		case COMMAND_IS_PLAYER_IN_ANGLED_AREA_IN_CAR_3D:
-		case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_IN_CAR_3D:
-			result = pPlayerInfo->m_pPed->bInVehicle;
-			break;
-		default: break;
+		if(in_area){
+			switch(command){
+			case COMMAND_IS_PLAYER_IN_ANGLED_AREA_2D:
+			case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_2D:
+			case COMMAND_IS_PLAYER_IN_ANGLED_AREA_3D:
+			case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_3D:
+				result = true;
+				break;
+			case COMMAND_IS_PLAYER_IN_ANGLED_AREA_ON_FOOT_2D:
+			case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_ON_FOOT_2D:
+			case COMMAND_IS_PLAYER_IN_ANGLED_AREA_ON_FOOT_3D:
+			case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_ON_FOOT_3D:
+				result = !pPlayerInfo->m_pPed->bInVehicle;
+				break;
+			case COMMAND_IS_PLAYER_IN_ANGLED_AREA_IN_CAR_2D:
+			case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_IN_CAR_2D:
+			case COMMAND_IS_PLAYER_IN_ANGLED_AREA_IN_CAR_3D:
+			case COMMAND_IS_PLAYER_STOPPED_IN_ANGLED_AREA_IN_CAR_3D:
+				result = pPlayerInfo->m_pPed->bInVehicle;
+				break;
+			default: break;
+			}
 		}
-	}
 	}
 	UpdateCompareFlag(result);
 	if(debug){
@@ -1088,15 +1099,18 @@ void CRunningScript::CarInAreaCheckCommand(int32 command, uint32 *pIp)
 		supY = tmp;
 	}
 	if(!decided){
-	pos = pVehicle->GetPosition();
+		pos = pVehicle->GetPosition();
 		result = false;
-		if(b3D)
-			result = infX <= pos.x && pos.x <= supX &&
+		if(b3D){
+			if(infX <= pos.x && pos.x <= supX &&
 				infY <= pos.y && pos.y <= supY &&
-				infZ <= pos.z && pos.z <= supZ;
-		else
-			result = infX <= pos.x && pos.x <= supX &&
-				infY <= pos.y && pos.y <= supY;
+				infZ <= pos.z && pos.z <= supZ)
+				result = true;
+		}else{
+			if(infX <= pos.x && pos.x <= supX &&
+				infY <= pos.y && pos.y <= supY)
+				result = true;
+		}
 	}
 	UpdateCompareFlag(result);
 	if(debug){
@@ -1146,13 +1160,16 @@ void CRunningScript::ObjectInAreaCheckCommand(int32 command, uint32 *pIp)
 	}
 	pos = pObject->GetPosition();
 	result = false;
-	if(b3D)
-		result = infX <= pos.x && pos.x <= supX &&
+	if(b3D){
+		if(infX <= pos.x && pos.x <= supX &&
 			infY <= pos.y && pos.y <= supY &&
-			infZ <= pos.z && pos.z <= supZ;
-	else
-		result = infX <= pos.x && pos.x <= supX &&
-			infY <= pos.y && pos.y <= supY;
+			infZ <= pos.z && pos.z <= supZ)
+			result = true;
+	}else{
+		if(infX <= pos.x && pos.x <= supX &&
+			infY <= pos.y && pos.y <= supY)
+			result = true;
+	}
 	UpdateCompareFlag(result);
 	if(debug){
 		if(b3D)
@@ -1872,8 +1889,9 @@ void CTheScripts::ClearSpaceForMissionEntity(const CVector &pos, CEntity *pEntit
 	CEntity *aEntities[16];
 	CColPoint aLinePoints[4];
 	float aLineDists[4];
+	float radius = pEntity->GetBoundRadius();
 	int16 entities = 0;
-	CWorld::FindObjectsKindaColliding(pos, pEntity->GetBoundRadius(), false, &entities, 16, aEntities, false, true, true, false, false);
+	CWorld::FindObjectsKindaColliding(pos, radius, false, &entities, 16, aEntities, false, true, true, false, false);
 	if(entities <= 0)
 		return;
 	uint16 i;
@@ -2144,11 +2162,16 @@ int32 CTheScripts::AddPedsInVehicleToCollective(int32 id)
 	int32 colIndex = NextFreeCollectiveIndex;
 	AdvanceCollectiveIndex();
 	CVehicle *pVehicle = CPools::GetVehiclePool()->GetAt(id);
-	if(pVehicle->pDriver)
-		AddPedToCollective_(colIndex, pVehicle->pDriver);
+	CPed *pPed;
+	if(pVehicle->pDriver){
+		pPed = pVehicle->pDriver;
+		AddPedToCollective_(colIndex, pPed);
+	}
 	for(uint32 i = 0; i < pVehicle->m_nNumMaxPassengers; i++){
-		if(pVehicle->pPassengers[i])
-			AddPedToCollective_(colIndex, pVehicle->pPassengers[i]);
+		if(pVehicle->pPassengers[i]){
+			pPed = pVehicle->pPassengers[i];
+			AddPedToCollective_(colIndex, pPed);
+		}
 	}
 	return colIndex;
 }
@@ -2295,8 +2318,10 @@ void CTheScripts::ReadObjectNamesFromScript()
 	NumberOfUsedObjects = Read2BytesFromScript(&ip);
 	ip += 2;
 	for(uint16 i = 0; i < NumberOfUsedObjects; i++){
-		for(uint16 j = 0; j < USED_OBJECT_NAME_LENGTH; j++)
-			UsedObjectArray[i].name[j] = Read1ByteFromScript(&ip);
+		for(uint16 j = 0; j < USED_OBJECT_NAME_LENGTH; j++){
+			char c = Read1ByteFromScript(&ip);
+			UsedObjectArray[i].name[j] = c;
+		}
 		UsedObjectArray[i].index = 0;
 	}
 }

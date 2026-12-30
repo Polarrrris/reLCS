@@ -24,6 +24,8 @@ static inline bool DoorFree(CAutomobile *car, uint8 i) { return car->Doors[i].m_
 static inline float DoorVel2(CAutomobile *car, uint8 i) { return car->Doors[i].m_fAngVel; }
 static inline uint32 MinC(const uint32 limit, uint32 b) { uint32 l = limit; return l < b ? l : b; }
 static inline float UpTilt(const CVector &a, const CVector &b) { float d = a.x * b.x + a.y * b.y; if(d < b.z) d = -d; return d; }
+
+
 static inline uint32 MODEL(CVehicle *veh) { return veh->m_modelIndex; }	// CVehicle needs a GetModelIndex that returns uint32 (work/trees/vehicles has it)
 class CFerry : public CVehicle { public: CFerry(int32 id, uint8 CreatedBy); bool IsDocked(); };
 
@@ -1412,7 +1414,7 @@ bool cAudioManager::ProcessVehicleSkidding(cVehicleParams &params)
 	return false;
 }
 
-static inline CVector GetTurnSpeed(CVehicle *veh) { return veh->m_vecTurnSpeed; }
+static inline CVector GetTurnSpeed(CVehicle *veh) { return veh->GetTurnSpeed(); }
 float cAudioManager::GetVehicleDriveWheelSkidValue(CVehicle *veh, tWheelState wheelState, float gasPedalAudio, cTransmission *transmission, float velocityChange)
 {
 	float relativeVelChange = 0.0f;
@@ -1423,9 +1425,6 @@ float cAudioManager::GetVehicleDriveWheelSkidValue(CVehicle *veh, tWheelState wh
 			relativeVelChange *= 0.75f;
 		}
 		break;
-	case WHEEL_STATE_SKIDDING:
-		relativeVelChange = Min(1.0f, Abs(velocityChange) / transmission->fMaxVelocity);
-		break;
 	case WHEEL_STATE_FIXED: {
 		if(gasPedalAudio > 0.4f) gasPedalAudio = (gasPedalAudio - 0.4f) * 1.6666666f;
 		velocityChange = Abs(velocityChange);
@@ -1433,6 +1432,9 @@ float cAudioManager::GetVehicleDriveWheelSkidValue(CVehicle *veh, tWheelState wh
 		if(gasPedalAudio > relativeVelChange) relativeVelChange = gasPedalAudio;
 		break;
 	}
+	case WHEEL_STATE_SKIDDING:
+		relativeVelChange = Min(1.0f, Abs(velocityChange) / transmission->fMaxVelocity);
+		break;
 	default: break;
 	}
 	return Max(relativeVelChange, Min(1.0f, Abs(GetTurnSpeed(veh).z) * 20.0f));

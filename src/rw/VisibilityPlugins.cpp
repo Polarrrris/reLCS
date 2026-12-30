@@ -32,6 +32,7 @@ float CVisibilityComponents::ms_pedFadeDist;
 float DistToCameraSq;	// names as in Vice City
 float PitchToCamera;
 
+
 void CVisibilityComponents::Initialise()
 {
 	m_alphaList.Init(NUMALPHALIST);

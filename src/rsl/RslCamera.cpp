@@ -37,9 +37,10 @@ float RslCameraGetFogDistance(const RslCamera *camera);
 void
 SetViewOffset(const CVector &offset)	// 0x100000
 {
+	RslCamera *camera = Scene.camera;
 	CVuVector position;
 	CVuVector axes[3];
-	RslMatrix *matrix = RslNodeGetLTM(RslCameraGetNode(Scene.camera));
+	RslMatrix *matrix = RslNodeGetLTM(RslCameraGetNode(camera));
 	position.x = matrix->pos.x + offset.x;
 	position.y = matrix->pos.y + offset.y;
 	position.z = matrix->pos.z + offset.z;
@@ -206,7 +207,7 @@ RslCameraShowPixelData(RslCamera *camera, void *window, uint32 flags)
 	sDisplayList *list = &gDisplayList;
 	ClearDrawDisplayListVerts();
 	GetTimeInSeconds();
-	list->EndFrame();
+	gDisplayList.EndFrame();
 	gpuReleaseReferences();
 	return camera;
 }
@@ -238,7 +239,7 @@ PrepareNonBuildingProjMatrix(RslCamera *camera)	// the result is not used
 	matrix[2][3] = -1.0f;
 	matrix[3][0] = 0.0f;
 	matrix[3][1] = 0.0f;
-	matrix[3][2] = nearPlane * (farPlane * -2.0f) * recip;
+	matrix[3][2] = -2.0f * farPlane * nearPlane * recip;
 	matrix[3][3] = 0.0f;
 }
 
@@ -246,9 +247,9 @@ void
 RslObjectInitialize(RslObject *object, int32 type)	// 0x100AE8
 {
 	object->type = type;
-	object->parent = nil;
 	object->privateFlags = 0;
 	object->flags = 0;
+	object->parent = nil;
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)

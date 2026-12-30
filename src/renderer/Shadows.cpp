@@ -707,6 +707,7 @@ void CShadows::CastPlayerShadowSectorList(CPtrList &list, float startX, float st
 	} \
 }
 
+
 void CShadows::CastShadowEntityXY(CEntity *entity, float startX, float startY, float endX, float endY, CVector *pos, float frontX, float frontY, float sideX, float sideY, float z)
 {
 	static CVector List[2][10];

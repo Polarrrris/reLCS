@@ -54,6 +54,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	int32 handle;
 	int32 zone;
 	bool bResult;
+	float heading;
 	switch(command){
 	case COMMAND_HAS_PLAYER_BEEN_ARRESTED:
 		CollectParameters(&m_nIp, 1);
@@ -135,22 +136,19 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	}
 	case COMMAND_SET_ZONE_CAR_INFO:
 	{
-				READ_TEXT_LABEL(label);
+		READ_TEXT_LABEL(label);
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
 		CollectParameters(&m_nIp, 12);
 		int16 gangDensities[NUM_GANGS] = { ScriptParams[2], ScriptParams[3], ScriptParams[4], ScriptParams[5], ScriptParams[6], ScriptParams[7], ScriptParams[8], ScriptParams[9], ScriptParams[10] };
 		zone = gpTheZones->FindZoneByLabelAndReturnIndex(label, ZONE_INFO);
 		for(int16 i = 0; i < NUM_GANGS; i++){
 			if(gangDensities[i] != 0 && CGangs::GetGangInfo(i)->m_nVehicleMI == -1){
-				char str[200];
-				sprintf(str, "SET_ZONE_CAR_INFO - Gang %d car ratio should be 0 in %s zone\
-", i + 1, label);
+				char str[100];
+				sprintf(str, "SET_ZONE_CAR_INFO - Gang %d car ratio should be 0 in %s zone\n", i + 1, label);
 			}
 		}
 		if(zone < 0){
-			debug("Couldn't find INFO zone - %s\
-", label);
-			return 0;
+			debug("Couldn't find INFO zone - %s\n", label);
 		}
 		while(zone >= 0){
 			gpTheZones->SetZoneCarInfo(zone, ScriptParams[0], ScriptParams[1], ScriptParams[11], gangDensities);
@@ -181,7 +179,6 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 		CollectParameters(&m_nIp, 2);
 		if(zone < 0){
 			debug("Couldn't find zone - %s\n", label);
-			return 0;
 		}
 		while(zone >= 0){
 			gpTheZones->SetCarDensity(zone, ScriptParams[0], ScriptParams[1]);
@@ -197,7 +194,6 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 		CollectParameters(&m_nIp, 2);
 		if(zone < 0){
 			debug("Couldn't find zone - %s\n", label);
-			return 0;
 		}
 		while(zone >= 0){
 			gpTheZones->SetPedDensity(zone, ScriptParams[0], ScriptParams[1]);
@@ -238,7 +234,6 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 		zone = gpTheZones->FindZoneByLabelAndReturnIndex(label, ZONE_INFO);
 		if(zone < 0){
 			debug("Couldn't find INFO zone - %s\n", label);
-			return 0;
 		}
 		while(zone >= 0){
 			gpTheZones->SetZonePedInfo(zone, ScriptParams[0], ScriptParams[1], ScriptParams[2], ScriptParams[3],
@@ -262,7 +257,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_POINT_CAMERA_AT_POINT:
 	{
 		CollectParameters(&m_nIp, 4);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		if(z <= MAP_Z_LOW_LIMIT)
@@ -303,7 +298,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_ADD_BLIP_FOR_COORD_OLD:
 	{
 		CollectParameters(&m_nIp, 5);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		if(z <= MAP_Z_LOW_LIMIT)
@@ -340,7 +335,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_ADD_HOSPITAL_RESTART:
 	{
 		CollectParameters(&m_nIp, 4);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		float angle = GET_FLOAT_PARAM(3);
@@ -352,7 +347,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_ADD_POLICE_RESTART:
 	{
 		CollectParameters(&m_nIp, 4);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		float angle = GET_FLOAT_PARAM(3);
@@ -364,7 +359,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_OVERRIDE_NEXT_RESTART:
 	{
 		CollectParameters(&m_nIp, 4);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		float angle = GET_FLOAT_PARAM(3);
@@ -377,17 +372,15 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPlayer = &CWorld::Players[ScriptParams[0]];
-		float angle;
 		if(pPlayer->m_pPed->bInVehicle && pPlayer->m_pPed->m_pMyVehicle)
-			angle = RADTODEG(pPlayer->m_pPed->m_pMyVehicle->GetForward().Heading());
+			heading = RADTODEG(pPlayer->m_pPed->m_pMyVehicle->GetForward().Heading());
 		else
-			angle = RADTODEG(pPlayer->m_pPed->GetForward().Heading());
-		float deg = angle;
-		if(deg < 0.0f)
-			deg += 360.0f;
-		if(deg > 360.0f)
-			deg -= 360.0f;
-		SET_FLOAT_PARAM(0, deg);
+			heading = RADTODEG(pPlayer->m_pPed->GetForward().Heading());
+		if(heading < 0.0f)
+			heading += 360.0f;
+		if(heading > 360.0f)
+			heading -= 360.0f;
+		SET_FLOAT_PARAM(0, heading);
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -395,11 +388,11 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		pPlayer = &CWorld::Players[ScriptParams[0]];
-		if(pPlayer->m_pPed->bInVehicle)
-			return 0;
+		if(!pPlayer->m_pPed->bInVehicle){
 		pPlayer->m_pPed->m_fRotationCur = DEGTORAD(GET_FLOAT_PARAM(1));
 		pPlayer->m_pPed->m_fRotationDest = pPlayer->m_pPed->m_fRotationCur;
 		pPlayer->m_pPed->SetHeading(DEGTORAD(GET_FLOAT_PARAM(1)));
+		}
 		return 0;
 	}
 	case COMMAND_GET_CHAR_HEADING:
@@ -407,17 +400,15 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 		CollectParameters(&m_nIp, 1);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		pVehicle = pPed->bInVehicle ? pPed->m_pMyVehicle : nil;
-		float angle;
 		if(pVehicle)
-			angle = RADTODEG(pVehicle->GetForward().Heading());
+			heading = RADTODEG(pVehicle->GetForward().Heading());
 		else
-			angle = RADTODEG(pPed->GetForward().Heading());
-		float deg = angle;
-		if(deg < 0.0f)
-			deg += 360.0f;
-		if(deg > 360.0f)
-			deg -= 360.0f;
-		SET_FLOAT_PARAM(0, deg);
+			heading = RADTODEG(pPed->GetForward().Heading());
+		if(heading < 0.0f)
+			heading += 360.0f;
+		if(heading > 360.0f)
+			heading -= 360.0f;
+		SET_FLOAT_PARAM(0, heading);
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -426,23 +417,23 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 		CollectParameters(&m_nIp, 2);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		pVehicle = pPed->bInVehicle ? pPed->m_pMyVehicle : nil;
-		if(pVehicle)
-			return 0;
+		if(!pVehicle){
 		pPed->m_fRotationDest = pPed->m_fRotationCur = DEGTORAD(GET_FLOAT_PARAM(1));
 		pPed->SetHeading(DEGTORAD(GET_FLOAT_PARAM(1)));
+		}
 		return 0;
 	}
 	case COMMAND_GET_CAR_HEADING:
 	{
 		CollectParameters(&m_nIp, 1);
 		pVehicle = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		float angle = pVehicle->GetForward().Heading();
-		angle = RADTODEG(angle);
-		if(angle < 0.0f)
-			angle += 360.0f;
-		if(angle > 360.0f)
-			angle -= 360.0f;
-		SET_FLOAT_PARAM(0, angle);
+		heading = pVehicle->GetForward().Heading();
+		heading = RADTODEG(heading);
+		if(heading < 0.0f)
+			heading += 360.0f;
+		if(heading > 360.0f)
+			heading -= 360.0f;
+		SET_FLOAT_PARAM(0, heading);
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -457,13 +448,13 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
-		float angle = pObject->GetForward().Heading();
-		angle = RADTODEG(angle);
-		if(angle < 0.0f)
-			angle += 360.0f;
-		if(angle > 360.0f)
-			angle -= 360.0f;
-		SET_FLOAT_PARAM(0, angle);
+		heading = pObject->GetForward().Heading();
+		heading = RADTODEG(heading);
+		if(heading < 0.0f)
+			heading += 360.0f;
+		if(heading > 360.0f)
+			heading -= 360.0f;
+		SET_FLOAT_PARAM(0, heading);
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -484,9 +475,9 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 		pPlayer = &CWorld::Players[ScriptParams[0]];
 		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[1]);
 		if(pPlayer->m_pPed->bInVehicle && pPlayer->m_pPed->m_pMyVehicle)
-			bResult = pPlayer->m_pPed->m_pMyVehicle->GetHasCollidedWith(pObject);
+			bResult = pPlayer->m_pPed->m_pMyVehicle->GetHasCollidedWith(pObject) != false;
 		else
-			bResult = pPlayer->m_pPed->GetHasCollidedWith(pObject);
+			bResult = pPlayer->m_pPed->GetHasCollidedWith(pObject) != false;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -573,7 +564,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_ADD_BLIP_FOR_CONTACT_POINT:
 	{
 		CollectParameters(&m_nIp, 3);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		if(z <= MAP_Z_LOW_LIMIT)
@@ -588,7 +579,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 	case COMMAND_ADD_BLIP_FOR_COORD:
 	{
 		CollectParameters(&m_nIp, 3);
-		x = GET_FLOAT_PARAM(0);
+		float x = GET_FLOAT_PARAM(0);
 		y = GET_FLOAT_PARAM(1);
 		z = GET_FLOAT_PARAM(2);
 		if(z <= MAP_Z_LOW_LIMIT)
@@ -659,8 +650,7 @@ int8 CRunningScript::ProcessCommands300To399(int32 command)
 			DMAudio.DestroyLoopingScriptObject(obj->AudioEntity);
 			delete obj;
 		}else{
-			debug("REMOVE_SOUND - Sound doesn't exist\
-");
+			debug("REMOVE_SOUND - Sound doesn't exist\n");
 		}
 		return 0;
 	}
@@ -861,7 +851,7 @@ int8 CRunningScript::ProcessCommands400To499(int32 command)
 			pPlayer->m_pPed->m_nSelectedWepSlot = 0;
 		}else{
 			for(i = 0; i < TOTAL_WEAPON_SLOTS; i++){
-				if(pPlayer->m_pPed->m_weapons[i].m_eWeaponType == ScriptParams[1])
+				if(pPlayer->m_pPed->m_weapons[i].m_eWeaponType == *(uint32*)&ScriptParams[1])
 					pPlayer->m_pPed->m_nSelectedWepSlot = i;
 			}
 		}
@@ -875,7 +865,7 @@ int8 CRunningScript::ProcessCommands400To499(int32 command)
 			pPed->SetCurrentWeapon(0);
 		}else{
 			for(i = 0; i < TOTAL_WEAPON_SLOTS; i++){
-				if(pPed->m_weapons[i].m_eWeaponType == ScriptParams[1])
+				if(pPed->m_weapons[i].m_eWeaponType == *(uint32*)&ScriptParams[1])
 					pPed->SetCurrentWeapon(i);
 			}
 		}

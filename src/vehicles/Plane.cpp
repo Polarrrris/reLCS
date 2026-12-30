@@ -93,10 +93,11 @@ CPlane::PreRender()
 		// in front of plane
 		lightPos = GetModelInfo()->m_positions[PLANE_POS_LIGHT_RIGHT];
 		lightR = GetMatrix() * lightPos;
-		lightL = lightR - GetRight()*(2.0f*lightPos.x);
+		lightL = lightR;
+		lightL -= GetRight()*(2.0f*lightPos.x);
 
-		float intensity = -0.6f*behindness + 0.4f;
-		float size = 1.0f - behindness;
+		float intensity = -behindness*0.6f + 0.4f;
+		float size = - behindness + 1.0f;
 
 		if(behindness < -0.9f && camDist < 50.0f){
 			// directly in front
@@ -204,11 +205,12 @@ CPlane::UpdatePlanes()
 			mspInst->PlanePathSpeed[i] = 0.0f;
 			break;
 		case 1:	// moving with constant speed
-			mspInst->PlanePathPosition[i] = mspInst->aPlaneLineBits[j].position + mspInst->aPlaneLineBits[j].speed*(t - mspInst->aPlaneLineBits[j].time);
+			t -= mspInst->aPlaneLineBits[j].time;	// moving with constant speed
+			mspInst->PlanePathPosition[i] = mspInst->aPlaneLineBits[j].position + mspInst->aPlaneLineBits[j].speed*t;
 			mspInst->PlanePathSpeed[i] = mspInst->aPlaneLineBits[j].speed * (mspInst->TotalDurationOfFlightPath * (1000.0f/0x80000));
 			break;
 		case 2:	// accelerating/braking
-			deltaT = t - mspInst->aPlaneLineBits[j].time;
+			deltaT = t -= mspInst->aPlaneLineBits[j].time;
 			mspInst->PlanePathPosition[i] = mspInst->aPlaneLineBits[j].position + mspInst->aPlaneLineBits[j].speed*deltaT + mspInst->aPlaneLineBits[j].acceleration*deltaT*deltaT;
 			mspInst->PlanePathSpeed[i] = (mspInst->aPlaneLineBits[j].speed + 2.0f*mspInst->aPlaneLineBits[j].acceleration*deltaT) * (mspInst->TotalDurationOfFlightPath * (1000.0f/0x80000));
 			break;

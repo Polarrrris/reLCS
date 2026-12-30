@@ -28,9 +28,10 @@ cUserTracks::Clear()
 	m_songs.erase_all();
 	m_entries.erase_all();
 	m_order.erase_all();
-	m_bActive = false;
-	m_current = unk_54 = 0;
+	m_current = 0;
+	unk_54 = 0;
 	unk_14 = 0;
+	m_bActive = false;
 }
 
 int32 cUserTracks::GetState() { return 0; }

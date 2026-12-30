@@ -26,8 +26,11 @@ void CDummy::Add()
 		for(x = xstart; x <= xend; x++){
 			s = CWorld::GetSector(x, y);
 			list = &s->m_lists[ENTITYLIST_DUMMIES_OVERLAP];
-			if(x == xmid && y == ymid)
-				list = &s->m_lists[ENTITYLIST_DUMMIES];
+			if(x == xmid && y == ymid) switch(GetType()){
+			default:
+				list = &s->m_lists[ENTITYLIST_DUMMIES]; break;
+			}else
+				list = &s->m_lists[ENTITYLIST_DUMMIES_OVERLAP];
 			CPtrNode *node = list->InsertItem(this);
 			GetEntryInfoList().InsertItem(list, node, s);
 		}

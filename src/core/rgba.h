@@ -19,4 +19,5 @@ class CRGBA { public:
 	void Set(uint8 r_, uint8 g_, uint8 b_, uint8 a_) { r = r_; g = g_; b = b_; a = a_; }
 	operator RslRGBA &() { return *(RslRGBA*)this; }
 	operator CRGBAValue &() { return *(CRGBAValue*)this; }
+	bool operator==(const CRGBA &other) const { return r == other.r && g == other.g && b == other.b && a == other.a; }
 } __attribute__((aligned(4)));	// the alignment is proven by the stack layout of CClouds::RenderBackground

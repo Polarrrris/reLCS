@@ -64,12 +64,21 @@ inline uint16 *StrcpyInline(uint16 *dst, const uint16 *src)
 	return dst;
 }
 
-uint16 *UnicodeStrcat(uint16 *dst, const uint16 *append)
+inline void AppendString(const uint16 *src, uint16 *p)
 {
-	uint16 *p = dst;
 	while(*p != '\0')
 		p++;
-	StrcpyInline(p, append);
+	while(*src != '\0'){
+		*p = *src;
+		src++;
+		p++;
+	}
+	*p = '\0';
+}
+
+uint16 *UnicodeStrcat(uint16 *dst, const uint16 *append)
+{
+	AppendString(append, dst);
 	return dst;
 }
 
@@ -164,130 +173,132 @@ void CFont::PrintChar(float x, float y, int16 ch)
 {
 	uint16 c = ch;
 	if(c < 209){
-	int16 style = RenderState.style;
-	if(x < 640.0f && x > 0.0f && y > -12.0f && y < 640.0f){
-		float w = GetJapaneseWidth(c, false) / 32.0f;
-		bool bDontPrint = ch == '\0';
-		if(!RenderState.proportional && RenderState.rightJustify)
-			x += (GetJapaneseWidth(c, false) - GetJapaneseWidth(c, true)) * RenderState.scaleX;
-		float du = 1.0f/16.0f;
-		float dv;
-		float xoff = ch & 0xF;
-		xoff *= du;
-		float yoff = ch >> 4;
-		if(style == FONT_BANK || style == FONT_STANDARD){
-			dv = 1.0f/12.8f;
-			yoff *= dv;
-			w = 0.96f;
-			if(!bDontPrint){
-				if(RenderState.slant == 0.0f && ch >= 192){
-					float size = w * 32.0f;
-					float scale = RenderState.scaleY;
-					float width = scale * (WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects) ? 0.54f*0.9f : 0.54f);
+		int16 style = RenderState.style;
+		if(x < 640.0f && x > 0.0f && y > -12.0f && y < 640.0f){
+			float w = GetJapaneseWidth(c, false) / 32.0f;
+			bool bDontPrint = ch == '\0';
+			if(!RenderState.proportional && RenderState.rightJustify)
+				x += (GetJapaneseWidth(c, false) - GetJapaneseWidth(c, true)) * RenderState.scaleX;
+			float du = 1.0f/16.0f;
+			float dv;
+			float xoff = ch & 0xF;
+			xoff *= du;
+			float yoff = ch >> 4;
+			if(style == FONT_BANK || style == FONT_STANDARD){
+				dv = 1.0f/12.8f;
+				yoff *= dv;
+				w = 0.96f;
+				if(!bDontPrint){
+					CFontRenderState &state = RenderState;
+					if(state.slant == 0.0f && ch >= 192){
+						float scale = state.scaleY;
+						float width = scale * (WIDE_LAYOUT(CMenuManager::m_PrefsFogLightEffects) ? 0.54f*0.9f : 0.54f);
+						float size = w * 32.0f;
+						CSprite2d::AddToBuffer(
+							CRect(x, y + scale * 4.0f, x + width * size, y + scale * 4.0f + scale * 16.0f),
+							RenderState.color,
+							xoff, yoff,
+							xoff + 1.0f/16.0f, yoff,
+							xoff, yoff + 1.0f/12.8f - 1.0f/64.0f,
+							xoff + 1.0f/16.0f, yoff + 1.0f/12.8f - 1.0f/64.0f);
+					}else{
+						CSprite2d::AddToBuffer(
+							CRect(x, y, x + state.scaleX * 30.72f, y + state.scaleY * 20.0f),
+							state.color,
+							xoff, yoff,
+							xoff + du, yoff,
+							xoff, yoff + dv,
+							xoff + du, yoff + dv);
+					}
+				}
+			}else{
+				dv = 1.0f/6.4f;
+				yoff *= dv;
+				if(!bDontPrint){
+					float width = w * 32.0f;
 					CSprite2d::AddToBuffer(
-						CRect(x, y + scale * 4.0f, x + width * size, y + scale * 4.0f + scale * 16.0f),
+						CRect(x, y, x + RenderState.scaleX * width, y + RenderState.scaleY * 16.0f),
 						RenderState.color,
 						xoff, yoff,
-						xoff + 1.0f/16.0f, yoff,
-						xoff, yoff + 1.0f/12.8f - 1.0f/64.0f,
-						xoff + 1.0f/16.0f, yoff + 1.0f/12.8f - 1.0f/64.0f);
-				}else{
-					CSprite2d::AddToBuffer(
-						CRect(x, y, x + RenderState.scaleX * 30.72f, y + RenderState.scaleY * 20.0f),
-						RenderState.color,
-						xoff, yoff,
-						xoff + du, yoff,
+						xoff + w * du, yoff,
 						xoff, yoff + dv,
-						xoff + du, yoff + dv);
+						xoff + w * du, yoff + dv);
 				}
 			}
-		}else{
-			dv = 1.0f/6.4f;
-			yoff *= dv;
-			if(!bDontPrint){
-				float width = w * 32.0f;
-				CSprite2d::AddToBuffer(
-					CRect(x, y, x + RenderState.scaleX * width, y + RenderState.scaleY * 16.0f),
-					RenderState.color,
-					xoff, yoff,
-					xoff + w * du, yoff,
-					xoff, yoff + dv,
-					xoff + w * du, yoff + dv);
-			}
 		}
-	}
 	}
 }
 
 void CFont::RenderFontBuffer()
 {
-	if(cVolatileRam::msInstance.m_locked){
-		bool bFlash = false;
-		bool bBold = false;
-		tFontRenderStatePointer p;
-		p.pRenderState = (CFontRenderState*)FontRenderStateBuf;
-		if(FontRenderStatePointer.pRenderState == p.pRenderState)
-			return;
-		Sprite[RenderState.style].SetRenderState();
-		RenderState = *p.pRenderState;
-		float textPosX = RenderState.fTextPosX;
-		float textPosY = RenderState.fTextPosY;
-		CRGBA color;
-		color = RenderState.color;
-		p.pRenderState++;
-		for(; p.pStr < FontRenderStatePointer.pStr; p.pStr++){
-			if(*p.pStr == '\0'){
+	if(!cVolatileRam::msInstance.m_locked){
+		FontRenderStatePointer.pRenderState = (CFontRenderState*)FontRenderStateBuf;
+		return;
+	}
+	tFontRenderStatePointer p;
+	p.pRenderState = (CFontRenderState*)FontRenderStateBuf;
+	bool bFlash = false;
+	bool bBold = false;
+	if(FontRenderStatePointer.pRenderState == p.pRenderState)
+		return;
+	Sprite[RenderState.style].SetRenderState();
+	RenderState = *p.pRenderState;
+	float textPosX = RenderState.fTextPosX;
+	float textPosY = RenderState.fTextPosY;
+	CRGBA color;
+	color = RenderState.color;
+	p.pRenderState++;
+	for(; p.pStr < FontRenderStatePointer.pStr; p.pStr++){
+		if(*p.pStr == '\0'){
+			p.pStr++;
+			if(p.address & 3)
 				p.pStr++;
-				uint16 *next = p.pStr + 1;
-				if(p.address & 3)
-					p.pStr = next;
-				if(p.pStr >= FontRenderStatePointer.pStr)
-					break;
-				RenderState = *p.pRenderState;
-				textPosX = RenderState.fTextPosX;
-				textPosY = RenderState.fTextPosY;
-				color = RenderState.color;
-				p.pRenderState++;
-			}
-			if(*p.pStr == '~'){
-				p.pStr = ParseToken(p.pStr, color, bFlash, bBold);
-				if(bFlash){
-					if(CTimer::GetTimeInMilliseconds() - Details.nFlashTimer > 300){
-						Details.nFlashTimer = CTimer::GetTimeInMilliseconds();
-						Details.bFlashState = !Details.bFlashState;
-					}
-					if(!Details.bFlashState)
+			if(p.pStr >= FontRenderStatePointer.pStr)
+				break;
+			RenderState = *p.pRenderState;
+			textPosX = RenderState.fTextPosX;
+			textPosY = RenderState.fTextPosY;
+			color = RenderState.color;
+			p.pRenderState++;
+		}
+		if(*p.pStr == '~'){
+			p.pStr = ParseToken(p.pStr, color, bFlash, bBold);
+			if(bFlash){
+				if(CTimer::GetTimeInMilliseconds() - Details.nFlashTimer > 300){
+					Details.nFlashTimer = CTimer::GetTimeInMilliseconds();
+					Details.bFlashState = !Details.bFlashState;
+				}
+				if(!Details.bFlashState)
 					Details.color.a = 255;
 				else
 					Details.color.a = 0;
-				}
-				if(!RenderState.bIsShadow && !RenderState.outlineOn)
-					RenderState.color = color;
 			}
-			uint16 c = *p.pStr - ' ';
-			if(c == 200)
-				c = 94;
-			if(c == 201)
-				c = 62;
-			if(RenderState.bFontHalfTexture)
-				c = FindNewCharacter(c);
-			if(RenderState.slant != 0.0f)
-				textPosY = (RenderState.slantRefX - textPosX) * RenderState.slant + RenderState.slantRefY;
-			PrintChar(textPosX, textPosY, c);
-			if(bBold){
-				PrintChar(textPosX + 1.0f, textPosY, c);
-				PrintChar(textPosX + 2.0f, textPosY, c);
-				textPosX += 2.0f;
-			}
-			float width = GetJapaneseWidth(c, false) * RenderState.scaleX;
-			textPosX *= 4.0f/3.0f;
-			textPosX += floorf(width * (4.0f/3.0f));
-			textPosX *= 0.75f;
-			if(c == '\0')
-				textPosX += RenderState.fExtraSpace;
+			if(!RenderState.bIsShadow && !RenderState.outlineOn)
+				RenderState.color = color;
 		}
-		CSprite2d::RenderVertexBuffer();
+		uint16 c = *p.pStr - ' ';
+		if(c == 200)
+			c = 94;
+		if(c == 201)
+			c = 62;
+		if(RenderState.bFontHalfTexture)
+			c = FindNewCharacter(c);
+		if(RenderState.slant != 0.0f)
+			textPosY = RenderState.slant * (RenderState.slantRefX - textPosX) + RenderState.slantRefY;
+		PrintChar(textPosX, textPosY, c);
+		if(bBold){
+			PrintChar(textPosX + 1.0f, textPosY, c);
+			PrintChar(textPosX + 2.0f, textPosY, c);
+			textPosX += 2.0f;
+		}
+		float width = GetJapaneseWidth(c, false) * RenderState.scaleX;
+		textPosX *= 4.0f/3.0f;
+		textPosX += floorf(width * (4.0f/3.0f));
+		textPosX *= 0.75f;
+		if(c == '\0')
+			textPosX += RenderState.fExtraSpace;
 	}
+	CSprite2d::RenderVertexBuffer();
 	FontRenderStatePointer.pRenderState = (CFontRenderState*)FontRenderStateBuf;
 }
 
@@ -602,20 +613,23 @@ inline float CharacterSize(uint16 c)
 		return 0.0f;
 	if(CFont::Details.bFontHalfTexture)
 		c = CFont::FindNewCharacter(c);
+	float size;
 	if(CFont::Details.proportional == true){
 		float extra = gFontWidths[CFont::Details.style].extra[c];
 		float width = gFontWidths[CFont::Details.style].width[c];
 		float w = width + extra + gFontSpacing[CFont::Details.style];
 		float scale = CFont::Details.scaleX;
 		if(c >= 192)
-			return (w + 4.0f) * scale;
-		return w * scale;
-	}
-	if(IsPunctuation(c + ' ')){
+			size = (w + 4.0f) * scale;
+		else
+			size = w * scale;
+	}else if(IsPunctuation(c + ' ')){
 		float scale = CFont::Details.scaleX * 0.625f;
-		return ((float)gFontWidths[CFont::Details.style].fixed + (float)gFontSpacing[CFont::Details.style]) * scale;
+		size = ((float)gFontWidths[CFont::Details.style].fixed + (float)gFontSpacing[CFont::Details.style]) * scale;
+	}else{
+		size = ((float)gFontWidths[CFont::Details.style].fixed + (float)gFontSpacing[CFont::Details.style]) * CFont::Details.scaleX;
 	}
-	return ((float)gFontWidths[CFont::Details.style].fixed + (float)gFontSpacing[CFont::Details.style]) * CFont::Details.scaleX;
+	return size;
 }
 
 float CFont::GetStringWidth(uint16 *s, bool spaces)
@@ -817,11 +831,11 @@ void CFont::SetPropOn() { Details.proportional = true; }
 void CFont::SetFontStyle(int16 style)
 {
 	if(style == FONT_HEADING){
+		Details.style = style;
 		Details.bFontHalfTexture = true;
-		Details.style = style;
 	}else{
-		Details.bFontHalfTexture = false;
 		Details.style = style;
+		Details.bFontHalfTexture = false;
 	}
 }
 
@@ -867,7 +881,10 @@ int16 CFont::FindNewCharacter(int16 c)
 	if(c == 31) return 88;
 	if(c == 87) return 87;
 	if(c >= 27 && c <= 30) return 2;
-	if(c >= 180 && c <= 255) return 2;
+	if(c >= 180 && c <= 255)
+		c = 2;
+	else
+		return c;
 	return c;
 }
 

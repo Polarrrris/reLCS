@@ -76,23 +76,35 @@ CAnimBlendSequence::RemoveQuaternionFlips()
 	}
 }
 
-inline uint32
-HalfToFloatBits(uint16 half)	// name ours
+union FloatBits { int32 i; float f; };
+
+inline float
+HalfToFloatBits(uint16 half)
 {
-	if((half & 0x7FFF) == 0)
-		return half << 16;
-	return half >> 15 << 31 | ((half >> 10 & 0x1F) + 0x70) << 23 | (half & 0x3FF) << 13;
+	FloatBits f;
+	if((half & 0x7FFF) == 0){
+		f.i = half << 16;
+		return f.f;
+	}
+	uint32 sign = half >> 15;
+	int32 exp = half >> 10 & 0x1F;
+	int32 mant = half & 0x3FF;
+	f.i = sign << 31 | (exp + 0x70) << 23 | mant << 13;
+	return f.f;
 }
 
 float
 HalfToFloat(uint16 half)
 {
 	uint32 f;
-	if(half & 0x7FFF){
-		f = half >> 15 << 31 | ((half >> 10 & 0x1F) + 0x70) << 23 | (half & 0x3FF) << 13;
+	if((half & 0x7FFF) == 0){
+		f = half << 16;
 		return *(float*)&f;
 	}
-	f = half << 16;
+	uint32 sign = half >> 15;
+	int32 exp = half >> 10 & 0x1F;
+	int32 mant = half & 0x3FF;
+	f = sign << 31 | (exp + 0x70) << 23 | mant << 13;
 	return *(float*)&f;
 }
 
@@ -132,8 +144,7 @@ FloatToHalf(float f)
 uint16
 SubtractHalf(uint16 a, uint16 b)
 {
-	uint32 fa = HalfToFloatBits(a);
-	uint32 fb = HalfToFloatBits(b);
-	float f = *(float*)&fa - *(float*)&fb;
-	return FloatBitsToHalf(*(int32*)&f);
+	FloatBits r;
+	r.f = HalfToFloatBits(a) - HalfToFloatBits(b);
+	return FloatBitsToHalf(r.i);
 }

@@ -12,6 +12,7 @@ extern "C" void *memmove(void *dst, const void *src, size_t n);
 extern uint32 D_3D8B90 PC_NAME("_ZN12CMenuManager20m_LastTimeMenuClosedE");	// a time (menu statics); the chainsaws of others are nearly silent for 1.5 s after it
 enum { MISSION_AUDIO_PLAYER_COMMENT = 4, PLAYER_COMMENTS_START = 4229, PLAYER_COMMENTS_END = 5155 };
 
+
 void cAudioManager::ProcessPed(CPhysical *ped)
 {
 	cPedParams params;

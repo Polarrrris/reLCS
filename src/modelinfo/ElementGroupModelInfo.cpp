@@ -78,7 +78,7 @@ RslNode *
 FindNodeFromIdCB(RslNode *node, void *data)	// 0x26CCD0, name of Vice City
 {
 	RslObjectIdAssociation *assoc = (RslObjectIdAssociation*)data;
-	if(CVisibilityComponents::GetNodeTreeId(node) != assoc->id){
+	if(assoc->id != CVisibilityComponents::GetNodeTreeId(node)){
 		RslNodeForAllChildren(node, FindNodeFromIdCB, assoc);
 		return assoc->node ? nil : node;
 	}

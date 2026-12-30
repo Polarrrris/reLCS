@@ -118,6 +118,7 @@ CWeapon::Shutdown()
 	m_nTimer = 0;
 }
 
+
 bool
 CWeapon::Fire(CEntity *shooter, CVector *fireSource)
 {
@@ -409,6 +410,9 @@ CWeapon::FireFromCar(CVehicle *shooter, bool left, bool right)
 	}
 	return true;
 }
+
+static inline int32 GetBulletDamage(CWeaponInfo *info, bool quadDamage) { return !quadDamage ? info->m_nDamage : Min(255, info->m_nDamage * 4); }
+
 
 bool
 CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
@@ -2045,7 +2049,7 @@ CWeapon::LaserScopeDot(CVector *pOutPos, float *pOutSize)
 	{
 		if ( CSprite::CalcScreenCoors(foundCol.point, pOutPos, &w, &h, true) )
 		{
-			*pOutSize = 8.0f - (1.0f - MinOp(w, 125.0f) / 125.0f) * 5.0f;
+			*pOutSize = 8.0f - (1.0f - Min(w, 125.0f) / 125.0f) * 5.0f;
 			CCoronas::RegisterCorona((uintptr)this + 7, 128, 0, 0, 255, foundCol.point, 1.2f, 50.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_ON, 0.0f);
 			return true;
 		}
@@ -2083,8 +2087,16 @@ CWeapon::FireSniper(CEntity *shooter)
 	GetInfo();	// not used
 
 	CVector dir, source;
-	source = TheCamera.Cams[TheCamera.ActiveCam].Source;
-	dir = TheCamera.Cams[TheCamera.ActiveCam].Front;
+	if ( isPlayer )	// both cases are the same in the original
+	{
+		source = TheCamera.Cams[TheCamera.ActiveCam].Source;
+		dir = TheCamera.Cams[TheCamera.ActiveCam].Front;
+	}
+	else
+	{
+		source = TheCamera.Cams[TheCamera.ActiveCam].Source;
+		dir = TheCamera.Cams[TheCamera.ActiveCam].Front;
+	}
 
 	if ( DotProduct(TheCamera.Cams[TheCamera.ActiveCam].Front, CVector(0.0f, -0.9894f, 0.145f)) > 0.997f )
 		CCoronas::MoonSize = (CCoronas::MoonSize + 1) & 7;
@@ -2512,13 +2524,13 @@ CWeapon::DoTankDoomAiming(CEntity *shooter, CEntity *driver, CVector *source, CV
 	CEntity *entities[16];
 	CEntity entity;	// not used
 	CVector source2D = *source;
-	CVector target2D = *target;
 	source2D.z = 0.0f;
+	CVector target2D = *target;
 	target2D.z = 0.0f;
 	int16 lastEntity;
 	float dist = Distance(*target, *source);
 
-	CWorld::FindObjectsInRange(*source, dist, true, &lastEntity, 15, entities, false, true, false, false, false);
+	CWorld::FindObjectsInRange(*source, Distance(*target, *source), true, &lastEntity, 15, entities, false, true, false, false, false);
 
 	float closestEntityDist = 10000.0f;
 	int16 closestEntity;
@@ -2751,7 +2763,7 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 					assoc->blendDelta = 8.0f;
 				}
 
-				victimPed->InflictDamage(nil, WEAPONTYPE_UZI, damage, (ePedPieceTypes)point.surfaceB.piece, localDir);
+				victimPed->InflictDamage(nil, WEAPONTYPE_UZI, damage, (ePedPieceTypes)point.GetPieceB(), localDir);
 
 				pos.z += 0.8f;
 
@@ -2773,7 +2785,7 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 		switch ( victim->GetType() )
 		{
 			case ENTITY_TYPE_BUILDING:
-				PlayOneShotScriptObject(72, point.point);
+				PlayOneShotScriptObject(72, point.GetPoint());
 				CParticle::AddParticle(PARTICLE_SMOKE, point.point, CVector(0.0f, 0.0f, 0.01f));
 				break;
 			case ENTITY_TYPE_VEHICLE:
@@ -2784,10 +2796,10 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 				((CPed*)victim)->Say(107);
 				break;
 			case ENTITY_TYPE_OBJECT:
-				PlayOneShotScriptObject(73, point.point);
+				PlayOneShotScriptObject(73, point.GetPoint());
 				break;
 			case ENTITY_TYPE_DUMMY:
-				PlayOneShotScriptObject(74, point.point);
+				PlayOneShotScriptObject(74, point.GetPoint());
 				break;
 			default: break;
 		}
@@ -2846,6 +2858,7 @@ CWeapon::MakePedsJumpAtShot(CPhysical *shooter, CVector *source, CVector *target
 		}
 	}
 }
+
 
 void
 CWeapon::BlowUpExplosiveThings(CEntity *thing)

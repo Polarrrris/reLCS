@@ -47,8 +47,8 @@ cFadeStage::SetTimes(float x, float y)
 {
 	if(unk_18 != x || unk_1C != y){
 		unk_18 = x;
-		m_changed = true;
 		unk_1C = y;
+		m_changed = true;
 		SetLightsDirty();
 	}
 }
@@ -66,8 +66,7 @@ cFadeStage::Attach(cStageList *stages)
 static int32
 SendFade(uint32 data, cFadeStage *stage)
 {
-	gDisplayList.Add(0x10000002);
-	gDisplayList.Add((uint64)(data | 0x6C020000) << 32 | 0x10000000);
+	gDisplayList.AddTag(0x10000002,(uint64)(data | 0x6C020000) << 32 | 0x10000000);
 	struct sBlock { int32 v[8]; };
 	*(sBlock*)gDisplayList.Alloc(sizeof(sBlock)) = *(sBlock*)stage;
 	stage->m_changed = false;
@@ -77,7 +76,8 @@ SendFade(uint32 data, cFadeStage *stage)
 static int32
 SendChangedFade(uint32 data, cFadeStage *stage)
 {
-	if(stage->m_changed)
-		return SendFade(data, stage);
-	return 0;
+	int32 result = stage->m_changed;
+	if(result)
+		result = SendFade(data, stage);
+	return result;
 }

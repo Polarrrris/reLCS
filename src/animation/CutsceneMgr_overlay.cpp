@@ -202,8 +202,9 @@ CCutsceneMgr::LoadCutsceneData_preload()
 			char objectName[32], animName[32];
 			bool first = true;
 			sscanf(strtok(line, " ,"), "%d", &id);
-			strcpy(objectName, strtok(nil, " ,"));
 			char *token = strtok(nil, " ,");
+			strcpy(objectName, token);
+			token = strtok(nil, " ,");
 			strlwr(objectName);
 			while(token){
 				animName[0] = '\0';
@@ -338,15 +339,11 @@ CCutsceneMgr::HideRequestedObjects()
 	int32 num = ms_iNumHiddenEntities;
 	ms_iNumHiddenEntities = 0;
 	for(int32 i = 0; i < num; i++){
-		CEntity *objects[32];
-		int16 numObjects;
-		CVector pos;
 		int32 id;
 		if(CModelInfo::GetModelInfo(ms_hideInfo[i].name, &id)){
-			pos.x = ms_hideInfo[i].x;
-			pos.y = ms_hideInfo[i].y;
-			pos.z = ms_hideInfo[i].z;
-			CWorld::FindObjectsOfTypeInRange(id, pos, 1.5f, true, &numObjects, 32, objects, true, false, false, true, true);
+			CEntity *objects[32];
+			int16 numObjects;
+			CWorld::FindObjectsOfTypeInRange(id, CVector(ms_hideInfo[i].x, ms_hideInfo[i].y, ms_hideInfo[i].z), 1.5f, true, &numObjects, 32, objects, true, false, false, true, true);
 			for(int32 j = 0; j < numObjects; j++){
 				if(objects[j]->bIsVisible){
 					ms_pHiddenEntities[ms_iNumHiddenEntities] = objects[j];
@@ -560,7 +557,7 @@ CalculateBoundingSphereRadiusCB(RslElement *element, void *data)
 void
 UpdateCutsceneObjectBoundingBox(RslElementGroup *group, int32 modelId)
 {
-	float radius = CUTOBJ_COLMODEL(modelId).boundingSphere.radius;
+	float radius = CTempColModels::ms_colModelCutObj[modelId - MI_CUTOBJ01].GetBoundSphere().radius;
 	float limit = radius;
 	RslElementGroupForAllElements(group, CalculateBoundingSphereRadiusCB, &radius);
 	if(limit < 20.0f)
@@ -569,9 +566,9 @@ UpdateCutsceneObjectBoundingBox(RslElementGroup *group, int32 modelId)
 		DebugPrintf("Limiting cutscene object radius %f\n", radius);
 		radius = limit;
 	}
-	CUTOBJ_COLMODEL(modelId).boundingSphere.radius = radius;
-	CUTOBJ_COLMODEL(modelId).boundingBox.min = CVector(-radius, -radius, -radius);
-	CUTOBJ_COLMODEL(modelId).boundingBox.max = CVector(radius, radius, radius);
+	CTempColModels::ms_colModelCutObj[modelId - MI_CUTOBJ01].GetBoundSphere().radius = radius;
+	CTempColModels::ms_colModelCutObj[modelId - MI_CUTOBJ01].GetBoundBox().min = CVector(-radius, -radius, -radius);
+	CTempColModels::ms_colModelCutObj[modelId - MI_CUTOBJ01].GetBoundBox().max = CVector(radius, radius, radius);
 }
 
 // 0x358060
@@ -655,6 +652,14 @@ CCutsceneMgr::StartCutscene()
 	}
 }
 
+inline void
+GetTranslation(CVector &v, const CompressedAnimVector &c)
+{
+	v.x = CompressedFloatToFloat(c.x);
+	v.y = CompressedFloatToFloat(c.y);
+	v.z = CompressedFloatToFloat(c.z);
+}
+
 // 0x358360
 bool
 CCutsceneMgr::SetupCutsceneToStart()
@@ -674,10 +679,7 @@ CCutsceneMgr::SetupCutsceneToStart()
 				assoc->flags &= ~ASSOC_HAS_TRANSLATION;
 			else{
 				CVector trans;
-				KeyFrameTrans *frame = (KeyFrameTrans*)assoc->hierarchy->sequences->GetKeyFrame(0);
-				trans.x = CompressedFloatToFloat(frame->translation.x);
-				trans.y = CompressedFloatToFloat(frame->translation.y);
-				trans.z = CompressedFloatToFloat(frame->translation.z);
+				GetTranslation(trans, ( (KeyFrameTrans*)assoc->hierarchy->sequences->GetKeyFrame(0))->translation);
 				ms_pCutsceneObjects[i]->SetTranslateOnly(ms_cutsceneOffset + trans);
 				ms_pCutsceneObjects[i]->m_vecOffset = ms_cutsceneOffset + trans;
 			}

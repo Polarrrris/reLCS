@@ -165,10 +165,11 @@ void CSkidmarks::RegisterOne(uintptr id, const CVector &pos, float fwdX, float f
 					fwdX /= len;
 					fwdY /= len;
 				}
-				float turn = rightX * fwdX + rightY * fwdY;
-				turn = Abs(turn) + 1.0f;
-				aSkidmarks[i].m_sideX[aSkidmarks[i].m_last] = rightX * turn * 0.125f;
-				aSkidmarks[i].m_sideY[aSkidmarks[i].m_last] = rightY * turn * 0.125f;
+				float turn = Abs(rightX * fwdX + rightY * fwdY) + 1.0f;
+				rightX *= turn;
+				rightY *= turn;
+				aSkidmarks[i].m_sideX[aSkidmarks[i].m_last] = rightX * 0.125f;
+				aSkidmarks[i].m_sideY[aSkidmarks[i].m_last] = rightY * 0.125f;
 				if(aSkidmarks[i].m_last == 1){
 					aSkidmarks[i].m_sideX[0] = aSkidmarks[i].m_sideX[1];
 					aSkidmarks[i].m_sideY[0] = aSkidmarks[i].m_sideY[1];
@@ -180,6 +181,7 @@ void CSkidmarks::RegisterOne(uintptr id, const CVector &pos, float fwdX, float f
 				// No space to continue, end it
 				aSkidmarks[i].m_state = 2;
 				aSkidmarks[i].m_fadeStart = CTimer::GetTimeInMilliseconds() + 10000;
+				aSkidmarks[i].m_lastUpdate = CTimer::GetTimeInMilliseconds();
 				aSkidmarks[i].m_fadeEnd = CTimer::GetTimeInMilliseconds() + 20000;
 				*isBloody = false;	// stop blood marks at end
 			}
@@ -190,23 +192,24 @@ void CSkidmarks::RegisterOne(uintptr id, const CVector &pos, float fwdX, float f
 	}
 
 	// Start a new one
-	for(i = 0; i < NUMSKIDMARKS; i++)
-		if(aSkidmarks[i].m_state == 0)
+	int j;
+	for(j = 0; j < NUMSKIDMARKS; j++)
+		if(aSkidmarks[j].m_state == 0)
 			break;
-	if(i < NUMSKIDMARKS){
+	if(j < NUMSKIDMARKS){
 		// Found a free slot
-		aSkidmarks[i].m_state = 1;
-		aSkidmarks[i].m_id = id;
-		aSkidmarks[i].m_pos[0] = pos;
-		aSkidmarks[i].m_sideX[0] = 0.0f;
-		aSkidmarks[i].m_sideY[0] = 0.0f;
-		aSkidmarks[i].m_wasUpdated = true;
-		aSkidmarks[i].m_last = 0;
-		aSkidmarks[i].m_lastUpdate = CTimer::GetTimeInMilliseconds() - 1000;
+		aSkidmarks[j].m_state = 1;
+		aSkidmarks[j].m_id = id;
+		aSkidmarks[j].m_pos[0] = pos;
+		aSkidmarks[j].m_sideX[0] = 0.0f;
+		aSkidmarks[j].m_sideY[0] = 0.0f;
+		aSkidmarks[j].m_wasUpdated = true;
+		aSkidmarks[j].m_last = 0;
+		aSkidmarks[j].m_lastUpdate = CTimer::GetTimeInMilliseconds() - 1000;
 		if(*isBloody)
-			aSkidmarks[i].m_type = SKIDMARK_BLOODY;
+			aSkidmarks[j].m_type = SKIDMARK_BLOODY;
 		else
-			aSkidmarks[i].m_type = type;
+			aSkidmarks[j].m_type = type;
 	}else
 		*isBloody = false;	// stop blood marks if no space
 }

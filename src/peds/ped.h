@@ -292,7 +292,7 @@ class CPed : public CPhysical { public:	// size 0x7F0 ok
 	float m_fRotationDest;	// 0x4E4
 	float m_headingRate;	// 0x4E8
 	uint16 m_vehDoor;	// 0x4EC ok
-	int16 m_walkAroundType;	// 0x4EE
+	uint16 m_walkAroundType;	// 0x4EE
 	CPhysical *m_pCurrentPhysSurface;	// 0x4F0 ok
 	CVector m_vecOffsetFromPhysSurface;	// 0x500
 	CEntity *m_pCurSurface;	// 0x510
@@ -588,7 +588,7 @@ class CPed : public CPhysical { public:	// size 0x7F0 ok
 	void PlayFootSteps();
 	static int32 GetLocalDirection(float, const CVector2D &);
 	int32 GetLocalDirection(const CVector2D &);
-	bool SetDirectionToWalkAroundVehicle(CPhysical *);
+	void SetDirectionToWalkAroundVehicle(CPhysical *);
 	void SetDirectionToWalkAroundObject(CEntity *);
 	bool IsPedInControl();
 	bool IsPedShootable();
@@ -846,6 +846,7 @@ class CPed : public CPhysical { public:	// size 0x7F0 ok
 	bool Driving() { return m_nPedState == PED_DRIVING; }
 	bool InVehicle() { return bInVehicle && m_pMyVehicle; }
 	bool EnteringCar() { return m_nPedState == PED_ENTER_CAR || m_nPedState == PED_CARJACK; }
+	uint16 GetVehDoor() { return m_vehDoor; }
 };
 #include "wanted.h"
 enum eCopType { COP_STREET, COP_FBI, COP_SWAT, COP_HELI_SWAT, COP_ARMY, COP_MIAMIVICE };

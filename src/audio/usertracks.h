@@ -29,3 +29,7 @@ class cUserTracks : public base::cSingleton<cUserTracks> { public:	// size 0x58
 	uint16 *GetTrackName();	// 183DC8
 	bool IsEmpty();	// 183F60
 };
+namespace _STL {
+	template<> struct __type_traits<cUserTracks::sSong> { typedef __false_type is_trivial; };
+	template<> struct __type_traits<cUserTracks::sEntry> { typedef __false_type is_trivial; };
+}

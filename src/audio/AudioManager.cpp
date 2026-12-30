@@ -345,8 +345,9 @@ uint8 cAudioManager::ComputeFrontRearMix(float dist, CVector *vec)
 	int32 index = vec->y / (dist / 64.0f);
 	int32 i = MinV<int64>(63, AbsL(index));
 	int32 pan;
-	if(vec->y <= 0.0f) pan = Min<int32>(PanTable[i] + 63, 127);
-	else pan = Max<int32>(63 - PanTable[i], 0);
+	int32 centre = 63;
+	if(vec->y <= 0.0f) pan = Min<int32>(PanTable[i] + centre, 127);
+	else pan = Max<int32>(centre - PanTable[i], 0);
 	return pan;
 }
 
@@ -355,8 +356,9 @@ uint8 cAudioManager::ComputePan(float dist, CVector *vec)
 	int32 index = vec->x / (dist / 64.0f);
 	int32 i = MinV<int64>(63, AbsL(index));
 	int32 pan;
-	if(vec->x <= 0.0f) pan = Min<int32>(PanTable[i] + 63, 107);
-	else pan = Max<int32>(63 - PanTable[i], 20);
+	int32 centre = 63;
+	if(vec->x <= 0.0f) pan = Min<int32>(PanTable[i] + centre, 107);
+	else pan = Max<int32>(centre - PanTable[i], 20);
 	return pan;
 }
 
@@ -578,16 +580,17 @@ void cAudioManager::AddReleasingSounds()
 				AddSampleToRequestedQueue();
 			}else if(sample.m_nFramesToPlay != 0){
 				if(sample.m_nLoopCount == 0){
+					uint8 &volume = sample.m_nVolume;
 					if(sample.m_nVolumeChange == -1){
-						sample.m_nVolumeChange = sample.m_nVolume / sample.m_nFramesToPlay;
+						sample.m_nVolumeChange = volume / sample.m_nFramesToPlay;
 						if(sample.m_nVolumeChange <= 0)
 							sample.m_nVolumeChange = 1;
 					}
-					if(sample.m_nVolume <= (uint8)sample.m_nVolumeChange){
+					if(volume <= (uint8)sample.m_nVolumeChange){
 						sample.m_nFramesToPlay = 0;
 						continue;
 					}
-					sample.m_nVolume -= sample.m_nVolumeChange;
+					volume -= sample.m_nVolumeChange;
 					sample.m_nFramesToPlay--;
 					if(m_bReduceReleasingPriority){
 						if(sample.m_nPriority < 20)

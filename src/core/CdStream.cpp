@@ -92,7 +92,8 @@ void CdStreamUpdateError()	// 0x1F6C78
 extern "C" int32 CdStreamRead(int32 channel, void *buffer, uint32 offset, uint32 size)
 {
 	// a negative size: bytes, not sectors
-	sceSifWriteBackDCache(buffer, (uint8*)buffer + ((((int32)size < 0 ? -(int32)size : (int32)size * CDSTREAM_SECTOR_SIZE) + CDSTREAM_SECTOR_SIZE - 1) & ~(CDSTREAM_SECTOR_SIZE - 1)));
+	int32 bytes =(int32)size < 0 ? -(int32)size : (int32)size * CDSTREAM_SECTOR_SIZE;
+	sceSifWriteBackDCache(buffer, (uint8*)buffer + ((bytes + CDSTREAM_SECTOR_SIZE - 1) & ~(CDSTREAM_SECTOR_SIZE - 1)));
 	gCdStreamRequest.channel = channel;
 	gCdStreamRequest.buffer = buffer;
 	gCdStreamRequest.offset = offset;

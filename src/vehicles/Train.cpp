@@ -203,16 +203,26 @@ CTrain::InitTrains()
 		CWorld::Add(train);
 	}
 
-	int32 j;
-	for(int32 i = 0; i < 3; i++){
-		for(j = 0; mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[j].t < StationDist[i]; j++);
-		CTrainNode &node = mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[j];
-		mspInst->aStationCoors[i] = CVector(node.x, node.y, node.z);
-	}
-	for(int32 i = 0; i < 4; i++){
-		for(j = 0; mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[j].t < StationDist_S[i]; j++);
-		CTrainNode &node = mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[j];
-		mspInst->aStationCoors_S[i] = CVector(node.x, node.y, node.z);
+	{
+		int32 i, j;
+		for(i = 0; i < 3; i++){
+			j = 0;
+			while(mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[j].t < StationDist[i])
+				j++;
+			mspInst->aStationCoors[i] = CVector(
+				mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[j].x,
+				mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[j].y,
+				mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[j].z);
+		}
+		for(i = 0; i < 4; i++){
+			j = 0;
+			while(mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[j].t < StationDist_S[i])
+				j++;
+			mspInst->aStationCoors_S[i] = CVector(
+				mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[j].x,
+				mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[j].y,
+				mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[j].z);
+		}
 	}
 }
 
@@ -228,10 +238,11 @@ CTrain::UpdateTrains()
 	   TheCamera.GetPosition().y > -1000.0f && TheCamera.GetPosition().y < 500.0f){
 		// Update El-Train
 		for(i = 0; i < 2; i++){
-			t = (float)((CTimer::GetTimeInMilliseconds() + i*0x10000) & (0x20000 - 1))*(1.0f/0x20000);
-			t *= mspInst->pTracks[TRACK_ELTRAIN]->totalDuration;
+			float time = (float)((CTimer::GetTimeInMilliseconds() + i*0x10000) & (0x20000 - 1))/0x20000;
+			t = time * mspInst->pTracks[TRACK_ELTRAIN]->totalDuration;
 			// find current frame
-			for(j = 0; t > mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j+1].time; j++);
+			CTrainInterpolationLine *lines = mspInst->pTracks[TRACK_ELTRAIN]->aLineBits;
+			for(j = 0; t > lines[j+1].time; j++);
 
 			switch(mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].type){
 			case 0:	// standing still
@@ -239,12 +250,14 @@ CTrain::UpdateTrains()
 				mspInst->EngineTrackSpeed[i] = 0.0f;
 				break;
 			case 1:	// moving with constant speed
-				mspInst->EngineTrackPosition[i] = mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].position + mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed*(t - mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time);
+				t -= mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time;
+				mspInst->EngineTrackPosition[i] = mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].position + mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed*t;
 				mspInst->EngineTrackSpeed[i] = mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed*(mspInst->pTracks[TRACK_ELTRAIN]->totalDuration*(1000.0f/0x20000));
 				break;
 			case 2:	// accelerating/braking
-				mspInst->EngineTrackPosition[i] = mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].position + mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed*(t - mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time) + mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].acceleration*(t - mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time)*(t - mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time);
-				mspInst->EngineTrackSpeed[i] = (mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed + 2.0f*mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].acceleration*(t - mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time))*(mspInst->pTracks[TRACK_ELTRAIN]->totalDuration*(1000.0f/0x20000));
+				t -= mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].time;
+				mspInst->EngineTrackPosition[i] = mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].position + mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed*t + mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].acceleration*t*t;
+				mspInst->EngineTrackSpeed[i] = (mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].speed + 2.0f*mspInst->pTracks[TRACK_ELTRAIN]->aLineBits[j].acceleration*t)*(mspInst->pTracks[TRACK_ELTRAIN]->totalDuration*(1000.0f/0x20000));
 				break;
 			}
 		}
@@ -257,7 +270,8 @@ CTrain::UpdateTrains()
 		float time = (float)((CTimer::GetTimeInMilliseconds() + i*0x10000) & (0x40000 - 1))/0x40000;
 		t = time * mspInst->pTracks[TRACK_SUBWAY]->totalDuration;
 		// find current frame
-		for(j = 0; t > mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j+1].time; j++);
+		CTrainInterpolationLine *lines = mspInst->pTracks[TRACK_SUBWAY]->aLineBits;
+		for(j = 0; t > lines[j+1].time; j++);
 
 		switch(mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].type){
 		case 0:	// standing still
@@ -265,12 +279,14 @@ CTrain::UpdateTrains()
 			mspInst->EngineTrackSpeed_S[i] = 0.0f;
 			break;
 		case 1:	// moving with constant speed
-			mspInst->EngineTrackPosition_S[i] = mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].position + mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed*(t - mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time);
+			t -= mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time;
+			mspInst->EngineTrackPosition_S[i] = mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].position + mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed*t;
 			mspInst->EngineTrackSpeed_S[i] = mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed*(mspInst->pTracks[TRACK_SUBWAY]->totalDuration*(1000.0f/0x40000));
 			break;
 		case 2:	// accelerating/braking
-			mspInst->EngineTrackPosition_S[i] = mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].position + mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed*(t - mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time) + mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].acceleration*(t - mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time)*(t - mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time);
-			mspInst->EngineTrackSpeed_S[i] = (mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed + 2.0f*mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].acceleration*(t - mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time))*(mspInst->pTracks[TRACK_SUBWAY]->totalDuration*(1000.0f/0x40000));
+			t -= mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].time;
+			mspInst->EngineTrackPosition_S[i] = mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].position + mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed*t + mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].acceleration*t*t;
+			mspInst->EngineTrackSpeed_S[i] = (mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].speed + 2.0f*mspInst->pTracks[TRACK_SUBWAY]->aLineBits[j].acceleration*t)*(mspInst->pTracks[TRACK_SUBWAY]->totalDuration*(1000.0f/0x40000));
 			break;
 		}
 	}
@@ -288,40 +304,43 @@ CTrain::ProcessControl(void)
 		return;
 
 	CVector up, fwd, right;
-	CTrainTrack *track;
+	int16 numTrackNodes;
+	float totalLengthOfTrack;
+	CTrainNode *trackNodes;
 	float *engineTrackPosition;
 	float *engineTrackSpeed;
 
 	if(m_nTrackId == TRACK_ELTRAIN){
-		track = mspInst->pTracks[TRACK_ELTRAIN];
+		totalLengthOfTrack = mspInst->pTracks[TRACK_ELTRAIN]->totalLength;
+		trackNodes = mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes;
+		numTrackNodes = mspInst->pTracks[TRACK_ELTRAIN]->numTrackNodes;
 		engineTrackPosition = mspInst->EngineTrackPosition;
 		engineTrackSpeed = mspInst->EngineTrackSpeed;
 	}else{
-		track = mspInst->pTracks[TRACK_SUBWAY];
+		totalLengthOfTrack = mspInst->pTracks[TRACK_SUBWAY]->totalLength;
+		trackNodes = mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes;
+		numTrackNodes = mspInst->pTracks[TRACK_SUBWAY]->numTrackNodes;
 		engineTrackPosition = mspInst->EngineTrackPosition_S;
 		engineTrackSpeed = mspInst->EngineTrackSpeed_S;
 	}
-	int16 numTrackNodes = track->numTrackNodes;
-	float totalLengthOfTrack = track->totalLength;
-	CTrainNode *trackNodes = track->pTrackNodes;
 
-	float trackPositionRear = engineTrackPosition[m_nWagonGroup] - m_fWagonPosition;
-	if(trackPositionRear < 0.0f)
-		trackPositionRear += totalLengthOfTrack;
+	float trackPosition = engineTrackPosition[m_nWagonGroup] - m_fWagonPosition;
+	if(trackPosition < 0.0f)
+		trackPosition += totalLengthOfTrack;
 
 	// Advance current node to appropriate position
 	float pos1, pos2;
-	int16 nextTrackNode = m_nCurTrackNode + 1;
 	pos1 = trackNodes[m_nCurTrackNode].t;
+	int16 nextTrackNode = m_nCurTrackNode + 1;
 	if(nextTrackNode >= numTrackNodes){
 		nextTrackNode = 0;
 		pos2 = totalLengthOfTrack;
 	}else
 		pos2 = trackNodes[nextTrackNode].t;
-	while(trackPositionRear < pos1 || trackPositionRear > pos2){
+	while(trackPosition < pos1 || trackPosition > pos2){
 		m_nCurTrackNode = (m_nCurTrackNode+1) % numTrackNodes;
-		nextTrackNode = m_nCurTrackNode + 1;
 		pos1 = trackNodes[m_nCurTrackNode].t;
+		nextTrackNode = m_nCurTrackNode + 1;
 		if(nextTrackNode >= numTrackNodes){
 			nextTrackNode = 0;
 			pos2 = totalLengthOfTrack;
@@ -331,22 +350,23 @@ CTrain::ProcessControl(void)
 	float dist = trackNodes[nextTrackNode].t - trackNodes[m_nCurTrackNode].t;
 	if(dist < 0.0f)
 		dist += totalLengthOfTrack;
-	float f = (trackPositionRear - trackNodes[m_nCurTrackNode].t)/dist;
-	float posRearX = f*trackNodes[nextTrackNode].x + (1.0f - f)*trackNodes[m_nCurTrackNode].x;
-	float posRearY = f*trackNodes[nextTrackNode].y + (1.0f - f)*trackNodes[m_nCurTrackNode].y;
-	float posRearZ = f*trackNodes[nextTrackNode].z + (1.0f - f)*trackNodes[m_nCurTrackNode].z;
+	float f = (trackPosition - trackNodes[m_nCurTrackNode].t)/dist;
+	float posRearX = trackNodes[nextTrackNode].x*f + trackNodes[m_nCurTrackNode].x*(1.0f - f);
+	float posRearY = trackNodes[nextTrackNode].y*f + trackNodes[m_nCurTrackNode].y*(1.0f - f);
+	float posRearZ = trackNodes[nextTrackNode].z*f + trackNodes[m_nCurTrackNode].z*(1.0f - f);
 
-	if(FindPlayerTrain() == this && CHud::m_ZoneState == 0){
+	if(this == FindPlayerTrain() && CHud::m_ZoneState == 0){
 		int32 i;
 		int8 station = -1;
 		int32 state = -1;
 		float minDist = 99999.9f;
-		float nextStationPos = 0.0f;
+		float nextStationPos;
 		if(m_nTrackId != TRACK_ELTRAIN){
+			nextStationPos = 0.0f;
 			for(i = 0; i < 4; i++){
 				float stationPos = StationDist_S[i] + 15.0f;
 				if(i == 0 && pos1 > StationDist_S[0])
-					stationPos = mspInst->pTracks[TRACK_SUBWAY]->pTrackNodes[mspInst->pTracks[TRACK_SUBWAY]->numTrackNodes - 1].t + StationDist_S[0] + 1.0f;
+					stationPos = trackNodes[mspInst->pTracks[TRACK_SUBWAY]->numTrackNodes - 1].t + StationDist_S[0] + 1.0f;
 				float stationDist = stationPos - pos1;
 				if(stationDist > 0.0f && stationDist < minDist){
 					minDist = stationDist;
@@ -354,16 +374,17 @@ CTrain::ProcessControl(void)
 					nextStationPos = stationPos;
 				}
 			}
-			if(trackPositionRear + 15.0f > nextStationPos - (nextStationPos - StationDist_S[station == 0 ? 3 : station - 1])*0.5f - 300.0f &&
-			   trackPositionRear + 15.0f < nextStationPos - (nextStationPos - StationDist_S[station == 0 ? 3 : station - 1])*0.5f)
+			if(trackPosition + 15.0f > nextStationPos - (nextStationPos - StationDist_S[station == 0 ? 3 : station - 1])*0.5f - 300.0f &&
+			   trackPosition + 15.0f < nextStationPos - (nextStationPos - StationDist_S[station == 0 ? 3 : station - 1])*0.5f)
 				state = 0;
-			else if(trackPositionRear + 15.0f > nextStationPos - 30.0f && trackPositionRear + 15.0f < nextStationPos)
+			else if(trackPosition + 15.0f > nextStationPos - 30.0f && trackPosition + 15.0f < nextStationPos)
 				state = 1;
 		}else{
+			nextStationPos = 0.0f;
 			for(i = 0; i < 3; i++){
 				float stationPos = StationDist[i] + 15.0f;
 				if(i == 0 && pos1 > StationDist[0])
-					stationPos = mspInst->pTracks[TRACK_ELTRAIN]->pTrackNodes[mspInst->pTracks[TRACK_ELTRAIN]->numTrackNodes - 1].t + StationDist[0] + 1.0f;
+					stationPos = trackNodes[mspInst->pTracks[TRACK_ELTRAIN]->numTrackNodes - 1].t + StationDist[0] + 1.0f;
 				float stationDist = stationPos - pos1;
 				if(stationDist > 0.0f && stationDist < minDist){
 					minDist = stationDist;
@@ -371,10 +392,10 @@ CTrain::ProcessControl(void)
 					nextStationPos = stationPos;
 				}
 			}
-			if(trackPositionRear + 15.0f > nextStationPos - (nextStationPos - StationDist[station == 0 ? 2 : station - 1])*0.5f - 300.0f &&
-			   trackPositionRear + 15.0f < nextStationPos - (nextStationPos - StationDist[station == 0 ? 2 : station - 1])*0.5f)
+			if(trackPosition + 15.0f > nextStationPos - (nextStationPos - StationDist[station == 0 ? 2 : station - 1])*0.5f - 300.0f &&
+			   trackPosition + 15.0f < nextStationPos - (nextStationPos - StationDist[station == 0 ? 2 : station - 1])*0.5f)
 				state = 0;
-			else if(trackPositionRear + 15.0f > nextStationPos - 30.0f && trackPositionRear + 15.0f < nextStationPos)
+			else if(trackPosition + 15.0f > nextStationPos - 30.0f && trackPosition + 15.0f < nextStationPos)
 				state = 1;
 		}
 		if(station != -1 && state != -1){
@@ -419,9 +440,9 @@ CTrain::ProcessControl(void)
 	}
 
 	// Now same again for the front
-	float trackPositionFront = trackPositionRear + 20.0f;
-	if(trackPositionFront > totalLengthOfTrack)
-		trackPositionFront -= totalLengthOfTrack;
+	trackPosition += 20.0f;
+	if(trackPosition > totalLengthOfTrack)
+		trackPosition -= totalLengthOfTrack;
 	int16 curTrackNodeFront = m_nCurTrackNode;
 	int16 nextTrackNodeFront = curTrackNodeFront + 1;
 	pos1 = trackNodes[curTrackNodeFront].t;
@@ -430,7 +451,7 @@ CTrain::ProcessControl(void)
 		pos2 = totalLengthOfTrack;
 	}else
 		pos2 = trackNodes[nextTrackNodeFront].t;
-	while(trackPositionFront < pos1 || trackPositionFront > pos2){
+	while(trackPosition < pos1 || trackPosition > pos2){
 		curTrackNodeFront = (curTrackNodeFront+1) % numTrackNodes;
 		nextTrackNodeFront = curTrackNodeFront + 1;
 		pos1 = trackNodes[curTrackNodeFront].t;
@@ -443,10 +464,10 @@ CTrain::ProcessControl(void)
 	dist = trackNodes[nextTrackNodeFront].t - trackNodes[curTrackNodeFront].t;
 	if(dist < 0.0f)
 		dist += totalLengthOfTrack;
-	f = (trackPositionFront - trackNodes[curTrackNodeFront].t)/dist;
-	float posFrontX = f*trackNodes[nextTrackNodeFront].x + (1.0f - f)*trackNodes[curTrackNodeFront].x;
-	float posFrontY = f*trackNodes[nextTrackNodeFront].y + (1.0f - f)*trackNodes[curTrackNodeFront].y;
-	float posFrontZ = f*trackNodes[nextTrackNodeFront].z + (1.0f - f)*trackNodes[curTrackNodeFront].z;
+	f = (trackPosition - trackNodes[curTrackNodeFront].t)/dist;
+	float posFrontX = trackNodes[nextTrackNodeFront].x*f + trackNodes[curTrackNodeFront].x*(1.0f - f);
+	float posFrontY = trackNodes[nextTrackNodeFront].y*f + trackNodes[curTrackNodeFront].y*(1.0f - f);
+	float posFrontZ = trackNodes[nextTrackNodeFront].z*f + trackNodes[curTrackNodeFront].z*(1.0f - f);
 
 	// Now set matrix
 	px = (posRearX + posFrontX)*0.5f;
@@ -492,6 +513,7 @@ CTrain::ProcessControl(void)
 			CPad::GetPad(0)->StartShake_Train(px, py);
 
 	uint32 time = CTimer::GetTimeInMilliseconds();
+	float timeLeft;
 	if(m_bProcessDoor)
 		switch(m_nDoorState){
 		case TRAIN_DOOR_CLOSED:
@@ -504,7 +526,8 @@ CTrain::ProcessControl(void)
 
 		case TRAIN_DOOR_OPENING:
 			if(time < m_nDoorTimer){
-				OpenTrainDoor(1.0f - (m_nDoorTimer - time)/1000.0f);
+				timeLeft = (m_nDoorTimer - time);
+				OpenTrainDoor(1.0f - timeLeft/1000.0f);
 			}else{
 				OpenTrainDoor(1.0f);
 				m_nDoorState = TRAIN_DOOR_OPEN;
@@ -521,7 +544,8 @@ CTrain::ProcessControl(void)
 
 		case TRAIN_DOOR_CLOSING:
 			if(time < m_nDoorTimer){
-				OpenTrainDoor((m_nDoorTimer - time)/1000.0f);
+				timeLeft = (m_nDoorTimer - time);
+				OpenTrainDoor(timeLeft/1000.0f);
 			}else{
 				OpenTrainDoor(0.0f);
 				m_nDoorState = TRAIN_DOOR_CLOSED;
@@ -563,8 +587,8 @@ CTrain::ProcessControl(void)
 		int y, ymin, ymax;
 
 		xmin = Max(GetSectorIndexX(front.x - 3.0f), 0);
-		xmax = Min(GetSectorIndexX(front.x + 3.0f), NUMSECTORS_X-1);
 		ymin = Max(GetSectorIndexY(front.y - 3.0f), 0);
+		xmax = Min(GetSectorIndexX(front.x + 3.0f), NUMSECTORS_X-1);
 		ymax = Min(GetSectorIndexY(front.y + 3.0f), NUMSECTORS_Y-1);
 
 		CWorld::AdvanceCurrentScanCode();

@@ -415,7 +415,10 @@ public:
 	int32 unk_1BC8, unk_1BCC;		// 0x1BC8, not seen in use
 	CMatrix m_viewMatrix;			// 0x1BD0
 	const CMatrix &GetViewMatrix() const { return m_viewMatrix; }
-	CVector m_vecFrustumNormals[4];		// 0x1C20
+	CVector m_vecFrustumNormalRight;		// 0x1C20
+	CVector m_vecFrustumNormalLeft;		// 0x1C30
+	CVector m_vecFrustumNormalBottom;		// 0x1C40
+	CVector m_vecFrustumNormalTop;		// 0x1C50
 	CVector m_vecOldSourceForInter;		// 0x1C60
 	CVector m_vecOldFrontForInter;		// 0x1C70
 	CVector m_vecOldUpForInter;		// 0x1C80
@@ -460,6 +463,7 @@ public:
 	void TakeControlWithSpline(int16 typeOfSwitch);
 	void Restore();
 	void ClearDrunkBlur() { m_mblur.ClearDrunkBlur(); }	// inline, name ours: CGameLogic::RestorePlayerStuffDuringResurrection
+	void ResetBlur() { m_mblur.Reset(); }	// inline, name ours: COMMAND_SWITCH_SECURITY_CAMERA
 	void RestoreWithJumpCut(bool unk);
 	void SetCamPositionForFixedMode(const CVector &source, const CVector &upOffset);
 	void StartTransition(int16 mode);

@@ -38,14 +38,14 @@ inline float GetRandomFloat() { return CGeneral::GetRandomNumberInRange(0.0f, 1.
 cMusicManager::cMusicManager()
 {
 	m_bIsInitialised = FALSE;
-	unk_1 = TRUE;
-	m_bDisabled = FALSE;
 	unk_10 = FALSE;
+	m_bDisabled = FALSE;
 	m_nFrontendTrack = NO_TRACK;
 	m_nPlayingTrack = NO_TRACK;
 	m_nUpcomingMusicMode = MUSICMODE_DISABLED;
 	m_nMusicMode = MUSICMODE_DISABLED;
 	m_bSetNextStation = FALSE;
+	unk_1 = TRUE;
 	for(int32 i = 0; i < NUM_RADIOS; i++)
 		aListenTimeArray[i] = 0.0f;
 	unk_14 = -1;
@@ -590,7 +590,8 @@ void cMusicManager::ServiceGameMode()
 				m_bRadioSetByScript = FALSE;
 			}else{
 				if(gNumRetunePresses != 0){
-					if(--gRetuneCounter == 0){
+					gRetuneCounter--;
+					if(gRetuneCounter == 0){
 						m_bSetNextStation = TRUE;
 						gRetuneCounter = 0;
 					}
@@ -1265,9 +1266,13 @@ void cMusicManager::DisplayRadioStationName()
 	static uint8 nNumDisplays = 5;	// 3D07B5
 	uint16 string[72];
 	uint16 dots[4];
-	if(!(!CTimer::m_UserPause && !CTimer::m_CodePause && !TheCamera.m_WideScreenOn && PlayerInCar()
-	 && (!FindPlayerVehicle() || (!FindPlayerVehicle()->bIsLawEnforcer && FindPlayerVehicle()->m_modelIndex != MI_CHOPPER && FindPlayerVehicle()->m_modelIndex != 196
-	  && FindPlayerVehicle()->m_modelIndex != 157 && FindPlayerVehicle()->m_modelIndex != 158)))){
+	if(!(!CTimer::m_UserPause && !CTimer::m_CodePause && !TheCamera.m_WideScreenOn)){
+		nNumDisplays = 5;
+		return;
+	}
+	if(!( PlayerInCar()
+		&& (!FindPlayerVehicle() || (!FindPlayerVehicle()->bIsLawEnforcer && FindPlayerVehicle()->m_modelIndex != MI_CHOPPER && FindPlayerVehicle()->m_modelIndex != 196
+		&& FindPlayerVehicle()->m_modelIndex != 157 && FindPlayerVehicle()->m_modelIndex != 158)))){
 		nNumDisplays = 5;
 		return;
 	}
@@ -1276,117 +1281,117 @@ void cMusicManager::DisplayRadioStationName()
 		nNumDisplays = 5;
 		return;
 	}
-			uint8 station = vehicle->m_nRadioStation;
-			uint8 track;
-			if(station >= STREAMED_SOUND_CITY_AMBIENT && station <= 22)
-				station = RADIO_OFF;
-			if(station > 11 && station != STREAMED_SOUND_CUSTOM_TRACK){
-				nNumDisplays = 5;
+	uint8 station = vehicle->m_nRadioStation;
+	uint8 track;
+	if(station >= STREAMED_SOUND_CITY_AMBIENT && station <= 22)
+		station = RADIO_OFF;
+	if(station > 11 && station != STREAMED_SOUND_CUSTOM_TRACK){
+		nNumDisplays = 5;
+		return;
+	}
+	if(gNumRetunePresses != 0 && m_nFrontendTrack != STREAMED_SOUND_CUSTOM_TRACK){
+		track = station + gNumRetunePresses;
+		while(track >= NUM_RADIOS + 1)
+			track -= NUM_RADIOS + 1;
+	}else
+		track = m_nFrontendTrack;
+	uint16 *name;
+	switch(track){
+	case 0: name = TheText.Get("FEA_FM0"); break;
+	case 1: name = TheText.Get("FEA_FM1"); break;
+	case 2: name = TheText.Get("FEA_FM2"); break;
+	case 3: name = TheText.Get("FEA_FM3"); break;
+	case 4: name = TheText.Get("FEA_FM4"); break;
+	case 5: name = TheText.Get("FEA_FM5"); break;
+	case 6: name = TheText.Get("FEA_FM6"); break;
+	case 7: name = TheText.Get("FEA_FM7"); break;
+	case 8: name = TheText.Get("FEA_FM8"); break;
+	case 9: name = TheText.Get("FEA_FM9"); break;
+	case STREAMED_SOUND_CUSTOM_TRACK:
+		if(cUserTracks::Instance()->IsEmpty() || !cUserTracks::Instance()->IsActive()){
+			if(m_nFrontendTrack == STREAMED_SOUND_CUSTOM_TRACK)
+				FixRequestedTrack();
+			track = m_nFrontendTrack;
+			if(track == STREAMED_SOUND_CUSTOM_TRACK)
 				return;
-			}
-			if(gNumRetunePresses != 0 && m_nFrontendTrack != STREAMED_SOUND_CUSTOM_TRACK){
-				track = station + gNumRetunePresses;
-				while(track >= NUM_RADIOS + 1)
-					track -= NUM_RADIOS + 1;
-			}else
-				track = m_nFrontendTrack;
-			uint16 *name;
-			switch(track){
-			case 0: name = TheText.Get("FEA_FM0"); break;
-			case 1: name = TheText.Get("FEA_FM1"); break;
-			case 2: name = TheText.Get("FEA_FM2"); break;
-			case 3: name = TheText.Get("FEA_FM3"); break;
-			case 4: name = TheText.Get("FEA_FM4"); break;
-			case 5: name = TheText.Get("FEA_FM5"); break;
-			case 6: name = TheText.Get("FEA_FM6"); break;
-			case 7: name = TheText.Get("FEA_FM7"); break;
-			case 8: name = TheText.Get("FEA_FM8"); break;
-			case 9: name = TheText.Get("FEA_FM9"); break;
-			case STREAMED_SOUND_CUSTOM_TRACK:
-				if(cUserTracks::Instance()->IsEmpty() || !cUserTracks::Instance()->IsActive()){
-					if(m_nFrontendTrack == STREAMED_SOUND_CUSTOM_TRACK)
-						FixRequestedTrack();
-					track = m_nFrontendTrack;
-					if(track == STREAMED_SOUND_CUSTOM_TRACK)
-						return;
-					name = TheText.Get("FEA_NON");
-				}else
-					name = cUserTracks::Instance()->GetTrackName();
-				break;
-			case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22: name = TheText.Get("FEA_NON"); break;
-			default: return;
-			}
-			if(CHud::IsHelpMessageBeingDisplayed()){
-				nHelpMessageDelay = 30;
-				nNumDisplays = 5;
-				cDisplay = 0;
-				return;
-			}
-			if(nHelpMessageDelay != 0){
-				nHelpMessageDelay--;
-				nNumDisplays = 5;
-				cDisplay = 0;
-				return;
-			}
-			if(m_nAnnouncement != NO_TRACK)
-				unk_398 = 1;
-			if(StationsAreSame(pCurrentStation, name)){
-				if(cDisplay == 0){
-					nNumDisplays = 5;
-					return;
-				}
-				cDisplay--;
-			}else{
-				pCurrentStation = name;
-				if(track == STREAMED_SOUND_CUSTOM_TRACK)
-					unk_14 = cUserTracks::Instance()->GetCurrentTrack();
-				else
-					unk_14 = -1;
-				if(unk_398 != 0){
-					unk_398--;
-					return;
-				}
-				if(unk_10){
-					cDisplay = 0;
-					unk_10 = FALSE;
-					nNumDisplays = 5;
-					return;
-				}
-				cDisplay = 60;
-			}
-			if(cDisplay != 0 && nNumDisplays != 0){
-				cDisplay = 60;
-				nNumDisplays--;
-				return;
-			}
-			CFont::SetJustifyOff();
-			CFont::SetBackgroundOff();
-			CFont::SetPropOn();
-			CFont::SetFontStyle(0);
-			CFont::SetCentreOn();
-			CFont::SetCentreSize(260.0f);
-			CFont::SetDropColor(CRGBA(0, 0, 0, 255));
-			if(track == STREAMED_SOUND_CUSTOM_TRACK){
-				CFont::SetDropShadowPosition(1);
-				CFont::SetScale(0.425f, 0.748f);
-			}else{
-				CFont::SetDropShadowPosition(2);
-				CFont::SetScale(0.5f, 0.88f);
-			}
-			if(gNumRetunePresses != 0)
-				CFont::SetColor(CRGBA(77, 155, 210, 255));
-			else
-				CFont::SetColor(CRGBA(77, 155, 210, 255));
-			UnicodeStrcpy(string, name);
-			if(track == STREAMED_SOUND_CUSTOM_TRACK){
-				AsciiToUnicode("...", dots);
-				if(cUserTracks::Instance()->GetTrackNameLength() > 64)
-					UnicodeStrcat(string, dots);
-			}
-			CFont::PrintString(240.0f, 7.0f, string, nil);
-			CFont::DrawFonts();
-			CFont::SetCentreSize(480.0f);
+			name = TheText.Get("FEA_NON");
+		}else
+			name = cUserTracks::Instance()->GetTrackName();
+		break;
+	case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22: name = TheText.Get("FEA_NON"); break;
+	default: return;
+	}
+	if(CHud::IsHelpMessageBeingDisplayed()){
+		nHelpMessageDelay = 30;
+		nNumDisplays = 5;
+		cDisplay = 0;
+		return;
+	}
+	if(nHelpMessageDelay != 0){
+		nHelpMessageDelay--;
+		nNumDisplays = 5;
+		cDisplay = 0;
+		return;
+	}
+	if(m_nAnnouncement != NO_TRACK)
+		unk_398 = 1;
+	if(StationsAreSame(pCurrentStation, name)){
+		if(cDisplay == 0){
+			nNumDisplays = 5;
 			return;
+		}
+		cDisplay--;
+	}else{
+		pCurrentStation = name;
+		if(track == STREAMED_SOUND_CUSTOM_TRACK)
+			unk_14 = cUserTracks::Instance()->GetCurrentTrack();
+		else
+			unk_14 = -1;
+		if(unk_398 != 0){
+			unk_398--;
+			return;
+		}
+		if(unk_10){
+			cDisplay = 0;
+			unk_10 = FALSE;
+			nNumDisplays = 5;
+			return;
+		}
+		cDisplay = 60;
+	}
+	if(cDisplay != 0 && nNumDisplays != 0){
+		cDisplay = 60;
+		nNumDisplays--;
+		return;
+	}
+	CFont::SetJustifyOff();
+	CFont::SetBackgroundOff();
+	CFont::SetPropOn();
+	CFont::SetFontStyle(0);
+	CFont::SetCentreOn();
+	CFont::SetCentreSize(260.0f);
+	CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+	if(track == STREAMED_SOUND_CUSTOM_TRACK){
+		CFont::SetDropShadowPosition(1);
+		CFont::SetScale(0.425f, 0.748f);
+	}else{
+		CFont::SetDropShadowPosition(2);
+		CFont::SetScale(0.5f, 0.88f);
+	}
+	if(gNumRetunePresses != 0)
+		CFont::SetColor(CRGBA(77, 155, 210, 255));
+	else
+		CFont::SetColor(CRGBA(77, 155, 210, 255));
+	UnicodeStrcpy(string, name);
+	if(track == STREAMED_SOUND_CUSTOM_TRACK){
+		AsciiToUnicode("...", dots);
+		if(cUserTracks::Instance()->GetTrackNameLength() > 64)
+			UnicodeStrcat(string, dots);
+	}
+	CFont::PrintString(240.0f, 7.0f, string, nil);
+	CFont::DrawFonts();
+	CFont::SetCentreSize(480.0f);
+	return;
 
 }
 

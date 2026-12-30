@@ -145,6 +145,15 @@ void CPhysical::Remove()
 	}
 }
 
+static inline CEntryInfoNode *MakeEntryInfoNode(CPtrList *list, CPtrNode *listnode, CSector *sector)
+{
+	CEntryInfoNode *node = new CEntryInfoNode;
+	node->list = list;
+	node->listnode = listnode;
+	node->sector = sector;
+	return node;
+}
+
 void CPhysical::RemoveAndAdd()
 {
 	int32 x, xstart, xmid, xend;
@@ -154,6 +163,7 @@ void CPhysical::RemoveAndAdd()
 
 	// we'll try to recycle nodes from here
 	CEntryInfoNode *next = m_entryInfoList.first;
+	CEntryInfoNode *node;
 
 	CRect bounds = GetBoundRect();
 	xstart = CWorld::GetSectorIndex(bounds.left);
@@ -232,13 +242,13 @@ void CPhysical::RemoveAndAdd()
 				next->list = list;
 				next = next->next;
 			}else{
-				CPtrNode *node = list->InsertItem(this);
-				m_entryInfoList.InsertItem(list, node, s);
+				node = MakeEntryInfoNode(list, list->InsertItem(this), s);
+				m_entryInfoList.InsertNode(node);
 			}
 		}
 
 	// Remove old nodes we no longer need
-	CEntryInfoNode *node = next;
+	node = next;
 	while(node){
 		node->list->DeleteNode(node->listnode);
 		CEntryInfoNode *old = node;

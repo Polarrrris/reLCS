@@ -22,6 +22,7 @@ namespace base {
 		void Fixup(void *chunk);
 		void ReleaseRelocations(sChunkHeader *header);	// 0x22C698, name ours: gives back the memory behind the data
 		void Fixup(const sChunkHeader &header, void *chunk);
+		void *Load(void *chunk) { m_data = Fixup(chunk, false); return m_data; }
 	};
 }
 enum { CHUNK_LEVEL = 0x57524C44, CHUNK_MODEL = 0x6D646C, CHUNK_TEXLIST = 0x746578, CHUNK_ANIM = 0x616E696D, CHUNK_COLLISION = 0x636F6C32 };	// 'mdl', 'tex', 'anim', 'col2'	// names ours

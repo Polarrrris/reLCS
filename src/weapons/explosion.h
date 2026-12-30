@@ -34,5 +34,6 @@ class CExplosion { public:	// size 0x50 ok
 	static void Update();
 	static bool TestForExplosionInArea(eExplosionType, float, float, float, float, float, float);
 	static void RemoveAllExplosionsInArea(CVector, float);
+	const CVector &GetPosition() const { return m_vecPosition; }
 };
 extern CExplosion gaExplosion[NUM_EXPLOSIONS];

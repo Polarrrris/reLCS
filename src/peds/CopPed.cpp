@@ -593,7 +593,7 @@ CCopPed::CopAI()
 									if (nearPed->m_objective == OBJECTIVE_NONE && nearPed->m_nPedState == PED_WANDER_PATH
 										&& !nearPed->m_pLookTarget && nearPed->m_lookTimer < CTimer::GetTimeInMilliseconds()) {
 										CVector distToPed = GetPosition() - nearPed->GetPosition();
-										if (distToPed.MagnitudeSqr() < sq(5.0f)) {
+										if (distToPed.MagnitudeSqr() < 25.0f) {
 											if (CWorld::GetIsLineOfSightClear(GetPosition(), nearPed->GetPosition(),
 												true, false, false, false, false, false, false)) {
 												Say(SOUND_PED_COP_ASK_FOR_ID);
@@ -728,6 +728,7 @@ CCopPed::ClearPursuit()
 		SetFindPathAndFlee(CVector2D(playerPed->GetPosition().x, playerPed->GetPosition().y), 10000, true);
 	}
 }
+
 
 void
 CCopPed::SetArrestPlayer(CPed *player)
@@ -868,28 +869,17 @@ CCopPed::ProcessStingerCop()
 								CVector coors = gpThePaths->FindNodeCoorsForScript(node);
 								dir.x = GetPosition().x - coors.x;
 								dir.y = GetPosition().y - coors.y;
-								dir.z = z;
+								dir.z = 0.0f;
 							}
 							CVector cross = CrossProduct(toNode, dir);
+							float angle = 0.0f;
 							if (cross.z < 0.0f) {
-								float heading = -toNode.x;
-								float y = toNode.y;
-								if (heading == 0.0f && y == 0.0f)
-									heading = 0.0f;
-								else
-									heading = atan2f(heading, y);
-								float angle = heading + HALFPI;
+								angle = toNode.Heading () + HALFPI;
 								SetHeading(angle);
 								m_fRotationDest = m_fRotationCur = angle;
 								m_pStinger->Deploy(this);
 							} else if (cross.z > 0.0f) {
-								float heading = -toNode.x;
-								float y = toNode.y;
-								if (heading == 0.0f && y == 0.0f)
-									heading = 0.0f;
-								else
-									heading = atan2f(heading, y);
-								float angle = heading - HALFPI;
+								angle = toNode.Heading () - HALFPI;
 								SetHeading(angle);
 								m_fRotationDest = m_fRotationCur = angle;
 								m_pStinger->Deploy(this);

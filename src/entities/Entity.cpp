@@ -6,6 +6,7 @@
 
 int32 gBuildings = 0;	// number of buildings with an RSL object
 
+
 CEntity::CEntity()
 {
 	m_type = ENTITY_TYPE_NOTHING;

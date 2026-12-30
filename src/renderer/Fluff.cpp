@@ -112,7 +112,7 @@ void CMovingThings::Init()
 				PossiblyAddThisEntity((CEntity*)node->item);
 
 	for(int32 i = 0; i < 5; i++){
-		CPtrNode *node = CWorld::GetBigBuildingList(i).first;
+		CPtrNode *node = CWorld::ms_bigBuildingsList[i].first;
 		while(node){
 			CEntity *ent = (CEntity*)node->item;
 			node = node->next;
@@ -181,7 +181,7 @@ void CMovingThings::Update()
 			aMovingThings[i].Update();
 
 	for(int32 j = 0; j < 12; j++)
-		if(aScrollBars[j].IsVisible() || (CTimer::GetFrameCounter() + j) % 8 == 0)
+		if(aScrollBars[j].IsVisible() || (j +CTimer::GetFrameCounter()) % 8 == 0)
 			aScrollBars[j].Update();
 }
 
@@ -566,13 +566,16 @@ void CScrollBar::Render()
 	centre.x += m_Size.x * 20.0f;
 	centre.y += m_Size.y * 20.0f;
 	centre.z += m_Size.z * 2.5f;	// not used below
-	if(!TheCamera.IsSphereVisible(m_Position, 2.0f * 20.0f * (Abs(m_Size.x) + Abs(m_Size.y))))
+	if(!TheCamera.IsSphereVisible(m_Position, (Abs(m_Size.x) + Abs(m_Size.y)) * 20.0f * 2.0f))
 		return;
 
 	CSprite::InitSpriteBuffer();
 	uint8 r = m_uRed * m_fIntensity;
 	uint8 g = m_uGreen * m_fIntensity;
 	uint8 b = m_uBlue * m_fIntensity;
+	uint8 halfR = r / 2;
+	uint8 halfG = g / 2;
+	uint8 halfB = b / 2;
 	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)false);
 	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)true);
 	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDONE);
@@ -586,15 +589,17 @@ void CScrollBar::Render()
 		for(int32 j = 0; j < 5; j++){
 			if(((i + j * 5) & 0x1F) == 0)
 				continue;
-			CVector offset(i * m_Size.x * 0.5f, i * m_Size.y, j * m_Size.z * 0.5f);	// BUG: y is not halved (102828, no multiplication before 10283c), signs along y are twice as wide
-			CVector coors = m_Position + offset, screen;
-			float w, h;
+			// BUG: y is not halved (102828, no multiplication before 10283c), signs along y are twice as wide
+			CVector coors = m_Position + CVector(i * m_Size.x * 0.5f, i * m_Size.y, j * m_Size.z * 0.5f);
+			CVector screen;
 			if(m_MessageBar[i] & (1 << j)){
+				float w, h;
 				if(CSprite::CalcScreenCoors(coors, &screen, &w, &h, true))
 					CSprite::RenderBufferedOneXLUSprite(screen.x, screen.y, screen.z, w * m_fScale, h * m_fScale, r, g, b, 255, 1.0f / screen.z, 255);
 			}else if(m_MessageBar[i-1] & (1 << j)){
+				float w, h;
 				if(CSprite::CalcScreenCoors(coors, &screen, &w, &h, true))
-					CSprite::RenderBufferedOneXLUSprite(screen.x, screen.y, screen.z, w * m_fScale * 0.8f, h * m_fScale * 0.8f, r / 2, g / 2, b / 2, 255, 1.0f / screen.z, 255);
+					CSprite::RenderBufferedOneXLUSprite(screen.x, screen.y, screen.z, w * m_fScale * 0.8f, h * m_fScale * 0.8f, halfR, halfG, halfB, 255, 1.0f / screen.z, 255);
 			}
 		}
 	}
@@ -626,8 +631,7 @@ void CPlaneTrail::Render(float visibility)
 		if(time > 30000)
 			m_time[i] = 0;
 		if(m_time[i] != 0){
-			float fade = (30000.0f - time) / 10000.0f;
-			fade = Min(1.0f, fade);
+			float fade = Min(1.0f, (30000.0f - time) / 10000.0f);
 			TempVertexBuffer[numVerts].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR((int32)(alpha * fade)));
 			TempVertexBuffer[numVerts].SetPos(m_pos[i].x, m_pos[i].y, m_pos[i].z);
 			numVerts++;
@@ -670,9 +674,9 @@ void CPlaneTrails::Init()
 
 void CPlaneTrails::Render()
 {
-	float visibility = Min(1.0f - CWeather::Foggyness, 1.0f - CWeather::CloudCoverage);
-	visibility = Min(1.0f - CWeather::Rain, visibility);
-	visibility = Min(Max(Max(pTimeCycle->m_nCurrentSkyTopRed, pTimeCycle->m_nCurrentSkyTopGreen), pTimeCycle->m_nCurrentSkyTopBlue) / 256.0f, visibility);
+	float visibility = Min(1.0f - CWeather::CloudCoverage, 1.0f - CWeather::Foggyness);
+	visibility = Min(visibility, 1.0f - CWeather::Rain);
+	visibility = MinF(Max(Max(pTimeCycle->m_nCurrentSkyTopRed, pTimeCycle->m_nCurrentSkyTopGreen), pTimeCycle->m_nCurrentSkyTopBlue) / 256.0f, visibility);
 	if(visibility > 0.0001f)
 		for(int32 i = 0; i < 6; i++)
 			aArray[i].Render(visibility);

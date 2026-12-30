@@ -101,6 +101,7 @@ float ARRESTDIST_RIGHTOF_COP = 3.0f;
 float ARRESTDIST_MINFROM_PLAYER = 8.0f;
 float CamSphereRadiusMult = 1.55f;	// name ours
 
+
 // 277cf8
 void WellBufferMe(float target, float *currentValue, float *currentSpeed, float maxSpeed, float acceleration, bool isAngle)
 {
@@ -121,7 +122,7 @@ void WellBufferMe(float target, float *currentValue, float *currentSpeed, float 
 	else if(targetSpeed > 0.0f && *currentSpeed > targetSpeed)
 		*currentSpeed = targetSpeed;
 
-	*currentValue += *currentSpeed * MinA(10.0f, CTimer::GetTimeStep());
+	*currentValue += *currentSpeed * MinOp(10.0f, CTimer::GetTimeStep());
 }
 
 // 277e28
@@ -178,6 +179,7 @@ bool CCam::GetBoatLook_L_R_HeightOffset(float &offset)
 	}
 	return false;	// can't happen, we always get a boat pointer back
 }
+
 
 // 278148
 void CCam::GetVectorsReadyForRsl()
@@ -255,9 +257,9 @@ void CCam::Init()
 		unk_220[i] = zero;
 		unk_260[i] = 0;
 	}
+	unk_270 = 0;
 	unk_290 = 0;
 	unk_294 = 0;
-	unk_270 = 0;
 }
 
 // 278558
@@ -323,7 +325,7 @@ void CCam::LookBehind()
 				CVector ExtraFwd(0.0f, 0.0f, 0.0f);
 				((CVehicle*)CamTargetEntity)->pDriver->m_pedIK.GetComponentPosition(ExtraFwd, PED_HEAD);
 				ExtraFwd += CTimer::GetTimeStep() * ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed - EntityPos(CamTargetEntity);
-				FrontDist += 0.2f + MaxA(DotProduct(ExtraFwd, CamTargetEntity->GetForward()), 0.0f);
+				FrontDist += 0.2f + MaxF(DotProduct(ExtraFwd, CamTargetEntity->GetForward()), 0.0f);
 			}
 			Source += FrontDist * Front;
 			Front = -Front;
@@ -384,8 +386,8 @@ void CCam::LookLeft()
 		CVector TopRight = EntityPos(CamTargetEntity);
 		TopRight += max.x * CamTargetEntity->GetRight();
 		TopRight += max.z * CamTargetEntity->GetUp();
-		float Height = MinA(MaxA(TopRight.z, m_cvecTargetCoorsForFudgeInter.z) + 0.1f, OrigZ);
-		Source.z = MaxA(Height, Source.z);
+		float Height = MinF(MaxF(TopRight.z, m_cvecTargetCoorsForFudgeInter.z) + 0.1f, OrigZ);
+		Source.z = MaxF(Source.z, Height);
 		Front = EntityPos(CamTargetEntity) - Source;
 		Front.z += 1.1f;
 		if(Mode == MODE_BEHINDBOAT)
@@ -454,8 +456,8 @@ void CCam::LookRight()
 		CVector TopLeft = EntityPos(CamTargetEntity);
 		TopLeft += colModel->boundingBox.min.x * CamTargetEntity->GetRight();
 		TopLeft += max.z * CamTargetEntity->GetUp();
-		float Height = MinA(MaxA(TopLeft.z, m_cvecTargetCoorsForFudgeInter.z) + 0.1f, OrigZ);
-		Source.z = MaxA(Height, Source.z);
+		float Height = MinF(MaxF(TopLeft.z, m_cvecTargetCoorsForFudgeInter.z) + 0.1f, OrigZ);
+		Source.z = MaxF(Source.z, Height);
 		Front = EntityPos(CamTargetEntity) - Source;
 		Front.z += 1.1f;
 		if(Mode == MODE_BEHINDBOAT)
@@ -1023,7 +1025,7 @@ void CCam::Process_Fight_Cam(const CVector &cameraTarget, float targetOrientatio
 	WellBufferMe(targetOrientation, &m_fBufferedTargetOrientation, &m_fBufferedTargetOrientationSpeed, 0.07f, 0.004f, true);
 	TargetCoors = cameraTarget + 0.1f * CVector(Cos(m_fBufferedTargetOrientation), Sin(m_fBufferedTargetOrientation), 0.0f);
 
-	TargetCamHeight = cameraTarget.z + MaxA(m_fPedBetweenCameraHeightOffset, m_fDimensionOfHighestNearCar) - Source.z + VertDist;
+	TargetCamHeight = cameraTarget.z + MaxF(m_fPedBetweenCameraHeightOffset, m_fDimensionOfHighestNearCar) - Source.z + VertDist;
 	if(TargetCamHeight > m_fCamBufferedHeight)
 		WellBufferMe(TargetCamHeight, &m_fCamBufferedHeight, &m_fCamBufferedHeightSpeed, 0.15f, 0.04f, false);
 	else
@@ -1412,11 +1414,14 @@ void CCam::MakePedsCloseToCamVanish()
 	if(entity && entity->IsPed()){
 		if(entity == FindPlayerPed()){
 			float dist = (gaTempSphereColPoints[0].GetPoint() - Source).Magnitude();
-			if(!(dist < RslCameraGetNearClipPlane(Scene.camera) + 0.1f))
-				return;
+			if(dist < RslCameraGetNearClipPlane(Scene.camera) + 0.1f){
+				entity->bUnk19 = true;
+				entity->bIsVisible = false;
+			}
+		}else{
+			entity->bUnk19 = true;
+			entity->bIsVisible = false;
 		}
-		entity->bUnk19 = true;
-		entity->bIsVisible = false;
 	}
 }
 
@@ -1711,43 +1716,44 @@ bool CCam::ProcessArrestCamTwo()
 	CPed *player = CWorld::Players[CWorld::PlayerInFocus].m_pPed;
 	float Dist = 11.5f;
 
-	if(!ResetStatics)
-		return true;
-	ResetStatics = false;
+	if(ResetStatics){
+		ResetStatics = false;
 
-	CVector TargetCoors, Delta, OtherSource;
-	if(&TheCamera.Cams[TheCamera.ActiveCam] == this)
-		OtherSource = TheCamera.Cams[(uint32)(TheCamera.ActiveCam + 1) % 2].Source;
-	else
-		OtherSource = TheCamera.Cams[TheCamera.ActiveCam].Source;
+		CVector TargetCoors, Delta, OtherSource;
+		if(&TheCamera.Cams[TheCamera.ActiveCam] == this)
+			OtherSource = TheCamera.Cams[(uint32)(TheCamera.ActiveCam + 1) % 2].Source;
+		else
+			OtherSource = TheCamera.Cams[TheCamera.ActiveCam].Source;
 
-	for(int i = 0; i <= 1; i++){
-		FOV = 60.0f;
-		TargetCoors = player->GetPosition();
-		Delta = TargetCoors - OtherSource;
-		float angle = CGeneral::GetATanOfXY(Delta.x, Delta.y);
-		int Dir = i == 0 ? 1 : -1;
-		Beta = angle;
-		float BetaOffset = DEGTORAD((float)(Dir * 80));
-		Source = TargetCoors + Dist * CVector(Cos(Beta + BetaOffset), Sin(Beta + BetaOffset), 0.0f);
+		for(int i = 0; i <= 1; i++){
+			FOV = 60.0f;
+			int Dir = i == 0 ? 1 : -1;
+			TargetCoors = player->GetPosition();
+			Delta = TargetCoors - OtherSource;
+			float angle = CGeneral::GetATanOfXY(Delta.x, Delta.y);
+			Beta = angle;
+			float BetaOffset = DEGTORAD(Dir * 80);
+			Source = TargetCoors + Dist * CVector(Cos(Beta + BetaOffset), Sin(Beta + BetaOffset), 0.0f);
 
-		CVector ToCamera = Source - TargetCoors;
-		ToCamera.Normalise();
-		TargetCoors.x += ToCamera.x * 0.4f;
-		TargetCoors.y += ToCamera.y * 0.4f;
-		if(CWorld::GetIsLineOfSightClear(Source, TargetCoors, true, true, false, true, false, true, true, false)){
-			TargetCoors.x -= ToCamera.x * 0.8f;
-			TargetCoors.y -= ToCamera.y * 0.8f;
-			TargetCoors.z += 2.2f;
-			Source.z += 5.5f;
-			m_cvecTargetCoorsForFudgeInter = TargetCoors;
-			Front = TargetCoors - Source;
-			ResetStatics = false;
-			GetVectorsReadyForRsl();
-			return true;
+			CVector ToCamera = Source - TargetCoors;
+			ToCamera.Normalise();
+			TargetCoors.x += ToCamera.x * 0.4f;
+			TargetCoors.y += ToCamera.y * 0.4f;
+			if(CWorld::GetIsLineOfSightClear(Source, TargetCoors, true, true, false, true, false, true, true, false)){
+				TargetCoors.x -= ToCamera.x * 0.8f;
+				TargetCoors.y -= ToCamera.y * 0.8f;
+				TargetCoors.z += 2.2f;
+				Source.z += 5.5f;
+				m_cvecTargetCoorsForFudgeInter = TargetCoors;
+				Front = TargetCoors - Source;
+				ResetStatics = false;
+				GetVectorsReadyForRsl();
+				return true;
+			}
 		}
+		return false;
 	}
-	return false;
+	return true;
 }
 
 // 280e28
@@ -3048,10 +3054,8 @@ void CCam::Process_LightHouse(const CVector &cameraTarget, float, float, float)
 		Source.z += 4.0f;
 		Front = cameraTarget - Source;
 		Front.Normalise();
-		Source.x -= Front.x * 4.0f;
-		Source.y -= Front.y * 4.0f;
-		Source.z -= Front.z * 4.0f;
-		Source.z = MinA(Source.z, 55.0f);
+		Source -= 4.0f * Front;
+		Source.z = Min(Source.z, 55.0f);
 		Front = cameraTarget - Source;
 	}
 
@@ -3078,7 +3082,8 @@ bool CCam::GetLookOverShoulderPos(CEntity *target, CPed *cop, CVector &targetCoo
 
 	CVector CopCoors = cop->GetPosition();
 	CVector CopToTarget = targetCoors - CopCoors;
-	CVector Side = CrossProduct(CopToTarget, CVector(0.0f, 0.0f, 1.0f));
+	float horizontal = 0.0f;
+	CVector Side = CrossProduct(CopToTarget, CVector(horizontal, horizontal, 1.0f));
 	Side.Normalise();
 	CopCoors += ARRESTDIST_RIGHTOF_COP * Side;
 	CopToTarget.Normalise();

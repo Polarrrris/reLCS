@@ -32,8 +32,10 @@ tNoise CNoise::Get(float x, float y)
 	tNoise values[2];
 	tNoise current[4];
 	tNoise next[4];
-	for(uint32 i = 0; i < 3; i++)
-		GetOctave(&current[i], &next[i], i, x, y);
+	uint32 octave = 0;
+	tNoise *p = current, *q = next;
+	for(uint32 i = 0; i < 3; i++, p++, q++)
+		GetOctave(p, q, octave++, x, y);
 	weights.x = 1.0f;
 	weights.y = 0.5f;
 	weights.z = 0.25f;
@@ -73,28 +75,30 @@ void CNoise::SetPersistence(float period)
 void CNoise::GetOctave(tNoise *current, tNoise *next, uint32 octave, float x, float y)
 {
 	tNoise weights;
-	float u = x * (1 << (m_logWidth + octave));
-	float v = y * (1 << (m_logHeight + octave));
-	float floorX = Truncate(u);
-	float floorY = Truncate(v);
+	x *= (1 << (m_logWidth + octave));
+	y *= (1 << (m_logHeight + octave));
+	float floorX = Truncate(x);
+	float floorY = Truncate(y);
 	uint32 ix = (uint32)(floorX) & m_maskX;
 	uint32 iy = (uint32)(floorY) & m_maskY;
-	u -= floorX;
-	v -= floorY;
+	float u = x - floorX;
+	float v = y - floorY;
 	tNoise corners[4];
 	weights.x = (1.0f - u) * (1.0f - v);
 	weights.y = u * (1.0f - v);
 	weights.z = u * v;	// should be (1 - u) * v: a mistake of the original
 	weights.w = u * v;
-	corners[0] = m_fields[0][ix][iy];
-	corners[1] = m_fields[0][ix + 1][iy];
-	corners[2] = m_fields[0][ix][iy + 1];
-	corners[3] = m_fields[0][ix + 1][iy + 1];
+	tNoise **field = m_fields[0];
+	corners[0] = field[ix][iy];
+	corners[1] = field[ix + 1][iy];
+	corners[2] = field[ix][iy + 1];
+	corners[3] = field[ix + 1][iy + 1];
 	*current = *(const cVuMatrix*)corners * weights;
-	corners[0] = m_fields[1][ix][iy];
-	corners[1] = m_fields[1][ix + 1][iy];
-	corners[2] = m_fields[1][ix][iy + 1];
-	corners[3] = m_fields[1][ix + 1][iy + 1];
+	field = m_fields[1];
+	corners[0] = field[ix][iy];
+	corners[1] = field[ix + 1][iy];
+	corners[2] = field[ix][iy + 1];
+	corners[3] = field[ix + 1][iy + 1];
 	*next = *(const cVuMatrix*)corners * weights;
 }
 

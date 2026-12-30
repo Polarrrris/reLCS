@@ -976,7 +976,7 @@ CHeli::TestRocketCollision(CVector *rocketPos)
 	bool hit = false;
 
 	for(int32 i = 0; i < NUM_HELIS; i++){
-		if(pHelis[i] && !pHelis[i]->bExplosionProof){
+		if(pHelis[i] && !pHelis[i]->GetExplosionProof()){
 			CVector dist;
 			dist = *rocketPos - pHelis[i]->GetPosition();
 			if(dist.MagnitudeSqr() < SQR(8.0f)){

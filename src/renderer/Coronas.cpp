@@ -343,13 +343,14 @@ void CCoronas::RenderReflections()
 			   aCoronas[i].reflection == 0)
 				continue;
 
+			const CVector &pos = aCoronas[i].coors;
 			// check if we want a reflection on this corona
 			if(aCoronas[i].renderReflection){
 				if(((CTimer::m_FrameCounter + i) & 0xF) == 0 &&
-				   CWorld::ProcessVerticalLine(aCoronas[i].coors, -1000.0f, point, entity, true, false, false, false, true, false, 0))
+				   CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, 0))
 					aCoronas[i].heightAboveRoad = aCoronas[i].coors.z - point.GetPoint().z;
 			}else{
-				if(CWorld::ProcessVerticalLine(aCoronas[i].coors, -1000.0f, point, entity, true, false, false, false, true, false, 0)){
+				if(CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, 0)){
 					aCoronas[i].heightAboveRoad = aCoronas[i].coors.z - point.GetPoint().z;
 					aCoronas[i].renderReflection = true;
 				}
@@ -373,12 +374,13 @@ void CCoronas::RenderReflections()
 								distanceFade = 1.0f;
 							else{
 								distanceFade = 1.0f - (spriteCoors.z - fadeDistance) / fadeDistance;
-								distanceFade = Min(distanceFade, 1.0f);
-								distanceFade = Max(distanceFade, 0.0f);
+								distanceFade = Min(1.0f, distanceFade);
+								distanceFade = Max(0.0f, distanceFade);
 							}
+							distanceFade *= CWeather::WetRoads;
 							float heightFade = (20.0f - heightAboveRoad) * 230.0f;
 							float alpha = aCoronas[i].fadeAlpha * Quotient(1.0f / 20.0f, 255.0f);
-							int16 intensity = (int32)(distanceFade * CWeather::WetRoads * heightFade * alpha);
+							int16 intensity = distanceFade * heightFade * alpha;
 
 							CSprite::RenderBufferedOneXLUSprite(spriteCoors.x, spriteCoors.y, GetNearScreenZ(),
 								aCoronas[i].size * spritew * 0.75f,
@@ -402,6 +404,7 @@ void CCoronas::RenderReflections()
 		RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void *)true);
 	}
 }
+
 
 void CCoronas::RenderSunReflection()
 {

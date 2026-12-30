@@ -196,13 +196,10 @@ class CRunningScript { public:	// 0x21C
 	bool CheckDamagedWeaponType(int32 actual, int32 type);
 	float LimitAngleOnCircle(float angle) { return angle < 0.0f ? angle + 360.0f : angle; }
 	inline uint16 *GetTextByKeyFromScript();
-	void UpdateCompareFlag(bool value)
+	void SetCompareFlag(bool flag)	// name ours
 	{
-		bool flag = false;
-		if(value)
-			flag = true;
 		if(m_bNotFlag)
-			flag = !flag;
+			flag = flag != true;
 		else
 			flag = flag != false;
 		if(m_nAndOrState == ANDOR_NONE){
@@ -210,13 +207,14 @@ class CRunningScript { public:	// 0x21C
 			return;
 		}
 		if(m_nAndOrState-- <= ANDS_8)
-			m_bCondResult = m_bCondResult && flag;
+			m_bCondResult = (m_bCondResult != false) & flag;
 		else{
-			m_bCondResult = (m_bCondResult ? true : flag) != false;
+			m_bCondResult = (m_bCondResult != false) | flag;
 			if(m_nAndOrState < ORS_1)
 				m_nAndOrState = ANDOR_NONE;
 		}
 	}
+	void UpdateCompareFlag(bool value) { SetCompareFlag(value != false); }
 };
 enum { KEY_LENGTH_IN_SCRIPT = 8 };
 enum { SAVE_HEADER_SIZE = 8, SCRIPT_DATA_SIZE = 1720, SCRIPT_SAVE_SIZE = 2000, MAX_COLLECTIVE_INDEX = 0x7FFFFFFE };	// bytes of a saved game: the fixed fields, and the size that is reserved for them (more than used), names ours except the first two
@@ -229,6 +227,7 @@ struct tScriptCorona : public cSListNode<tScriptCorona> {	// 0x28
 	int32 id; float x, y, z; float size; uint8 r, g, b; int32 type, flare;
 	static int32 NextId;	// 0x3D9C50, name ours
 	tScriptCorona(float fx, float fy, float fz) { id = NextId++; x = fx; y = fy; z = fz; }
+	~tScriptCorona() {}
 };
 int32 *GetPointerToScriptVariable(CRunningScript *script, uint32 *pIp, uint8 vartype);
 class CTheScripts { public:

@@ -71,10 +71,10 @@ bool CBulletInfo::AddBullet(CEntity *pSource, eWeaponType type, CVector vecPosit
 	gaBulletInfo[i].m_eWeaponType = type;
 	CWeaponInfo *info = CWeaponInfo::GetWeaponInfo(type);
 	int32 damage;
-	if(quadDamage)
-		damage = MinV(255, (int32)info->m_nDamage * 4);
-	else
+	if(!quadDamage)
 		damage = info->m_nDamage;
+	else
+		damage = MinV(255, info->m_nDamage * 4);
 	gaBulletInfo[i].m_nDamage = damage;
 	gaBulletInfo[i].m_vecPosition = vecPosition;
 	gaBulletInfo[i].m_vecSpeed = vecSpeed;
@@ -241,40 +241,37 @@ void CBulletInfo::Update()
 bool CBulletInfo::TestForSniperBullet(float x1, float x2, float y1, float y2, float z1, float z2)
 {
 	if(bPlayerSniperBullet){
-	float minP = 0.0f;
-	float maxP = 1.0f;
+		float minP = 0.0f;
+		float maxP = 1.0f;
 
-	float minX = Min(PlayerSniperBulletEnd.x, PlayerSniperBulletStart.x);
-	float maxX = Max(PlayerSniperBulletEnd.x, PlayerSniperBulletStart.x);
-	if(minX < x2 || maxX > x1){
-		if(minX < x1)
-			minP = Max((x1 - minX) / (maxX - minX), minP);
-		if(maxX > x2)
-			maxP = Min((maxX - x2) / (maxX - minX), maxP);
-	}else
-		return false;
+		float minX = Min(PlayerSniperBulletStart.x, PlayerSniperBulletEnd.x);
+		float maxX = Max(PlayerSniperBulletStart.x, PlayerSniperBulletEnd.x);
+		if(minX < x2 || maxX > x1){
+			if(minX < x1)
+				minP = Max(minP, (x1 - minX) / (maxX - minX));
+			if(maxX > x2)
+				maxP = Min(maxP, (maxX - x2) / (maxX - minX));
 
-	float minY = Min(PlayerSniperBulletEnd.y, PlayerSniperBulletStart.y);
-	float maxY = Max(PlayerSniperBulletEnd.y, PlayerSniperBulletStart.y);
-	if(minY < y2 || maxY > y1){	// no else here, in the original too
-		if(minY < y1)
-			minP = Max((y1 - minY) / (maxY - minY), minP);
-		if(maxY > y2)
-			maxP = Min((maxY - y2) / (maxY - minY), maxP);
-	}
+			float minY = Min(PlayerSniperBulletStart.y, PlayerSniperBulletEnd.y);
+			float maxY = Max(PlayerSniperBulletStart.y, PlayerSniperBulletEnd.y);
+			if(minY < y2 || maxY > y1){	// no else here, in the original too
+				if(minY < y1)
+					minP = Max(minP, (y1 - minY) / (maxY - minY));
+				if(maxY > y2)
+					maxP = Min(maxP, (maxY - y2) / (maxY - minY));
+			}
 
-	float minZ = Min(PlayerSniperBulletEnd.z, PlayerSniperBulletStart.z);
-	float maxZ = Max(PlayerSniperBulletEnd.z, PlayerSniperBulletStart.z);
-	if(minZ < z2 || maxZ > z1){
-		if(minZ < z1)
-			minP = Max((z1 - minZ) / (maxZ - minZ), minP);
-		if(maxZ > z2)
-			maxP = Min((maxZ - z2) / (maxZ - minZ), maxP);
-	}else
-		return false;
-
-	if(minP <= maxP)
-		return true;
+			float minZ = Min(PlayerSniperBulletStart.z, PlayerSniperBulletEnd.z);
+			float maxZ = Max(PlayerSniperBulletStart.z, PlayerSniperBulletEnd.z);
+			if(minZ < z2 || maxZ > z1){
+				if(minZ < z1)
+					minP = Max(minP, (z1 - minZ) / (maxZ - minZ));
+				if(maxZ > z2)
+					maxP = Min(maxP, (maxZ - z2) / (maxZ - minZ));
+				if(minP <= maxP)
+					return true;
+			}
+		}
 	}
 	return false;
 }

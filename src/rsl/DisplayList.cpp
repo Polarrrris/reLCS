@@ -61,14 +61,14 @@ CopyPicture(uint64 *packet)	// 0x2B5250
 	((uint32*)packet)[3] = 0x50000005;	// VIF: direct
 	packet[2] = 1ULL << 60 | 0x8004;	// 4 registers
 	packet[3] = 0xE;
-	packet[4] = (uint64)(source >> 6) | (uint64)(width >> 6) << 16 | (uint64)(dest >> 6) << 32 | (uint64)(width >> 6) << 48;
 	packet[5] = GS_BITBLTBUF;
-	packet[6] = 0;
+	packet[4] = (uint64)(width >> 6) << 48 | (uint64)(dest >> 6) << 32 | (uint64)(width >> 6) << 16 | (uint64)(source >> 6);
 	packet[7] = GS_TRXPOS;
-	packet[8] = (uint64)height << 32 | width;
+	packet[6] = 0;
 	packet[9] = GS_TRXREG;
-	packet[10] = 2;		// from the memory of the GS to itself
+	packet[8] = (uint64)height << 32 | width;
 	packet[11] = GS_TRXDIR;
+	packet[10] = 2;		// from the memory of the GS to itself
 	FlushCache(0);
 	DmaSend(1, packet);
 	DmaWait(1, 1000);
@@ -108,9 +108,9 @@ sDisplayList::EndFrame()
 	SendBuffer();
 	m_ready = -1;
 	DmaSendChainDouble(start, tag);
-	do
-		WaitForVBlank();
-	while((uint32)m_vblanks < 2);	// 30 pictures a second at most
+	WaitForVBlank();
+	while((uint32)m_vblanks < 2)
+		WaitForVBlank();	// 30 pictures a second at most
 	m_vblanks = 0;
 	m_ready = m_building;
 	SwapPictures();
@@ -225,7 +225,9 @@ cGSDevice::SetWrap(int32 u, int32 v)
 	if(u != m_wrapU || v != m_wrapV){
 		m_wrapU = u;
 		m_wrapV = v;
-		uint32 clamp = u != 0;
+		uint32 clamp = 0;
+		if(u)
+			clamp |= 1;
 		if(v)
 			clamp |= 4;
 		SetGSRegister(&gDisplayList, GS_CLAMP_1, clamp);
@@ -240,10 +242,16 @@ cGSDevice::SetRegion(int32 u, int32 v, int32 minU, int32 maxU, int32 minV, int32
 		m_wrapU = u;
 		m_wrapV = v;
 		uint64 clamp = 0;
-		if(u)
-			clamp = (uint64)(uint32)(minU << 4) | 2 | (uint64)(uint32)(maxU << 14);
-		if(v)
-			clamp = clamp | 8 | (uint64)(uint32)minV << 24 | (uint64)(uint32)maxV << 34;
+		if(u){
+			clamp |= 2;
+			clamp |= (uint32)(minU << 4);
+			clamp |= (uint32)(maxU << 14);
+		}
+		if(v){
+			clamp |= 8;
+			clamp |= (uint64)(uint32)minV << 24;
+			clamp |= (uint64)(uint32)maxV << 34;
+		}
 		SetGSRegister(&gDisplayList, GS_CLAMP_1, clamp);
 	}
 }
@@ -300,5 +308,6 @@ uint32 sDisplayList::GetUsed()	// 0x1D0318
 {
 	uint8 *buffer = m_buffers[m_building];
 	sQuad *beforeStart = (sQuad*)(buffer - sizeof(sQuad));
-	return ((sQuad*)m_current - beforeStart) * sizeof(sQuad) + (buffer + BUFFERSIZE - m_end);
+	uint8 *end = buffer + BUFFERSIZE;
+	return ((sQuad*)m_current - beforeStart) * sizeof(sQuad) + (end - m_end);
 }

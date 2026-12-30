@@ -27,10 +27,8 @@ RslAnimBlendElementGroupUpdateAnimations(RslElementGroup *group, float timeDelta
 	next = (CAnimBlendAssociation*)data->link.next;
 	if(next == nil)
 		return;
-
-	i = 0;
-	updateData.hasPartial = 0;
-	while(next && i < 11){
+	updateData.hasPartial = 0; i = 0;
+	do{
 		assoc = next;
 		next = assoc->next;
 		if(timeDelta != 0.0f && !assoc->UpdateBlend(timeDelta))
@@ -46,7 +44,7 @@ RslAnimBlendElementGroupUpdateAnimations(RslElementGroup *group, float timeDelta
 			totalLength += assoc->hierarchy->totalLength / assoc->speed * assoc->blendAmount;
 		}else
 			updateData.hasPartial = 1;
-	}
+	}while(next && i < 11);
 	updateData.nodes[i] = nil;
 
 	AnimBlendNodeData *nodes = data->nodes;
@@ -66,11 +64,11 @@ RslAnimBlendElementGroupUpdateAnimations(RslElementGroup *group, float timeDelta
 	}
 
 	if(timeDelta > 0.0f)
-		for(assoc = (CAnimBlendAssociation*)data->link.next; assoc; assoc = assoc->next){
+		for(next = (CAnimBlendAssociation*)data->link.next; next; next = next->next){
 			if(totalLength == 0.0f)
-				assoc->UpdateTime(timeDelta, 1.0f);
+				next->UpdateTime(timeDelta, 1.0f);
 			else
-				assoc->UpdateTime(timeDelta, totalBlend / totalLength);
+				next->UpdateTime(timeDelta, totalBlend / totalLength);
 		}
 	RslNodeUpdateObjects(RslObjectGetParent(group));
 }
@@ -84,9 +82,11 @@ RslAnimBlendNodeUpdateKeyframes(AnimBlendNodeData *nodes, AnimBlendUpdateData *u
 	for(node = updateData->nodes; *node; node++){
 		CAnimBlendAssociation *assoc = (*node)->association;
 		for(i = 0; i < numNodes; i++){
-			if((nodes[i].flag & AnimBlendNodeData::VELOCITY_EXTRACTION) == 0 || gpAnimBlendElementGroup->velocity2d == nil)
-				if((*node)[i].sequence)
+			if((nodes[i].flag & AnimBlendNodeData::VELOCITY_EXTRACTION) == 0 || gpAnimBlendElementGroup->velocity2d == nil){
+				CAnimBlendNode *n = &(*node)[i];
+				if(n->sequence)
 					(*node)[i].FindKeyFrame(assoc->currentTime - assoc->timeStep);
+			}
 		}
 	}
 }
@@ -297,14 +297,17 @@ NodeUpdateCallBackWith3dVelocityExtractionSkinned(AnimBlendNodeData *node, void 
 		xform->q.real = rot.w;
 	}
 	if((node->flag & AnimBlendNodeData::IGNORE_TRANSLATION) == 0){
-		*gpAnimBlendElementGroup->velocity3d = trans - cur;
+		RslV3
+		*t = &xform->t;
+		CVector *velocity =gpAnimBlendElementGroup->velocity3d;
+		*velocity = trans - cur;
 		if(looped)
 			*gpAnimBlendElementGroup->velocity3d += end;
 		pos -= trans;
 		xform->t = pos;
 		xform->t.x += node->resetPos.x;
-		xform->t.y += node->resetPos.y;
-		xform->t.z += node->resetPos.z;
+		t->y += node->resetPos.y;
+		t->z += node->resetPos.z;
 	}
 }
 

@@ -55,6 +55,7 @@ int32 idleAnimBlockIndex = 0;	// 0x3D902C
 void AnimBlockRemoved(int32 animBlock);	// 0x18A0F8, empty
 CPad *GetPadFromPlayer(CPlayerPed *);
 
+
 CPlayerPed::CPlayerPed() : CPed(PEDTYPE_PLAYER1), m_fMoveSpeed(0.0f), unk_BAC(true)
 {
 	SetModelIndex(MI_PLAYER);
@@ -155,8 +156,8 @@ CPlayerPed::SetInitialState()
 	m_fleeTimer = 0;
 	m_objective = OBJECTIVE_NONE;
 	m_prevObjective = OBJECTIVE_NONE;
-	SetUsesCollision(true);
 	unk_144 = 1;
+	SetUsesCollision(true);
 	ClearAimFlag();
 	ClearLookFlag();
 	bIsPointingGunAt = false;
@@ -166,8 +167,8 @@ CPlayerPed::SetInitialState()
 	RslAnimBlendElementGroupRemoveAllAssociations(GetClump());
 	SetPedState(PED_IDLE);
 	SetMoveState(PEDMOVE_STILL);
-	m_nLastPedState = PED_NONE;
-	m_animGroup = (AssocGroupId)31;
+	SetLastPedState( PED_NONE);
+	m_animGroup = ASSOCGRP_PLAYER;
 	m_fMoveSpeed = 0.0f;
 	m_nSelectedWepSlot = 0;
 	m_nEvadeAmount = 0;
@@ -177,7 +178,7 @@ CPlayerPed::SetInitialState()
 	m_bCanBeDamaged = true;
 	m_pedStats->m_temper = 50;
 	m_fWalkAngle = 0.0f;
-	if (m_attachedTo && !bUsesCollision)
+	if (m_attachedTo &&bUsesCollision == false)
 		bUsesCollision = true;
 	m_attachedTo = nil;
 	m_attachWepAmmo = 0;
@@ -1658,18 +1659,18 @@ CPlayerPed::FindWeaponLockOnTarget()
 	obj = CPools::GetObjectPool()->GetAt(m_nTargettableObjects[3]);
 	if (obj && !obj->bHasBeenDamaged && CanIKReachThisTarget(obj->GetPosition(), GetWeapon(), true))
 		EvaluateTarget(obj, &nextTarget, &lastCloseness, weaponRange, referenceBeta, true);
-	if (!nextTarget)
-		return false;
-
-	SetWeaponLockOnTarget(nextTarget);
-	bDontAllowWeaponChange = true;
-	SetPointGunAt(nextTarget);
-	bool shouldSpeak = true;
-	if (nextTarget->IsPed() && ((CPed*)nextTarget)->bNeverEverTargetThisPed)
-		shouldSpeak = false;
-	if (shouldSpeak && CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_eWeaponFire != WEAPON_FIRE_MELEE)
-		Say(117);
-	return true;
+	if (nextTarget) {
+		SetWeaponLockOnTarget(nextTarget);
+		bDontAllowWeaponChange = true;
+		SetPointGunAt(nextTarget);
+		bool shouldSpeak = true;
+		if (nextTarget->IsPed() && ((CPed*)nextTarget)->bNeverEverTargetThisPed)
+			shouldSpeak = false;
+		if (shouldSpeak && CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_eWeaponFire != WEAPON_FIRE_MELEE)
+			Say(117);
+		return true;
+	}
+	return false;
 }
 
 void
@@ -1701,18 +1702,24 @@ CPlayerPed::MovementDisabledBecauseOfTargeting()
 bool
 CPlayerPed::FindNextWeaponLockOnTarget(CEntity *previousTarget, bool lookToLeft)
 {
-	CVector distVec; // unused
+	CVector distVec;
 	CEntity *nextTarget = nil;
-	float referenceBeta = 0.0f;
 	float weaponRange = CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_fRange;
-	// nextTarget = nil; // duplicate
 	float lastCloseness = -10000.0f;
 	nextTarget = nil;
-	CGeneral::GetATanOfXY(GetForward().x, GetForward().y); // unused
+	float referenceBeta = CGeneral::GetATanOfXY(GetForward().x, GetForward().y);
 	bool fromLastPosition = false;	// name ours
-	if (!CGame::nastyGame && unk_C94 && previousTarget == nil) {
-		fromLastPosition = true;
-		referenceBeta = CGeneral::GetATanOfXY(unk_CA0.x - TheCamera.GetPosition().x, unk_CA0.y - TheCamera.GetPosition().y);
+	if (!CGame::nastyGame) {
+		if (unk_C94) {
+			if (previousTarget == nil) {
+				fromLastPosition = true;
+				referenceBeta = CGeneral::GetATanOfXY(unk_CA0.x - TheCamera.GetPosition().x, unk_CA0.y - TheCamera.GetPosition().y);
+			} else {
+				referenceBeta = CGeneral::GetATanOfXY(previousTarget->GetPosition().x - TheCamera.GetPosition().x, previousTarget->GetPosition().y - TheCamera.GetPosition().y);
+			}
+		} else {
+			referenceBeta = CGeneral::GetATanOfXY(previousTarget->GetPosition().x - TheCamera.GetPosition().x, previousTarget->GetPosition().y - TheCamera.GetPosition().y);
+		}
 	} else {
 		referenceBeta = CGeneral::GetATanOfXY(previousTarget->GetPosition().x - TheCamera.GetPosition().x, previousTarget->GetPosition().y - TheCamera.GetPosition().y);
 	}
@@ -1743,13 +1750,13 @@ CPlayerPed::FindNextWeaponLockOnTarget(CEntity *previousTarget, bool lookToLeft)
 	obj = CPools::GetObjectPool()->GetAt(m_nTargettableObjects[3]);
 	if (obj && !obj->bHasBeenDamaged && CanIKReachThisTarget(obj->GetPosition(), GetWeapon(), true))
 		EvaluateNeighbouringTarget(obj, &nextTarget, &lastCloseness, weaponRange, referenceBeta, lookToLeft, true);
-	if (!nextTarget)
-		return false;
-
-	SetWeaponLockOnTarget(nextTarget);
-	bDontAllowWeaponChange = true;
-	SetPointGunAt(nextTarget);
-	return true;
+	if (nextTarget) {
+		SetWeaponLockOnTarget(nextTarget);
+		bDontAllowWeaponChange = true;
+		SetPointGunAt(nextTarget);
+		return true;
+	}
+	return false;
 }
 
 void
@@ -1885,12 +1892,12 @@ CPlayerPed::CanIKReachThisTarget(CVector target, CWeapon *weapon, bool zRotImpor
 		if (!CWeaponInfo::GetWeaponInfo(weapon->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM) && Abs(angle) > HALFPI)
 			return false;
 	}
-	if (CWeaponInfo::GetWeaponInfo(weapon->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM))
-		return true;
-	float dist = Sqrt(SQR(target.x - GetMatrix().px) + SQR(target.y - GetMatrix().py));
-	bool tooSteep = Abs(target.z - GetMatrix().pz) > dist;
-	if (tooSteep)
-		return false;
+	if (!CWeaponInfo::GetWeaponInfo(weapon->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM)) {
+		float dist = Sqrt(SQR(target.x - GetMatrix().px) + SQR(target.y - GetMatrix().py));
+		bool tooHigh = Abs(target.z - GetMatrix().pz) > dist;
+		if (tooHigh)
+			return false;
+	}
 	return true;
 }
 

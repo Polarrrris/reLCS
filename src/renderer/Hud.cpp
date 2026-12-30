@@ -1784,10 +1784,13 @@ void CHud::NAME(int16 VALUE) \
 		CFont::SetDropColor(CRGBA(0, 0, 0, m_HudAlpha)); \
 		CFont::SetColor(CRGBA(255, 255, 255, m_HudAlpha)); \
 		CFont::SetCentreOn(); \
-		if(max > 125.0f) \
-			CFont::SetScale(FrontEndMenuManager.unk_342c30(WIDESCREEN ? 0.45f*0.75f : 0.45f), FrontEndMenuManager.unk_342c38(0.75f)); \
-		else \
-			CFont::SetScale(FrontEndMenuManager.unk_342c30(WIDESCREEN ? 0.35f*0.75f : 0.35f), FrontEndMenuManager.unk_342c38(0.6f)); \
+		if(max > 125.0f){ \
+			float scaleX = WIDESCREEN ? 0.45f*0.75f : 0.45f; \
+			CFont::SetScale(FrontEndMenuManager.unk_342c30(scaleX), FrontEndMenuManager.unk_342c38(0.75f)); \
+		}else{ \
+			float scaleX = WIDESCREEN ? 0.35f*0.75f : 0.35f; \
+			CFont::SetScale(FrontEndMenuManager.unk_342c30(scaleX), FrontEndMenuManager.unk_342c38(0.6f)); \
+		} \
 		CFont::PrintString(BAR_LEFT + (WIDESCREEN ? 12.0f : 15.0f), TOP - 4.0f, (uint16*)L"+"); \
 	} \
 }
@@ -1846,14 +1849,15 @@ void
 CHud::DrawTimeAndCashNumbers(char *str, float x, float y, uint8 blue)
 {
 	CRGBA colour(255, 255, 255, m_HudAlpha);
-	float width = WIDESCREEN ? 9.0f : 11.0f;
-	for(char *s = str; *s != '\0'; s++){
-		uint8 c = *s;
+	int32 i = 0;
+	float width = WIDESCREEN ? (WIDESCREEN ? 9.0f : 8.25f) : (WIDESCREEN ? 12.0f : 11.0f);char *p;
+	while(*(p = & str[i]) != '\0'){
+		uint8 c = *p;
 		if((uint8)(c - '0') < 10){
 			if(!blue)
 				c = c - '0';
 			else
-				c = c - '0' + 11;
+				c -= '0' - 11;
 		}else if(c == 22){
 			if(!blue)
 				colour = CRGBA(192, 155, 54, m_HudAlpha);
@@ -1868,10 +1872,12 @@ CHud::DrawTimeAndCashNumbers(char *str, float x, float y, uint8 blue)
 		float w = width;
 		if(c == 22)
 			w = width + 3.0f;
-		CRect rect(x, y, x + w, y + 10.0f);
+		float height = 10.0f;
+		CRect rect(x, y, x + w, y + height);
 		float u = column * 0.125f;
 		float v = row * 0.265625f;
 		Sprites[HUD_NUMBERS].Draw(rect, colour, u, v, u + 0.125f, v, u, v + 0.265625f, u + 0.125f, v + 0.265625f);
+		i++;
 		x += width - 2.0f;
 		if(c == 10)
 			x -= 4.0f;

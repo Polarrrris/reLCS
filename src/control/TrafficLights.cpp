@@ -111,16 +111,22 @@ int32 CTrafficLights::LightForCars2()
 
 int32 CTrafficLights::LightForCars1_Visual()
 {
-	if(!(CWeather::Wind > 1.1f))
-		return LightForCars1();
-	return CTimer::GetTimeInMilliseconds() & 0x400 ? CAR_LIGHTS_NONE : CAR_LIGHTS_YELLOW;
+	if(CWeather::Wind > 1.1f){
+		if(CTimer::GetTimeInMilliseconds() & 0x400)
+			return CAR_LIGHTS_NONE;
+		return CAR_LIGHTS_YELLOW;
+	}
+	return LightForCars1();
 }
 
 int32 CTrafficLights::LightForCars2_Visual()
 {
-	if(CWeather::Wind <= 1.1f)
-		return LightForCars2();
-	return CTimer::GetTimeInMilliseconds() & 0x400 ? CAR_LIGHTS_NONE : CAR_LIGHTS_YELLOW;
+	if(CWeather::Wind > 1.1f){
+		if(CTimer::GetTimeInMilliseconds() & 0x400)
+			return CAR_LIGHTS_NONE;
+		return CAR_LIGHTS_YELLOW;
+	}
+	return LightForCars2();
 }
 
 int32 CTrafficLights::LightForPeds()
@@ -220,8 +226,8 @@ void CTrafficLights::DisplayActualLight(CEntity *ent)
 		CBrightLights::RegisterOne(pos1, ent->GetUp(), ent->GetRight(), CVector(0.0f, 0.0f, 0.0f), id + BRIGHTLIGHT_TRAFFIC_GREEN, 0, 0, 0);
 		CBrightLights::RegisterOne(pos2, ent->GetUp(), -ent->GetRight(), CVector(0.0f, 0.0f, 0.0f), id + BRIGHTLIGHT_TRAFFIC_GREEN, 0, 0, 0);
 
-		int32 pedLight = LightForPeds();
-		if(pedLight == PED_LIGHTS_DONT_WALK){
+		phase = LightForPeds();
+		if(phase == PED_LIGHTS_DONT_WALK){
 			CShinyTexts::RegisterOne(
 				*ent * CVector(2.7f, 0.706f, -0.127f),
 				*ent * CVector(2.7f, 1.256f, -0.127f),
@@ -229,7 +235,7 @@ void CTrafficLights::DisplayActualLight(CEntity *ent)
 				*ent * CVector(2.7f, 1.256f, -0.40166664f),
 				1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f,
 				SHINYTEXT_WALK, 255, 0, 0, 60.0f);
-		}else if(pedLight == PED_LIGHTS_WALK || CTimer::GetTimeInMilliseconds() & 0x100){
+		}else if(phase == PED_LIGHTS_WALK || CTimer::GetTimeInMilliseconds() & 0x100){
 			CShinyTexts::RegisterOne(
 				*ent * CVector(2.7f, 0.706f, -0.40166664f),
 				*ent * CVector(2.7f, 1.256f, -0.40166664f),
@@ -282,7 +288,7 @@ void CTrafficLights::DisplayActualLight(CEntity *ent)
 
 		if(DotProduct(TheCamera.GetForward(), ent->GetForward()) < 0.0f)
 			CCoronas::RegisterCorona((uintptr)ent + id,
-				r * pTimeCycle->GetSpriteBrightness() * 0.7f, g * pTimeCycle->GetSpriteBrightness() * 0.7f, b * pTimeCycle->GetSpriteBrightness() * 0.7f, 255,
+				r * (pTimeCycle->GetSpriteBrightness() * 0.7f), g * (pTimeCycle->GetSpriteBrightness() * 0.7f), b * (pTimeCycle->GetSpriteBrightness() * 0.7f), 255,
 				pos1, 1.75f, 50.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 	}else if(ent->GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS_MIAMI || ent->GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS_TWOVERTICAL){
 		if(ent->GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS_MIAMI){
@@ -370,11 +376,11 @@ void CTrafficLights::DisplayActualLight(CEntity *ent)
 		if(id >= 0){
 			if(DotProduct(TheCamera.GetForward(), ent->GetForward()) > 0.0f)
 				CCoronas::RegisterCorona((uintptr)ent + id,
-					r * pTimeCycle->GetSpriteBrightness() * 0.7f, g * pTimeCycle->GetSpriteBrightness() * 0.7f, b * pTimeCycle->GetSpriteBrightness() * 0.7f, 255,
+					r * (pTimeCycle->GetSpriteBrightness() * 0.7f), g * (pTimeCycle->GetSpriteBrightness() * 0.7f), b * (pTimeCycle->GetSpriteBrightness() * 0.7f), 255,
 					pos1, 1.75f, 50.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 			else
 				CCoronas::RegisterCorona((uintptr)ent + id,
-					r * pTimeCycle->GetSpriteBrightness() * 0.7f, g * pTimeCycle->GetSpriteBrightness() * 0.7f, b * pTimeCycle->GetSpriteBrightness() * 0.7f, 255,
+					r * (pTimeCycle->GetSpriteBrightness() * 0.7f), g * (pTimeCycle->GetSpriteBrightness() * 0.7f), b * (pTimeCycle->GetSpriteBrightness() * 0.7f), 255,
 					pos2, 1.75f, 50.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 		}
 	}

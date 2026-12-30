@@ -25,6 +25,8 @@
 #include "particle.h"
 
 // the comparisons need the index as an int32; CPhysical::ProcessShiftSectorList needs GetModelIndex() as an int16
+
+
 inline int32 ModelIndexOf(const CEntity *entity) { return entity->GetModelIndex(); }	// name ours
 // abbreviate a few things
 #define PLAYER (CWorld::Players[CWorld::PlayerInFocus].m_pPed)
@@ -144,7 +146,7 @@ void CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, 
 	if(FindPlayerPed()){
 		fDist -= fRangePlayerRadius;
 		if(fDist < RslCameraGetNearClipPlane(Scene.camera))
-			RslCameraSetNearClipPlane(Scene.camera, Max(fCloseNearClipLimit, fDist));
+			RslCameraSetNearClipPlane(Scene.camera, Max(fDist,fCloseNearClipLimit));
 	}
 
 	float ViewPlaneSize = Tan(DEGTORAD(FOV) / 2.0f);
@@ -177,8 +179,7 @@ void CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, 
 		if(DotProduct(Normal, -CenterToCol) < 0.0f)
 			Normal = -Normal;	// always push away from col surface
 
-		float DistToMove = DotProduct(Normal, -Move);
-		m_vecClearGeometryVec = DistToMove * Normal;	// move source so this point is out of collision
+		m_vecClearGeometryVec = DotProduct(Normal, -Move) * Normal;	// move source so this point is out of collision
 		fClearGeomTarget = 1.0f;
 
 		if(pTargetEntity && pTargetEntity->IsPed() && RslCameraGetNearClipPlane(Scene.camera) < 2.0f * fCloseNearClipLimit){
@@ -207,7 +208,7 @@ void CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, 
 	m_fAvoidTheGeometryProbsTimer *= Pow(fAvoidProbTimerDamp, CTimer::GetTimeStep());
 	WellBufferMe(fClearGeomTarget, &fClearGeomAmount, &fClearGeomAmountSpeed, 0.2f, 0.05f, false);
 
-	m_vecClearGeometryVec *= fClearGeomAmount;
+	m_vecClearGeometryVec = fClearGeomAmount * m_vecClearGeometryVec;
 	m_bMoveCamToAvoidGeom = true;
 }
 
@@ -856,10 +857,8 @@ void CCamera::LoadTrainCamNodes(const char *name)
 	len = CFileMgr::LoadFile(filename, buf, 16384, "r");
 
 	for(i = 0; i < 50; i++){
-		if(TheCamera.m_arrTrainCamNode[i].m_cvecCamPosition.x == 0.0f)	// sic: the original compares and drops the result
-			TheCamera.m_arrTrainCamNode[i].m_cvecPointToLookAt = CVector(0.0f, 0.0f, 0.0f);
-		else
-			TheCamera.m_arrTrainCamNode[i].m_cvecPointToLookAt = CVector(0.0f, 0.0f, 0.0f);
+		TheCamera.m_arrTrainCamNode[i].m_cvecCamPosition == CVector(0.0f, 0.0f, 0.0f);	// sic: comparison, not assignment
+		TheCamera.m_arrTrainCamNode[i].m_cvecPointToLookAt = CVector(0.0f, 0.0f, 0.0f);
 		TheCamera.m_arrTrainCamNode[i].m_cvecMinPointInRange = CVector(0.0f, 0.0f, 0.0f);
 		TheCamera.m_arrTrainCamNode[i].m_cvecMaxPointInRange = CVector(0.0f, 0.0f, 0.0f);
 		TheCamera.m_arrTrainCamNode[i].m_fDesiredFOV = 0.0f;
@@ -926,7 +925,7 @@ void CCamera::LoadTrainCamNodes(const char *name)
 			}
 			bufpos++;
 			field++;
-			for(tokpos = 13; tokpos >= 0; tokpos--)
+			for(tokpos = 0; tokpos < 14; tokpos++)
 				token[tokpos] = 0;
 			tokpos = 0;
 			break;
@@ -979,7 +978,7 @@ void CCamera::LoadTrainCamNodes(const char *name)
 			}
 			bufpos++;
 			field++;
-			for(tokpos = 13; tokpos >= 0; tokpos--)
+			for(tokpos = 0; tokpos < 14; tokpos++)
 				token[tokpos] = 0;
 			tokpos = 0;
 			break;
@@ -1440,16 +1439,16 @@ void CCamera::CalculateDerivedValues()
 	float s = sinf(hfov);
 
 	// right plane
-	m_vecFrustumNormals[0] = CVector(c, -s, 0.0f);
+	m_vecFrustumNormalRight = CVector(c, -s, 0.0f);
 	// left plane
-	m_vecFrustumNormals[1] = CVector(-c, -s, 0.0f);
+	m_vecFrustumNormalLeft = CVector(-c, -s, 0.0f);
 
 	c = cosf(hfov * 0.7f);
 	s = sinf(hfov * 0.7f);
 	// bottom plane
-	m_vecFrustumNormals[2] = CVector(0.0f, -s, -c);
+	m_vecFrustumNormalBottom = CVector(0.0f, -s, -c);
 	// top plane
-	m_vecFrustumNormals[3] = CVector(0.0f, -s, c);
+	m_vecFrustumNormalTop = CVector(0.0f, -s, c);
 
 	if(fx == 0.0f && fy == 0.0f)
 		fx = 0.0001f;
@@ -2028,9 +2027,11 @@ void CCamera::StartTransition(int16 newMode)
 
 	case CCam::MODE_CAM_ON_A_STRING:
 		if(m_bLookingAtPlayer == true && !m_bJustCameOutOfGarage){
-			bool fromFixed = true;
+			bool fromFixed;
 			m_bUseTransitionBeta = true;
-			if(Cams[ActiveCam].Mode != CCam::MODE_FIXED)
+			if(Cams[ActiveCam].Mode == CCam::MODE_FIXED)
+				fromFixed = true;
+			else
 				fromFixed = false;
 			camBeta = CGeneral::GetATanOfXY(Cams[ActiveCam].Front.x, Cams[ActiveCam].Front.y);
 			if(fromFixed)	// both arms gave the same code
@@ -2188,7 +2189,7 @@ void CCamera::UpdateSoundDistances()
 	CEntity *entity;
 	CColPoint colPoint;
 	float f;
-	int32 n;
+	int8 n;
 
 	if((Cams[ActiveCam].Mode == CCam::MODE_1STPERSON ||
 	    Cams[ActiveCam].Mode == CCam::MODE_SNIPER ||
@@ -2361,6 +2362,7 @@ void CCamera::TakeControlWithSpline(int16 typeOfSwitch)
 // not in reVC, names ours
 static float fHeliCamWaterOffset = 1.0f;	// 0x3D6FE0
 static float fBoatCamWaterOffset = 1.0f;	// 0x3D6FE4
+
 
 // 294bb0
 bool CCamera::TryToStartNewCamMode(int32 obbeMode)
@@ -2848,12 +2850,12 @@ bool CCamera::IsSphereVisible(const CVector &center, float radius, const CMatrix
 	TransformPointBreak(c, *mat, center);
 	if(c.y + radius < CDraw::GetNearClipZ()) return false;
 	if(c.y - radius > CDraw::GetFarClipZ()) return false;
-	if(c.x * m_vecFrustumNormals[0].x + c.y * m_vecFrustumNormals[0].y > radius) return false;
-	if(c.x * m_vecFrustumNormals[1].x + c.y * m_vecFrustumNormals[1].y > radius) return false;
-	normal = &m_vecFrustumNormals[2];
-	if(c.y * normal->y + c.z * normal->z > radius) return false;
-	normal = &m_vecFrustumNormals[3];
-	if(c.y * normal->y + c.z * normal->z > radius) return false;
+	if(c.x * m_vecFrustumNormalRight.x + c.y * m_vecFrustumNormalRight.y > radius) return false;
+	if(c.x * m_vecFrustumNormalLeft.x + c.y * m_vecFrustumNormalLeft.y > radius) return false;
+	const CVector *normal2 = &m_vecFrustumNormalBottom;
+	if(c.y * normal2->y + c.z * normal2->z > radius) return false;
+	const CVector *normal3 = &m_vecFrustumNormalTop;
+	if(c.y * normal3->y + c.z * normal3->z > radius) return false;
 	return true;
 }
 

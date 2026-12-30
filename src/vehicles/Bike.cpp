@@ -219,6 +219,7 @@ CBike::SetupModelNodes()
 	CElementGroupModelInfo::FillNodeArray((RslElementGroup*)m_rslObject, m_aBikeNodes);
 }
 
+
 void
 CBike::SetupSuspensionLines()
 {
@@ -2542,56 +2543,56 @@ CBike::ProcessEntityCollision(CEntity *ent, CColPoint *colpoints)
 		bVehicleColProcessed = true;
 
 	if(GetIsTouching(ent)){
-	colModel = GetColModel();
-	CColModel *entColModel = ent->GetColModel();
+		colModel = GetColModel();
+		CColModel *entColModel = ent->GetColModel();
 
-	int numCollisions;
-	int numWheelCollisions = 0;
-	float prevRatios[4] = { m_aSuspensionSpringRatio[0], m_aSuspensionSpringRatio[1], m_aSuspensionSpringRatio[2], m_aSuspensionSpringRatio[3] };
+		int numCollisions;
+		int numWheelCollisions = 0;
+		float prevRatios[4] = { m_aSuspensionSpringRatio[0], m_aSuspensionSpringRatio[1], m_aSuspensionSpringRatio[2], m_aSuspensionSpringRatio[3] };
 
-	if(m_bIsVehicleBeingShifted || bSkipLineCol || ent->IsPed() ||
-	   GetModelIndex() == MI_DODO && ent->IsVehicle())
-		colModel->numLines = 0;
+		if(m_bIsVehicleBeingShifted || bSkipLineCol || ent->IsPed() ||
+		   GetModelIndex() == MI_DODO && ent->IsVehicle())
+			colModel->numLines = 0;
 
-	numCollisions = CCollision::ProcessColModels(GetMatrix(), *colModel, ent->GetMatrix(), *entColModel,
-		colpoints, m_aWheelColPoints, m_aSuspensionSpringRatio);
+		numCollisions = CCollision::ProcessColModels(GetMatrix(), *colModel, ent->GetMatrix(), *entColModel,
+			colpoints, m_aWheelColPoints, m_aSuspensionSpringRatio);
 
-	// m_aSuspensionSpringRatio are now set to the point where the tyre touches ground.
-	// In ProcessControl these will be re-normalized to ignore the tyre radius.
+		// m_aSuspensionSpringRatio are now set to the point where the tyre touches ground.
+		// In ProcessControl these will be re-normalized to ignore the tyre radius.
 
-	if(colModel->numLines == 0)
-		colModel->numLines = 4;
-	else{
-		for(i = 0; i < 4; i++)
-			if(m_aSuspensionSpringRatio[i] < 1.0f && m_aSuspensionSpringRatio[i] < prevRatios[i]){
-				numWheelCollisions++;
+		if(colModel->numLines == 0)
+			colModel->numLines = 4;
+		else{
+			for(i = 0; i < 4; i++)
+				if(m_aSuspensionSpringRatio[i] < 1.0f && m_aSuspensionSpringRatio[i] < prevRatios[i]){
+					numWheelCollisions++;
 
-				// wheel is touching a physical
-				if(ent->IsVehicle() || ent->IsObject()){
-					CPhysical *phys = (CPhysical*)ent;
+					// wheel is touching a physical
+					if(ent->IsVehicle() || ent->IsObject()){
+						CPhysical *phys = (CPhysical*)ent;
 
-					m_aGroundPhysical[i] = phys;
-					phys->RegisterReference((CEntity**)&m_aGroundPhysical[i]);
-					m_aGroundOffset[i] = m_aWheelColPoints[i].point - phys->GetPosition();
+						m_aGroundPhysical[i] = phys;
+						phys->RegisterReference((CEntity**)&m_aGroundPhysical[i]);
+						m_aGroundOffset[i] = m_aWheelColPoints[i].point - phys->GetPosition();
+					}
+
+					m_nSurfaceTouched = m_aWheelColPoints[i].GetSurfaceB();
+					if(ent->IsBuilding())
+						m_pCurGroundEntity = ent;
 				}
+		}
 
-				m_nSurfaceTouched = m_aWheelColPoints[i].surfaceB.type;
-				if(ent->IsBuilding())
-					m_pCurGroundEntity = ent;
-			}
-	}
+		if(numCollisions > 0 || numWheelCollisions > 0){
+			AddCollisionRecord(ent);
+			if(!ent->IsBuilding())
+				((CPhysical*)ent)->AddCollisionRecord(this);
 
-	if(numCollisions > 0 || numWheelCollisions > 0){
-		AddCollisionRecord(ent);
-		if(!ent->IsBuilding())
-			((CPhysical*)ent)->AddCollisionRecord(this);
+			if(numCollisions > 0)
+				if(ent->IsBuilding() || ent->IsObject() && ((CPhysical*)ent)->bInfiniteMass)
+					SetHasHitWall(true);
+		}
 
-		if(numCollisions > 0)
-			if(ent->IsBuilding() || ent->IsObject() && ((CPhysical*)ent)->bInfiniteMass)
-				SetHasHitWall(true);
-	}
-
-	return numCollisions;
+		return numCollisions;
 	}
 	return 0;
 }

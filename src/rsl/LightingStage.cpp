@@ -66,7 +66,7 @@ cLightingStage::SetFlags(int32 flag)
 }
 
 #ifndef LCS_LIBRW
-static void WriteRectangle(uint32 sourceWidth, uint32 sourceHeight, uint32 width, uint32 height, uint64 *p);	// 0x2EA6A0
+static uint64 *WriteRectangle(uint32 sourceWidth, uint32 sourceHeight, uint32 width, uint32 height, uint64 *p);	// 0x2EA6A0
 #else
 #include "fakersl.h"
 #endif
@@ -126,7 +126,7 @@ cLightingStage::MakeTexture(uint32 source, uint32 sourceFormat, uint32 sourceWid
 }
 
 #ifndef LCS_LIBRW
-static void
+static uint64 *
 WriteRectangle(uint32 sourceWidth, uint32 sourceHeight, uint32 width, uint32 height, uint64 *p)
 {
 	uint64 v = (uint64)(sourceHeight * 16) << 16;
@@ -160,6 +160,8 @@ WriteRectangle(uint32 sourceWidth, uint32 sourceHeight, uint32 width, uint32 hei
 	p[2] = 0x80808080;
 	p[5] = 5;
 	p[4] = y | x;
+	p += 6;
+	return p;
 }
 #endif
 

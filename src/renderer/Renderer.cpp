@@ -198,6 +198,7 @@ void CRenderer::RenderVehicles()
 	gbLighting = false;
 }
 
+
 void CRenderer::RenderBoats()
 {
 	gbLighting = true;

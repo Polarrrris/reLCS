@@ -9,6 +9,8 @@
 // In place, not as calls: a CVuVector goes back in four registers and from there through memory, for which a small processor waits every time
 struct sRows { float32x4_t right, up, at, pos; };
 static inline sRows Load(const cVuMatrix &m) { return { vld1q_f32(&m.right.x), vld1q_f32(&m.up.x), vld1q_f32(&m.at.x), vld1q_f32(&m.pos.x) }; }
+
+
 static inline float32x4_t
 Transform(const sRows &m, float32x4_t v)
 {
@@ -28,8 +30,282 @@ Multiply(cVuMatrix *r, const cVuMatrix &a, const cVuMatrix &b)	// r may be a or 
 }
 #endif
 
+struct CQuad { uint128 q; };
+
 cVuMatrix::cVuMatrix() {}
 
+// Written in assembler for vector unit 0 in the original: the results by value go straight to the address in $4, which is not returned in $2,
+// and most of them do not start at a multiple of 8. Below the same in C++ for other machines
+#ifndef LCS_PC
+#define VU_FUNCTION(name, code) __asm__(".text\n.align 3\n.globl " #name "\n.ent " #name "\n" #name ":\n.set noreorder\n.set noat\n" code ".set at\n.set reorder\n.end " #name "\n");
+
+VU_FUNCTION(__as__9cVuMatrixRC9cVuMatrix,	// returns the source
+	"lq $2,0($5)\n"
+	"lq $3,16($5)\n"
+	"sq $2,0($4)\n"
+	"sq $3,16($4)\n"
+	"lq $2,32($5)\n"
+	"lq $3,48($5)\n"
+	"sq $2,32($4)\n"
+	"sq $3,48($4)\n"
+	"jr $31\n"
+	"add $2,$0,$5\n")
+
+VU_FUNCTION(__ml__FRC9cVuMatrixT0,	// a * b
+	"lqc2 vf05,0($5)\n"
+	"lqc2 vf06,16($5)\n"
+	"lqc2 vf07,32($5)\n"
+	"lqc2 vf08,48($5)\n"
+	"lqc2 vf01,0($6)\n"
+	"lqc2 vf02,16($6)\n"
+	"lqc2 vf03,32($6)\n"
+	"lqc2 vf04,48($6)\n"
+	"vmulax.xyzw ACC,vf05,vf01x\n"
+	"vmadday.xyzw ACC,vf06,vf01y\n"
+	"vmaddaz.xyzw ACC,vf07,vf01z\n"
+	"vmaddw.xyzw vf09,vf08,vf01w\n"
+	"vmulax.xyzw ACC,vf05,vf02x\n"
+	"vmadday.xyzw ACC,vf06,vf02y\n"
+	"vmaddaz.xyzw ACC,vf07,vf02z\n"
+	"vmaddw.xyzw vf10,vf08,vf02w\n"
+	"vmulax.xyzw ACC,vf05,vf03x\n"
+	"vmadday.xyzw ACC,vf06,vf03y\n"
+	"vmaddaz.xyzw ACC,vf07,vf03z\n"
+	"vmaddw.xyzw vf11,vf08,vf03w\n"
+	"vmulax.xyzw ACC,vf05,vf04x\n"
+	"vmadday.xyzw ACC,vf06,vf04y\n"
+	"vmaddaz.xyzw ACC,vf07,vf04z\n"
+	"vmaddw.xyzw vf12,vf08,vf04w\n"
+	"sqc2 vf09,0($4)\n"
+	"sqc2 vf10,16($4)\n"
+	"sqc2 vf11,32($4)\n"
+	"sqc2 vf12,48($4)\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(__ml__FRC9cVuMatrixRC9CVuVector,	// m * v
+	"lqc2 vf05,0($6)\n"
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,16($5)\n"
+	"lqc2 vf03,32($5)\n"
+	"lqc2 vf04,48($5)\n"
+	"vmulax.xyzw ACC,vf01,vf05x\n"
+	"vmadday.xyzw ACC,vf02,vf05y\n"
+	"vmaddaz.xyzw ACC,vf03,vf05z\n"
+	"vmaddw.xyzw vf02,vf04,vf05w\n"
+	"sqc2 vf02,0($4)\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(__pl__FRC9CVuVectorT0,
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,0($6)\n"
+	"vadd.xyzw vf03,vf02,vf01\n"
+	"nop\n"
+	"nop\n"
+	"nop\n"
+	"sqc2 vf03,0($4)\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(__mi__FRC9CVuVectorT0,
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,0($6)\n"
+	"vsub.xyzw vf03,vf01,vf02\n"
+	"nop\n"
+	"nop\n"
+	"nop\n"
+	"sqc2 vf03,0($4)\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(DotProduct4__FRC9CVuVectorT0,
+	"vaddw.x vf04,vf00,vf00w\n"
+	"lqc2 vf01,0($4)\n"
+	"lqc2 vf02,0($5)\n"
+	"vmul.xyzw vf03,vf02,vf01\n"
+	"vmulax.x ACC,vf04,vf03x\n"
+	"vmadday.x ACC,vf04,vf03y\n"
+	"vmaddaz.x ACC,vf04,vf03z\n"
+	"vmaddw.x vf02,vf04,vf03w\n"
+	"nop\n"
+	"nop\n"
+	"nop\n"
+	"qmfc2 $2,vf02\n"
+	"nop\n"
+	"mtc1 $2,$f0\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(CrossProduct3__FRC9CVuVectorT0,	// w = 0
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,0($6)\n"
+	"vopmula.xyz ACC,vf01,vf02\n"
+	"vopmsub.xyz vf03,vf02,vf01\n"
+	"nop\n"
+	"nop\n"
+	"nop\n"
+	"nop\n"
+	"sqc2 vf03,0($4)\n"
+	"jr $31\n"
+	"sw $0,12($4)\n")
+
+VU_FUNCTION(Normalise3__FR9CVuVector,	// w = 0
+	"lqc2 vf01,0($4)\n"
+	"vmul.xyz vf02,vf01,vf01\n"
+	"vmulax.w ACC,vf00,vf02x\n"
+	"vmadday.w ACC,vf00,vf02y\n"
+	"vmaddz.w vf02,vf00,vf02z\n"
+	"vrsqrt Q,vf00w,vf02w\n"
+	"vwaitq\n"
+	"vmulq.xyzw vf01,vf01,Q\n"
+	"sqc2 vf01,0($4)\n"
+	"jr $31\n"
+	"sw $0,12($4)\n")
+
+VU_FUNCTION(NormaliseAndGetMagnitude3__FR9CVuVector,	// w = 0
+	"lqc2 vf01,0($4)\n"
+	"vmul.xyz vf02,vf01,vf01\n"
+	"vmulax.w ACC,vf00,vf02x\n"
+	"vmadday.w ACC,vf00,vf02y\n"
+	"vmaddz.w vf02,vf00,vf02z\n"
+	"vrsqrt Q,vf00w,vf02w\n"
+	"vwaitq\n"
+	"vmulq.xyzw vf03,vf01,Q\n"
+	"vsqrt Q,vf02w\n"
+	"vwaitq\n"
+	"vaddq.x vf02,vf00,Q\n"
+	"nop\n"
+	"qmfc2 $2,vf02\n"
+	"nop\n"
+	"mtc1 $2,$f0\n"
+	"sqc2 vf03,0($4)\n"
+	"jr $31\n"
+	"sw $0,12($4)\n")
+
+VU_FUNCTION(VectorToInt__FPv,
+	"lqc2 vf01,0($4)\n"
+	"vftoi0.xyzw vf01,vf01\n"
+	"vnop\n"
+	"vnop\n"
+	"vnop\n"
+	"jr $31\n"
+	"sqc2 vf01,0($4)\n")
+
+VU_FUNCTION(IntToVector__FPv,
+	"lqc2 vf01,0($4)\n"
+	"vitof0.xyzw vf01,vf01\n"
+	"vnop\n"
+	"vnop\n"
+	"vnop\n"
+	"jr $31\n"
+	"sqc2 vf01,0($4)\n")
+
+VU_FUNCTION(VectorToFixed4__FPv,
+	"lqc2 vf01,0($4)\n"
+	"vftoi4.xyzw vf01,vf01\n"
+	"vnop\n"
+	"vnop\n"
+	"vnop\n"
+	"jr $31\n"
+	"sqc2 vf01,0($4)\n")
+
+VU_FUNCTION(GetClipFlags__FRC9CVuVector,
+	"ctc2 $0,vi18\n"
+	"lqc2 vf01,0($4)\n"
+	"vclipw.xyz vf01,vf01w\n"
+	"vnop\n"
+	"vnop\n"
+	"vnop\n"
+	"vnop\n"
+	"cfc2 $2,vi18\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(__ml__FRC9CVuVectorf,
+	"mfc1 $2,$f12\n"
+	"lqc2 vf01,0($5)\n"
+	"qmtc2 $2,vf02\n"
+	"vmulx.xyzw vf01,vf01,vf02x\n"
+	"sqc2 vf01,0($4)\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(Min__FRC9CVuVectorT0,
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,0($6)\n"
+	"vmini.xyzw vf03,vf02,vf01\n"
+	"jr $31\n"
+	"sqc2 vf03,0($4)\n")
+
+VU_FUNCTION(Max__FRC9CVuVectorT0,
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,0($6)\n"
+	"vmax.xyzw vf03,vf02,vf01\n"
+	"jr $31\n"
+	"sqc2 vf03,0($4)\n")
+
+VU_FUNCTION(VuTestSphere__FUiPC9CVuVectorPiT2,
+	"ctc2.i $4,vi27\n"
+	"lqc2 vf01,0($5)\n"
+	"vnop\n"
+	"vcallmsr $vi27\n"
+	"cfc2.i $4,vi01\n"
+	"cfc2 $5,vi02\n"
+	"sra $4,$4,4\n"
+	"sra $5,$5,4\n"
+	"sw $4,0($6)\n"
+	"jr $31\n"
+	"sw $5,0($7)\n")
+
+VU_FUNCTION(VuTestBox__FUiPC9CVuVectorPiT2,
+	"ctc2.i $4,vi27\n"
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,16($5)\n"
+	"vcallmsr $vi27\n"
+	"cfc2.i $4,vi01\n"
+	"cfc2 $5,vi02\n"
+	"sra $4,$4,4\n"
+	"sra $5,$5,4\n"
+	"sw $4,0($6)\n"
+	"jr $31\n"
+	"sw $5,0($7)\n")
+
+VU_FUNCTION(VuSetPlanes__FUiPC9cVuMatrix,
+	"ctc2.i $4,vi27\n"
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,16($5)\n"
+	"lqc2 vf03,32($5)\n"
+	"lqc2 vf04,48($5)\n"
+	"lqc2 vf05,64($5)\n"
+	"lqc2 vf06,80($5)\n"
+	"lqc2 vf07,96($5)\n"
+	"lqc2 vf08,112($5)\n"
+	"lqc2 vf09,128($5)\n"
+	"lqc2 vf10,144($5)\n"
+	"lqc2 vf11,160($5)\n"
+	"lqc2 vf12,176($5)\n"
+	"vcallmsr $vi27\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(VuSetMatrix__FUiPC9cVuMatrix,
+	"ctc2.i $4,vi27\n"
+	"lqc2 vf01,0($5)\n"
+	"lqc2 vf02,16($5)\n"
+	"lqc2 vf03,32($5)\n"
+	"lqc2 vf04,48($5)\n"
+	"vcallmsr $vi27\n"
+	"jr $31\n"
+	"nop\n")
+
+VU_FUNCTION(VuSetData__FUi,
+	"ctc2.i $4,vi15\n"
+	"jr $31\n"
+	"nop\n")
+#endif
+
+#ifdef LCS_PC
 cVuMatrix &
 cVuMatrix::operator=(const cVuMatrix &src)
 {
@@ -69,6 +345,7 @@ operator*(const cVuMatrix &a, const cVuMatrix &b)
 	r.pos = a * b.pos;
 	return r;
 }
+#endif
 
 void
 cVuMatrix::SetIdentity()
@@ -76,10 +353,10 @@ cVuMatrix::SetIdentity()
 	float *p = (float*)this;
 	for(int32 i = 15; i >= 0; i--)
 		*p++ = 0.0f;
-	pos.w = 1.0f;
 	right.x = 1.0f;
 	up.y = 1.0f;
 	at.z = 1.0f;
+	pos.w = 1.0f;
 }
 
 void
@@ -97,26 +374,26 @@ void
 cVuMatrix::SetTranslate(const CVector &v)
 {
 	SetIdentity();
-	pos = v;
+	*(CQuad*)&pos = *(const CQuad*)&v;
 	pos.w = 1.0f;
 }
 
 void
 cVuMatrix::SetViewport(float nearZ, float farZ, const sDisplayRect *rect, float offsetX, float offsetY)
 {
-	float z = (nearZ + farZ) * 0.5f;
-	float depth = (farZ - nearZ) * 0.5f;
 	float w = rect->w * 0.5f;
-	float h = rect->h * -0.5f;
 	float x = w + offsetX + rect->x;
+	float h = rect->h * -0.5f;
 	float y = rect->h * 0.5f + offsetY + rect->y;
+	float depth = (farZ - nearZ) * 0.5f;
+	float z = (nearZ + farZ) * 0.5f;
 	SetIdentity();
-	pos.z = z;
 	right.x = w;
 	pos.x = x;
 	up.y = h;
 	pos.y = y;
 	at.z = depth;
+	pos.z = z;
 }
 
 void
@@ -132,6 +409,7 @@ cVuMatrix::SetProjection(float nearZ, float farZ, float width, float height)
 	right.x = 1.0f / width;
 }
 
+#ifdef LCS_PC
 CVuVector
 operator+(const CVuVector &a, const CVuVector &b)
 {
@@ -228,7 +506,9 @@ GetClipFlags(const CVuVector &v)	// against the absolute value of w; the origina
 	if(v.z < -w) flags |= 0x20;
 	return flags;
 }
+#endif
 
+#ifdef LCS_PC
 CVuVector
 operator*(const CVuVector &v, float f)
 {
@@ -261,6 +541,7 @@ Max(const CVuVector &a, const CVuVector &b)	// 0x2BADC8
 	r.w = Max(a.w, b.w);
 	return r;
 }
+#endif
 
 CVuVector::CVuVector(float a, float b, float c)
 {
@@ -303,6 +584,7 @@ static cVuMatrix gVu0Planes[3][3];	// 12 planes: [0] relative to the camera, [1]
 					// right, up, at: x, y, z of the normals, pos: distances
 static uint32 gVu0Data;	// the original keeps the planes at this address
 
+#ifdef LCS_PC
 void VuSetData(uint32 address) { gVu0Data = address; }
 
 // The bits of the four planes: x is the highest
@@ -415,3 +697,4 @@ VuSetMatrix(uint32 program, const cVuMatrix *matrix)
 		gVu0Planes[from + 1][i] = gVu0Planes[from][i] * *matrix;
 #endif
 }
+#endif

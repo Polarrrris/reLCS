@@ -1439,6 +1439,18 @@ CAnimManager::CreateAnimAssocGroups()
 #define ROUNDSIZE(x) (x) = ((x) + 3) & ~3
 struct IfpHeader { char ident[4]; int32 size; };
 
+inline const char *
+GetAnimName(const CAnimBlendTree *tree)
+{
+	return tree->name;
+}
+
+inline CQuaternion
+ReadRotation(const float *fbuf)
+{
+	return CQuaternion(fbuf[0], fbuf[1], fbuf[2], fbuf[3]);
+}
+
 inline void
 SetRotation(KeyFrame *frame, const CQuaternion &rot)	// names ours
 {
@@ -1465,8 +1477,7 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 {
 	IfpHeader anpk, dgan, info;
 	char buf[256];
-	float fbuf[12];
-	int32 i, j, k, l;
+	int32 i, j, l;
 
 	RslStreamRead(stream, &anpk, sizeof(IfpHeader));
 	ROUNDSIZE(anpk.size);
@@ -1512,13 +1523,13 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 		tree->numSequences = numSequences;
 		tree->sequences = new CAnimBlendSequence[numSequences];
 
-		for(k = 0; k < numSequences; k++){
+		for(i = 0; i < numSequences; i++){
 			RslStreamRead(stream, &info, sizeof(IfpHeader));
 			ROUNDSIZE(info.size);
 			RslStreamRead(stream, &info, sizeof(IfpHeader));
 			ROUNDSIZE(info.size);
 			RslStreamRead(stream, buf, info.size);
-			CAnimBlendSequence *seq = &tree->sequences[k];
+			CAnimBlendSequence *seq = &tree->sequences[i];
 			seq->SetName(buf);
 			if(info.size == 44)
 				seq->SetBoneTag(*(int32*)(buf + 40));
@@ -1537,42 +1548,43 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 			}else if(strncmp(info.ident, "KR00", 4) == 0)
 				seq->SetNumFrames(*(int32*)(buf + 28), false, false);
 			if(CKeyGen::GetUppercaseKey("L Toe") == seq->nameKey)
-				debug("anim %s has toe keyframes\n", tree->name);
+				debug("anim %s has toe keyframes\n", GetAnimName(tree));
 
 			for(l = 0; l < seq->numFrames; l++){
 				KeyFrame *frame;
-				float deltaTime;
 				if(hasScale){
-					RslStreamRead(stream, fbuf, 0x2C);
+					float fbuf[11];
+					RslStreamRead(stream, fbuf, sizeof(fbuf));
 					CQuaternion rot;
-					rot = CQuaternion(fbuf[0], fbuf[1], fbuf[2], fbuf[3]);
+					rot = ReadRotation(fbuf);
 					rot.Invert();
 					frame = seq->GetKeyFrame(l);
 					SetRotation(frame, rot);
 					CVector trans(fbuf[4], fbuf[5], fbuf[6]);
 					SetTranslation((KeyFrameTrans*)frame, trans);
 					// the scale fbuf[7..9] is dropped
-					deltaTime = fbuf[10];
+					frame->deltaTime.v = FloatToHalf(fbuf[10]);
 				}else if(hasTranslation){
-					RslStreamRead(stream, fbuf, 0x20);
+					float fbuf[8];
+					RslStreamRead(stream, fbuf, sizeof(fbuf));
 					CQuaternion rot;
-					rot = CQuaternion(fbuf[0], fbuf[1], fbuf[2], fbuf[3]);
+					rot = ReadRotation(fbuf);
 					rot.Invert();
 					frame = seq->GetKeyFrame(l);
 					SetRotation(frame, rot);
 					CVector trans(fbuf[4], fbuf[5], fbuf[6]);
 					SetTranslation((KeyFrameTrans*)frame, trans);
-					deltaTime = fbuf[7];
+					frame->deltaTime.v = FloatToHalf(fbuf[7]);
 				}else{
-					RslStreamRead(stream, fbuf, 0x14);
+					float fbuf[5];
+					RslStreamRead(stream, fbuf, sizeof(fbuf));
 					CQuaternion rot;
-					rot = CQuaternion(fbuf[0], fbuf[1], fbuf[2], fbuf[3]);
+					rot = ReadRotation(fbuf);
 					rot.Invert();
 					frame = seq->GetKeyFrame(l);
 					SetRotation(frame, rot);
-					deltaTime = fbuf[4];
+					frame->deltaTime.v = FloatToHalf(fbuf[4]);
 				}
-				frame->deltaTime.v = FloatToHalf(deltaTime);
 			}
 		}
 		tree->RemoveQuaternionFlips();
@@ -1618,7 +1630,7 @@ CAnimManager::RemoveLastAnimFile(bool all)
 	mspInst->numAnimations = mspInst->animBlocks[mspInst->numAnimBlocks].firstIndex;
 	if(all){
 		for(i = 0; i < mspInst->animBlocks[mspInst->numAnimBlocks].numAnims; i++)
-			mspInst->trees[mspInst->animBlocks[mspInst->numAnimBlocks].firstIndex + i].Shutdown();
+			mspInst->trees[i + mspInst->animBlocks[mspInst->numAnimBlocks].firstIndex].Shutdown();
 	}else
 		UnloadAnimBlock(GetAnimationBlock(mspInst->numAnimBlocks));
 	mspInst->animBlocks[mspInst->numAnimBlocks].isLoaded = false;
@@ -1701,7 +1713,7 @@ CAnimManager::LoadAnimBlock(int32 id, void *data, void *chunk)
 #endif
 	for(i = 0; i < (uint32)block->numAnims; i++){
 		CAnimBlendTree *tree = &mspInst->trees[block->firstIndex + i];
-		*tree = **trees++;
+		*tree = *trees[i];
 		CStreaming::RegisterPointer(tree, 4, true);
 	}
 	CreateAnimAssocGroups();

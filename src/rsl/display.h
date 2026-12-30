@@ -41,6 +41,7 @@ struct sDisplayList {	// size 0x1CCD10
 	void AddCall(void *list) { uint64 *p = (uint64*)m_current; *p++ = (uint64)(intptr)list << 32 | 0x50000000; m_current = (uint8*)p; *p = 0; m_current = (uint8*)(p + 1); }	// DMA tag `call`, names ours
 	uint8 *AllocFromEnd(uint32 size) { size = (size + 15) & ~15; m_end -= size; return m_end; }	// name ours, CMemoryCard::FillFirstFileWithGuff
 	uint8 *EndCall() { uint8 *tag = m_current; *(uint64*)tag = 0x60000000; ((uint32*)tag)[2] = 0; ((uint32*)tag)[3] = 0; return tag; }	// `ret`
+	void AddTag(uint64 dma, uint64 vif) { Add(dma); Add(vif); }
 } __attribute__((aligned(16)));
 extern sDisplayList gDisplayList;	// 0x43EA70
 
@@ -125,7 +126,7 @@ void SetMinFilter(int32 context, uint32 filter);	// 0x29ED28
 void SetMagFilter(int32 context, uint32 filter);	// 0x29ED98
 void LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uint32 numMipmaps, bool alpha, uint8 transparency, const void *data, uint32 swizzled);	// 0x29E278, this and the next: names ours
 void SetTextureInMemory(int32 context, uint32 format, uint32 bufferWidth, uint32 logWidth, uint32 logHeight, bool alpha, uint32 address);	// 0x29E8A8
-void LoadClut(int32 context, const void *data, uint32 format, int32 numColours, int32 flush);	// 0x29E9B0
+void LoadClut(int32 context, const void *data, int32 format, int32 numColours, int32 flush);	// 0x29E9B0
 uint64 GetTex0(int32 context);	// 0x29EC88
 void SetTextureFunction(int32 context, uint32 function);	// 0x29ECA0: 0 modulate, 1 decal, 2 and 3 highlight
 void SetMipmapBias(int32 context, uint32 l, uint32 k, uint32 fixed);	// 0x29EE08
@@ -181,3 +182,4 @@ extern int32 gNumGSRegisters;		// 0x3D70C0
 inline void SetGSRegister(uint64 reg, uint64 value) { gaGSRegisters[gNumGSRegisters].reg = reg; gaGSRegisters[gNumGSRegisters].value = value; gNumGSRegisters++; }
 void SetGSRegister(sDisplayList *list, int32 reg, uint64 value);	// 0x2B56F0 (the tables call it Display::_SetSamplerState)
 extern float gMipmapFactor PC_NAME("gMipmapBias");	// 0x3D940C, name ours: by the width of the view, for the choice of the smaller pictures
+inline uint64 PackAlpha(uint32 a, uint32 b, uint32 c, uint32 d, int8 fix) { return (int64)fix << 32 | (uint64)d << 6 | (uint64)c << 4 | (uint64)b << 2 | (uint64)a; }	// ((a - b) * c >> 7) + d

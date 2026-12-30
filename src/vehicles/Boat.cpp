@@ -1094,7 +1094,7 @@ void
 CBoat::ApplyWaterResistance()
 {
 	float vol = m_fVolumeUnderWater * 0.001f;
-	float resistance = vol * pHandling->fSuspensionForceLevel * m_fVolumeUnderWater * m_fMass;
+	float resistance = pHandling->fSuspensionForceLevel * vol * m_fVolumeUnderWater * m_fMass;
 	if(CEntity::GetModelIndex() == MI_SKIMMER)
 		resistance *= fSeaPlaneWaterResistance;
 	float fwdSpeed = DotProduct(m_vecMoveSpeed, GetForward());
@@ -1109,10 +1109,10 @@ CBoat::ApplyWaterResistance()
 	m_vecMoveSpeed.x *= res.x;
 	m_vecMoveSpeed.y *= res.y;
 	m_vecMoveSpeed.z *= res.z;
-	float force = m_vecMoveSpeed.y * (res.y - 1.0f);
+	magic = m_vecMoveSpeed.y * (res.y - 1.0f);
 	m_vecMoveSpeed = Multiply3x3(*this, m_vecMoveSpeed);	// back to world
 
-	ApplyTurnForce(m_fMass*force*GetForward(), -GetUp());
+	ApplyTurnForce(m_fMass*magic*GetForward(), -GetUp());
 
 	if(m_vecMoveSpeed.z > 0.0f)
 		m_vecMoveSpeed.z = m_vecMoveSpeed.z * res.z;

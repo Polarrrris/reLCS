@@ -86,6 +86,7 @@ void CStinger::Remove()
 
 void CStinger::Process()
 {
+	int spike;
 	switch(m_nSpikeState){
 	case STINGERSTATE_NONE:
 		if(pOwner != nil
@@ -94,8 +95,8 @@ void CStinger::Process()
 			&& RslAnimBlendElementGroupGetAssociation((RslElementGroup*)pOwner->m_rslObject, ANIM_STD_THROW_UNDER)->currentTime > 0.39f)
 		{
 			m_nSpikeState = STINGERSTATE_DEPLOYING;
-			for(int i = 0; i < NUM_STINGER_SEGMENTS; i++)
-				CWorld::Add(pSpikes[i]);
+			for(spike = 0; spike < NUM_STINGER_SEGMENTS; spike++)
+				CWorld::Add(pSpikes[spike]);
 			pOwner->SetIdle();
 		}
 		break;
@@ -115,20 +116,25 @@ void CStinger::Process()
 
 			float angle1 = m_fMax_Z + progress * (PI / 3.0f);
 			float angle2 = m_fMax_Z - progress * (PI / 3.0f);
-			int32 pos = Clamp((int32)(progress * NUM_STINGER_POSITIONS), 0, NUM_STINGER_POSITIONS - 1);
+			int32 pos =progress * NUM_STINGER_POSITIONS;
+			if(pos > NUM_STINGER_POSITIONS - 1)
+				pos = NUM_STINGER_POSITIONS - 1;
+			if(pos < 0)
+				pos = 0;
 
 			CVector2D pos2d(m_vPositions[pos].x, m_vPositions[pos].y);
 			CVector pos3d(m_vPos.x, m_vPos.y, m_vPos.z);
 			CColPoint colPoint;
-			CVector start(pos3d.x, pos3d.y, pos3d.z - 10.0f);
+			CVector start =pos3d;
+			start.z -= 10.0f;
 			CEntity *pEntity;
 			if(CWorld::ProcessVerticalLine(start, start.z + 10.0f, colPoint, pEntity, true, false, false, false, true, false, nil))
-				pos3d.z = colPoint.point.z + 0.15f;
+				pos3d.z = colPoint.GetPoint().z + 0.15f;
 
 			angle1 = CGeneral::LimitRadianAngle(angle1);
 			angle2 = CGeneral::LimitRadianAngle(angle2);
 
-			for(int spike = 0; spike < NUM_STINGER_SEGMENTS; spike++){
+			for( spike = 0; spike < NUM_STINGER_SEGMENTS; spike++){
 				CVector testPos(pos3d.x + pos2d.x, pos3d.y + pos2d.y, pos3d.z + 0.6f);
 				if(CWorld::TestSphereAgainstWorld(testPos, 0.3f, nil, true, false, false, true, false, false, false, false)){
 					pos2d.x = 0.0f;
@@ -163,15 +169,15 @@ void CStinger::CheckForBurstTyres()
 	firstPos.z += 0.2f;
 	CVector lastPos = pSpikes[NUM_STINGER_SEGMENTS - 1]->GetPosition();
 	lastPos.z += 0.2f;
+	CColPoint colPoint;	// unused
+	CVector vecWheelPos;
 	float dist = (lastPos - firstPos).Magnitude();
 	if(dist < 0.1f)
 		return;
-
-	CVector vecWheelPos;
 	CVehicle *vehsInRange[16];
 	CEntity entity;	// unused
 	int16 numObjects;
-	CWorld::FindObjectsInRange((lastPos + firstPos) * 0.5f, dist, true, &numObjects, 15, (CEntity**)vehsInRange,
+	CWorld::FindObjectsInRange((firstPos +lastPos) * 0.5f, dist, true, &numObjects, 15, (CEntity**)vehsInRange,
 		false, true, false, false, false, false);
 	for(int32 i = 0; i < numObjects; i++){
 		CAutomobile *pAutomobile = nil;
@@ -223,6 +229,7 @@ void CStinger::CheckForBurstTyres()
 
 void CStinger::Deploy(CPed *pPed)
 {
+	CVector unused1, unused2;
 	if(NumOfStingerSegments < NUM_STINGER_SEGMENTS * 2 && !pPed->bInVehicle && pPed->IsPedInControl()){
 		CAnimBlendAssociation *assoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup*)pPed->m_rslObject, ANIM_STD_THROW_UNDER);
 		if(!bIsDeployed && assoc == nil){

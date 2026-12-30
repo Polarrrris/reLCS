@@ -11,6 +11,7 @@ struct sGifTag { uint64 lo, hi; } __attribute__((aligned(16)));	// copied as a w
 
 static inline void AddQuad(const sGifTag &q) { sGifTag *p = (sGifTag*)gDisplayList.m_current; *p++ = q; gDisplayList.m_current = (uint8*)p; }
 static inline uint16 GetIndex(const uint16 *indices, uint32 i) { return indices ? indices[i] : i; }
+static inline const cVertex2D *GetVertex(const cVertex2D *vertices, const uint16 *indices, uint32 i) { return vertices + GetIndex(indices, i); }
 static inline int32 GsPrimitive(uint64 type, uint64 smooth, uint64 textured, uint64 blended, uint64 context) { return type | smooth << 3 | textured << 4 | blended << 6 | context << 9; }
 
 void InitDisplay();	// 0x29CF80
@@ -64,10 +65,10 @@ static void unk_2B0D28(uint32 type, uint32 flags, uint32 num, uint16 *indices, c
 static bool
 IsOutside(const cVertex2D *v)	// 0x2B0D30
 {
-	float x = v->x;
+	int32 x = v->x;
+	int32 y = v->y;
 	if(x < GUARD_LEFT)
 		return true;
-	float y = v->y;
 	if(y < GUARD_TOP)
 		return true;
 	if(x >= GUARD_RIGHT)
@@ -122,36 +123,35 @@ ClipPolygon(const cVertex2D *vertices, const uint16 *indices, int32 *num)	// 0x2
 	int32 current = 0;
 	int32 i;
 	for(i = 0; i != *num; i++){
+		const cVertex2D *w = GetVertex(vertices, indices, i);
 		cVertex2D *v = &buffers[0][i];
-		*v = vertices[GetIndex(indices, i)];
+		*v = *w;
 		if(IsOutside(v))
 			cut = true;
 	}
 	if(!cut)
 		return false;
-	for(int32 side = 0; side != 4; side++){
+	for(i = 0; i != 4; i++){
 		int32 other = current ^ 1;
-		cVertex2D *first = buffers[current];
-		cVertex2D *start = buffers[other];
-		cVertex2D *in = first;
-		cVertex2D *out = start;
-		for(i = 0; i != *num; i++, in++){
-			cVertex2D *next = i == *num - 1 ? first : in + 1;
-			float distance1 = DistanceToSide(in, side);
-			float distance2 = DistanceToSide(next, side);
+		cVertex2D *in = buffers[current];
+		cVertex2D *first = in;
+		cVertex2D *out = buffers[other];
+		cVertex2D *start = out;
+		for(int32 j = 0; j != *num; j++, in++){
+			cVertex2D *next = j == *num - 1 ? first : in + 1;
+			float distance1 = DistanceToSide(in, i);
+			float distance2 = DistanceToSide(next, i);
 			bool outside1 = distance1 < 0.0f;
 			bool outside2 = distance2 < 0.0f;
 			if(!outside1 && outside2){
 				*out++ = *in;
-				Interpolate(in, next, out, distance1 / (distance1 - distance2));
-				out++;
+				Interpolate(in, next, out++, distance1 / (distance1 - distance2));
 			}else if(outside1 && !outside2){
-				Interpolate(in, next, out, distance1 / (distance1 - distance2));
-				out++;
+				Interpolate(in, next, out++, distance1 / (distance1 - distance2));
 			}else if(!outside1 && !outside2)
 				*out++ = *in;
 		}
-		current = other;
+		current ^= 1;
 		*num = out - start;
 		if((uint32)*num < 3)
 			return true;
@@ -169,13 +169,14 @@ AddVertices2D(int32 primitive, uint32 num, const cVertex2D *vertices, const uint
 	if(gNoDrawing2D)
 		return;
 	uint32 size = (num * 3 + 1) * 16 >> 4;
-	gDisplayList.Add(size | DMA_CNT);
-	gDisplayList.Add((uint64)(size | 0x50000000) << 32);
+	uint64 dma =size;
+	dma |= DMA_CNT;
+	gDisplayList.AddTag(dma,(uint64)(size | 0x50000000) << 32);
 	C_Texture *texture = gGSDevice.m_textures[context];
 	tag.hi = 0x512;		// ST, RGBAQ, XYZ2
 	tag.lo = (uint64)(num | 0x8000) | ((uint64)GsPrimitive(primitive, 1, texture != nil, 1, context) << 47 | 1ULL << 46) | 3ULL << 60;
 	AddQuad(tag);
-	float s = 0.0f, t = 0.0f;
+	float t = 0.0f, s = 0.0f;
 	float q = 1.0f;
 	for(uint32 i = 0; i != num; i++){
 		const cVertex2D *v = &vertices[GetIndex(indices, i)];
@@ -187,8 +188,9 @@ AddVertices2D(int32 primitive, uint32 num, const cVertex2D *vertices, const uint
 		tag.hi = *(uint32*)&q;
 		AddQuad(tag);
 		if(gHalfColours2D){
-			tag.lo = (uint64)v->g >> 1 << 32 | (uint64)v->r >> 1;
-			tag.hi = (uint64)v->a >> 1 << 32 | (uint64)v->b >> 1;
+			uint64 r = v->r >> 1, g =v->g >> 1, b =v->b >> 1, alpha = v->a >> 1;
+			tag.lo = g << 32 | r;
+			tag.hi = alpha << 32 |b;
 			AddQuad(tag);
 		}else{
 			tag.lo = (uint64)v->g << 32 | v->r;
@@ -200,7 +202,9 @@ AddVertices2D(int32 primitive, uint32 num, const cVertex2D *vertices, const uint
 			float x = v->x;
 			float y = v->y;
 			tag.hi = (int32)z;
-			tag.lo = ((uint64)((int32)y + (2048 - 224)) * 16 - 8) << 32 | (uint64)((int32)x + (2048 - 320)) * 16 - 8;
+			uint64 screenX = (uint64)((int32)x + (2048 - 320)) * 16 - 8;
+			uint64 screenY =(uint64)((int32)y + (2048 - 224)) * 16 - 8;
+			tag.lo = screenY << 32 | screenX;
 			AddQuad(tag);
 		}else{
 			float z = v->z;
@@ -219,27 +223,28 @@ DrawVertices2D(uint32 type, uint32 flags, uint32 numVertices, uint16 *indices, c
 {
 	int32 num = numVertices;
 	FlushGSRegisters();
-	if((flags & ~2) == 1){
+	bool special = (flags & ~2) == 1;
+	if(special){
 		unk_2B0D28(type, flags, num, indices, vertices);
 		return;
 	}
 	int32 primitive;
+	uint32 i;
 	cVertex2D *v = vertices;
 	switch(type){
-	case 2: primitive = 2; break;	// strip of lines
-	case 3: primitive = 3; break;	// triangles
-	case 4: primitive = 4; break;	// strip
-	case 5: primitive = 5; break;	// fan
-	default: break;		// the original stops the program here (instruction `break`)
+	case 2: primitive = 2; break;
+	case 5: primitive = 5; break;
+	case 4: primitive = 4; break;
+	case 3: primitive = 3; break;
+	default: BREAKPOINT(); break;
 	}
 	if(type == 3 && gClipping2D){
-		int32 i;
 		for(i = 0; i != num; i++)
 			if(IsOutside(&vertices[GetIndex(indices, i)]))
 				break;
 		if(i != num){
 			uint32 numTriangles = (uint32)num / 3;
-			for(uint32 t = 0; t != numTriangles; t++){
+			for(i = 0; i != numTriangles; i++){
 				num = 3;
 				if(ClipPolygon(v, indices, &num)){
 					if((uint32)num >= 3)
@@ -256,12 +261,12 @@ DrawVertices2D(uint32 type, uint32 flags, uint32 numVertices, uint16 *indices, c
 	}
 	if(type == 3 && (uint32)num % 6 == 0 && gFans2D){
 		uint32 numQuads = (uint32)num / 6;
-		for(uint32 i = 0; i != numQuads; i++){
+		for(i = 0; i != numQuads; i++){
 			cVertex2D quad[4];	// not used
-			quad[0] = v[GetIndex(indices, 0)];
-			quad[1] = v[GetIndex(indices, 1)];
-			quad[2] = v[GetIndex(indices, 2)];
-			quad[3] = v[GetIndex(indices, 3)];
+			quad[0] = *GetVertex(v, indices, 0);
+			quad[1] = *GetVertex(v, indices, 1);
+			quad[2] = *GetVertex(v, indices, 2);
+			quad[3] = *GetVertex(v, indices, 3);
 			AddVertices2D(5, 4, v, indices, 0, false);
 			if(indices)
 				indices += 6;

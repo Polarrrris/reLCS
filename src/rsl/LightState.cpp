@@ -5,6 +5,7 @@
 
 extern uint8 vuLightCode, vuLightCodeEnd;		// 0x272740, 0x272C30: four lights
 extern uint8 vuOneLightCode, vuOneLightCodeEnd;	// 0x272C30, 0x273080: names ours, the difference between the two programs is not clear
+extern uint32 vuLightStart, vuOneLightStart;	// first instruction of the programs; the original has two labels there
 extern uint8 vuLightData, vuLightDataEnd;	// 0x3A2900, 0x3A29C0
 extern void *gLightFunctions[], *gOneLightFunctions[];	// 0x39A7A8, 0x39A7B8
 
@@ -24,11 +25,12 @@ cLightState::~cLightState() {}
 void
 cLightState::SetDirection(int32 i, const tLightVector &dir)
 {
+	float *x = (float*)&m_dirs[0], *y = (float*)&m_dirs[1], *z = (float*)&m_dirs[2];
 	CVuVector v = (const CVuVector&)dir;
 	Normalise3(v);
-	((float*)&m_dirs[0])[i] = -v.x;
-	((float*)&m_dirs[1])[i] = -v.y;
-	((float*)&m_dirs[2])[i] = -v.z;
+	x[i] = -v.x;
+	y[i] = -v.y;
+	z[i] = -v.z;
 	SetLightsDirty();
 	m_changed = true;
 }
@@ -66,8 +68,7 @@ cLightState::SetMaterial(uint8 r, uint8 g, uint8 b)
 static int32
 SendLights(uint32 data, cLightState *lights)	// 0x356110
 {
-	gDisplayList.Add(0x10000009);
-	gDisplayList.Add((uint64)(data | 0x6C090000) << 32 | 0x10000000);
+	gDisplayList.AddTag(0x10000009, (uint64)(data | 0x6C090000) << 32 | 0x10000000);
 	struct sBlock { CVuVector v[9]; };
 	*(sBlock*)gDisplayList.Alloc(sizeof(sBlock)) = *(sBlock*)lights;
 	lights->m_changed = false;
@@ -86,12 +87,15 @@ void
 cLightState::Attach(cStageList *stages, int32 oneLight)
 {
 	sStageRoutines routines;
-	sStageFunctions functions(nil, (void*)SendLights, (void*)SendChangedLights, this, nil);
+	sStageFunctions functions;
+	functions.setConstants = (tStageFunction)SendLights;
+	functions.setLights = (tStageFunction)SendChangedLights;
+	functions.arg1 = (intptr)this;
 	if(!oneLight){
-		routines.routine[0] = &vuLightCode;
+		routines.routine[0] = &vuLightStart;
 		stages->Add(&vuLightCode, &vuLightCodeEnd, &vuLightData, &vuLightDataEnd, gLightFunctions, &routines, &functions);
 	}else{
-		routines.routine[0] = &vuOneLightCode;
+		routines.routine[0] = &vuOneLightStart;
 		stages->Add(&vuOneLightCode, &vuOneLightCodeEnd, &vuLightData, &vuLightDataEnd, gOneLightFunctions, &routines, &functions);
 	}
 }

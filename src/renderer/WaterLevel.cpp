@@ -549,6 +549,7 @@ CWaterLevel::RenderSeaBirds()
 	}
 }
 
+
 void
 CWaterLevel::RenderTransparentWater()
 {
@@ -999,17 +1000,6 @@ CWaterLevel::RenderWakeSegment(CVector2D &vecA, CVector2D &vecB, CVector2D &vecC
 	char unk[0x40];
 }
 
-inline float
-_GetWindedWave(const CVector2D &pos, float fAngle)
-{
-	float x = (pos.x + WATER_OFFSET) / SMALL_SECTOR_SIZE;
-	float fracX = x - floorf(x);
-	float y = (pos.y + WATER_OFFSET) / SMALL_SECTOR_SIZE;
-	float fracY = y - floorf(y);
-	float fWave = Sin(fAngle + (fracX + fracY) * TWOPI);
-	return (CWeather::WindClipped * 0.4f + 0.2f) * fWave;
-}
-
 void
 CWaterLevel::RenderWakeSegment_Strips(CVector2D &vecA, CVector2D &vecB, CVector2D &vecC, CVector2D &vecD, float &fAlphaA, float &fAlphaB, float &fWakeZ)
 {
@@ -1038,9 +1028,21 @@ CWaterLevel::RenderWakeSegment_Strips(CVector2D &vecA, CVector2D &vecB, CVector2
 		TempVertexBuffer[TempBufferVerticesStored].SetUV(PosA.x / 4.0f + _TEXTURE_WAKE_ADDU - fMinU, PosA.y / 4.0f + _TEXTURE_WAKE_ADDV - fMinV);
 		TempVertexBuffer[TempBufferVerticesStored+1].SetUV(PosD.x / 4.0f + _TEXTURE_WAKE_ADDU - fMinU, PosD.y / 4.0f + _TEXTURE_WAKE_ADDV - fMinV);
 
-		float fZ = fWakeZ + _GetWindedWave(PosA, fAngle);
+		float x, y, fWave, fZ;
+		x = (PosA.x + WATER_OFFSET) / SMALL_SECTOR_SIZE;
+		x -= floorf(x);
+		y = (PosA.y + WATER_OFFSET) / SMALL_SECTOR_SIZE;
+		y -= floorf(y);
+		fWave = Sin(fAngle + (x + y) * TWOPI);
+		fZ = fWakeZ + (CWeather::WindClipped * 0.4f + 0.2f) * fWave;
 		TempVertexBuffer[TempBufferVerticesStored].SetPos(PosA.x, PosA.y, fZ);
-		fZ = fWakeZ + _GetWindedWave(PosD, fAngle);
+
+		x = (PosD.x + WATER_OFFSET) / SMALL_SECTOR_SIZE;
+		x -= floorf(x);
+		y = (PosD.y + WATER_OFFSET) / SMALL_SECTOR_SIZE;
+		y -= floorf(y);
+		fWave = Sin(fAngle + (x + y) * TWOPI);
+		fZ = fWakeZ + (CWeather::WindClipped * 0.4f + 0.2f) * fWave;
 		TempVertexBuffer[TempBufferVerticesStored+1].SetPos(PosD.x, PosD.y, fZ);
 		TempBufferVerticesStored += 2;
 	}

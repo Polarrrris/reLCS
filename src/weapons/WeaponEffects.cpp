@@ -19,19 +19,20 @@ RslTexture *gpCrossHairTex;		// 3d99f4
 RslTexture *gpCrossHairTexFirstPerson;	// 3d99f8, name ours
 CWeaponEffects gCrossHair;
 
+
 void CWeaponEffects::Init()
 {
 	gfRedScreen = -1.0f;
 	gCrossHair.m_bActive = false;
 	gCrossHair.m_vecPos = CVector(0.0f, 0.0f, 0.0f);
-	gCrossHair.m_colour.r = 255;
-	gCrossHair.m_colour.g = 0;
-	gCrossHair.m_colour.b = 0;
-	gCrossHair.m_colour.a = 225;
 	gCrossHair.m_fSize = 1.0f;
 	gCrossHair.m_fRotation = 0.0f;
 	gCrossHair.m_fRotationLimit = 0.0f;
 	gCrossHair.m_fHealth = 0.0f;
+	gCrossHair.m_colour.r = 255;
+	gCrossHair.m_colour.g = 0;
+	gCrossHair.m_colour.b = 0;
+	gCrossHair.m_colour.a = 225;
 	gCrossHair.m_pEntity = nil;
 
 	CTexListStore::PushCurrentTexList();

@@ -21,10 +21,9 @@ namespace base {
 class cMemoryBlock { public:
 	uint32 size;		// with these 8 bytes
 	int32 flags;
-	struct tChildren { cMemoryBlock *smaller, *notSmaller; };
+	struct tTreeLinks { cMemoryBlock *smaller, *notSmaller, **parent; };
 	cMemoryBlock *smaller, *notSmaller, **parent;	// 0x8, only in free blocks
-	void Check();		// 0x14F920
-	void Check(int32);	// the same function
+	void Check(uint8 *end);	// 0x14F920
 	void InsertInTree(cMemoryBlock *&tree);	// 0x14F7B8
 	void RemoveFromTree();		// 0x14F828
 	cMemoryBlock *GetLargest();	// 0x14F758
@@ -38,6 +37,7 @@ class cMemoryBlock { public:
 	uint8 *GetData() { return (uint8*)this + 8; }
 	cMemoryBlock *GetNext() { return (cMemoryBlock*)((uint8*)this + size); }
 	cMemoryBlock *GetPrev() { return (cMemoryBlock*)((uint8*)this - (flags & MEMBLOCK_PREV_OFFSET)); }
+	uint32 GetSize() { return size; }
 };
 class cMemoryManager;
 struct cMemoryPool { uint32 size; void **free; uint32 total;	// blocks of one small size, names ours

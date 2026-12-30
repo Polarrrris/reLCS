@@ -657,8 +657,10 @@ int32 CCarCtrl::ChooseModel(CZoneInfo *pZone, int32 *pClass)
 	if(i == 0)
 		return -1;
 	CBaseModelInfo *mi = CModelInfo::GetModelInfo(model);
-	if(mi && mi->GetColModel() && mi->GetColModel()->boundingSphere.radius <= 20.0f)
-		return model;
+	if(mi == nil || mi->GetColModel() == nil || mi->GetColModel()->boundingSphere.radius > 20.0f)
+		goto noModel;
+	return model;
+noModel:
 	return -1;
 }
 
@@ -1234,69 +1236,69 @@ float CCarCtrl::TestCollisionBetween2MovingRects(CVehicle *pVehicleA, CVehicle *
 		// testing width collision
 		float baseWidthProximity = 0.0f;
 		float fullWidthProximity = 1.0f;
-		float widthDistance = testedOffset.x * pForwardA->y - testedOffset.y * pForwardA->x;
-		float widthProjection = projectionX * pForwardA->y - projectionY * pForwardA->x;
-		if(widthDistance > widthB){
-			if(widthProjection < 0.0f){
-				float proximityWidth = (widthB - widthDistance) / widthProjection;
+		float distance = testedOffset.x * pForwardA->y - testedOffset.y * pForwardA->x;
+		float projection = projectionX * pForwardA->y - projectionY * pForwardA->x;
+		if(distance > widthB){
+			if(projection < 0.0f){
+				float proximityWidth = (widthB - distance) / projection;
 				if(proximityWidth < 1.0f){
 					baseWidthProximity = proximityWidth;
-					float full = proximityWidth - (widthB + widthB) / widthProjection;
-					if(full < 1.0f)
-						fullWidthProximity = full;
+					proximityWidth = proximityWidth - (widthB + widthB) / projection;
+					if(proximityWidth < 1.0f)
+						fullWidthProximity = proximityWidth;
 				}else
 					baseWidthProximity = 1.0f;
 			}else
 				baseWidthProximity = 1.0f;
-		}else if(widthDistance < -widthB){
-			if(widthProjection > 0.0f){
-				float proximityWidth = -(widthDistance + widthB) / widthProjection;
+		}else if(distance < -widthB){
+			if(projection > 0.0f){
+				float proximityWidth = -(distance + widthB) / projection;
 				if(proximityWidth < 1.0f){
 					baseWidthProximity = proximityWidth;
-					float full = proximityWidth + (widthB + widthB) / widthProjection;
-					if(full < 1.0f)
-						fullWidthProximity = full;
+					proximityWidth = proximityWidth + (widthB + widthB) / projection;
+					if(proximityWidth < 1.0f)
+						fullWidthProximity = proximityWidth;
 				}else
 					baseWidthProximity = 1.0f;
 			}else
 				baseWidthProximity = 1.0f;
-		}else if(widthProjection > 0.0f)
-			fullWidthProximity = (widthB - widthDistance) / widthProjection;
-		else if(widthProjection < 0.0f)
-			fullWidthProximity = -(widthB + widthDistance) / widthProjection;
+		}else if(projection > 0.0f)
+			fullWidthProximity = (widthB - distance) / projection;
+		else if(projection < 0.0f)
+			fullWidthProximity = -(widthB + distance) / projection;
 		// testing length collision
 		float baseLengthProximity = 0.0f;
 		float fullLengthProximity = 1.0f;
-		float lenDistance = testedOffset.x * pForwardA->x + testedOffset.y * pForwardA->y;
-		float lenProjection = projectionX * pForwardA->x + projectionY * pForwardA->y;
-		if(lenDistance > lenB){
-			if(lenProjection < 0.0f){
-				float proximityLength = (lenB - lenDistance) / lenProjection;
+		distance = testedOffset.x * pForwardA->x + testedOffset.y * pForwardA->y;
+		projection = projectionX * pForwardA->x + projectionY * pForwardA->y;
+		if(distance > lenB){
+			if(projection < 0.0f){
+				float proximityLength = (lenB - distance) / projection;
 				if(proximityLength < 1.0f){
 					baseLengthProximity = proximityLength;
-					float full = proximityLength - (lenB + backLenB) / lenProjection;
-					if(full < 1.0f)
-						fullLengthProximity = full;
+					proximityLength = proximityLength - (lenB + backLenB) / projection;
+					if(proximityLength < 1.0f)
+						fullLengthProximity = proximityLength;
 				}else
 					baseLengthProximity = 1.0f;
 			}else
 				baseLengthProximity = 1.0f;
-		}else if(lenDistance < -backLenB){
-			if(lenProjection > 0.0f){
-				float proximityLength = -(lenDistance + backLenB) / lenProjection;
+		}else if(distance < -backLenB){
+			if(projection > 0.0f){
+				float proximityLength = -(distance + backLenB) / projection;
 				if(proximityLength < 1.0f){
 					baseLengthProximity = proximityLength;
-					float full = proximityLength + (lenB + backLenB) / lenProjection;
-					if(full < 1.0f)
-						fullLengthProximity = full;
+					proximityLength = proximityLength + (lenB + backLenB) / projection;
+					if(proximityLength < 1.0f)
+						fullLengthProximity = proximityLength;
 				}else
 					baseLengthProximity = 1.0f;
 			}else
 				baseLengthProximity = 1.0f;
-		}else if(lenProjection > 0.0f)
-			fullLengthProximity = (lenB - lenDistance) / lenProjection;
-		else if(lenProjection < 0.0f)
-			fullLengthProximity = -(backLenB + lenDistance) / lenProjection;
+		}else if(projection > 0.0f)
+			fullLengthProximity = (lenB - distance) / projection;
+		else if(projection < 0.0f)
+			fullLengthProximity = -(backLenB + distance) / projection;
 		float baseProximity = Max(baseWidthProximity, baseLengthProximity);
 		if(baseProximity < fullWidthProximity && baseProximity < fullLengthProximity)
 			proximity = Min(proximity, baseProximity);
@@ -1350,6 +1352,7 @@ float CCarCtrl::FindAngleToWeaveThroughTraffic(CVehicle *pVehicle, CPhysical *pT
 		return angleToWeaveRight;
 	return angleDiffLeft < angleDiffRight ? angleToWeaveLeft : angleToWeaveRight;
 }
+
 
 void CCarCtrl::WeaveThroughCarsSectorList(CPtrList &lst, CVehicle *pVehicle, CPhysical *pTarget, float x_inf, float y_inf, float x_sup, float y_sup, float *pAngleToWeaveLeft, float *pAngleToWeaveRight)
 {
@@ -1598,15 +1601,9 @@ void CCarCtrl::PickNextNodeRandomly(CVehicle *pVehicle)
 uint8 CCarCtrl::FindPathDirection(int32 prevNode, int32 curNode, int32 nextNode)
 {
 	CVector2D cur, prev, next;
-	CPathNode *pNode = &gpThePaths->m_pathNodes[curNode];
-	cur.x = pNode->GetX();
-	cur.y = pNode->GetY();
-	pNode = &gpThePaths->m_pathNodes[nextNode];
-	next.x = pNode->GetX();
-	next.y = pNode->GetY();
-	pNode = &gpThePaths->m_pathNodes[prevNode];
-	prev.x = pNode->GetX();
-	prev.y = pNode->GetY();
+	gpThePaths->m_pathNodes[curNode].GetPosition2D(cur);
+	gpThePaths->m_pathNodes[nextNode].GetPosition2D(next);
+	gpThePaths->m_pathNodes[prevNode].GetPosition2D(prev);
 	float prevToCurX = cur.x - prev.x;
 	float prevToCurY = cur.y - prev.y;
 	float curToNextX = next.x - cur.x;
@@ -1889,19 +1886,22 @@ void CCarCtrl::DragCarToPoint(CVehicle *pVehicle, CVector *pPoint)
 	if(!CCollision::IsStoredPolyStillValidVerticalLine(testPoint, posTarget.z, point, &pVehicle->m_aCollPolys[0])){
 		posTarget.z = pVehicle->GetPosition().z - 2.0f;
 		testPoint.z = pVehicle->GetPosition().z + 1.5f;
-		bool found = CWorld::ProcessVerticalLine(testPoint, posTarget.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[0]);
-		if(!found){
-			testPoint.z = pVehicle->GetPosition().z + 3.0f;
-			posTarget.z = pVehicle->GetPosition().z - 3.0f;
-			found = CWorld::ProcessVerticalLine(testPoint, posTarget.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[0]);
-		}
-		if(found){
+		if(CWorld::ProcessVerticalLine(testPoint, posTarget.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[0])){
 			pVehicle->m_pCurGroundEntity = pRoadObject;
 			posTarget.z = point.GetPoint().z;
 			if(ThisRoadObjectCouldMove(pRoadObject->GetModelIndex()))
 				pVehicle->m_aCollPolys[0].valid = false;
-		}else
-			posTarget.z = pVehicle->m_fMapObjectHeightAhead;
+		}else{
+			testPoint.z = pVehicle->GetPosition().z + 3.0f;
+			posTarget.z = pVehicle->GetPosition().z - 3.0f;
+			if(CWorld::ProcessVerticalLine(testPoint, posTarget.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[0])){
+				pVehicle->m_pCurGroundEntity = pRoadObject;
+				posTarget.z = point.GetPoint().z;
+				if(ThisRoadObjectCouldMove(pRoadObject->GetModelIndex()))
+					pVehicle->m_aCollPolys[0].valid = false;
+			}else
+				posTarget.z = pVehicle->m_fMapObjectHeightAhead;
+		}
 	}else
 		posTarget.z = point.GetPoint().z;
 	pVehicle->m_fMapObjectHeightAhead = posTarget.z;
@@ -1911,19 +1911,22 @@ void CCarCtrl::DragCarToPoint(CVehicle *pVehicle, CVector *pPoint)
 	if(!CCollision::IsStoredPolyStillValidVerticalLine(testPoint, midPos.z, point, &pVehicle->m_aCollPolys[1])){
 		midPos.z = pVehicle->GetPosition().z - 2.0f;
 		testPoint.z = pVehicle->GetPosition().z + 1.5f;
-		bool found = CWorld::ProcessVerticalLine(testPoint, midPos.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[1]);
-		if(!found){
-			midPos.z = pVehicle->GetPosition().z - 3.0f;
-			testPoint.z = pVehicle->GetPosition().z + 3.0f;
-			found = CWorld::ProcessVerticalLine(testPoint, midPos.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[1]);
-		}
-		if(found){
+		if(CWorld::ProcessVerticalLine(testPoint, midPos.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[1])){
 			midPos.z = point.GetPoint().z;
 			pVehicle->m_pCurGroundEntity = pRoadObject;
 			if(ThisRoadObjectCouldMove(pRoadObject->GetModelIndex()))
 				pVehicle->m_aCollPolys[1].valid = false;
-		}else
-			midPos.z = pVehicle->m_fMapObjectHeightBehind;
+		}else{
+			midPos.z = pVehicle->GetPosition().z - 3.0f;
+			testPoint.z = pVehicle->GetPosition().z + 3.0f;
+			if(CWorld::ProcessVerticalLine(testPoint, midPos.z, point, pRoadObject, true, false, false, false, false, false, &pVehicle->m_aCollPolys[1])){
+				midPos.z = point.GetPoint().z;
+				pVehicle->m_pCurGroundEntity = pRoadObject;
+				if(ThisRoadObjectCouldMove(pRoadObject->GetModelIndex()))
+					pVehicle->m_aCollPolys[1].valid = false;
+			}else
+				midPos.z = pVehicle->m_fMapObjectHeightBehind;
+		}
 	}else
 		midPos.z = point.GetPoint().z;
 	pVehicle->m_fMapObjectHeightBehind = midPos.z;
@@ -2734,7 +2737,7 @@ void CCarCtrl::RegisterVehicleOfInterest(CVehicle *pVehicle)
 {
 	int16 i;
 	for(i = 0; i < MAX_CARS_TO_KEEP; i++){
-		if(apCarsToKeep[i] == pVehicle){
+		if(pVehicle == apCarsToKeep[i]){
 			aCarsToKeepTime[i] = CTimer::GetTimeInMilliseconds();
 			return;
 		}
@@ -2797,10 +2800,9 @@ void CCarCtrl::JoinCarWithRoadSystem(CVehicle *pVehicle)
 	CVector2D posNode, posOther;
 	float minDistance = 999999.9f;
 	int32 prevNodeId = -1;
-	CPathNode *pNode = &gpThePaths->m_pathNodes[nodeId];
-	int32 numLinks = pNode->numLinks;
-	posNode.x = pNode->GetX();
-	posNode.y = pNode->GetY();
+	int32 numLinks =gpThePaths->m_pathNodes[nodeId].numLinks;
+	gpThePaths->m_pathNodes[nodeId].GetPosition2D(
+	posNode);
 	for(int16 i = 0; i < numLinks; i++){
 		int32 candidateId = gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[nodeId].firstLink + i);
 		CPathNode *pCandidate = &gpThePaths->m_pathNodes[candidateId];
@@ -2819,10 +2821,8 @@ void CCarCtrl::JoinCarWithRoadSystem(CVehicle *pVehicle)
 	float forwardX = pVehicle->GetForward().x;
 	float forwardY = pVehicle->GetForward().y;
 	if(forwardX == 0.0f && forwardY == 0.0f)
-		forwardX = 1.0f;
-	CPathNode *pPrev = &gpThePaths->m_pathNodes[prevNodeId];
-	posOther.x = pPrev->GetX();
-	posOther.y = pPrev->GetY();
+		forwardX = 1.0f;gpThePaths->m_pathNodes[prevNodeId].GetPosition2D(
+	posOther);
 	if(forwardX * (posNode.x - posOther.x) + forwardY * (posNode.y - posOther.y) < 0.0f){
 		int32 tmp = prevNodeId;
 		prevNodeId = nodeId;

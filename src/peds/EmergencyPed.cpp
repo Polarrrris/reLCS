@@ -108,6 +108,7 @@ CEmergencyPed::ProcessControl()
 	}
 }
 
+
 void
 CEmergencyPed::MedicAI()
 {

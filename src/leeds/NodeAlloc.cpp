@@ -89,7 +89,7 @@ struct cNodeAllocLock { cNodeAllocLock() {} ~cNodeAllocLock() {} };	// empty: no
 void *cNodeAlloc::Allocate(uint32 size)
 {
 	cNodeAllocLock lock;
-	Piece * volatile *list = ms_freeLists + ListIndex(size);
+	Piece **list = ms_freeLists + ListIndex(size);
 	void *result = *list;
 	if(result != nil)
 		*list = ((Piece*)result)->next;

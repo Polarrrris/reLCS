@@ -12,10 +12,15 @@ extern void *gSkinFunctions[];			// 0x392740
 
 sSkinState::sSkinState(uint32 max)
 {
-	maxMatrices = max > 64 ? 64 : max;
+	if(max > 64)
+		max = 64;
+	maxMatrices = max;
 	int32 bits = 0;
-	for(uint32 n = maxMatrices - 1; n; n >>= 1)
+	max--;
+	while(max){
 		bits++;
+		max >>= 1;
+	}
 	copy = 0;
 	mask = (1 << (bits + 2)) - 1;
 	numMatrices = 0;

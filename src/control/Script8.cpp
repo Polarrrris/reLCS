@@ -76,8 +76,8 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	CVector pos;
 	char key[KEY_LENGTH_IN_SCRIPT];
 	CPlayerInfo *pPlayerInfo;
-	int32 bResult;
-	float playerZ, supX, infY, supY, infX;
+	int32 bResult, handle;
+	float playerZ, supX, infY, supY, infX, x, y, z;
 	CPed *pPed;
 	CVehicle *pVehicle;
 	CObject *pObject;
@@ -182,12 +182,12 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	case COMMAND_DISPLAY_RADAR:
 		CollectParameters(&m_nIp, 1);
 		if(ScriptParams[0] != 0){
-			CHud::unk_3da048 = 0;
 			CHud::bScriptDontDisplayRadar = false;
+			CHud::unk_3da048 = 0;
 		}
 		else{
-			CHud::unk_3da048 = 1;
 			CHud::bScriptDontDisplayRadar = true;
+			CHud::unk_3da048 = 1;
 		}
 		return 0;
 	case COMMAND_REGISTER_BEST_POSITION:
@@ -204,7 +204,10 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 		strcpy((char*)&name, key);
 		pos = pPlayerInfo->GetPos();
 		CZone *infoZone = gpTheZones->FindInformationZoneForPosition(&pos);
-		UpdateCompareFlag(*(uint64*)infoZone->name == name);
+		bool flag = true;
+		if(*(uint64*)infoZone->name != name)
+			flag = false;
+		UpdateCompareFlag(flag);
 		return 0;
 	}
 	case COMMAND_CLEAR_CHAR_ICE_CREAM_PURCHASE:
@@ -277,9 +280,10 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 		CollectParameters(&m_nIp, 6);
 		infX = GET_FLOAT_PARAM(0);
 		infY = GET_FLOAT_PARAM(1);
+		float z = GET_FLOAT_PARAM(2);
 		supX = GET_FLOAT_PARAM(3);
 		supY = GET_FLOAT_PARAM(4);
-		CWeapon::AddGunFlashBigGuns(CVector(infX, infY, GET_FLOAT_PARAM(2)), CVector(supX, supY, GET_FLOAT_PARAM(5)));
+		CWeapon::AddGunFlashBigGuns(CVector(infX, infY, z), CVector(supX, supY, GET_FLOAT_PARAM(5)));
 		return 0;
 	}
 	case COMMAND_HAS_CHAR_BOUGHT_ICE_CREAM:
@@ -299,18 +303,18 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	case COMMAND_SET_SHORTCUT_PICKUP_POINT:
 	{
 		CollectParameters(&m_nIp, 4);
-		float x = GET_FLOAT_PARAM(0);
-		float y = GET_FLOAT_PARAM(1);
-		float z = GET_FLOAT_PARAM(2);
+		x = GET_FLOAT_PARAM(0);
+		y = GET_FLOAT_PARAM(1);
+		z = GET_FLOAT_PARAM(2);
 		CGameLogic::AddShortCutPointAfterDeath(CVector(x, y, z), GET_FLOAT_PARAM(3));
 		return 0;
 	}
 	case COMMAND_SET_SHORTCUT_DROPOFF_POINT_FOR_MISSION:
 	{
 		CollectParameters(&m_nIp, 4);
-		float x = GET_FLOAT_PARAM(0);
-		float y = GET_FLOAT_PARAM(1);
-		float z = GET_FLOAT_PARAM(2);
+		x = GET_FLOAT_PARAM(0);
+		y = GET_FLOAT_PARAM(1);
+		z = GET_FLOAT_PARAM(2);
 		CGameLogic::AddShortCutDropOffPointForMission(CVector(x, y, z), GET_FLOAT_PARAM(3));
 		return 0;
 	}
@@ -323,8 +327,8 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 		supY = GET_FLOAT_PARAM(3);
 		int32 i = CPools::GetPedPool()->GetSize();
 		playerZ = FindPlayerCoors().z;
-		int32 ped_handle = -1;
-		while(i-- && ped_handle == -1){
+		handle = -1;
+		while(i-- && handle == -1){
 			pPed = CPools::GetPedPool()->GetSlot(i);
 			if(pPed &&
 			   CPools::GetPedPool()->GetIndex(pPed) != CTheScripts::LastRandomPedId &&
@@ -340,16 +344,16 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 			   pPed->IsWithinArea(infX, infY, supX, supY) &&
 			   playerZ - PED_FIND_Z_OFFSET <= pPed->GetPosition().z &&
 			   playerZ + PED_FIND_Z_OFFSET >= pPed->GetPosition().z){
-				ped_handle = CPools::GetPedPool()->GetIndex(pPed);
-				CTheScripts::LastRandomPedId = ped_handle;
+				handle = CPools::GetPedPool()->GetIndex(pPed);
+				CTheScripts::LastRandomPedId = handle;
 				pPed->CharCreatedBy = MISSION_CHAR;
 				pPed->bRespondsToThreats = false;
 				++CPopulation::ms_nTotalMissionPeds;
 				if(m_bIsMissionScript)
-					CTheScripts::MissionCleanUp.AddEntityToList(ped_handle, CLEANUP_CHAR);
+					CTheScripts::MissionCleanUp.AddEntityToList(handle, CLEANUP_CHAR);
 			}
 		}
-		ScriptParams[0] = ped_handle;
+		ScriptParams[0] = handle;
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -701,19 +705,22 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	}
 	case COMMAND_GET_WEAPON_PICKUP_NEAR_COORDS:
 	{
+		int32 weapon = -1;
 		CollectParameters(&m_nIp, 4);
 		CVector distance, point;
-		point = GET_VECTOR_PARAM(0);
+		x = GET_FLOAT_PARAM(0);
+		y = GET_FLOAT_PARAM(1);
+		z = GET_FLOAT_PARAM(2);
+		point = CVector(x, y, z);
 		float radius = GET_FLOAT_PARAM(3);
-		int32 weapon = -1;
 		bool found = false;
 		for(uint32 i = 0; i < NUMPICKUPS && !found; i++){
 			if(CPickups::aPickUps[i].m_eType != PICKUP_NONE){
 				distance = CPickups::aPickUps[i].m_vecPos - point;
 				CPickups::aPickUps[i].m_eModelIndex = 4;	// so in the original
 				if(distance.Magnitude() < radius && CPickups::aPickUps[i].m_pObject){
-					weapon = CPickups::WeaponForModel(CPickups::aPickUps[i].m_pObject->GetModelIndex());
 					found = true;
+					weapon = CPickups::WeaponForModel(CPickups::aPickUps[i].m_pObject->GetModelIndex());
 				}
 			}
 		}
@@ -728,7 +735,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 		return 0;
 	case COMMAND_SET_DEBUG_MENU_ACTIVE:
 		CollectParameters(&m_nIp, 1);
-		gbDebugMenuOn = unk_3D8BA4 = ScriptParams[0];
+		unk_3D8BA4 = gbDebugMenuOn = ScriptParams[0];
 		return 0;
 	case COMMAND_DISPLAY_HUD:
 		CollectParameters(&m_nIp, 1);
@@ -743,8 +750,8 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 		float supY = GET_FLOAT_PARAM(3);
 		int32 i = CPools::GetPedPool()->GetSize();
 		playerZ = FindPlayerCoors().z;
-		int32 ped_handle = -1;
-		while(i-- && ped_handle == -1){
+		handle = -1;
+		while(i-- && handle == -1){
 			pPed = CPools::GetPedPool()->GetSlot(i);
 			if(pPed &&
 			   pPed->bRemoveFromWorld == 0 &&
@@ -753,16 +760,16 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 			   pPed->IsWithinArea(infX, infY, supX, supY) &&
 			   playerZ - PED_FIND_Z_OFFSET <= pPed->GetPosition().z &&
 			   playerZ + PED_FIND_Z_OFFSET >= pPed->GetPosition().z){
-				ped_handle = CPools::GetPedPool()->GetIndex(pPed);
-				CTheScripts::LastRandomPedId = ped_handle;
+				handle = CPools::GetPedPool()->GetIndex(pPed);
+				CTheScripts::LastRandomPedId = handle;
 				pPed->CharCreatedBy = MISSION_CHAR;
 				pPed->bRespondsToThreats = false;
 				++CPopulation::ms_nTotalMissionPeds;
 				if(m_bIsMissionScript)
-					CTheScripts::MissionCleanUp.AddEntityToList(ped_handle, CLEANUP_CHAR);
+					CTheScripts::MissionCleanUp.AddEntityToList(handle, CLEANUP_CHAR);
 			}
 		}
-		ScriptParams[0] = ped_handle;
+		ScriptParams[0] = handle;
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
@@ -793,7 +800,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 				ScriptParams[0] = -1;
 		}
 		else
-			debug("TEXT_1496");
+			debug("STORE_CAR_COLLIDED_WITH_NO_SAVE - Car doesn't exist\n");
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}

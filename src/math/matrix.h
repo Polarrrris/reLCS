@@ -129,6 +129,16 @@ class CMatrix { public:
 	void Reorthogonalise();
 	void SetUnity();
 	void ResetOrientation();
+	void SetAxes(const CVector &right, const CVector &forward, const CVector &up) {	// name ours (CEntity::AlignToGround)
+		rx = right.x; fx = forward.x; ux = up.x;
+		ry = right.y; fy = forward.y; uy = up.y;
+		rz = right.z; fz = forward.z; uz = up.z;
+	}
+	void SetAxes(const CVector &forward, const CVector &up) {
+		fx = forward.x; ux = up.x;
+		fy = forward.y; uy = up.y;
+		fz = forward.z; uz = up.z;
+	}
 }
 #ifdef LCS_64
 __attribute__((aligned(16)))	// behind the pointer to the virtual table; read as four vectors
@@ -145,7 +155,8 @@ CVector Multiply3x3(const CVector &vec, const CMatrix &mat);	// with the inverse
 class CQuaternion { public:
 	float x, y, z, w;	// 0x00
 	CQuaternion() {}
-	CQuaternion(float x, float y, float z, float w);	// 0x1415B0, a real function in the original
+	CQuaternion(float x, float y, float z, float w) { Set(x, y, z, w); }
+	void Set(float x, float y, float z, float w);	// 0x1415B0
 	void Set(CVector *axis, float angle);
 	void Get(RslMatrix *matrix);
 	void Slerp(const CQuaternion &q1, const CQuaternion &q2, float theta, float invSin, float t);

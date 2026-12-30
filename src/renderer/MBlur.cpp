@@ -166,6 +166,8 @@ CMBlur::OverlayRenderFx(RslCamera *cam, RslPixelData *frontBuf)
 	cVertex2D verts[4];
 	int32 drawWaterDrops = false;
 	int8 i;
+	int32 bright;
+	float u1Off, v1Off, u2Off, v2Off;
 	float fred = (pTimeCycle->m_fCurrentAmbientRed + 0.75f*pTimeCycle->m_fCurrentDirectionalRed) * 255.0f;
 	float fgreen = (pTimeCycle->m_fCurrentAmbientGreen + 0.75f*pTimeCycle->m_fCurrentDirectionalGreen) * 255.0f;
 	float fblue = (pTimeCycle->m_fCurrentAmbientBlue + 0.75f*pTimeCycle->m_fCurrentDirectionalBlue) * 255.0f;
@@ -186,8 +188,6 @@ CMBlur::OverlayRenderFx(RslCamera *cam, RslPixelData *frontBuf)
 		case FXTYPE_BLOOD1:
 		case FXTYPE_BLOOD2: {
 			drawWaterDrops = true;
-
-			float u1Off, v1Off, u2Off, v2Off;
 			u1Off = u2Off = (fxRect[i].w - fxRect[i].x) / 1024.0f;
 			u2Off -= (fxRect[i].w - fxRect[i].x + 0.5f) * 0.66f / 1024.0f;
 			v1Off = (fxRect[i].h - fxRect[i].y + 0.5f) * 0.25f / 512.0f;
@@ -218,7 +218,8 @@ CMBlur::OverlayRenderFx(RslCamera *cam, RslPixelData *frontBuf)
 					bright = CMenuManager::m_PrefsBrightness - 90;
 				else
 					bright = CMenuManager::m_PrefsBrightness - 130;
-				bright = Clamp(bright, 16, 200);
+				bright = Min(bright, 200);
+				bright = Max(bright, 16);
 				float low = -0.002f, high = 0.002f;
 
 				CreateImmediateModeData(cam, &fxRect[i], verts, CRGBA(0, 0, 0, bright), 0.0f, 0.0f, 0.0f, 0.0f, fxZ[i], true);
@@ -227,10 +228,7 @@ CMBlur::OverlayRenderFx(RslCamera *cam, RslPixelData *frontBuf)
 				RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDONE);
 				Draw2DIndexedPrimitive(rslPRIMTYPETRILIST, verts, 4, Index, 6);
 
-				float u1Off = CGeneral::GetRandomNumberInRange(low, high);
-				float v1Off = CGeneral::GetRandomNumberInRange(low, high);
-				float u2Off = CGeneral::GetRandomNumberInRange(low, high);
-				float v2Off = CGeneral::GetRandomNumberInRange(low, high);
+				float u1Off = CGeneral::GetRandomNumberInRange(low, high); v1Off = CGeneral::GetRandomNumberInRange(low, high); u2Off = CGeneral::GetRandomNumberInRange(low, high); v2Off = CGeneral::GetRandomNumberInRange(low, high);
 				CreateImmediateModeData(cam, &fxRect[i], verts, CRGBA(255, 255, 255, bright), u1Off, v1Off, u2Off, v2Off, fxZ[i], false);
 				RslRenderStateSet(rslRENDERSTATETEXTURERASTER, frontBuf);
 				RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDDESTALPHA);
@@ -468,10 +466,10 @@ CMBlur::GetFinalColour()
 	if(CDraw::FadeValue != 0){
 		if(CDraw::FadeRed >= 10 || CDraw::FadeGreen >= 10 || CDraw::FadeBlue >= 10){
 			float fade = CDraw::FadeValue;
+			a = fade * (a * (-1.0f / 255.0f)) + a;
 			r = r + (255 - r) * (fade / 255.0f);
 			g = g + (255 - g) * (fade / 255.0f);
 			b = b + (255 - b) * (fade / 255.0f);
-			a = a + fade * (a * (-1.0f / 255.0f));
 		}
 	}
 

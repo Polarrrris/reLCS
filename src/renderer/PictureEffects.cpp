@@ -26,7 +26,6 @@ struct sGsList { uint64 dma; uint32 vif0, vif1; uint64 gif, regs; sGsRegister da
 
 inline uint64 PackXY(uint32 x, uint32 y) { return (uint64)y << 16 | (uint64)x; }
 inline uint64 PackColour(uint32 r, uint32 g, uint32 b) { return (uint64)r | ((uint64)b << 16 | (uint64)g << 8); }
-inline uint64 PackAlpha(uint32 a, uint32 b, uint32 c, uint32 d, int8 fix) { return (int64)fix << 32 | (uint64)d << 6 | (uint64)c << 4 | (uint64)b << 2 | (uint64)a; }	// (a - b) * c + d
 inline uint64 PackGifTag(uint32 num, uint32 eop) { return (uint64)num | (uint64)1 << 60 | (uint64)eop << 15; }
 
 enum { GS_PRIM = 0, GS_RGBAQ = 1, GS_UV = 3, GS_XYZ2 = 5, GS_XYOFFSET_2 = 0x19 };
@@ -103,9 +102,15 @@ static uint32 *AllocFromDisplayList(uint32 numQuads) { return (uint32*)gDisplayL
 static uint32 *AllocFromHeap(uint32 numQuads) { return (uint32*)new uint64[numQuads * 2]; }	// 0x20CEB8
 
 static uint32
-ToFixed4(float x)	// 0x20D130, and again 0x2E7E00: four bits behind the point
+ToFixed4(float x)	// 0x2E7E00: four bits behind the point
 {
-	return (uint32)(x * 16.0f);
+	return x * 16.0f;
+}
+
+static uint32
+RectangleToFixed4(float x)	// 0x20D130: four bits behind the point; the same function as ToFixed4 below, each of the two original files has its own
+{
+	return x * 16.0f;
 }
 
 static sGsList *
@@ -113,32 +118,31 @@ MakeRectangle(uint32 width, uint32 height, uint32 x, uint32 y, uint32 *(*alloc)(
 {
 	uint32 numVertices = ((width >> 5) + 1) * 2;
 	sGsList *list = (sGsList*)alloc(numVertices + 4);
-	uint32 dma, size;
 	if(forCall){
-		size = numVertices + 3;
-		dma = size | 0x60000000;	// `ret`
+		list->dma = numVertices + 3 | 0x60000000;	// `ret`
+		list->vif0 = 0;
+		list->vif1 = numVertices + 3 | 0x50000000;	// DIRECT
 	}else{
-		size = numVertices + 3;
-		dma = size | 0x10000000;	// `cnt`
+		list->dma = numVertices + 3 | 0x10000000;	// `cnt`
+		list->vif0 = 0;
+		list->vif1 = numVertices + 3 | 0x50000000;	// DIRECT
 	}
-	list->vif1 = size | 0x50000000;	// DIRECT
-	list->dma = dma;
-	list->vif0 = 0;
 	list->gif = PackGifTag(numVertices + 2, 1);
 	list->regs = 0xE;
-	list->data[0].value = 0x10C;	// strip of triangles, IIP
+	list->data[0].value = 0x14C;	// strip of triangles, IIP, ABE
 	list->data[0].reg = GS_PRIM;
-	list->data[1].value = 0x80808080;	// the caller puts the colour here
 	list->data[1].reg = GS_RGBAQ;
+	list->data[1].value = 0x80808080;	// the caller puts the colour here
 	float left = x;
+	float step = 32.0f;
 	sGsRegister *p = &list->data[2];
 	for(uint32 i = 0; i < numVertices >> 1; i++){
 		p[0].reg = GS_XYZ2;
-		p[0].value = PackXY(ToFixed4(left), ToFixed4(y));
+		p[0].value = PackXY(RectangleToFixed4(left), RectangleToFixed4(y));
 		p[1].reg = GS_XYZ2;
-		p[1].value = PackXY(ToFixed4(left), ToFixed4(y + height));
+		p[1].value = PackXY(RectangleToFixed4(left), RectangleToFixed4(y + height));
 		p += 2;
-		left += 32.0f;
+		left += step;
 	}
 	return list;
 }
@@ -192,7 +196,9 @@ DrawFullScreenAlpha(uint32 colour)	// 0x2640E8
 {
 	uint32 width = GetScreenWidth();
 	uint32 height = GetScreenHeight();
-	ClearRectangle(width, height, colour >> 24, colour >> 16 & 0xFF, colour >> 8 & 0xFF, colour & 0xFF, 0x800 - (width >> 1), 0x800 - (height >> 1));
+	uint32 x = 0x800 - (width >> 1);
+	uint32 y = 0x800 - (height >> 1);
+	ClearRectangle(width, height, colour >> 24, colour >> 16 & 0xFF, colour >> 8 & 0xFF, colour & 0xFF, x, y);
 }
 
 // ---- 0x272348
@@ -358,23 +364,33 @@ SoftenPicture()	// 0x2BA240
 // ---- 0x2C9288
 bool DrawVertices2D(uint32 type, uint32 flags, uint32 num, uint16 *indices, cVertex2D *vertices, int32 context, int32 inPixels);
 
+
 inline void SetVertexColour(cVertex2D *v, uint32 rgba) { v->r = rgba >> 24; v->g = rgba >> 16; v->b = rgba >> 8; v->a = rgba; }
 
 static void
 DrawTexturedRectangle(int32 left, int32 top, int32 u1, int32 v1, int32 right, int32 bottom, int32 u2, int32 v2)	// 0x2C9288: does not use the texture coordinates, always the whole texture
 {
 	cVertex2D vertices[4];
-	int16 x1 = left + 0x800;
-	int16 y1 = top + 0x800;
-	int16 x2 = right + 0x800;
-	int16 y2 = bottom + 0x800;
-	vertices[0].x = x1; vertices[0].y = y1; vertices[0].u = 0; vertices[0].v = 0;
-	vertices[1].x = x2; vertices[1].y = y1; vertices[1].u = 0x8000; vertices[1].v = 0;
-	vertices[2].x = x1; vertices[2].y = y2; vertices[2].u = 0; vertices[2].v = 0x8000;
-	vertices[3].x = x2; vertices[3].y = y2; vertices[3].u = 0x8000; vertices[3].v = 0x8000;
+	left += 0x800;
+	top += 0x800;
+	right += 0x800;
+	bottom += 0x800;
+	int16 x1 = left;
+	int16 x2 = right;
+	int16 y1 = top;
+	int16 y2 = bottom;
+	vertices[2].x = vertices[0].x = x1;
+	vertices[3].x = vertices[1].x = x2;
+	vertices[1].y = vertices[0].y = y1;
+	vertices[3].y = vertices[2].y = y2;
+	vertices[0].u = 0; vertices[0].v = 0;
+	vertices[1].u = 0x8000; vertices[1].v = 0;
+	vertices[2].u = 0; vertices[2].v = 0x8000;
+	vertices[3].u = 0x8000; vertices[3].v = 0x8000;
 	for(int32 i = 0; i != 4; i++){
-		SetVertexColour(&vertices[i], 0xFFFFFFFF);
-		vertices[i].z = 0;
+		cVertex2D *v = &vertices[i];
+		SetVertexColour(v, 0xFFFFFFFF);
+		v->z = 0;
 	}
 	DrawVertices2D(4, 0, 4, 0, vertices, 1, 1);
 }
@@ -417,7 +433,7 @@ MakeEnvironmentTexture()	// 0x2C9378
 
 	SetFrameBuffer(1, picture << 11, width, height, format, 0);
 	SetZBuffer(1, depth << 11, depthFormat, 0);
-	SetGSRegister(GS_XYOFFSET_2, (uint64)(uint32)((0x800 - (width >> 1)) << 4) | (uint64)(uint32)((0x800 - (height >> 1)) << 4) << 32);
+	SetGSRegister(GS_XYOFFSET_2, (uint64)(uint32)((0x800 - (height >> 1)) << 4) << 32 | (uint64)(uint32)((0x800 - (width >> 1)) << 4));
 	SetGSRegister(GS_TEST_2, 0x50002);
 	gGSDevice.FlushTextures();
 }
@@ -447,6 +463,7 @@ Truncate(float x)	// 0x2E7E28: whole part of a number that is not negative, with
 	return *(float*)&bits;
 }
 
+
 // The next multiple of 32, or the end
 static float
 NextStrip(uint32 end, int32 *atEnd, float x)	// 0x2E7E78
@@ -458,13 +475,13 @@ NextStrip(uint32 end, int32 *atEnd, float x)	// 0x2E7E78
 		step = 32;
 	else
 		step = ((n + 31) & ~31) - n;
-	n += step;
-	if(n >= end){
+	uint32 next = n + step;
+	if(next >= end){
 		*atEnd = 1;
 		return end;
 	}
 	*atEnd = 0;
-	return n;
+	return next;
 }
 
 inline uint64 HalfColour(const CRGBA &c) { return (uint64)(c.a >> 1) << 24 | (uint64)(c.b >> 1) << 16 | (uint64)(c.g >> 1) << 8 | (uint64)(c.r >> 1); }
@@ -479,25 +496,30 @@ MakeTexturedRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint
 	int32 sourceEnd = 0, destEnd = 0;
 	uint32 num = 2;
 	float s = source->x;
-	float d = dest->x;
-	d = NextStrip((uint32)(dest->x + dest->w), &destEnd, d);
+	float left = dest->x;
+	float d = NextStrip(dest->x + dest->w, &destEnd, left);
 	while(!sourceEnd){
-		s = NextStrip((uint32)(source->x + source->w), &sourceEnd, s);
+		s = NextStrip(source->x + source->w, &sourceEnd, s);
 		if(d <= toDest.scale * s + toDest.offset){
 			s = toSource.scale * d + toSource.offset;
 			if(destEnd)
 				sourceEnd = 1;
 			else
 				sourceEnd = 0;
-			d = NextStrip((uint32)(dest->x + dest->w), &destEnd, d);
+			d = NextStrip(dest->x + dest->w, &destEnd, d);
 		}
 		num += 2;
 	}
 	num = num * 3 + 1;
-	sGsList *list = (sGsList*)alloc((num * 16 + (forCall ? 0x30 : 0x20)) >> 4);
-	list->dma = (uint32)((num + 1) | 0x10000000);
+	sGsList *list;
+	if(forCall)
+		list = (sGsList*)alloc((num * 16 + 0x30) >> 4);
+	else
+		list = (sGsList*)alloc((num * 16 + 0x20) >> 4);
+	uint32 direct = (num + 1) | 0x51000000;
+	list->dma = (num + 1) | 0x10000000;
 	list->vif0 = 0;
-	list->vif1 = (num + 1) | 0x51000000;
+	list->vif1 = direct;
 	list->gif = PackGifTag(num, 1);
 	list->regs = 0xE;
 	list->data[0].value = primitive;
@@ -507,8 +529,8 @@ MakeTexturedRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint
 	sourceEnd = 0;
 	destEnd = 0;
 	s = source->x;
-	float left = dest->x;
-	d = NextStrip((uint32)(dest->x + dest->w), &destEnd, left);
+	left = dest->x;
+	d = NextStrip(dest->x + dest->w, &destEnd, left);
 	p[0].reg = GS_UV;
 	p[0].value = PackXY(ToFixed4(s + 0.5f), ToFixed4(source->y + 0.5f));
 	p[1].reg = GS_RGBAQ;
@@ -523,17 +545,18 @@ MakeTexturedRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint
 	p[5].value = PackXY(ToFixed4(left + x), ToFixed4(dest->y + y + dest->h));
 	p += 6;
 	while(!sourceEnd){
-		s = NextStrip((uint32)(source->x + source->w), &sourceEnd, s);
-		left = toDest.scale * s + toDest.offset;
-		if(d <= left){
+		s = NextStrip(source->x + source->w, &sourceEnd, s);
+		float mapped = toDest.scale * s + toDest.offset;
+		if(d <= mapped){
 			left = d;
 			s = toSource.scale * left + toSource.offset;
 			if(destEnd)
 				sourceEnd = 1;
 			else
 				sourceEnd = 0;
-			d = NextStrip((uint32)(dest->x + dest->w), &destEnd, d);
-		}
+			d = NextStrip(dest->x + dest->w, &destEnd, d);
+		}else
+			left = mapped;
 		p[0].reg = GS_UV;
 		p[0].value = PackXY(ToFixed4(s + 0.5f), ToFixed4(source->y + 0.5f));
 		p[1].reg = GS_RGBAQ;

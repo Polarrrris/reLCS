@@ -190,8 +190,8 @@ CTheZones::SetZoneCivilianCarInfo(int zoneid, uint8 day, const int16 *carDensiti
 }
 
 void
-CTheZones::SetZonePedInfo(int zoneid, uint8 day, int16 pedDensity, int16 gang0Density, int16 gang1Density, int16 gang2Density,
-	int16 gang3Density, int16 gang4Density, int16 gang5Density, int16 gang6Density, int16 gang7Density, int16 gang8Density, int16 copDensity)
+CTheZones::SetZonePedInfo(int zoneid, uint8 day, const int16 pedDensity, const int16 gang0Density, const int16 gang1Density, const int16 gang2Density,
+	const int16 gang3Density, const int16 gang4Density, const int16 gang5Density, const int16 gang6Density, const int16 gang7Density, const int16 gang8Density, const int16 copDensity)
 {
 	CZone *zone = GetInfoZone(zoneid);
 	CZoneInfo *info = day ? &ZoneInfoArray[zone->zoneinfoDay] : &ZoneInfoArray[zone->zoneinfoNight];

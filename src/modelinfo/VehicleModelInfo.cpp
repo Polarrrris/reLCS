@@ -220,12 +220,10 @@ CVehicleModelInfo::CreateInstance()
 void
 CVehicleModelInfo::DeleteRslObject()
 {
-	uint32 i;
-
 	RemoveWheels();
-	for(i = 0; i < NUM_FIRST_MATERIALS; i++)
+	for(uint32 i = 0; i < NUM_FIRST_MATERIALS; i++)
 		CStreaming::UnregisterPointer(&m_materials1[i], 2);
-	for(i = 0; i < NUM_SECOND_MATERIALS; i++)
+	for(uint32 i = 0; i < NUM_SECOND_MATERIALS; i++)
 		CStreaming::UnregisterPointer(&m_materials2[i], 2);
 	if(m_numComps > 0){
 		CStreaming::UnregisterPointer(&m_comps, 2);
@@ -308,7 +306,9 @@ CVehicleModelInfo::SetElementRendererCB_RealHeli(RslElement *element, void *data
 	else if(strncmp(name, "rearrotor", 9) == 0)
 		CVisibilityComponents::SetElementRenderCallback(element, CVisibilityComponents::RenderVehicleTailRotorAlphaCB);
 	else if(strstr(name, "_hi") || !CGeneral::faststrncmp(name, "extra", 5)){
-		if(alpha || strncmp(name, "windscreen", 10) == 0)
+		if(alpha)
+			CVisibilityComponents::SetElementRenderCallback(element, CVisibilityComponents::RenderVehicleHiDetailAlphaCB);
+		else if(strncmp(name, "windscreen", 10) == 0)
 			CVisibilityComponents::SetElementRenderCallback(element, CVisibilityComponents::RenderVehicleHiDetailAlphaCB);
 		else
 			CVisibilityComponents::SetElementRenderCallback(element, CVisibilityComponents::RenderVehicleHiDetailCB);

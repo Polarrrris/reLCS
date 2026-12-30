@@ -121,7 +121,6 @@ void CCranes::ActivateCrane(float infX, float supX, float infY, float supY, floa
 		x = dropOffX;
 		y = dropOffY;
 	}
-	float pickupX = infX + supX, pickupY = infY + supY;
 	for(int32 i = 0; i < NumCranes; i++){
 		float distance = Sqrt(SQR(x - aCranes[i].m_pCraneEntity->GetPosition().x) + SQR(y - aCranes[i].m_pCraneEntity->GetPosition().y));
 		if(distance < minDistance && distance < 100.0f){
@@ -151,8 +150,8 @@ void CCranes::ActivateCrane(float infX, float supX, float infY, float supY, floa
 	else if(isMilitary)
 		z = 10.7862f;
 	else
-		z = CWorld::FindGroundZForCoord(pickupX / 2.0f, pickupY / 2.0f);
-	aCranes[index].FindParametersForTarget(pickupX / 2.0f, pickupY / 2.0f, z,
+		z = CWorld::FindGroundZForCoord((infX + supX) / 2.0f, (infY + supY) / 2.0f);
+	aCranes[index].FindParametersForTarget((infX + supX) / 2.0f, (infY + supY) / 2.0f, z,
 		&aCranes[index].m_fPickupAngle, &aCranes[index].m_fPickupDistance, &aCranes[index].m_fPickupHeight);
 	aCranes[index].FindParametersForTarget(dropOffX, dropOffY, dropOffZ,
 		&aCranes[index].m_fDropoffAngle, &aCranes[index].m_fDropoffDistance, &aCranes[index].m_fDropoffHeight);
@@ -214,9 +213,9 @@ void CCranes::RenderCables()
 		   TheCamera.GetPosition().y + 300.0f > aCranes[i].m_pCraneEntity->GetPosition().y &&
 		   TheCamera.GetPosition().y - 300.0f < aCranes[i].m_pCraneEntity->GetPosition().y){
 			CVector hook = aCranes[i].m_pHook->GetPosition();
-			CVector top(23.832f, 0.0f, 8.437f);
 			TempVertexBuffer[0].SetRGBA(0, 0, 0, 127);
 			TempVertexBuffer[1].SetRGBA(0, 0, 0, 127);
+			CVector top(23.832f, 0.0f, 8.437f);
 			top = Multiply3x3(*aCranes[i].m_pCraneEntity, top);
 			top += aCranes[i].m_pCraneEntity->GetPosition();
 			TempVertexBuffer[0].SetPos(hook.x, hook.y, hook.z);
@@ -419,24 +418,22 @@ void CCrane::Update()
 
 bool CCrane::RotateCarriedCarProperly()
 {
-	if(!(m_fDropoffHeading > 0.0f))
-		return true;
-	if(m_pVehiclePickedUp == nil)
-		return true;
-	float angleDelta = m_fDropoffHeading - CGeneral::GetATanOfXY(m_pVehiclePickedUp->GetForward().x, m_pVehiclePickedUp->GetForward().y);
-	float deltaThisFrame = CTimer::GetTimeStep();
-	while(angleDelta < -(PI / 2.0f))
-		angleDelta += PI;
-	while(angleDelta > (PI / 2.0f))
-		angleDelta -= PI;
-	deltaThisFrame *= 0.0035f;
-	if(!(AbsRef(angleDelta) > deltaThisFrame))
-		return true;
-	if(angleDelta < 0.0f)
-		m_pVehiclePickedUp->RotateZ(-deltaThisFrame);
-	else
-		m_pVehiclePickedUp->RotateZ(deltaThisFrame);
-	return false;
+	if(m_fDropoffHeading > 0.0f && m_pVehiclePickedUp){
+		float angleDelta = m_fDropoffHeading - CGeneral::GetATanOfXY(m_pVehiclePickedUp->GetForward().x, m_pVehiclePickedUp->GetForward().y);
+		while(angleDelta < -(PI / 2.0f))
+			angleDelta += PI;
+		while(angleDelta > (PI / 2.0f))
+			angleDelta -= PI;
+		float deltaThisFrame = CTimer::GetTimeStep() * 0.0035f;
+		if(AbsRef(angleDelta) > deltaThisFrame){
+			if(angleDelta < 0.0f)
+				m_pVehiclePickedUp->RotateZ(-deltaThisFrame);
+			else
+				m_pVehiclePickedUp->RotateZ(deltaThisFrame);
+			return false;
+		}
+	}
+	return true;
 }
 
 void CCrane::FindCarInSectorList(CPtrList *list)
@@ -462,10 +459,10 @@ void CCrane::FindCarInSectorList(CPtrList *list)
 			}else if(!vehicle->bCraneMessageDone){
 				vehicle->bCraneMessageDone = true;
 				if(m_bIsMilitaryCrane){
-					if(!DoesCranePickUpThisCarType(vehicle->GetModelIndex()))
-						CGarages::TriggerMessage("GA_19", -1, 4000, -1);	// We're not interested in that model.
-					else
+					if(DoesCranePickUpThisCarType(vehicle->GetModelIndex()))
 						CGarages::TriggerMessage("GA_20", -1, 4000, -1);	// We got more of these than we can shift.
+					else
+						CGarages::TriggerMessage("GA_19", -1, 4000, -1);	// We're not interested in that model.
 				}else
 					CGarages::TriggerMessage("CR_1", -1, 4000, -1);	// Crane cannot lift this vehicle.
 			}
@@ -492,13 +489,13 @@ bool CCrane::DoesCranePickUpThisCarType(uint32 mi)
 bool CCranes::DoesMilitaryCraneHaveThisOneAlready(uint32 mi)
 {
 	switch(mi){
-	case MI_FIRETRUCK: if(CarsCollectedMilitaryCrane & 1) return true; return false;
-	case MI_AMBULAN: if(CarsCollectedMilitaryCrane & 2) return true; return false;
-	case MI_ENFORCER: if(CarsCollectedMilitaryCrane & 4) return true; return false;
-	case MI_FBICAR: if(CarsCollectedMilitaryCrane & 8) return true; return false;
-	case MI_RHINO: if(CarsCollectedMilitaryCrane & 0x10) return true; return false;
-	case MI_BARRACKS: if(CarsCollectedMilitaryCrane & 0x20) return true; return false;
-	case MI_POLICE: if(CarsCollectedMilitaryCrane & 0x40) return true; return false;
+	case MI_FIRETRUCK: if(CarsCollectedMilitaryCrane & 1) return true; break;
+	case MI_AMBULAN: if(CarsCollectedMilitaryCrane & 2) return true; break;
+	case MI_ENFORCER: if(CarsCollectedMilitaryCrane & 4) return true; break;
+	case MI_FBICAR: if(CarsCollectedMilitaryCrane & 8) return true; break;
+	case MI_RHINO: if(CarsCollectedMilitaryCrane & 0x10) return true; break;
+	case MI_BARRACKS: if(CarsCollectedMilitaryCrane & 0x20) return true; break;
+	case MI_POLICE: if(CarsCollectedMilitaryCrane & 0x40) return true; break;
 	}
 	return false;
 }
@@ -525,52 +522,53 @@ bool CCranes::HaveAllCarsBeenCollectedByMilitaryCrane()
 bool CCrane::GoTowardsTarget(float angleToTarget, float distanceToTarget, float targetHeight, float speedMultiplier)
 {
 	bool angleFinished, offsetFinished, heightFinished;
+	float change;
 
-	float angleDelta = angleToTarget - m_fHookAngle;
-	while(angleDelta > 3.1415f)
-		angleDelta -= 6.283f;
-	while(angleDelta < -3.1415f)
-		angleDelta += 6.283f;
-	float angleChange = CTimer::GetTimeStep() * speedMultiplier * 0.004f;
-	if(Abs(angleDelta) < angleChange){
+	float delta = angleToTarget - m_fHookAngle;
+	while(delta > 3.1415f)
+		delta -= 6.283f;
+	while(delta < -3.1415f)
+		delta += 6.283f;
+	change = CTimer::GetTimeStep() * speedMultiplier * 0.004f;
+	if(AbsRef(delta) < change){
 		m_fHookAngle = angleToTarget;
 		angleFinished = true;
 	}else{
-		if(angleDelta < 0.0f){
-			m_fHookAngle -= angleChange;
+		if(delta < 0.0f){
+			m_fHookAngle -= change;
 			if(m_fHookAngle < 0.0f)
 				m_fHookAngle += 6.283f;
 		}else{
-			m_fHookAngle += angleChange;
+			m_fHookAngle += change;
 			if(m_fHookAngle > 6.283f)
 				m_fHookAngle -= 6.283f;
 		}
 		angleFinished = false;
 	}
 
-	float offsetDelta = distanceToTarget - m_fHookOffset;
-	float offsetChange = CTimer::GetTimeStep() * speedMultiplier * 0.1f;
-	if(Abs(offsetDelta) < offsetChange){
+	delta = distanceToTarget - m_fHookOffset;
+	change = CTimer::GetTimeStep() * speedMultiplier * 0.1f;
+	if(AbsRef(delta) < change){
 		m_fHookOffset = distanceToTarget;
 		offsetFinished = true;
 	}else{
-		if(offsetDelta < 0.0f)
-			m_fHookOffset -= offsetChange;
+		if(delta < 0.0f)
+			m_fHookOffset -= change;
 		else
-			m_fHookOffset += offsetChange;
+			m_fHookOffset += change;
 		offsetFinished = false;
 	}
 
-	float heightDelta = targetHeight - m_fHookHeight;
-	float heightChange = CTimer::GetTimeStep() * speedMultiplier * 0.06f;
-	if(Abs(heightDelta) < heightChange){
+	delta = targetHeight - m_fHookHeight;
+	change = CTimer::GetTimeStep() * speedMultiplier * 0.06f;
+	if(AbsRef(delta) < change){
 		m_fHookHeight = targetHeight;
 		heightFinished = true;
 	}else{
-		if(heightDelta < 0.0f)
-			m_fHookHeight -= heightChange;
+		if(delta < 0.0f)
+			m_fHookHeight -= change;
 		else
-			m_fHookHeight += heightChange;
+			m_fHookHeight += change;
 		heightFinished = false;
 	}
 	return angleFinished && offsetFinished && heightFinished;

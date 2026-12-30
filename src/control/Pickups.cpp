@@ -53,11 +53,13 @@ struct tPickupColor { uint8 r, g, b; float unk; };
 extern tPickupColor aPickupColors[];	// 391FA0
 extern char gString[];
 
+
 void
 CPickups::Init()
 {
 	NumMessages = 0;
-	for(int16 i = 0; i < NUMPICKUPS; i++){
+	int16 i;
+	for( i = 0; i < NUMPICKUPS; i++){
 		aPickUps[i].m_eType = PICKUP_NONE;
 		aPickUps[i].m_nIndex = 1;
 		aPickUps[i].m_pObject = nil;
@@ -66,7 +68,7 @@ CPickups::Init()
 		aPickUps[i].m_nLastPickedUpBy = -1;
 	}
 
-	for(int i = 0; i < NUMCOLLECTEDPICKUPS; i++)
+	for( i = 0; i < NUMCOLLECTEDPICKUPS; i++)
 		aPickUpsCollected[i] = 0;
 
 	CollectedPickUpIndex = 0;
@@ -108,7 +110,8 @@ CPickups::GenerateNewOne(CVector pos, uint32 modelIndex, uint8 type, uint32 quan
 	if(type == PICKUP_FLOATINGPACKAGE || type == PICKUP_NAUTICAL_MINE_INACTIVE || highPriority){
 		slot = NUMPICKUPS-1;
 		while(slot >= 0 && aPickUps[slot].m_eType != PICKUP_NONE) slot--;
-		bFreeFound = !(slot < 0);
+		if(slot >= 0)
+		bFreeFound = true;
 	}
 	if(!bFreeFound){
 		slot = 0;
@@ -243,9 +246,12 @@ float
 CPickups::GetValue(int32 pickupIndex)
 {
 	int32 index = GetActualPickupIndex(pickupIndex);
+	float value;
 	if(index == -1)
-		return 0.0f;
-	return aPickUps[index].m_fRevenue;
+		value = 0.0f;
+	else
+		value = aPickUps[index].m_fRevenue;
+	return value;
 }
 
 void
@@ -500,12 +506,9 @@ CPickup::HasPlayerPassedOverMe(float radius)
 	CVector playerPos = FindPlayerPed()->GetPosition();
 	CVector pos = m_vecPos;
 	if(__builtin_fabsf(playerPos.z - pos.z) < 2.0f){
-		if((playerPos.x - pos.x) * (playerPos.x - pos.x) + (playerPos.y - pos.y) * (playerPos.y - pos.y) < radius)
-			return true;
-		else
-			return false;
-	}else
-		return false;
+		return(playerPos.x - pos.x) * (playerPos.x - pos.x) + (playerPos.y - pos.y) * (playerPos.y - pos.y) < radius;
+	}
+	return false;
 }
 
 bool
@@ -693,6 +696,7 @@ CPickup::GetRidOfObjects()
 		m_pExtraObject = nil;
 	}
 }
+
 
 void
 CPickups::DoPickUpEffects(CEntity *entity)
@@ -1234,12 +1238,12 @@ CPed::CreateDeadPedPickupCoors(float *x, float *y, float *z)
 		CVector pedPos = GetPosition();
 		pedPos.z += 0.3f;
 
-		CVector pedToPickup = pickupPos - pedPos;
-		float distance = pedToPickup.Magnitude();
-		distance = (distance + 0.4f) / distance;
-		CVector pickupPos2 = pedPos + distance * pedToPickup;
+		// outer edge of the pickup
+		CVector pickupPos2 = pickupPos;
+		pickupPos2 = pedPos + ((pickupPos2 - pedPos).Magnitude() + 0.4f) / (pickupPos2 - pedPos).Magnitude() * (pickupPos2 - pedPos);
 
-		if(Sqrt(SQR(pickupPos.x - FindPlayerCoors().x) + SQR(pickupPos.y - FindPlayerCoors().y)) > 2.0f || i > 32 / 2){
+		float distToPlayer = Sqrt(SQR(pickupPos.x - FindPlayerCoors().x) + SQR(pickupPos.y - FindPlayerCoors().y));
+		if(distToPlayer > 2.0f || i > 32 / 2){
 
 			if(i > 32 / 2 || !CPickups::TestForPickupsInBubble(pickupPos, 1.3f)){
 
@@ -1464,11 +1468,13 @@ CPickups::GetNewUniquePickupIndex(int32 slot)
 int32
 CPickups::GetActualPickupIndex(int32 index)
 {
-	if(index == -1)
+	uint16 slot = index & 0xFFFF;
+	if(index != -1){
+		if((uint32)index >> 16 == aPickUps[slot].m_nIndex)
+			return slot;
 		return -1;
-	if((uint32)index >> 16 != aPickUps[(uint16)index].m_nIndex)
-		return -1;
-	return (uint16)index;
+	}
+	return -1;
 }
 
 void

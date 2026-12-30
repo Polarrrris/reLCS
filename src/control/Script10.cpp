@@ -138,10 +138,11 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 10);
 		vec.x = GET_FLOAT_PARAM(0);
 		vec.y = GET_FLOAT_PARAM(1);
-		vec.z = GET_FLOAT_PARAM(2) + (GET_FLOAT_PARAM(9) + 7.0f);
+		vec.z = GET_FLOAT_PARAM(2);
 		target.x = GET_FLOAT_PARAM(3);
 		target.y = GET_FLOAT_PARAM(4);
 		target.z = GET_FLOAT_PARAM(5);
+		vec.z += GET_FLOAT_PARAM(9) + 7.0f;
 		C3dMarkers::PlaceMarker(id, MARKERTYPE_ARROW2, vec, 3.2f, ScriptParams[6], ScriptParams[7], ScriptParams[8], 200, 1, 1.0f, 1, &target, 0.0f, 0, 0);
 		return 0;
 	}

@@ -152,14 +152,14 @@ void cBuoyancy::PreCalcSetup(CPhysical *phys, float buoyancy)
 
 bool cBuoyancy::CalcBuoyancyForce(CPhysical *phys, CVector *point, CVector *impulse)
 {
-	if(!m_haveVolume)
-		return false;
-	else
+	if(m_haveVolume){
 		*point = Multiply3x3(m_matrix, m_impulsePoint);
-	impulse->x = 0.0f;
-	impulse->y = 0.0f;
-	impulse->z = m_volumeUnderWater * m_buoyancy * CTimer::GetTimeStep();
-	return true;
+		impulse->x = 0.0f;
+		impulse->y = 0.0f;
+		impulse->z = m_volumeUnderWater * m_buoyancy * CTimer::GetTimeStep();
+		return true;
+	}
+	return false;
 }
 
 void cBuoyancy::FindWaterLevel(const CVector &zpos, CVector *waterLevel, tWaterLevel *waterPosition)
@@ -215,7 +215,7 @@ void cBuoyancy::SimpleCalcBuoyancy()
 				SimpleSumBuoyancyData(waterLevel, waterPosition);
 		}
 	}
-	m_volumeUnderWater /= (m_dimMax.z - m_dimMin.z) * SQR(m_numSteps + 1.0f);
+	m_volumeUnderWater /= SQR(m_numSteps + 1.0f) * (m_dimMax.z - m_dimMin.z);
 }
 
 float cBuoyancy::SimpleSumBuoyancyData(CVector &waterLevel, tWaterLevel waterPosition)

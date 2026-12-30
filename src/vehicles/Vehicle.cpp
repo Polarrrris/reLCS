@@ -776,6 +776,7 @@ CVehicle::AddPassenger(CPed *passenger, uint8 n)
 	return false;
 }
 
+
 void
 CVehicle::RemovePassenger(CPed *p)
 {
@@ -1109,11 +1110,11 @@ CVehicle::ProcessCarAlarm()
 	if(m_nAlarmState == 0 || m_nAlarmState == 0xFFFF)
 		return;
 
-	if(m_nAlarmState < (uint32)(CTimer::GetTimeStep() * 20.0f)){
+	if(m_nAlarmState < CTimer::GetTimeStepInMilliseconds()){
 		m_nAlarmState = 0;
 		m_nCarHornTimer = 0;
 	}else
-		m_nAlarmState -= (uint32)(CTimer::GetTimeStep() * 20.0f);
+		m_nAlarmState -= CTimer::GetTimeStepInMilliseconds();
 }
 
 bool
@@ -1122,24 +1123,21 @@ CVehicle::IsSphereTouchingVehicle(float sx, float sy, float sz, float radius)
 	float x, y, z;
 	// quick and dirty check
 	CVector dist(sx - GetPosition().x, sy - GetPosition().y, sz - GetPosition().z);
-	CColModel *col = GetColModel();
-	CVector &min = col->boundingBox.min;
-	CVector &max = col->boundingBox.max;
 
 	x = DotProduct(dist, GetRight());
-	if(x < min.x - radius)
+	if(x < GetColModel()->boundingBox.GetMin().x - radius)
 		return false;
-	if(x > max.x + radius)
+	if(x > GetColModel()->boundingBox.GetMax().x + radius)
 		return false;
 	x = DotProduct(dist, GetForward());
-	if(x < min.y - radius)
+	if(x < GetColModel()->boundingBox.GetMin().y - radius)
 		return false;
-	if(x > max.y + radius)
+	if(x > GetColModel()->boundingBox.GetMax().y + radius)
 		return false;
 	x = DotProduct(dist, GetUp());
-	if(x < min.z - radius)
+	if(x < GetColModel()->boundingBox.GetMin().z - radius)
 		return false;
-	if(x > max.z + radius)
+	if(x > GetColModel()->boundingBox.GetMax().z + radius)
 		return false;
 	return true;
 }
@@ -1556,6 +1554,7 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 	}
 }
 
+
 bool
 CVehicle::DoBladeCollision(CVector pos, CMatrix &matrix, int16 rotorType, float radius, float damageMult)
 {
@@ -1781,11 +1780,15 @@ CVehicle::UpdateElementGroupAlpha()
 bool
 CVehicle::IsClearToDriveAway()
 {
+	const CBox &box = GetColModel()->boundingBox;
+	float dist = (box.max.y - box.min.y) * 0.5f + 3.0f;
 	CVector front = GetForward();
-	front *= 0.5f * GetColModel()->GetLength() + 3.0f;
+	front *= dist;
 	CColPoint point;
 	CEntity *ent = nil;
-	return !CWorld::ProcessLineOfSight(GetPosition() + front, GetPosition(), point, ent, true, true, false, false, false, true, true, false, false) || ent == this;
+	bool blocked = CWorld::ProcessLineOfSight(GetPosition() + front, GetPosition(), point, ent, true, true, false, false, false, true, true, false, false);
+	if(blocked && ent != this) return false;
+	return true;
 }
 
 void
@@ -1807,13 +1810,14 @@ CVehicle::MakeNonDraggedPedsLeaveVehicle(CPed *ped1, CPed *ped2, CPlayerPed *&pl
 
 	CPed *peds[9];
 	CPed *peds2[9];
-	int numPeds = 0;
-	int numPeds2 = 0;
-	for(int i = 0; i < m_nNumMaxPassengers; i++){
+	int numPeds, numPeds2;
+	for( i = 0, numPeds = 0, numPeds2 = 0; i < m_nNumMaxPassengers; i++){
 		CPed *p = pPassengers[i];
 		if(p && p != ped1 && !p->bStayInCarOnJack){
 			peds[numPeds++] = p;
-			if(i > 0 || ped1IsDriver)
+			if(i > 0)
+					peds2[numPeds2++] = p;
+				else if( ped1IsDriver)
 				peds2[numPeds2++] = p;
 		}
 	}

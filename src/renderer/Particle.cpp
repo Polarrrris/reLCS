@@ -191,10 +191,10 @@ void CParticle::ReloadConfig() {
 
 	m_pUnusedListHead = gParticleArray;
 	for(int32 i = 0; i < MAX_PARTICLES_ON_SCREEN; i++) {
-		if(i < MAX_PARTICLES_ON_SCREEN - 1)
-			gParticleArray[i].m_pNext = &gParticleArray[i + 1];
-		else
+		if(i >= MAX_PARTICLES_ON_SCREEN - 1)
 			gParticleArray[i].m_pNext = nil;
+		else
+			gParticleArray[i].m_pNext = &gParticleArray[i + 1];
 		gParticleArray[i].m_vecPosition = CVector(0.0f, 0.0f, 0.0f);
 		gParticleArray[i].m_vecVelocity = CVector(0.0f, 0.0f, 0.0f);
 		gParticleArray[i].m_nTimeWhenWillBeDestroyed = 0;
@@ -658,20 +658,21 @@ CParticle *CParticle::AddParticle(tParticleType type, const CVector &vecPos, con
 
 		if ( psystem->m_InitialColorVariation != 0 )
 		{
-			float ColorVariation = CGeneral::GetRandomNumberInRange(-psystem->m_InitialColorVariation, (int32)psystem->m_InitialColorVariation) / 100.0f;
+			float ColorVariation = CGeneral::GetRandomNumberInRange(-psystem->m_InitialColorVariation, psystem->m_InitialColorVariation) / 100.0f;
 
-			int32 r = pParticle->m_Color.r;
-			int32 g = pParticle->m_Color.g;
-			int32 b = pParticle->m_Color.b;
-			r += (int32)((float)r * ColorVariation);
-			g += (int32)((float)g * ColorVariation);
-			b += (int32)((float)b * ColorVariation);
+			RslRGBA &col = pParticle->m_Color;
+			int32 r = col.r;
+			int32 g = col.g;
+			int32 b = col.b;
+			r += (int32)(r * ColorVariation);
+			g += (int32)(g * ColorVariation);
+			b += (int32)(b * ColorVariation);
 			if(r < 0) r = 0; else if(r > 255) r = 255;
 			if(g < 0) g = 0; else if(g > 255) g = 255;
 			if(b < 0) b = 0; else if(b > 255) b = 255;
-			pParticle->m_Color.r = r;
-			pParticle->m_Color.g = g;
-			pParticle->m_Color.b = b;
+			col.r = r;
+			col.g = g;
+			col.b = b;
 		}
 	}
 
@@ -683,7 +684,7 @@ CParticle *CParticle::AddParticle(tParticleType type, const CVector &vecPos, con
 		pParticle->m_nRotationStep = psystem->m_nRotationSpeed;
 
 	if ( CGeneral::GetRandomNumber() & 1 )
-		pParticle->m_nRotationStep = -pParticle->m_nRotationStep;
+		pParticle->m_nRotationStep *= -1;
 
 	if ( psystem->m_fPositionRandomError != 0.0f )
 	{
@@ -724,24 +725,23 @@ CParticle *CParticle::AddParticle(tParticleType type, const CVector &vecPos, con
 		static CVector LastTestCoors;
 		static float LastTestGroundZ;
 
-		if(bValidGroundFound && (vecPos.x == LastTestCoors.x && vecPos.y == LastTestCoors.y && vecPos.z == LastTestCoors.z)) {
+		if(bValidGroundFound && vecPos == LastTestCoors) {
 			pParticle->m_fZGround = LastTestGroundZ;
 		} else {
 			CColPoint point;
 			CEntity *entity;
-			CVector offset(0.0f, 0.0f, 0.5f);
 
 			bValidGroundFound = false;
-			CVector vecTest = pParticle->m_vecPosition + offset;
-			bool found = CWorld::ProcessVerticalLine(vecTest, -100.0f, point, entity, true, true, false, false, true, false, nil);
-			if(!found)
+			if(CWorld::ProcessVerticalLine(pParticle->m_vecPosition + CVector(0.0f, 0.0f, 0.5f), -100.0f, point, entity, true, true, false, false, true, false, nil)) {
+				if(point.GetPoint().z < pParticle->m_vecPosition.z) {
+					pParticle->m_fZGround = point.GetPoint().z;
+					LastTestCoors = vecPos;
+					LastTestGroundZ = point.GetPoint().z;
+					bValidGroundFound = true;
+				} else
+					return nil;
+			} else
 				return nil;
-			if(!(point.point.z < pParticle->m_vecPosition.z))
-				return nil;
-			pParticle->m_fZGround = point.point.z;
-			LastTestCoors = vecPos;
-			LastTestGroundZ = point.point.z;
-			bValidGroundFound = true;
 		}
 	}
 
@@ -766,6 +766,9 @@ CParticle *CParticle::AddParticle(tParticleType type, const CVector &vecPos, con
 
 	switch ( type )
 	{
+		case PARTICLE_WATER_HYDRANT:
+			pParticle->m_vecPosition.z += 20.0f * psystem->m_fPositionRandomError * ms_afRandTable[CGeneral::GetRandomNumber() % RAND_TABLE_SIZE];
+			break;
 		case PARTICLE_DEBRIS:
 			pParticle->m_vecVelocity.z *= CGeneral::GetRandomNumberInRange(0.5f, 3.0f);
 			break;
@@ -782,10 +785,6 @@ CParticle *CParticle::AddParticle(tParticleType type, const CVector &vecPos, con
 			pParticle->m_nAnimationSpeedTimer = CGeneral::GetRandomNumber() & 7;
 			pParticle->m_fSize = CGeneral::GetRandomNumberInRange(0.8f, 1.4f);
 			pParticle->m_vecPosition.z -= CGeneral::GetRandomNumberInRange(-0.3f, 0.3f);
-			break;
-
-		case PARTICLE_WATER_HYDRANT:
-			pParticle->m_vecPosition.z += 20.0f * psystem->m_fPositionRandomError * ms_afRandTable[CGeneral::GetRandomNumber() % RAND_TABLE_SIZE];
 			break;
 		default: break;
 	}
@@ -1274,6 +1273,7 @@ void CParticle::Update()
 	}
 }
 
+
 void CParticle::Render()
 {
 	gFans2D = 1;
@@ -1669,12 +1669,17 @@ void CParticle::RemovePSystem(tParticleType type)
 void CParticle::RemoveParticle(CParticle *pParticle, CParticle *pPrevParticle, tParticleSystemData *pPSystemData)
 {
 	if ( pPrevParticle )
+	{
 		pPrevParticle->m_pNext = pParticle->m_pNext;
+		pParticle->m_pNext = m_pUnusedListHead;
+		m_pUnusedListHead = pParticle;
+	}
 	else
+	{
 		pPSystemData->m_pParticles = pParticle->m_pNext;
-
-	pParticle->m_pNext = m_pUnusedListHead;
-	m_pUnusedListHead = pParticle;
+		pParticle->m_pNext = m_pUnusedListHead;
+		m_pUnusedListHead = pParticle;
+	}
 }
 
 void CParticle::AddJetExplosion(const CVector &vecPos, float fPower, float fSize)
@@ -1691,24 +1696,22 @@ void CParticle::AddJetExplosion(const CVector &vecPos, float fPower, float fSize
 	vecRandOffset *= 2.0f;
 
 	CVector vecStepPos = vecPos;
-	float min1 = -0.02f, max1 = 0.02f, zero = 0.0f;
-	float min2 = -0.04f, max2 = 0.04f, maxZ = 0.07f;
 	float x, y, z;
 
 	for(int32 i = 0; i < int32(fPower * 4.0f); i++) {
-		x = CGeneral::GetRandomNumberInRange(min1, max1);
-		y = CGeneral::GetRandomNumberInRange(min1, max1);
-		z = CGeneral::GetRandomNumberInRange(min1, zero);
+		x = CGeneral::GetRandomNumberInRange(-0.02f, 0.02f);
+		y = CGeneral::GetRandomNumberInRange(-0.02f, 0.02f);
+		z = CGeneral::GetRandomNumberInRange(-0.02f, 0.0f);
 		AddParticle(PARTICLE_EXPLOSION_MFAST, vecStepPos, CVector(x, y, z), nil, fSize, color, 0, 0, 0, 0);
 
-		x = CGeneral::GetRandomNumberInRange(min2, max2);
-		y = CGeneral::GetRandomNumberInRange(min2, max2);
-		z = CGeneral::GetRandomNumberInRange(zero, maxZ);
+		x = CGeneral::GetRandomNumberInRange(-0.04f, 0.04f);
+		y = CGeneral::GetRandomNumberInRange(-0.04f, 0.04f);
+		z = CGeneral::GetRandomNumberInRange(0.0f, 0.07f);
 		AddParticle(PARTICLE_EXPLOSION_MFAST, vecStepPos, CVector(x, y, z), nil, fSize, color, 0, 0, 0, 0);
 
-		x = CGeneral::GetRandomNumberInRange(min2, max2);
-		y = CGeneral::GetRandomNumberInRange(min2, max2);
-		z = CGeneral::GetRandomNumberInRange(zero, maxZ);
+		x = CGeneral::GetRandomNumberInRange(-0.04f, 0.04f);
+		y = CGeneral::GetRandomNumberInRange(-0.04f, 0.04f);
+		z = CGeneral::GetRandomNumberInRange(0.0f, 0.07f);
 		AddParticle(PARTICLE_EXPLOSION_MFAST, vecStepPos, CVector(x, y, z), nil, fSize, color, 0, 0, 0, 0);
 
 		vecStepPos += vecRandOffset;

@@ -620,8 +620,8 @@ CFerry::GetBoardingSpace(eSpaceUse use, eSpaceStyle style, uint8 index)
 CFerry *
 CFerry::GetClosestFerry(float x, float y)
 {
-	CVector pos(x, y, 0.0f);
 	float minDist = 9999.9f;
+	CVector pos(x, y, 0.0f);
 	int32 closest = -1;
 
 	for(int32 i = 0; i < NUM_FERRYS; i++){

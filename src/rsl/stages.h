@@ -5,7 +5,11 @@ class cMatrixState; class cVertexList;
 typedef void (*tStageFunction)(void *data, int32 arg1, int32 arg2);
 // A piece of a chain of the DMA controller: one tag for data, one that leads to the next piece
 struct sDmaLink {	// size 0x30
-	struct sTag { uint64 dma; uint32 vif[2]; };
+	struct sTag {
+		uint64 dma;
+		uint32 vif[2];
+		void Set(uint64 tag, uint32 vif0, uint32 vif1) { dma = tag; vif[0] = vif0; vif[1] = vif1; }	// name ours
+	};
 	sDmaLink *m_prev;	// 0x00
 	sDmaLink *m_next;	// 0x04
 	int32 m_data, m_link;	// 0x08, index of the tags: always 0 and 1
@@ -104,6 +108,7 @@ struct sStageRing {	// size 0x80
 	sStage *end() { return &head; }
 	void Clear() { sStage *s = head.next; while(s != &head){ sStage *n = s->next; n->prev = s->prev; s->prev->next = s->next; if(s) delete s; s = n; } }
 	sStage *Add() { sStage *s = new sStage; sStage *last = head.prev; last->next->prev = s; s->next = last->next; last->next = s; s->prev = last; count++; return s; }
+	uint32 size() const { return count; }
 };
 class cStageList;
 // Stages; each sends its data when it has changed and the display library draws the next time

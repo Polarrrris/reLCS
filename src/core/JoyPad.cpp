@@ -6,8 +6,8 @@ struct sPadData {	// name ours, size 0x1C0: the buffer for libpad
 	uint32 buttons;	// 0x100
 	uint8 unk_104[0x34];
 	int8 leftX, leftY, rightX, rightY;	// 0x138
-	uint8 unk_13C[0x84];
-};
+	uint8 unk_13C[0x48];
+} __attribute__((aligned(64)));
 static sPadData gaPads[2];	// 0x60B8C0
 void PadInit(int32 mode);	// 0x2D2528, names of these ours
 void PadOpen(sPadData *pad, int32 port, int32 slot, int32 unk);	// 0x2D25E8

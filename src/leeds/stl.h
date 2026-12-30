@@ -70,6 +70,7 @@ namespace _STL {	// this compiler treats std as the global namespace
 	};
 	template<class T> struct _List_node { _List_node *_M_next, *_M_prev; T _M_data; };	// next, prev: names of a base class in STLport
 	struct _List_iterator_base { void *_M_node; _List_iterator_base(void *n) : _M_node(n) {}
+			bool operator==(const _List_iterator_base &x) const { return _M_node == x._M_node; }
 		bool operator!=(const _List_iterator_base &x) const { return _M_node != x._M_node; } }; 	// in the base class as in STLport
 	template<class T> struct _List_iterator : public _List_iterator_base {
 		_List_iterator(_List_node<T> *n) : _List_iterator_base(n) {}
@@ -111,7 +112,13 @@ namespace _STL {	// this compiler treats std as the global namespace
 #endif
 		typedef T *iterator; typedef const T *const_iterator;
 		vector(const allocator<T> &a = allocator<T>()) : _Vector_base<T>(a) {}
-		vector(const T *first, const T *last, const allocator<T> &a = allocator<T>()) : _Vector_base<T>(last - first, a) { _M_finish = __copy_trivial(first, last, _M_start); }
+		vector(const T *first, const T *last, const allocator<T> &a = allocator<T>()) : _Vector_base<T>(a) { _M_range_initialize(first, last); }
+		void _M_range_initialize(const T *first, const T *last) {
+			const uint32 n = last - first;
+			_M_start = _M_end_of_storage.allocate(n);
+			_M_end_of_storage._M_data = _M_start + n;
+			_M_finish = __copy_ptrs(first, last, _M_start, typename __type_traits<T>::is_trivial());
+		}
 		vector(uint32 n, const T &val, const allocator<T> &a) : _Vector_base<T>(n, a) { _M_finish = fill_n(_M_start, n, val); }
 		allocator<T> get_allocator() const { return allocator<T>(); }
 		iterator begin() { return _M_start; }
@@ -124,8 +131,14 @@ namespace _STL {	// this compiler treats std as the global namespace
 		const T &operator[](uint32 n) const { return *(begin() + n); }
 		T &front() { return *begin(); }
 		void clear() { _M_finish = _M_start; }
-		void erase_all() { T *i = _M_start; _Destroy(i, _M_finish); _M_finish = i; }	// clear() of STLport (cUserTracks 0x1839D0); its own name because the other users are not checked with it
-		~vector() { _Destroy(_M_start, _M_finish); }
+		iterator erase(iterator first, iterator last) {
+			iterator i = __copy_ptrs(last, _M_finish, first, typename __type_traits<T>::is_trivial());
+			_Destroy(i, _M_finish);
+			_M_finish = i;
+			return first;
+		}
+		void erase_all() { erase(begin(), end()); }	// clear() of STLport (cUserTracks 0x1839D0); its own name because the other users are not checked with it
+		~vector() { _Destroy(begin(), end()); }
 		void _M_clear() { _M_end_of_storage.deallocate(_M_start, _M_end_of_storage._M_data - _M_start); }
 		void _M_set(T *s, T *f, T *e) { _M_start = s; _M_finish = f; _M_end_of_storage._M_data = e; }
 		void _M_insert_overflow(T *position, const T &x, const __false_type &, uint32 fill_len, bool atend) {

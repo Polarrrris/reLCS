@@ -14,7 +14,7 @@ CAnimBlendAssocGroup::CreateAssociations(const char *name)
 	assocList = new CAnimBlendAssociation[animBlock->numAnims];
 	numAssociations = 0;
 	for(i = 0; i < animBlock->numAnims; i++){
-		CAnimBlendTree *anim = &CAnimManager::mspInst->trees[animBlock->firstIndex + i];
+		CAnimBlendTree *anim = &CAnimManager::mspInst->trees[i + animBlock->firstIndex];
 		CBaseModelInfo *model = GetModelFromName(anim->name);
 		if(model == nil){
 			debug("\n\nCANNOT FIND MODELINFO WITH NAME %s\n\n\n", anim->name);
@@ -51,7 +51,7 @@ CAnimBlendAssocGroup::CreateAssociations(const char *blockName, const char *anim
 	numAssociations = 0;
 	for(i = 0; i < animBlock->numAnims; i++){
 		int32 found = -1;
-		CAnimBlendTree *anim = &CAnimManager::mspInst->trees[animBlock->firstIndex + i];
+		CAnimBlendTree *anim = &CAnimManager::mspInst->trees[i + animBlock->firstIndex];
 		const char *name = animNames;
 		for(j = 0; j < animBlock->numAnims; j++){
 			if(strcmp(anim->name, name) == 0)

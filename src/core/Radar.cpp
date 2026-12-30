@@ -1100,9 +1100,9 @@ void CRadar::ShowRadarTraceWithHeight(float x, float y, float size, uint8 red, u
 void CRadar::ShowRadarMarker(CVector pos, uint32 color, float radius)
 {
 	radius *= 0.85f;
-	float f1 = radius * 0.5f;
-	float f2 = radius * 1.4f;
-	CVector p2, p1;
+	float f1 = radius * 1.4f;
+	float f2 = radius * 0.5f;
+	CVector p1, p2;
 	p1 = pos - TheCamera.GetRight() * f1;
 	p2 = pos - TheCamera.GetRight() * f2;
 }
@@ -1272,14 +1272,15 @@ bool IsPointInsideRadar(const CVector2D &point)
 }
 void GetTextureCorners(int32 x, int32 y, CVector2D *out)
 {
+	y = 3 - y;
 	out[0].x = 500 * (x - 4);
-	out[0].y = 500 * (3 - y);
+	out[0].y = 500 * y;
 	out[1].x = 500 * (x - 3);
-	out[1].y = 500 * (3 - y);
+	out[1].y = 500 * y;
 	out[2].x = 500 * (x - 3);
-	out[2].y = 500 * (3 - y) + 500;
+	out[2].y = 500 * (y + 1);
 	out[3].x = 500 * (x - 4);
-	out[3].y = 500 * (3 - y) + 500;
+	out[3].y = 500 * (y + 1);
 }
 // Distance from the edge of the clipping square; name from the table
 float GetDistToPlane(const CVector2D &point, int32 plane)

@@ -98,7 +98,12 @@ static uint64 gDefaultTest;		// 0x3DA118
 static inline int16
 GetNumPages(int16 width, int16 height, int16 format)
 {
-	return (width + 63) / 64 * (format & 2 ? (height + 63) / 64 : (height + 31) / 32);
+	width = (width + 63) / 64;
+	if(format & 2)
+		height = (height + 63) / 64;
+	else
+		height = (height + 31) / 32;
+	return width * height;
 }
 
 static void
@@ -107,14 +112,17 @@ SetDisplayRegisters(sScreen *s)	// 0x2D81A8
 	int32 linesLess;
 	s->m_pmode = 0x8026;
 	if(s->m_interlace == 1)
-		s->m_smode2 = s->m_frameMode == 1 ? 3 : 1;
+		if(s->m_frameMode == 1)
+			s->m_smode2 = 3;
+		else
+			s->m_smode2 = 1;
 	else
 		s->m_smode2 = 2;
 	int32 width = s->m_displayWidth;
 	int32 height = s->m_displayHeight;
 	int32 x = s->m_offsetX;
 	int32 y = s->m_offsetY;
-	s->m_dispFb1[0].width = s->m_displayWidth >> 6;
+	s->m_dispFb1[0].width = width >> 6;
 	s->m_dispFb1[0].format = s->m_displayFormat;
 	s->m_dispFb1[0].x = 0;
 	if(s->m_noCopy){
@@ -126,8 +134,7 @@ SetDisplayRegisters(sScreen *s)	// 0x2D81A8
 	}else{
 		s->m_dispFb1[0].y = 1;
 		s->m_dispFb1[1].y = 1;
-		s->m_dispFb1[0].page = 0;
-		s->m_dispFb1[1].page = 0;
+		s->m_dispFb1[0].page = s->m_dispFb1[1].page = 0;
 		linesLess = 3;
 	}
 	s->m_dispFb1[1].width = s->m_displayWidth >> 6;
@@ -135,30 +142,23 @@ SetDisplayRegisters(sScreen *s)	// 0x2D81A8
 	s->m_dispFb1[1].x = 0;
 
 	if(s->m_videoMode == VIDEO_NTSC){
-		int32 scale;
 		if(s->m_interlace == 1){
-			scale = (width + 2559) / width;
-			*(uint64*)&s->m_display1 = (uint64)(x * scale + 636 & 0xFFF) | (uint64)(y + 50 & 0xFFF) << 12 | (uint64)(scale - 1) << 23 | (uint64)(scale * width - 1) << 32 |
+			*(uint64*)&s->m_display1 = (uint64)(x * ((width + 2559) / width) + 636 & 0xFFF) | (uint64)(y + 50 & 0xFFF) << 12 | (uint64)(((width + 2559) / width) - 1) << 23 | (uint64)(((width + 2559) / width) * width - 1) << 32 |
 				(uint64)(s->m_frameMode ? height * 2 - linesLess : height - linesLess) << 44;
 		}else{
-			scale = (width + 2559) / width;
-			*(uint64*)&s->m_display1 = (uint64)(x * scale + 636 & 0xFFF) | (uint64)(y + 25 & 0xFFF) << 12 | (uint64)(scale - 1) << 23 | (uint64)(scale * width - 1) << 32 |
+			*(uint64*)&s->m_display1 = (uint64)(x * ((width + 2559) / width) + 636 & 0xFFF) | (uint64)(y + 25 & 0xFFF) << 12 | (uint64)(((width + 2559) / width) - 1) << 23 | (uint64)(((width + 2559) / width) * width - 1) << 32 |
 				(uint64)(height - linesLess) << 44;
 		}
 	}else if(s->m_videoMode == VIDEO_PAL){
-		int32 scale;
 		if(s->m_interlace == 1){
-			scale = (width + 2559) / width;
-			*(uint64*)&s->m_display1 = (uint64)(x * scale + 656 & 0xFFF) | (uint64)(y + 72 & 0xFFF) << 12 | (uint64)(scale - 1) << 23 | (uint64)(scale * width - 1) << 32 |
+			*(uint64*)&s->m_display1 = ((uint64)(x * ((width + 2559) / width)) + 656 & 0xFFF) | (uint64)(y + 72 & 0xFFF) << 12 | (uint64)(((width + 2559) / width) - 1) << 23 | (uint64)(((width + 2559) / width) * width - 1) << 32 |
 				(uint64)(s->m_frameMode ? height * 2 - linesLess : height - linesLess) << 44;
 		}else{
-			scale = (width + 2559) / width;
-			*(uint64*)&s->m_display1 = (uint64)(x * scale + 656 & 0xFFF) | (uint64)(y + 36 & 0xFFF) << 12 | (uint64)(scale - 1) << 23 | (uint64)(scale * width - 1) << 32 |
+			*(uint64*)&s->m_display1 = ((uint64)(x * ((width + 2559) / width)) + 656 & 0xFFF) | (uint64)(y + 36 & 0xFFF) << 12 | (uint64)(((width + 2559) / width) - 1) << 23 | (uint64)(((width + 2559) / width) * width - 1) << 32 |
 				(uint64)(height - linesLess) << 44;
 		}
 	}else{
-		int32 scale = 1550 / width;
-		*(uint64*)&s->m_display1 = (uint64)(x + 232) | (uint64)(y + 35) << 12 | (uint64)(scale - 1) << 23 | (uint64)(width * scale - 1) << 32 | (uint64)(height - linesLess) << 44;
+		*(uint64*)&s->m_display1 = (uint64)(x + 232) | (uint64)(y + 35) << 12 | (uint64)((1550 / width) - 1) << 23 | (uint64)(width * (1550 / width) - 1) << 32 | (uint64)(height - linesLess) << 44;
 	}
 	if(gScreen->m_firstCircuit)
 		gScreen->m_pmode |= 1;
@@ -172,8 +172,7 @@ SetOutput(sScreen *s)	// 0x2D8558
 	s->m_dispFb2[0] = s->m_dispFb1[0];
 	s->m_dispFb2[1] = s->m_dispFb1[1];
 	s->m_display2 = s->m_display1;
-	s->m_dispFb1[0].y++;
-	s->m_dispFb1[1].y++;
+	s->m_dispFb1[0].y = s->m_dispFb1[1].y = s->m_dispFb1[0].y + 1;
 	s->m_display1.height--;
 }
 
@@ -181,16 +180,16 @@ SetOutput(sScreen *s)	// 0x2D8558
 static void
 CopyContext(sDrawEnvironment *e)	// 0x2D8648
 {
-	e->frame2.value = e->frame.value;
 	e->frame2.reg = 0x4D;
-	e->zbuf2.value = e->zbuf.value;
 	e->zbuf2.reg = 0x4F;
-	e->offset2.value = e->offset.value;
 	e->offset2.reg = 0x19;
-	e->scissor2.value = e->scissor.value;
 	e->scissor2.reg = 0x41;
-	e->test2.value = e->test.value;
 	e->test2.reg = 0x48;
+	e->frame2.value = e->frame.value;
+	e->zbuf2.value = e->zbuf.value;
+	e->offset2.value = e->offset.value;
+	e->scissor2.value = e->scissor.value;
+	e->test2.value = e->test.value;
 }
 
 static void
@@ -231,21 +230,20 @@ SetDrawEnvironment(sDrawEnvironment *e, int16 page, int16 format, int16 width, i
 static void
 SetCopyLists(sScreen *s)	// 0x2D88C0
 {
-	sPictureLists *lists = &gPictureLists[s->m_picture];
-	sCopyRegisters *r = lists->copyRegisters;
-	sCopyStrips *strips = lists->copyStrips;
-	sCopyStrips *strips2 = lists->copyStrips2;
 	int32 numStrips = s->m_displayWidth >> 6;
+	sCopyStrips *strips = gPictureLists[s->m_picture].copyStrips;
+	sCopyRegisters *r = gPictureLists[s->m_picture].copyRegisters;
+	sCopyStrips *strips2 = gPictureLists[s->m_picture].copyStrips2;
 	r->offset.value = 0;
 	r->test.value = 0x30000;
 	r->zbuf.value = s->m_depthPage | (uint64)(s->m_displayFormat & 15) << 24 | 1ULL << 32;
 	r->frame.value = (int64)(s->m_displayWidth >> 6) << 16 | (int64)s->m_displayFormat << 24;
 	r->dither.value = s->m_displayFormat >> 1 & 1;
-	r->tex1.value = 0x100000261;
 	r->scissor.value = (int64)(s->m_displayWidth - 1) << 16 | (int64)(s->m_displayHeight - 1) << 48;
+	r->tex1.value = 0x100000261;
 	r->tex0.value = (int64)s->m_page[0] << 5 | (int64)(s->m_width >> 6) << 14 | (int64)s->m_format << 20 | 0xEA8000000;
 
-	strips->tag = 0x508B400000008001;
+	*(uint64*)strips->tag = 0x508B400000008001;
 	strips->numStrips = numStrips;
 	strips->colour[0] = 128;
 	strips->colour[1] = 128;
@@ -256,7 +254,7 @@ SetCopyLists(sScreen *s)	// 0x2D88C0
 	strips->xy0[0] = 0x3F800000;
 	strips->xy0[1] = 0;
 	// the numbers are added in the last bits of 1.0; the program of the vector unit uses the difference
-	union { int32 i; float f; } u;
+	volatile union { int32 i; float f; } u;
 	u.i = s->m_width * 16 / (numStrips * 2);
 	u.i += 0x3F800000;
 	u.f -= 1.0f;
@@ -360,18 +358,22 @@ SetVideoMode(uint32 kind, uint32 interlace)	// 0x2D9018
 	case 3: mode = VIDEO_NTSC; break;
 	default: mode = VIDEO_NTSC; break;
 	}
-	if(interlace == 1){
-		gScreen->m_interlace = 1;
-		gScreen->m_frameMode = 1;
-		gScreen->m_halfLine = 1;
-	}else if(interlace == 0){
+	switch(interlace){
+	case 0:
 		gScreen->m_interlace = 0;
 		gScreen->m_frameMode = 1;
 		gScreen->m_halfLine = 0;
-	}else if(interlace < 4){
+		break;
+	case 2: case 3:
 		gScreen->m_interlace = 1;
 		gScreen->m_frameMode = 0;
 		gScreen->m_halfLine = 0;
+		break;
+	case 1:
+		gScreen->m_interlace = 1;
+		gScreen->m_frameMode = 1;
+		gScreen->m_halfLine = 1;
+		break;
 	}
 	if(gScreen->m_videoMode != mode || oldInterlace != gScreen->m_interlace){
 		gScreen->m_videoMode = mode;
@@ -391,7 +393,7 @@ SetSizes(int16 displayWidth, int16 displayHeight, int16 displayFormat, int16 wid
 	gScreen->m_format = format;
 	gScreen->m_depthFormat = depthFormat;
 	gScreen->m_clear = CLEAR_BOTH;
-	gScreen->m_page[0] = gScreen->m_page[1] = GetNumPages(displayWidth, displayHeight, displayFormat);	// behind the shown picture; both drawn ones are the same
+	gScreen->m_page[1] = gScreen->m_page[0] = GetNumPages(displayWidth, displayHeight, displayFormat);	// behind the shown picture; both drawn ones are the same
 	gScreen->m_depthPage = gScreen->m_page[0] + GetNumPages(width, height, format);
 	if(height > 288)
 		gScreen->m_halfLine = 0;
@@ -487,9 +489,9 @@ DestroyOffscreenTextures()	// 0x2D95E8
 void
 SwapPictures()	// 0x2D9640
 {
-	gNumSwaps++;
 	int32 clear = gScreen->m_clear;
-	int32 field = GS_CSR >> 13 & 1;
+	gNumSwaps++;
+	uint64 field = GS_CSR >> 13 & 1;
 	gScreen->m_picture ^= 1;
 	if(gFirstSwap){
 		GS_PMODE = 4;
@@ -520,30 +522,26 @@ SwapPictures()	// 0x2D9640
 	if(gScreen->m_halfLine){
 		int32 x = 2048 - (gScreen->m_width >> 1);
 		int32 y = 2048 - (gScreen->m_height >> 1);
-		if(field == 0)
-			gPictureLists[gScreen->m_picture].drawEnvironment->offset.value = (int64)x << 4 | (int64)((y << 4) + 8) << 32;
-		else
-			gPictureLists[gScreen->m_picture].drawEnvironment->offset.value = (int64)x << 4 | (int64)(y << 4) << 32;
+		gPictureLists[gScreen->m_picture].drawEnvironment->offset.value = (int64)x << 4 | (int64)((y << 4) + (field == 0 ? 8 : 0)) << 32;
+		sDrawEnvironment *e = gPictureLists[gScreen->m_picture].drawEnvironment;
+		e->offset2.value = e->offset.value;
 	}else{
-		int32 y = 2048 - (gScreen->m_height >> 1);
-		int32 x = 2048 - (gScreen->m_width >> 1);
-		gPictureLists[gScreen->m_picture].drawEnvironment->offset.value = (int64)x << 4 | (int64)y << 36;
+		gPictureLists[gScreen->m_picture].drawEnvironment->offset.value = (int64)(2048 - (gScreen->m_width >> 1)) << 4 | (int64)(2048 - (gScreen->m_height >> 1)) << 36;
+		sDrawEnvironment *e = gPictureLists[gScreen->m_picture].drawEnvironment;
+		e->offset2.value = e->offset.value;
 	}
-	sDrawEnvironment *e = gPictureLists[gScreen->m_picture].drawEnvironment;
-	e->offset2.value = e->offset.value;
 
 	if(!gScreen->m_noCopy){
-		sPictureLists *lists = &gPictureLists[gScreen->m_picture];
-		sCopyRegisters *r = lists->copyRegisters;
-		sCopyStrips *strips = lists->copyStrips;
-		sCopyStrips *strips2 = lists->copyStrips2;
+		sCopyStrips *strips = gPictureLists[gScreen->m_picture].copyStrips;
+		sCopyStrips *strips2 = gPictureLists[gScreen->m_picture].copyStrips2;
+		sCopyRegisters *r = gPictureLists[gScreen->m_picture].copyRegisters;
 		int32 offset;	// in 1/16 lines
 		if(gScreen->m_height == gScreen->m_displayHeight)
 			offset = 0;
-		else if(gScreen->m_interlace)
-			offset = field ? 3 : 12;
-		else
+		else if(!gScreen->m_interlace || field != 0)
 			offset = 3;
+		else
+			offset = 12;
 		strips->xy0[1] = offset;
 		strips->xy1[1] = offset + (gScreen->m_displayHeight << 4);
 		strips2->xy0[1] = offset;

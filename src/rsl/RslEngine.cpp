@@ -71,7 +71,12 @@ RslRenderStateSet(RslRenderState state, void *value)
 		SetGSRegister(GS_TEST_1, value ? 0x50000 : 0x30000);	// GEQUAL or ALWAYS
 		break;
 	case rslRENDERSTATEZWRITEENABLE:
-		SetGSRegister(GS_ZBUF_1, (value ? 0 : 1ULL << 32) | 0x31000000 | 0x118);
+		{
+			uint64 zBuffer = value ? 0 : 1ULL << 32;	// mask
+			zBuffer |= 0x31000000;	// 24 bits
+			zBuffer |= 0x118;	// address
+			SetGSRegister(GS_ZBUF_1, zBuffer);
+		}
 		break;
 	case rslRENDERSTATEFOGENABLE:
 		EnableFog(0, value != nil);

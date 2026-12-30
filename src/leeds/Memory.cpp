@@ -13,7 +13,8 @@ inline uint32 MaxSize(uint32 a, uint32 b) { return a >= b ? a : b; }
 inline uint32 RoundSize(uint32 size)
 {
 	uint32 needed = MaxSize(size, 12);
-	uint32 rest = (needed + 8) & 63;
+	uint32 rest = needed + 8;
+	rest &= 63;
 	if(rest)
 		needed = 64 - rest + needed;
 	return needed;
@@ -42,9 +43,10 @@ void cMemoryManager::Init(void *memory, uint32 size, uint32 maxPoolSize)
 	m_maxPoolSize = maxPoolSize;
 	m_pages = (cMemoryPool**)ShrinkHeap((maxPoolSize >> 10) * sizeof(cMemoryPool*));
 	cMemoryPool *pools = (cMemoryPool*)ShrinkHeap(22 * sizeof(cMemoryPool));
-	uint32 poolSize = 0;
 	cMemoryPool **pool = m_pools;
-	for(uint32 i = 4; i <= 256; i += 4){
+	uint32 i = 4;
+	uint32 poolSize = 0;
+	do{
 		uint32 lastSize = poolSize;
 		int32 n;
 		if(i <= 16){
@@ -61,13 +63,15 @@ void cMemoryManager::Init(void *memory, uint32 size, uint32 maxPoolSize)
 			n = (poolSize >> 4) + 5;
 		}
 		cMemoryPool *p = &pools[n];
+		i += 4;
 		*pool++ = p;
 		if(poolSize != lastSize && p){
 			p->total = 0;
 			p->size = poolSize;
 			p->free = nil;
+			p->total = 0;
 		}
-	}
+	}while(i <= 256);
 	m_poolsEnd = (uint8*)ShrinkHeap(((uintptr)m_end + 8) & 0x3FF);
 }
 
@@ -75,7 +79,7 @@ uint32 cMemoryManager::GetBlockSize(void *p)
 {
 	uint32 size;
 	if(p < m_end){
-		((cMemoryBlock*)((uint8*)p - 8))->Check();
+		((cMemoryBlock*)((uint8*)p - 8))->Check(m_end);
 		size = ((uint32*)p)[-2];
 	}else
 		size = m_pages[(uint32)(m_poolsEnd - (uint8*)p - 1) >> 10]->size;
@@ -86,7 +90,7 @@ uint32 cMemoryManager::GetUsableSize(void *p)
 {
 	uint32 size;
 	if(p < m_end){
-		((cMemoryBlock*)((uint8*)p - 8))->Check();
+		((cMemoryBlock*)((uint8*)p - 8))->Check(m_end);
 		size = ((uint32*)p)[-2] - 8;
 	}else
 		size = m_pages[(uint32)(m_poolsEnd - (uint8*)p - 1) >> 10]->size;
@@ -98,10 +102,10 @@ cMemoryBlock *cMemoryManager::MakeHeap(uint8 *memory, uint32 size, cMemoryBlock 
 	DebugPrintf("MakeHeap at %8x, size %i bytes\n", memory, size);
 	uint32 rest = (uintptr)(memory + 8) & 63;	// the data of a block is aligned to 64 bytes
 	if(rest){
-		size -= 64;
-		size += rest;
-		rest -= 64;
-		memory -= (int32)rest;
+		uint32 left = size - 64;
+		size = left + rest;
+		int32 back = rest - 64;
+		memory -= back;
 	}
 	size -= 8;
 	tree = (cMemoryBlock*)memory;
@@ -190,40 +194,40 @@ void cMemoryBlock::InsertInTree(cMemoryBlock *&tree)
 void cMemoryBlock::RemoveFromTree()
 {
 	cMemoryBlock *block = smaller;
-	cMemoryBlock *other = notSmaller;
 	if(block == nil){
-		*parent = other;
+		*parent = notSmaller;
 		if(notSmaller)
 			notSmaller->parent = parent;
-	}else if(other == nil){
+	}else if(notSmaller == nil){
 		*parent = block;
 		smaller->parent = parent;
 	}else{	// the largest of the smaller ones takes the place of this one
 		cMemoryBlock *last = block;
-		if(block->notSmaller){
-			block = block->notSmaller;
-			while(block->notSmaller){
-				last = block;
-				block = block->notSmaller;
+		cMemoryBlock *next = block->notSmaller;
+		if(next){
+			cMemoryBlock *largest = next;
+			while(largest->notSmaller){
+				last = largest;
+				largest = largest->notSmaller;
 			}
-			last->notSmaller = block->smaller;
-			if(block->smaller)
-				block->smaller->parent = &last->notSmaller;
-			*(tChildren*)&block->smaller = *(tChildren*)&smaller;
-			block->parent = parent;
-			notSmaller->parent = &block->notSmaller;
-			smaller->parent = &block->smaller;
+			cMemoryBlock *child = largest->smaller;
+			last->notSmaller = child;
+			if(child)
+				child->parent = &last->notSmaller;
+			*(tTreeLinks*)&largest->smaller = *(tTreeLinks*)&smaller;
+			notSmaller->parent = &largest->notSmaller;
+			smaller->parent = &largest->smaller;
+			*parent = largest;
 		}else{
-			block->notSmaller = other;
+			block->notSmaller = notSmaller;
 			notSmaller->parent = &block->notSmaller;
 			block->parent = parent;
+			*parent = block;
 		}
-		*parent = block;
 	}
 }
 
-void cMemoryBlock::Check() {}
-void cMemoryBlock::Check(int32) {}
+void cMemoryBlock::Check(uint8 *end) {}
 void cMemoryManager::CheckHeap() {}
 
 void *cMemoryBlock::AllocateAligned(uint32 size, uint32 alignment, cMemoryBlock *&tree)
@@ -239,7 +243,7 @@ void *cMemoryBlock::AllocateAligned(uint32 size, uint32 alignment, cMemoryBlock 
 		Check(0);
 		cMemoryBlock *prev = GetPrev();
 		prev->Check(0);
-		prev->Resize(prev->size - 8 + rest, tree);
+		prev->Resize(prev->GetDataSize() + rest, tree);
 		return prev->GetNext()->Allocate(size, tree);
 	}
 }
@@ -258,20 +262,24 @@ void *cMemoryBlock::Allocate(uint32 size, cMemoryBlock *&tree)
 
 void cMemoryBlock::Resize(uint32 newSize, cMemoryBlock *&tree)
 {
-	newSize = RoundSize(newSize);
-	if(newSize == GetDataSize())
+	uint32 needed = MaxSize(newSize, 12);
+	uint32 remainder = (needed + 8) & 63;
+	if(remainder)
+		needed += 64 - remainder;
+	if(needed == GetDataSize())
 		return;
 	if(flags >> 30 & 1)
 		JoinWithNext();
-	newSize = GetDataSize() - newSize;	// what is left over
-	if(newSize < sizeof(cMemoryBlock))
+	uint32 rest = GetDataSize() - needed;	// what is left over
+	if(rest < sizeof(cMemoryBlock))
 		return;
 	if(flags < 0)
 		RemoveFromTree();
 	cMemoryBlock *next = GetNext();
-	size -= newSize;
-	GetNext()->size = newSize;
-	int32 restFlags = size | MEMBLOCK_FREE | flags & MEMBLOCK_NEXT_FREE;
+	size -= rest;
+	GetNext()->size = rest;
+	uint32 restSize = size | MEMBLOCK_FREE;
+	uint32 restFlags = restSize | flags & MEMBLOCK_NEXT_FREE;
 	GetNext()->flags = flags < 0 ? restFlags | MEMBLOCK_PREV_FREE : restFlags;
 	flags |= MEMBLOCK_NEXT_FREE;
 	next->flags = next->flags - size | MEMBLOCK_PREV_FREE;
@@ -307,7 +315,7 @@ void cMemoryBlock::Free(cMemoryBlock *&tree)
 		cMemoryBlock *next = GetNext();
 		cMemoryBlock *prev = GetPrev();
 		next->flags = next->flags + prev->size | MEMBLOCK_PREV_FREE;
-		prev->size += size;
+		prev->size += GetSize();
 		if(flags >> 30 & 1)
 			prev->flags |= MEMBLOCK_NEXT_FREE;
 		prev->RemoveFromTree();
@@ -359,7 +367,8 @@ void cMemoryManager::Dump()
 	uint32 used = 0;
 	char *p = map;
 	for(cMemoryBlock *block = (cMemoryBlock*)m_start; block != (cMemoryBlock*)m_end; block = block->GetNext()){
-		if(block->flags < 0)
+		bool isFree = block->flags < 0;
+		if(isFree)
 			free += block->GetDataSize();
 		else
 			used += block->GetDataSize();
@@ -374,11 +383,11 @@ void cMemoryManager::Dump()
 			}
 		}
 		for(uint32 i = 0; i <= (block->size + 1015) >> 10; i++){
+			char *out = p++;
 			if(i)
-				*p = c;
+				*out = c;
 			else
-				*p = '|';
-			p++;
+				*out = '|';
 			if(p >= &map[4095]){
 				*p = '\0';
 				p = map;
@@ -401,8 +410,8 @@ void cMemoryManager::Dump()
 	for(uint32 i = 0; i < 64; i++){
 		cMemoryPool *pool = m_pools[i];
 		if(pool->size != lastSize){
-			lastSize = pool->size;
 			int32 n = 0;
+			lastSize = pool->size;
 			for(void **q = pool->free; q; q = (void**)*q)
 				n += lastSize;
 			poolFree += n;
@@ -422,13 +431,15 @@ void *cMemoryManager::AllocatePages(uint32 size, cMemoryPool *pool)
 		page = m_freePages;
 		m_freePages = (void**)*page;
 	}else{
-		if(m_poolsEnd - (m_end + 8) >= m_maxPoolSize)
+		uint8 *heapEnd = m_end + 8;
+		if(m_poolsEnd - heapEnd >= m_maxPoolSize)
 			return nil;
 		page = (void**)ShrinkHeap(n << 10);
 		if(page == nil)
 			return nil;
 	}
-	uint32 first = (uint32)(m_poolsEnd - ((uint8*)page + 1)) >> 10;
+	uint8 *start = (uint8*)page + 1;
+	uint32 first = (uint32)(m_poolsEnd - start) >> 10;
 	while(n--)
 		m_pages[first--] = pool;
 	return page;
@@ -479,9 +490,8 @@ void *cMemoryManager::Allocate(uint32 size)
 		p = pool->Allocate(this);
 		if(m_clear)
 			memset(p, 0, pool->size);
-		return p;
-	}
-	p = AllocateFromHeap(size);
+	}else
+		p = AllocateFromHeap(size);
 	return p;
 }
 
@@ -518,11 +528,11 @@ void *cMemoryManager::AllocateFromHeapAligned(uint32 size, uint32 alignment)
 		if(block){
 			cMemoryBlock *prev = block->GetPrev();	// may get larger
 			if(prev->flags >= 0)
-				m_used -= prev->size;
+				m_used -= prev->GetSize();
 			void *p = block->AllocateAligned(size, alignment, m_tree);
 			if(prev->flags >= 0)
 				m_used += prev->size;
-			m_used += ((uint32*)p)[-2];
+			m_used += ((cMemoryBlock*)((uint8*)p - 8))->GetSize();
 			return p;
 		}
 	}
@@ -558,11 +568,11 @@ void *cMemoryManager::Reallocate(void *p, uint32 size, bool copy)
 			if(block->flags >> 30 & 1){
 				m_used -= block->size;
 				block->JoinWithNext();
-				m_used += block->size;
+				m_used += block->GetSize();
 			}
 		}
 		if(block->GetDataSize() >= size){
-			m_used -= block->size;
+			m_used -= block->GetSize();
 			block->Resize(size, m_tree);
 			if(m_clear)
 				memset(block->GetData() + size, 0, block->GetDataSize() - size);
@@ -609,10 +619,10 @@ void cMemoryManager::Defragment(uint32 size)
 			while((int32)free < (int32)size && b != (cMemoryBlock*)m_end){
 				if(b->flags < 0)
 					free += b->GetDataSize();
-				else if(b->flags >> 28 & 1)
-					toMove += b->GetDataSize();
-				else
+				else if((b->flags >> 28 & 1) == 0)
 					break;
+				else
+					toMove += b->GetDataSize();
 				b = b->GetNext();
 			}
 			if((int32)free < (int32)size){
@@ -634,13 +644,16 @@ void cMemoryManager::Defragment(uint32 size)
 		DebugPrintf("FAILED ON HEAP DEFRAG TRYING TO MAKE SPACE FOR %i BYTES (BEST WAS %i)\n", size, largest);
 }
 
+#ifndef LCS_PC
+// CopyDown needs the PS2 library's forward copy, not the compiler builtin: the blocks can overlap.
+extern "C" void *memcpy(void *dst, const void *src, size_t n);
+#endif
+
 #define MAX_MOVED_BLOCKS 256
 // moves what is behind the free block into it, until the free block behind that has the wanted size. Returns its size
 uint32 cMemoryManager::MoveBlocks(cMemoryBlock *block, uint32 size)
 {
-	while(block < (cMemoryBlock*)m_end){
-		if(block->flags >= 0)
-			return 0;
+	while(block < (cMemoryBlock*)m_end && block->flags < 0){
 		uint32 free = block->GetDataSize();
 		if(free >= size)
 			return free;
@@ -652,8 +665,8 @@ uint32 cMemoryManager::MoveBlocks(cMemoryBlock *block, uint32 size)
 		if(gNumBlocksMoved >= MAX_MOVED_BLOCKS)
 			return free;
 		sMovedBlock moved;
-		moved.from = next->GetData();
 		moved.to = block->GetData();
+		moved.from = next->GetData();
 		moved.size = next->GetDataSize();
 		gMovedBlocks[gNumBlocksMoved++] = moved;
 		block->RemoveFromTree();
@@ -738,8 +751,9 @@ cMainMemoryManager::Instance()
 cMainMemoryManager::cMainMemoryManager()
 {
 	if(!gMainMemoryInitialised){
+		uint32 size = gStackEnd - gProgramEnd - 0x4E2000;
 		gMainMemoryInitialised = true;
-		Init(gProgramEnd, gStackEnd - gProgramEnd - 0x4E2000);
+		Init(gProgramEnd, size);
 	}
 }
 
@@ -748,6 +762,7 @@ cMainMemoryManager::Init(void *memory, uint32 size)
 {
 	Instance()->base::cMemoryManager::Init(memory, size, 0x64000);
 }
+
 
 void *operator new(size_t size) { return cMainMemoryManager::Instance()->Allocate(size); }
 void *operator new[](size_t size) { return cMainMemoryManager::Instance()->Allocate(size); }

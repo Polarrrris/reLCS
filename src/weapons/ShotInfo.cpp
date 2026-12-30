@@ -36,9 +36,8 @@ void CShotInfo::Initialise()
 
 bool CShotInfo::AddShot(CEntity *sourceEntity, eWeaponType weapon, CVector startPos, CVector endPos)
 {
+	int slot = 0;
 	CWeaponInfo *weaponInfo = CWeaponInfo::GetWeaponInfo(weapon);
-
-	int slot;
 	for(slot = 0; gaShotInfo[slot].m_inUse && slot < ARRAY_SIZE(gaShotInfo); slot++);
 	if(slot == ARRAY_SIZE(gaShotInfo))
 		return false;
@@ -56,12 +55,13 @@ bool CShotInfo::AddShot(CEntity *sourceEntity, eWeaponType weapon, CVector start
 	}
 	gaShotInfo[slot].m_areaAffected.Normalise();
 	if(weaponInfo->m_Flags & WEAPONFLAG_RAND_SPEED)
-		gaShotInfo[slot].m_areaAffected *= ms_afRandTable[CGeneral::GetRandomNumber() % ARRAY_SIZE(ms_afRandTable)] + weaponInfo->m_fSpeed;
+		gaShotInfo[slot].m_areaAffected *= weaponInfo->m_fSpeed + ms_afRandTable[CGeneral::GetRandomNumber() % ARRAY_SIZE(ms_afRandTable)];
 	else
 		gaShotInfo[slot].m_areaAffected *= weaponInfo->m_fSpeed;
 
 	gaShotInfo[slot].m_sourceEntity = sourceEntity;
-	gaShotInfo[slot].m_timeout = (int32)(weaponInfo->m_fLifespan + CTimer::GetTimeInMilliseconds());
+	float lifespan = weaponInfo->m_fLifespan;
+	gaShotInfo[slot].m_timeout = (int32)( CTimer::GetTimeInMilliseconds() + lifespan);
 	return true;
 }
 

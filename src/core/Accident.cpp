@@ -76,7 +76,7 @@ again:	// a normal loop would keep the constants outside of it
 			if(m_aAccidents[j].m_nMedicsPerformingCPR != i)
 				continue;
 			CVector2D dist;
-			dist = CVector2D(pVictim->GetPosition()) - CVector2D(vecPos);
+			dist = CVector2D(pVictim->GetPosition().x, pVictim->GetPosition().y) - CVector2D(vecPos.x, vecPos.y);
 			float distance = dist.Magnitude();
 			if(distance * 0.5f > pVictim->GetPosition().z - vecPos.z && distance < minDistance){
 				minDistance = distance;

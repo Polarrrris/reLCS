@@ -98,21 +98,18 @@ RenderShadow(CVector *base, sVertexLong *vertices, uint32 numVertices, uint32 co
 	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void*)FALSE);
 	if(numVertices >= 1024)
 		return;
+	CVector offset3D;	// unused, inferred from the size of the frame; type, number and place found by trying
+	CRGBA full;
 	CRGBA quarter;
 	quarter.r = (uint8)colour >> 2;
 	quarter.g = (uint8)(colour >> 8) >> 2;
 	quarter.b = (uint8)(colour >> 16) >> 2;
 	quarter.a = (uint8)(colour >> 24) >> 2;
 	for(uint32 i = 0; i < numVertices; i++){
-		gShadowVertices3D[i].x = vertices[i].x;
-		gShadowVertices3D[i].y = vertices[i].y;
-		gShadowVertices3D[i].z = vertices[i].z;
+		gShadowVertices3D[i].SetPos( vertices[i].x, vertices[i].y, vertices[i].z);
 		gShadowVertices3D[i].u = vertices[i].u;
 		gShadowVertices3D[i].v = vertices[i].v;
-		gShadowVertices3D[i].r = quarter.r;
-		gShadowVertices3D[i].g = quarter.g;
-		gShadowVertices3D[i].b = quarter.b;
-		gShadowVertices3D[i].a = quarter.a;
+		gShadowVertices3D[i].SetRGBA( quarter.r, quarter.g, quarter.b, quarter.a);
 	}
 	if(base){
 		matrix.pos.x = gCurrentViewOffs.x - base->x;

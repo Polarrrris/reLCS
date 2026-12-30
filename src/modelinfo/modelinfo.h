@@ -57,6 +57,7 @@ class CBaseModelInfo { public:
 	void AddRef();
 	void RemoveRef();
 	void SetModelName(const char *name);
+	bool IsVehicle() const { return m_type == MITYPE_VEHICLE; }
 };
 
 class CSimpleModelInfo : public CBaseModelInfo { public:
@@ -200,6 +201,7 @@ class CVehicleModelInfo : public CElementGroupModelInfo { public:	// size 0x190
 	static RslElement *HideAllComponentsElementCB(RslElement *element, void *data);
 	static RslObject *SetElementFlagCB(RslObject *object, void *data);
 	static RslObject *ClearElementFlagCB(RslObject *object, void *data);
+	int32 GetVehicleType() const { return m_vehicleType; }
 };
 
 struct ColNodeInfo { const char *name; int32 pedNode; uint8 pieceType; float x, z; float radius; };	// size 0x18 ok

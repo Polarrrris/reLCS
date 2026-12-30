@@ -30,6 +30,8 @@ class cTransmission { public:	// size 0x64
 	void InitGearRatios();
 	float CalculateDriveAcceleration(const float &gasPedal, uint8 &currentGear, float &gearChangeCount, const float &velocity, float *acceleration1, float *acceleration2, uint8 nDriveWheels, uint8 cheat);
 	void CalculateGearForSimpleCar(float speed, uint8 &currentGear);
+	bool HasFrontWheelDrive() { return nDriveType != 'R'; }
+	bool HasRearWheelDrive() { return nDriveType != 'F'; }
 };
 struct tHandlingData {	// size 0xF0 ok
 	float fMass;		// 0x00 ok

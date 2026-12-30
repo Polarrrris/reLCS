@@ -67,8 +67,8 @@ void CCutsceneObject::PreRender()
 {
 	if(m_pAttachNode){
 		if(m_pAttachTo){
-			RslMatrix *matrices = RslTAnimTreeGetMatrixArray(GetAnimTreeFromElementGroup((RslElementGroup*)m_pAttachTo->m_rslObject));
-			GetMatrix() = CMatrix(&matrices[m_attachMatrix], false);
+			RslMatrix *matrix = RslTAnimTreeGetMatrixArray(GetAnimTreeFromElementGroup((RslElementGroup*)m_pAttachTo->m_rslObject)) + m_attachMatrix;
+			GetMatrix() = CMatrix(matrix, false);
 		}else
 			GetMatrix() = CMatrix(RslNodeGetLTM(m_pAttachNode), false);
 	}

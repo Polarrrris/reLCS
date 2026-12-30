@@ -72,9 +72,10 @@ bool CMessages::WideStringCompare(uint16 *str1, uint16 *str2, uint16 size)
 
 void CMessages::Process()
 {
+	int16 i;
 	for(uint16 style = 0; style < NUMBIGMESSAGES; style++){
 		if(BIGMessages[style].m_Stack[0].m_pText != nil && CTimer::GetTimeInMilliseconds() > BIGMessages[style].m_Stack[0].m_nStartTime + BIGMessages[style].m_Stack[0].m_nTime){
-			int16 i = 0;
+			i = 0;
 			BIGMessages[style].m_Stack[0].m_pText = nil;
 			while(i < 3 && BIGMessages[style].m_Stack[i + 1].m_pText != nil){
 				BIGMessages[style].m_Stack[i] = BIGMessages[style].m_Stack[i + 1];
@@ -85,7 +86,7 @@ void CMessages::Process()
 		}
 	}
 	if(BriefMessages[0].m_pText != nil && CTimer::GetTimeInMilliseconds() > BriefMessages[0].m_nStartTime + BriefMessages[0].m_nTime){
-		int16 i = 0;
+		i = 0;
 		BriefMessages[0].m_pText = nil;
 		while(i < NUMBRIEFMESSAGES - 1 && BriefMessages[i + 1].m_pText != nil){
 			BriefMessages[i] = BriefMessages[i + 1];
@@ -411,14 +412,17 @@ void CMessages::InsertStringInString(uint16 *str1, uint16 *str2)
 		size1++;
 	for(s = str2; *s != '\0'; s++)
 		size2++;
-	uint16 size = size1 + size2;
 	uint16 c = 0;
+	uint16 size = size1 + size2;
 	uint16 i = 0;
 	while(i < size){
 		if(str1[c] == '~' && str1[c + 1] == 'a' && str1[c + 2] == '~'){
 			c += 3;
-			for(uint16 j = 0; j < size2; j++)
-				tempstr[i++] = str2[j];
+			{
+				uint16 j = 0;
+				while(j < size2)
+					tempstr[i++] = str2[j++];
+			}
 		}else{
 			tempstr[i++] = str1[c++];
 		}
@@ -440,8 +444,9 @@ void CMessages::HandleButtonIcons(const uint16 *str, uint16 *out)
 	while(*str != '\0'){
 		while(*str != '~'){
 			*out = *str;
-			if(*str++ == '\0')
+			if(*str == '\0')
 				return;
+			str++;
 			out++;
 		}
 		str++;
@@ -717,8 +722,9 @@ void CMessages::ClearThisPrint(uint16 *str)
 				i++;
 		}
 		if(found){
+			int16 j;
 			if(i == 0){
-				int16 j = 0;
+				j = 0;
 				BriefMessages[0].m_pText = nil;
 				while(j < NUMBRIEFMESSAGES - 1 && BriefMessages[j + 1].m_pText != nil){
 					BriefMessages[j] = BriefMessages[j + 1];
@@ -731,7 +737,7 @@ void CMessages::ClearThisPrint(uint16 *str)
 						BriefMessages[0].m_nNumber[3], BriefMessages[0].m_nNumber[4], BriefMessages[0].m_nNumber[5], BriefMessages[0].m_pString);
 			}else{
 				BriefMessages[i].m_pText = nil;
-				int16 j = i;
+				j = i;
 				while(j < NUMBRIEFMESSAGES - 1 && BriefMessages[j + 1].m_pText != nil){
 					BriefMessages[j] = BriefMessages[j + 1];
 					j++;

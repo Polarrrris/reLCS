@@ -39,15 +39,6 @@ CWaterCannon::Init()
 	for(int32 i = 0; i < NUM_SEGMENTPOINTS; i++)
 		m_abUsed[i] = false;
 
-	WaterCannonVertices[0].u = 0.0f;
-	WaterCannonVertices[0].v = 0.0f;
-	WaterCannonVertices[1].u = 1.0f;
-	WaterCannonVertices[1].v = 0.0f;
-	WaterCannonVertices[2].u = 0.0f;
-	WaterCannonVertices[2].v = 0.0f;
-	WaterCannonVertices[3].u = 1.0f;
-	WaterCannonVertices[3].v = 0.0f;
-
 	WaterCannonIndexList[0] = 0;
 	WaterCannonIndexList[1] = 1;
 	WaterCannonIndexList[2] = 2;
@@ -63,6 +54,11 @@ CWaterCannon::Init()
 	WaterCannonIndexList[9] = 1;
 	WaterCannonIndexList[10] = 2;
 	WaterCannonIndexList[11] = 3;
+
+	WaterCannonVertices[0].SetUV(0.0f, 0.0f);
+	WaterCannonVertices[1].SetUV(1.0f, 0.0f);
+	WaterCannonVertices[2].SetUV(0.0f, 0.0f);
+	WaterCannonVertices[3].SetUV(1.0f, 0.0f);
 }
 
 void
@@ -83,7 +79,7 @@ CWaterCannon::Update_OncePerFrame(int16 index)
 		if(m_abUsed[i] && gFireManager.ExtinguishPointWithWater(m_avecPos[i], 4.0f))
 			i = NUM_SEGMENTPOINTS;
 
-	if(((index + CTimer::GetFrameCounter()) & 3) == 0)
+	if(((CTimer::GetFrameCounter() + index) & 3) == 0)
 		PushPeds();
 
 	// free if unused
@@ -121,14 +117,13 @@ CWaterCannon::Render()
 
 	int16 pointA = m_nCur % NUM_SEGMENTPOINTS;
 	int16 pointB = pointA - 1;
+	int16 pointBefore = pointA;
 	if(pointB < 0)
-		pointB += NUM_SEGMENTPOINTS;
-
-	int16 pointBefore = pointA;	// name ours
+		pointB += NUM_SEGMENTPOINTS;	// name ours
 	bool bInit = false;
 	CVector norm;
 
-	for(int16 i = 0; i < NUM_SEGMENTPOINTS - 1; i++){
+	for(int16 i = 0; i < NUM_SEGMENTPOINTS - 1;){
 		if(m_abUsed[pointA] && m_abUsed[pointB]){
 			// the jet fades in where it begins
 			bool bStart = false;
@@ -137,12 +132,14 @@ CWaterCannon::Render()
 
 			if(!bInit){
 				bInit = true;
-				CVector cp = CrossProduct(m_avecPos[pointB] - m_avecPos[pointA], TheCamera.GetForward());
-				norm = cp * (0.05f / cp.Magnitude());
+				CVector dir;
+				dir =m_avecPos[pointB] - m_avecPos[pointA];
+				norm = CrossProduct(dir, TheCamera.GetForward());
+				norm *=0.05f / norm.Magnitude();
 			}
 
 			int16 r = 255, g = 255, b = 255;
-			int16 alpha = (1.0f - i * (i * (1.0f/256.0f))) * 255.0f;
+			int16 alpha = (1.0f - (i * (1.0f/256.0f))*i) * 255.0f;
 			float thickness = i + 1.0f;
 
 			WaterCannonVertices[0].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), bStart ? 0 : GS_COLOUR(alpha));
@@ -166,6 +163,7 @@ CWaterCannon::Render()
 		}
 
 		pointBefore = pointA;
+		i++;
 		pointA = pointB;
 		pointB = pointA - 1;
 		if(pointB < 0)
@@ -300,10 +298,7 @@ CAutomobile::FireTruckControl()
 					else if(diff < -fFireTruckSpeedLR*CTimer::GetTimeStep())
 						m_fCarGunLR -= fFireTruckSpeedLR*CTimer::GetTimeStep();
 					else
-						m_fCarGunLR = targetLR;
-				}
-				{
-					float diff = targetUD - m_fCarGunUD;
+						m_fCarGunLR = targetLR; diff = targetUD - m_fCarGunUD;
 					if(diff > fFireTruckSpeedUD*CTimer::GetTimeStep())
 						m_fCarGunUD += fFireTruckSpeedUD*CTimer::GetTimeStep();
 					else if(diff < -fFireTruckSpeedUD*CTimer::GetTimeStep())

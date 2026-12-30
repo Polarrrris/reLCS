@@ -27,11 +27,11 @@ CRouteNode::RemoveRoute(int16 route)
 		if(gaRoutes[first].m_route != route)	// a mistake of the original: always the first point, so everything behind it goes
 			break;
 	uint16 num = last - first;
-	uint16 end = last;
-	for(i = first; i < end; i++, last++)
-		PC_ONLY(if(last < NUM_ROUTE_POINTS)) gaRoutes[i] = gaRoutes[last];
-	for(i = NUM_ROUTE_POINTS - num; i < NUM_ROUTE_POINTS; i++)
-		gaRoutes[i].m_route = -1;
+	i = last;
+	for(; first < i; first++, last++)
+		PC_ONLY(if(last < NUM_ROUTE_POINTS)) gaRoutes[first] = gaRoutes[last];
+	for(first = NUM_ROUTE_POINTS - num; first < NUM_ROUTE_POINTS; first++)
+		gaRoutes[first].m_route = -1;
 }
 
 void

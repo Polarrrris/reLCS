@@ -375,36 +375,40 @@ void
 CMatrix::Reorthogonalise()
 {
 	float u[3], r[3], f[3];
-	float invsqrt;
 
 	u[0] = ry * fz - rz * fy;
 	u[1] = -rx * fz + rz * fx;
 	u[2] = rx * fy - ry * fx;
-	invsqrt = RecipSqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
-	u[0] *= invsqrt;
-	u[1] *= invsqrt;
-	u[2] *= invsqrt;
-	ux = u[0];
-	uy = u[1];
-	uz = u[2];
+	float invsqrtU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+	invsqrtU = 1.0f / __builtin_sqrtf(invsqrtU);
+	u[0] *= invsqrtU;
+	u[1] *= invsqrtU;
+	u[2] *= invsqrtU;
 
 	r[0] = -u[1] * fz + u[2] * fy;
 	r[1] = u[0] * fz - u[2] * fx;
 	r[2] = -u[0] * fy + u[1] * fx;
-	invsqrt = RecipSqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
-	r[0] *= invsqrt;
-	r[1] *= invsqrt;
-	r[2] *= invsqrt;
-	rx = r[0];
-	ry = r[1];
-	rz = r[2];
+	float invsqrtR = r[0] * r[0];
+	invsqrtR += r[1] * r[1];
+	invsqrtR += r[2] * r[2];
+	invsqrtR = 1.0f / __builtin_sqrtf(invsqrtR);
+	r[0] *= invsqrtR;
+	r[1] *= invsqrtR;
+	r[2] *= invsqrtR;
 
 	f[0] = u[1] * r[2] - u[2] * r[1];
 	f[1] = -u[0] * r[2] + u[2] * r[0];
 	f[2] = u[0] * r[1] - u[1] * r[0];
+
 	fx = f[0];
 	fy = f[1];
 	fz = f[2];
+	ux = u[0];
+	uy = u[1];
+	uz = u[2];
+	rx = r[0];
+	ry = r[1];
+	rz = r[2];
 }
 
 CMatrix
@@ -452,6 +456,7 @@ Invert(const CMatrix &src, CMatrix &dst)
 	dst.f[3][0] = -dst.f[3][0];
 	dst.f[3][1] = -dst.f[3][1];
 	dst.f[3][2] = -dst.f[3][2];
+	dst.f[3][3] = 1.0f;
 
 	return dst;
 }

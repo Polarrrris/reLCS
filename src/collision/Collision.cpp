@@ -247,8 +247,9 @@ bool CCollision::TestLineSphere(const CColLine &line, const CColSphere &sph)
 	CVector v01 = line.p1 - line.p0;
 	CVector v0c = CVector(sph.center) - line.p0;
 	CVector center = sph.center;
-	float linesq = v01.MagnitudeSqr();
-	float projline = -2.0f * DotProduct(v01, v0c);
+	float len = v01.Magnitude();
+	float projline = -2.0f * DotProduct(v0c, v01);
+	float linesq = len * len;
 	float tansq = 4.0f * linesq * (center.MagnitudeSqr() + line.p0.MagnitudeSqr() - 2.0f * DotProduct(center, line.p0) - sph.radius * sph.radius);
 	float diffsq = projline * projline - tansq;
 	if(diffsq < 0.0f)

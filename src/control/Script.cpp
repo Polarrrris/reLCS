@@ -423,28 +423,35 @@ bool CUpsideDownCarCheck::HasCarBeenUpsideDownForAWhile(int32 id)
 
 void CStuckCarCheck::Init()
 {
-	for(uint16 i = 0; i < MAX_STUCK_CAR_CHECKS; i++)
-		m_sCars[i].Reset();
+	for(uint16 i = 0; i < MAX_STUCK_CAR_CHECKS; i++){
+		float farAway = -5000.0f;
+		m_sCars[i].m_nVehicleIndex = -1;
+		m_sCars[i].m_vecPos = CVector(farAway, farAway, farAway);
+		m_sCars[i].m_nLastCheck = -1;
+		m_sCars[i].m_fRadius = 0.0f;
+		m_sCars[i].m_nStuckTime = 0;
+		m_sCars[i].m_bStuck = false;
+	}
 }
 
 void CStuckCarCheck::Process()
 {
 	uint32 timer = CTimer::GetTimeInMilliseconds();
-	stuck_car_data *car = m_sCars;
-	for(uint32 i = 0; i < MAX_STUCK_CAR_CHECKS; i++, car++){
-		if(car->m_nVehicleIndex >= 0 && car->m_nLastCheck + car->m_nStuckTime < timer){
-			CVehicle *vehicle = CPools::GetVehiclePool()->GetAt(car->m_nVehicleIndex);
+	for(uint32 i = 0; i < MAX_STUCK_CAR_CHECKS; i++){
+		if(m_sCars[i].m_nVehicleIndex >= 0 && timer > m_sCars[i].m_nLastCheck + m_sCars[i].m_nStuckTime){
+			CVehicle *vehicle = CPools::GetVehiclePool()->GetAt(m_sCars[i].m_nVehicleIndex);
+			CVector diff;
 			if(vehicle){
-				CVector diff;
-				diff = vehicle->GetPosition() - car->m_vecPos;
-				if(diff.Magnitude() < car->m_fRadius)
-					car->m_bStuck = true;
+				const CVector &pos = vehicle->GetPosition();
+				diff = pos - m_sCars[i].m_vecPos;
+				if(diff.Magnitude() < m_sCars[i].m_fRadius)
+					m_sCars[i].m_bStuck = true;
 				else
-					car->m_bStuck = false;
-				car->m_vecPos = vehicle->GetPosition();
-				car->m_nLastCheck = timer;
+					m_sCars[i].m_bStuck = false;
+				m_sCars[i].m_vecPos = pos;
+				m_sCars[i].m_nLastCheck = timer;
 			}else
-				car->Reset();
+				m_sCars[i].Reset();
 		}
 	}
 }
@@ -570,6 +577,7 @@ void CRunningScript::StoreParameters(uint32 *pIp, int16 number)
 	for(int i = 0; i < number; i++)
 		*GetPointerToScriptVariable(pIp, 0) = ScriptParams[i];
 }
+
 
 // pointer to the variable whose description stands at *pIp
 int32 *GetPointerToScriptVariable(CRunningScript *script, uint32 *pIp, uint8 vartype)
@@ -938,6 +946,7 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	int32 *ptr;
 	int32 index;
 	CVector pos;
+	CPlayerInfo *pPlayer;
 	switch(command){
 	case COMMAND_WAIT:
 		CollectParameters(&m_nIp, 1);
@@ -1145,56 +1154,56 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		CollectParameters(&m_nIp, 1);
-		UpdateCompareFlag(*(float*)ptr > GET_FLOAT_PARAM(0));
+		UpdateCompareFlag((*(float*)ptr > GET_FLOAT_PARAM(0)) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_GREATER_THAN_NUMBER:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		CollectParameters(&m_nIp, 1);
-		UpdateCompareFlag(*(float*)ptr > GET_FLOAT_PARAM(0));
+		UpdateCompareFlag((*(float*)ptr > GET_FLOAT_PARAM(0)) != false);
 		return 0;
 	}
 	case COMMAND_IS_NUMBER_GREATER_THAN_FLOAT_VAR:
 	{
 		CollectParameters(&m_nIp, 1);
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(GET_FLOAT_PARAM(0) > *(float*)ptr);
+		UpdateCompareFlag((GET_FLOAT_PARAM(0) > *(float*)ptr) != false);
 		return 0;
 	}
 	case COMMAND_IS_NUMBER_GREATER_THAN_FLOAT_LVAR:
 	{
 		CollectParameters(&m_nIp, 1);
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(GET_FLOAT_PARAM(0) > *(float*)ptr);
+		UpdateCompareFlag((GET_FLOAT_PARAM(0) > *(float*)ptr) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_VAR_GREATER_THAN_FLOAT_VAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(*(float*)ptr > *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr > *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_GREATER_THAN_FLOAT_LVAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(*(float*)ptr > *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr > *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_VAR_GREATER_THAN_FLOAT_LVAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(*(float*)ptr > *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr > *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_GREATER_THAN_FLOAT_VAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(*(float*)ptr > *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr > *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_INT_VAR_GREATER_OR_EQUAL_TO_NUMBER:
@@ -1257,56 +1266,56 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		CollectParameters(&m_nIp, 1);
-		UpdateCompareFlag(*(float*)ptr >= GET_FLOAT_PARAM(0));
+		UpdateCompareFlag((*(float*)ptr >= GET_FLOAT_PARAM(0)) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_GREATER_OR_EQUAL_TO_NUMBER:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		CollectParameters(&m_nIp, 1);
-		UpdateCompareFlag(*(float*)ptr >= GET_FLOAT_PARAM(0));
+		UpdateCompareFlag((*(float*)ptr >= GET_FLOAT_PARAM(0)) != false);
 		return 0;
 	}
 	case COMMAND_IS_NUMBER_GREATER_OR_EQUAL_TO_FLOAT_VAR:
 	{
 		CollectParameters(&m_nIp, 1);
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(GET_FLOAT_PARAM(0) >= *(float*)ptr);
+		UpdateCompareFlag((GET_FLOAT_PARAM(0) >= *(float*)ptr) != false);
 		return 0;
 	}
 	case COMMAND_IS_NUMBER_GREATER_OR_EQUAL_TO_FLOAT_LVAR:
 	{
 		CollectParameters(&m_nIp, 1);
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(GET_FLOAT_PARAM(0) >= *(float*)ptr);
+		UpdateCompareFlag((GET_FLOAT_PARAM(0) >= *(float*)ptr) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_VAR_GREATER_OR_EQUAL_TO_FLOAT_VAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(*(float*)ptr >= *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr >= *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_GREATER_OR_EQUAL_TO_FLOAT_LVAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(*(float*)ptr >= *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr >= *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_VAR_GREATER_OR_EQUAL_TO_FLOAT_LVAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(*(float*)ptr >= *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr >= *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_GREATER_OR_EQUAL_TO_FLOAT_VAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(*(float*)ptr >= *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr >= *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_INT_VAR_EQUAL_TO_NUMBER:
@@ -1348,35 +1357,35 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		CollectParameters(&m_nIp, 1);
-		UpdateCompareFlag(*(float*)ptr == GET_FLOAT_PARAM(0));
+		UpdateCompareFlag((*(float*)ptr == GET_FLOAT_PARAM(0)) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_EQUAL_TO_NUMBER:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		CollectParameters(&m_nIp, 1);
-		UpdateCompareFlag(*(float*)ptr == GET_FLOAT_PARAM(0));
+		UpdateCompareFlag((*(float*)ptr == GET_FLOAT_PARAM(0)) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_VAR_EQUAL_TO_FLOAT_VAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
-		UpdateCompareFlag(*(float*)ptr == *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr == *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_LVAR_EQUAL_TO_FLOAT_LVAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(*(float*)ptr == *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr == *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_IS_FLOAT_VAR_EQUAL_TO_FLOAT_LVAR:
 	{
 		ptr = GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL);
 		int32 *ptr2 = GetPointerToScriptVariable(&m_nIp, VAR_LOCAL);
-		UpdateCompareFlag(*(float*)ptr == *(float*)ptr2);
+		UpdateCompareFlag((*(float*)ptr == *(float*)ptr2) != false);
 		return 0;
 	}
 	case COMMAND_GOTO_IF_TRUE:
@@ -1406,7 +1415,9 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		int32 ip;	// never set: the original does not handle mission script labels here
-		CRunningScript *pNew = CTheScripts::StartNewScript(ScriptParams[0] >= 0 ? ScriptParams[0] : ip);
+		if(ScriptParams[0] >= 0)
+			ip = ScriptParams[0];
+		CRunningScript *pNew = CTheScripts::StartNewScript(ip);
 		CollectParameters(&m_nIp, NUM_LOCAL_VARS, pNew->m_anLocalVariables);
 		return 0;
 	}
@@ -1472,46 +1483,55 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 			pos.z = CWorld::FindGroundZForCoord(pos.x, pos.y);
 		if(CWorld::Players[index].m_pPed->bInVehicle && CWorld::Players[index].m_pPed->m_pMyVehicle){
 			pos.z += CWorld::Players[index].m_pPed->m_pMyVehicle->GetDistanceFromCentreOfMassToBaseOfModel();
-			// (the original compares m_vehType with BOAT and BIKE here, without any effect)
-			CWorld::Players[index].m_pPed->m_pMyVehicle->Teleport(pos);
-			CTheScripts::ClearSpaceForMissionEntity(pos, CWorld::Players[index].m_pPed->m_pMyVehicle);
-			return 0;
-		}
-		pos.z += CWorld::Players[index].m_pPed->GetDistanceFromCentreOfMassToBaseOfModel();
-		CVector vOldPos = CWorld::Players[index].m_pPed->GetPosition();
-		CWorld::Players[index].m_pPed->Teleport(pos);
-		CTheScripts::ClearSpaceForMissionEntity(pos, CWorld::Players[index].m_pPed);
-		CPlayerPed *ped = CWorld::Players[index].m_pPed;
-		if(ped){
-			for(int i = 0; i < ped->m_numNearPeds; i++){
-				CPed *pTestedPed = ped->m_nearPeds[i];
-				if(!pTestedPed || !IsPedPointerValid(pTestedPed))
-					continue;
-				if(pTestedPed->m_pedInObjective == ped && pTestedPed->m_objective == OBJECTIVE_FOLLOW_CHAR_IN_FORMATION && !pTestedPed->bIsInWater){
-					CVector vFollowerPos = pTestedPed->GetFormationPosition();
-					CTheScripts::ClearSpaceForMissionEntity(vFollowerPos, pTestedPed);
-					bool bFound = false;
-					float groundZ = 1.0f + CWorld::FindGroundZFor3DCoord(vFollowerPos.x, vFollowerPos.y, vFollowerPos.z + 1.0f, &bFound);
-					if(bFound){
-						vFollowerPos.z = groundZ;
-						if(CWorld::GetIsLineOfSightClear(vFollowerPos, ped->GetPosition(), true, false, false, true, false, false)){
-							pTestedPed->Teleport(vFollowerPos);
+			if(CWorld::Players[index].m_pPed->m_pMyVehicle->GetVehicleType() == VEHICLE_TYPE_BOAT){
+				CWorld::Players[index].m_pPed->m_pMyVehicle->Teleport(pos);
+				CTheScripts::ClearSpaceForMissionEntity(pos, CWorld::Players[index].m_pPed->m_pMyVehicle);
+			}
+			else if(CWorld::Players[index].m_pPed->m_pMyVehicle->GetVehicleType() == VEHICLE_TYPE_BIKE){
+				CWorld::Players[index].m_pPed->m_pMyVehicle->Teleport(pos);
+				CTheScripts::ClearSpaceForMissionEntity(pos, CWorld::Players[index].m_pPed->m_pMyVehicle);
+			}
+			else{
+				CWorld::Players[index].m_pPed->m_pMyVehicle->Teleport(pos);
+				CTheScripts::ClearSpaceForMissionEntity(pos, CWorld::Players[index].m_pPed->m_pMyVehicle);
+			}
+		}else{
+			pos.z += CWorld::Players[index].m_pPed->GetDistanceFromCentreOfMassToBaseOfModel();
+			CVector vOldPos = CWorld::Players[index].m_pPed->GetPosition();
+			CWorld::Players[index].m_pPed->Teleport(pos);
+			CTheScripts::ClearSpaceForMissionEntity(pos, CWorld::Players[index].m_pPed);
+			CPlayerPed *ped = CWorld::Players[index].m_pPed;
+			if(ped){
+				for(int i = 0; i < ped->m_numNearPeds; i++){
+					CPed *pTestedPed = ped->m_nearPeds[i];
+					if(!pTestedPed || !IsPedPointerValid(pTestedPed))
+						continue;
+					if(pTestedPed->m_pedInObjective == ped && pTestedPed->m_objective == OBJECTIVE_FOLLOW_CHAR_IN_FORMATION && !pTestedPed->bIsFrozen){
+						CVector vFollowerPos = pTestedPed->GetFormationPosition();
+						CTheScripts::ClearSpaceForMissionEntity(vFollowerPos, pTestedPed);
+						bool bFound = false;
+						float groundZ = 1.0f + CWorld::FindGroundZFor3DCoord(vFollowerPos.x, vFollowerPos.y, vFollowerPos.z + 1.0f, &bFound);
+						if(bFound){
+							vFollowerPos.z = groundZ;
+							if(CWorld::GetIsLineOfSightClear(vFollowerPos, ped->GetPosition(), true, false, false, true, false, false)){
+								pTestedPed->Teleport(vFollowerPos);
+							}
 						}
 					}
-				}
-				else if(pTestedPed->m_leader == ped && !pTestedPed->bIsInWater){
-					CVector vFollowerPos;
-					if(pTestedPed->m_pedFormation == FORMATION_UNDEFINED)
-						vFollowerPos = ped->GetPosition() + pTestedPed->GetPosition() - vOldPos;
-					else
-						vFollowerPos = pTestedPed->GetFormationPosition();
-					CTheScripts::ClearSpaceForMissionEntity(vFollowerPos, pTestedPed);
-					bool bFound = false;
-					float groundZ = 1.0f + CWorld::FindGroundZFor3DCoord(vFollowerPos.x, vFollowerPos.y, vFollowerPos.z + 1.0f, &bFound);
-					if(bFound){
-						vFollowerPos.z = groundZ;
-						if(CWorld::GetIsLineOfSightClear(vFollowerPos, ped->GetPosition(), true, false, false, true, false, false)){
-							pTestedPed->Teleport(vFollowerPos);
+					else if(pTestedPed->m_leader == ped && !pTestedPed->bIsFrozen){
+						CVector vFollowerPos;
+						if(pTestedPed->m_pedFormation == FORMATION_UNDEFINED)
+							vFollowerPos = ped->GetPosition() + pTestedPed->GetPosition() - vOldPos;
+						else
+							vFollowerPos = pTestedPed->GetFormationPosition();
+						CTheScripts::ClearSpaceForMissionEntity(vFollowerPos, pTestedPed);
+						bool bFound = false;
+						float groundZ = 1.0f + CWorld::FindGroundZFor3DCoord(vFollowerPos.x, vFollowerPos.y, vFollowerPos.z + 1.0f, &bFound);
+						if(bFound){
+							vFollowerPos.z = groundZ;
+							if(CWorld::GetIsLineOfSightClear(vFollowerPos, ped->GetPosition(), true, false, false, true, false, false)){
+								pTestedPed->Teleport(vFollowerPos);
+							}
 						}
 					}
 				}
@@ -1522,21 +1542,18 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	case COMMAND_IS_PLAYER_IN_AREA_2D:
 	{
 		CollectParameters(&m_nIp, 6);
-		CPlayerInfo *pPlayer = &CWorld::Players[ScriptParams[0]];
-		if(pPlayer->m_pPed->bInVehicle && pPlayer->m_pPed->m_pMyVehicle)
-{
+		pPlayer = &CWorld::Players[ScriptParams[0]];
+		if(pPlayer->m_pPed->bInVehicle && pPlayer->m_pPed->m_pMyVehicle){
 			if(pPlayer->m_pPed->m_pMyVehicle->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4)))
 				UpdateCompareFlag(true);
 			else
 				UpdateCompareFlag(false);
-			}
-		else
-{
+		}else{
 			if(pPlayer->m_pPed->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4)))
 				UpdateCompareFlag(true);
 			else
 				UpdateCompareFlag(false);
-			}
+		}
 		if(ScriptParams[5])
 			CTheScripts::HighlightImportantArea((uintptr)this + m_nIp, GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), MAP_Z_LOW_LIMIT);
 		return 0;
@@ -1544,21 +1561,18 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	case COMMAND_IS_PLAYER_IN_AREA_3D:
 	{
 		CollectParameters(&m_nIp, 8);
-		CPlayerInfo *pPlayer = &CWorld::Players[ScriptParams[0]];
-		if(pPlayer->m_pPed->bInVehicle && pPlayer->m_pPed->m_pMyVehicle)
-{
+		pPlayer = &CWorld::Players[ScriptParams[0]];
+		if(pPlayer->m_pPed->bInVehicle && pPlayer->m_pPed->m_pMyVehicle){
 			if(pPlayer->m_pPed->m_pMyVehicle->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), GET_FLOAT_PARAM(6)))
 				UpdateCompareFlag(true);
 			else
 				UpdateCompareFlag(false);
-			}
-		else
-{
+		}else{
 			if(pPlayer->m_pPed->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), GET_FLOAT_PARAM(6)))
 				UpdateCompareFlag(true);
 			else
 				UpdateCompareFlag(false);
-			}
+		}
 		if(ScriptParams[7])
 			CTheScripts::HighlightImportantArea((uintptr)this + m_nIp, GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), (GET_FLOAT_PARAM(3) + GET_FLOAT_PARAM(6)) / 2.0f);
 		return 0;
@@ -1965,11 +1979,10 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		pPed->ClearAll();
 		int32 path;
-		if((uint32)ScriptParams[1] <= 7)
-			path = ScriptParams[1];
-		else
+		if(ScriptParams[1] < 0 || ScriptParams[1] > 7)
 			path = CGeneral::GetRandomNumberInRange(0, 7);
-
+		else
+			path = ScriptParams[1];
 		pPed->SetWanderPath(path);
 		return 0;
 	}
@@ -2035,9 +2048,18 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 			z = CWorld::FindGroundZForCoord(x, y);
 		if(pVehicle){
 			z += pVehicle->GetDistanceFromCentreOfMassToBaseOfModel();
-			// (the original compares m_vehType with BOAT and BIKE here, without any effect)
-			pVehicle->Teleport(CVector(x, y, z));
-			CTheScripts::ClearSpaceForMissionEntity(CVector(x, y, z), pVehicle);
+			if(pVehicle->GetVehicleType() == VEHICLE_TYPE_BOAT){
+				pVehicle->Teleport(CVector(x, y, z));
+				CTheScripts::ClearSpaceForMissionEntity(CVector(x, y, z), pVehicle);
+			}
+			else if(pVehicle->GetVehicleType() == VEHICLE_TYPE_BIKE){
+				pVehicle->Teleport(CVector(x, y, z));
+				CTheScripts::ClearSpaceForMissionEntity(CVector(x, y, z), pVehicle);
+			}
+			else{
+				pVehicle->Teleport(CVector(x, y, z));
+				CTheScripts::ClearSpaceForMissionEntity(CVector(x, y, z), pVehicle);
+			}
 		}
 		else{
 			z += pPed->GetDistanceFromCentreOfMassToBaseOfModel();
@@ -2056,9 +2078,13 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
-		bResult = false;
-		if(pPed && pPed->GetPedState() != PED_DEAD && pPed->GetPedState() != PED_DIE)
-			bResult = true;
+		if(pPed){
+			if(pPed->GetPedState() == PED_DEAD || pPed->GetPedState() == PED_DIE)
+				bResult = false;
+			else
+				bResult = true;
+		}else
+			bResult = false;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -2068,9 +2094,9 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		pVehicle = pPed->bInVehicle ? pPed->m_pMyVehicle : nil;
 		if(pVehicle)
-			bResult = pVehicle->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4));
+			bResult = pVehicle->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4)) != false;
 		else
-			bResult = pPed->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4));
+			bResult = pPed->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4)) != false;
 		UpdateCompareFlag(bResult);
 		if(ScriptParams[5])
 			CTheScripts::HighlightImportantArea((uintptr)this + m_nIp, GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), MAP_Z_LOW_LIMIT);
@@ -2082,9 +2108,9 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		pVehicle = pPed->bInVehicle ? pPed->m_pMyVehicle : nil;
 		if(pVehicle)
-			bResult = pVehicle->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), GET_FLOAT_PARAM(6));
+			bResult = pVehicle->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), GET_FLOAT_PARAM(6)) != false;
 		else
-			bResult = pPed->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), GET_FLOAT_PARAM(6));
+			bResult = pPed->IsWithinArea(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), GET_FLOAT_PARAM(6)) != false;
 		UpdateCompareFlag(bResult);
 		if(ScriptParams[7])
 			CTheScripts::HighlightImportantArea((uintptr)this + m_nIp, GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(4), GET_FLOAT_PARAM(5), (GET_FLOAT_PARAM(3) + GET_FLOAT_PARAM(6)) / 2);
@@ -2096,8 +2122,8 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 		if(CModelInfo::IsBoatModel(ScriptParams[0])){
 			CBoat *boat = new CBoat(ScriptParams[0], MISSION_VEHICLE);
 			x = GET_FLOAT_PARAM(1);
-			float y = GET_FLOAT_PARAM(2);
-			float z = GET_FLOAT_PARAM(3);
+			y = GET_FLOAT_PARAM(2);
+			z = GET_FLOAT_PARAM(3);
 			if(z <= MAP_Z_LOW_LIMIT)
 				z = CWorld::FindGroundZForCoord(x, y);
 			z += boat->GetDistanceFromCentreOfMassToBaseOfModel();
@@ -2113,21 +2139,19 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 			CWorld::Add(boat);
 			ScriptParams[0] = CPools::GetVehiclePool()->GetIndex(boat);
 			StoreParameters(&m_nIp, 1);
-			if(m_bIsMissionScript)
-				CTheScripts::MissionCleanUp.AddEntityToList(ScriptParams[0], CLEANUP_CAR);
 		}
 		else{
 			CVehicle *pCar;
 			if(CModelInfo::IsBikeModel(ScriptParams[0])){
 				CBike *bike = new CBike(ScriptParams[0], MISSION_VEHICLE);
-				bike->bIsStanding = true;
 				pCar = bike;
+				bike->bIsStanding = true;
 			}
 			else
 				pCar = new CAutomobile(ScriptParams[0], MISSION_VEHICLE);
 			x = GET_FLOAT_PARAM(1);
-			float y = GET_FLOAT_PARAM(2);
-			float z = GET_FLOAT_PARAM(3);
+			y = GET_FLOAT_PARAM(2);
+			z = GET_FLOAT_PARAM(3);
 			if(z <= MAP_Z_LOW_LIMIT)
 				z = CWorld::FindGroundZForCoord(x, y);
 			z += pCar->GetDistanceFromCentreOfMassToBaseOfModel();
@@ -2150,9 +2174,9 @@ int8 CRunningScript::ProcessCommands100To199(int32 command)
 			CWorld::Add(pCar);
 			ScriptParams[0] = CPools::GetVehiclePool()->GetIndex(pCar);
 			StoreParameters(&m_nIp, 1);
-			if(m_bIsMissionScript)
-				CTheScripts::MissionCleanUp.AddEntityToList(ScriptParams[0], CLEANUP_CAR);
 		}
+		if(m_bIsMissionScript)
+			CTheScripts::MissionCleanUp.AddEntityToList(ScriptParams[0], CLEANUP_CAR);
 		return 0;
 	}
 	case COMMAND_DELETE_CAR:
@@ -2497,49 +2521,49 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed *pPed = CWorld::Players[ScriptParams[0]].m_pPed;
-		if(!pPed->bInVehicle)
-			return 0;
-		CVehicle *pCurrent = pPed->m_pMyVehicle;
-		int handle = CPools::GetVehiclePool()->GetIndex(pCurrent);
-		if(handle != CTheScripts::StoreVehicleIndex && m_bIsMissionScript){
-			CVehicle *pOld = CPools::GetVehiclePool()->GetAt(CTheScripts::StoreVehicleIndex);
-			if(pOld){
-				CCarCtrl::RemoveFromInterestingVehicleList(pOld);
-				if(pOld->VehicleCreatedBy == MISSION_VEHICLE && CTheScripts::StoreVehicleWasRandom){
-					pOld->VehicleCreatedBy = RANDOM_VEHICLE;
-					pOld->bIsLocked = false;
-					CCarCtrl::NumRandomCars++;
-					CCarCtrl::NumMissionCars--;
-					CTheScripts::MissionCleanUp.RemoveEntityFromList(CTheScripts::StoreVehicleIndex, CLEANUP_CAR);
+		if(pPed->bInVehicle){
+			pVehicle = pPed->m_pMyVehicle;
+			int handle = CPools::GetVehiclePool()->GetIndex(pVehicle);
+			if(handle != CTheScripts::StoreVehicleIndex && m_bIsMissionScript){
+				CVehicle *pOld = CPools::GetVehiclePool()->GetAt(CTheScripts::StoreVehicleIndex);
+				if(pOld){
+					CCarCtrl::RemoveFromInterestingVehicleList(pOld);
+					if(pOld->VehicleCreatedBy == MISSION_VEHICLE && CTheScripts::StoreVehicleWasRandom){
+						pOld->VehicleCreatedBy = RANDOM_VEHICLE;
+						pOld->bIsLocked = false;
+						CCarCtrl::NumRandomCars++;
+						CCarCtrl::NumMissionCars--;
+						CTheScripts::MissionCleanUp.RemoveEntityFromList(CTheScripts::StoreVehicleIndex, CLEANUP_CAR);
+					}
+				}
+
+				CTheScripts::StoreVehicleIndex = handle;
+				switch(pVehicle->VehicleCreatedBy){
+				case RANDOM_VEHICLE:
+					pVehicle->VehicleCreatedBy = MISSION_VEHICLE;
+					CCarCtrl::NumMissionCars++;
+					CCarCtrl::NumRandomCars--;
+					CTheScripts::StoreVehicleWasRandom = true;
+					CTheScripts::MissionCleanUp.AddEntityToList(CTheScripts::StoreVehicleIndex, CLEANUP_CAR);
+					break;
+				case PARKED_VEHICLE:
+					pVehicle->VehicleCreatedBy = MISSION_VEHICLE;
+					CCarCtrl::NumMissionCars++;
+					CCarCtrl::NumParkedCars--;
+					CTheScripts::StoreVehicleWasRandom = true;
+					CTheScripts::MissionCleanUp.AddEntityToList(CTheScripts::StoreVehicleIndex, CLEANUP_CAR);
+					break;
+				case MISSION_VEHICLE:
+				case PERMANENT_VEHICLE:
+					CTheScripts::StoreVehicleWasRandom = false;
+					break;
+				default:
+					break;
 				}
 			}
-
-			CTheScripts::StoreVehicleIndex = handle;
-			switch(pCurrent->VehicleCreatedBy){
-			case RANDOM_VEHICLE:
-				pCurrent->VehicleCreatedBy = MISSION_VEHICLE;
-				CCarCtrl::NumMissionCars++;
-				CCarCtrl::NumRandomCars--;
-				CTheScripts::StoreVehicleWasRandom = true;
-				CTheScripts::MissionCleanUp.AddEntityToList(CTheScripts::StoreVehicleIndex, CLEANUP_CAR);
-				break;
-			case PARKED_VEHICLE:
-				pCurrent->VehicleCreatedBy = MISSION_VEHICLE;
-				CCarCtrl::NumMissionCars++;
-				CCarCtrl::NumParkedCars--;
-				CTheScripts::StoreVehicleWasRandom = true;
-				CTheScripts::MissionCleanUp.AddEntityToList(CTheScripts::StoreVehicleIndex, CLEANUP_CAR);
-				break;
-			case MISSION_VEHICLE:
-			case PERMANENT_VEHICLE:
-				CTheScripts::StoreVehicleWasRandom = false;
-				break;
-			default:
-				break;
-			}
+			ScriptParams[0] = CTheScripts::StoreVehicleIndex;
+			StoreParameters(&m_nIp, 1);
 		}
-		ScriptParams[0] = CTheScripts::StoreVehicleIndex;
-		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
 	case COMMAND_IS_CHAR_IN_CAR:
@@ -2662,6 +2686,7 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 4);
 		int32 mi = ScriptParams[0] >= 0 ? ScriptParams[0] : CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
+		do{ }while(0);	// inferred: the original has a barrier for the first cse pass here, as an empty statement macro (debug output of another build) leaves it
 		CObject *pObject = new CObject(mi, false);
 		pObject->ObjectCreatedBy = MISSION_OBJECT;
 		x = GET_FLOAT_PARAM(1);
@@ -2777,10 +2802,13 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
-		if(pPed == nil || pPed->DyingOrDead() || pPed->m_objective == OBJECTIVE_LEAVE_CAR_AND_DIE)
+		if(pPed){
+			if(pPed->GetPedState() == PED_DEAD || pPed->GetPedState() == PED_DIE || pPed->m_objective == OBJECTIVE_LEAVE_CAR_AND_DIE)
+				bResult = true;
+			else
+				bResult = false;
+		}else
 			bResult = true;
-		else
-			bResult = false;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}

@@ -59,7 +59,8 @@ void CBridge::Update()
 	}else{
 		if(TimeOfBridgeBecomingOperational == 0)
 			TimeOfBridgeBecomingOperational = CTimer::GetTimeInMilliseconds();
-		uint32 time = (CTimer::GetTimeInMilliseconds() - TimeOfBridgeBecomingOperational) % 0x20000;
+		uint32 time = (CTimer::GetTimeInMilliseconds() - TimeOfBridgeBecomingOperational);
+		time %= 0x20000;
 		if(time < 20000){
 			State = STATE_LIFT_PART_MOVING_DOWN;
 			lift = LIFT_HEIGHT - time * (LIFT_HEIGHT / 20000.0f);

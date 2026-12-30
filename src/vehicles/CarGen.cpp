@@ -204,23 +204,26 @@ bool CCarGenerator::CheckIfWithinRangeOfAnyPlayers()
 	const CVector &coors = FindPlayerCentreOfWorld(CWorld::PlayerInFocus);
 	float dx = coors.x - m_vecPos.x;
 	float dy = coors.y - m_vecPos.y;
-	float distance = Sqrt(dx * dx + dy * dy);
-	bool canBeRemoved = m_nModelIndex > 0 && ((CVehicleModelInfo*)CModelInfo::GetModelInfo(m_nModelIndex))->m_vehicleType == VEHICLE_TYPE_BOAT &&
+	float distance =dx * dx + dy * dy;
+	distance = Sqrt(distance);
+	bool canBeRemoved = false;
+	if( m_nModelIndex > 0 && ((CVehicleModelInfo*)CModelInfo::GetModelInfo(m_nModelIndex))->m_vehicleType == VEHICLE_TYPE_BOAT &&
 		210.0f * TheCamera.GenerationDistMultiplier > distance &&
 		TheCamera.IsSphereVisible(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), 0.0f) &&
-		!COcclusion::IsPositionOccluded(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), 0.0f);
+		!COcclusion::IsPositionOccluded(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), 0.0f))
+		canBeRemoved = true;
 	float farclip = 140.0f * TheCamera.GenerationDistMultiplier;
 	if(distance < farclip || canBeRemoved){
-	if(CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter)
+		if(CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter)
+			return true;
+		if(m_bIsBlocking)
+			return false;
+		if(distance < farclip - 20.0f && !m_bForceSpawn)
+			return false;
+		const CVector &speed = FindPlayerSpeed();
+		if(dx * speed.x + dy * speed.y > 0.0f)
+			return false;
 		return true;
-	if(m_bIsBlocking)
-		return false;
-	if(distance < farclip - 20.0f && !m_bForceSpawn)
-		return false;
-	const CVector &speed = FindPlayerSpeed();
-	if(dx * speed.x + dy * speed.y > 0.0f)
-		return false;
-	return true;
 	}
 	if(m_bIsBlocking)
 		m_bIsBlocking = false;

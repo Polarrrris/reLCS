@@ -151,6 +151,7 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 	case COMMAND_CLEAR_SMALL_PRINTS:
 		CMessages::ClearSmallMessagesOnly();
 		CHud::ClearSmallMessages();
+		return 0;
 	case COMMAND_LOAD_AND_LAUNCH_MISSION:
 		return 0;
 	case COMMAND_HAS_MILITARY_CRANE_COLLECTED_ALL_CARS:
@@ -171,7 +172,14 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPlayer = &CWorld::Players[ScriptParams[0]];
-		bResult = IsPedFreeToAct_(pPlayer->m_pPed) || pPlayer->m_pPed->m_nPedState == PED_DRIVING;
+		if(((pPlayer->m_pPed->GetPedState() < 4 || pPlayer->m_pPed->GetPedState() >= 38 || pPlayer->m_pPed->GetPedState() == 36) &&
+		    (pPlayer->m_pPed->GetPedState() < 41 || pPlayer->m_pPed->GetPedState() >= 46) &&
+		    (pPlayer->m_pPed->GetPedState() < 47 || pPlayer->m_pPed->GetPedState() >= 63) &&
+		    !pPlayer->m_pPed->bIsInTheAir && !pPlayer->m_pPed->bIsLanding && pPlayer->m_pPed->m_fHealth > 0.0f) ||
+		   pPlayer->m_pPed->GetPedState() == PED_DRIVING)
+			bResult = true;
+		else
+			bResult = false;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -576,10 +584,15 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 		UpdateCompareFlag(CCredits::AreCreditsDone());
 		return 0;
 	case COMMAND_CREATE_SINGLE_PARTICLE:
+	{
 		CollectParameters(&m_nIp, 8);
-		CParticle::AddParticle((tParticleType)ScriptParams[0], GET_VECTOR_PARAM(1),
+		x = GET_FLOAT_PARAM(1);
+		y = GET_FLOAT_PARAM(2);
+		z = GET_FLOAT_PARAM(3);
+		CParticle::AddParticle((tParticleType)ScriptParams[0], CVector(x, y, z),
 			GET_VECTOR_PARAM(4), nil, GET_FLOAT_PARAM(7), 0, 0, 0, 0);
 		return 0;
+	}
 	case COMMAND_SET_MUSIC_DOES_FADE:
 		CollectParameters(&m_nIp, 1);
 		if(ScriptParams[0] != 0)
@@ -618,9 +631,12 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPlayer = &CWorld::Players[ScriptParams[0]];
-		bResult = (pPlayer->m_pPed->GetPedState() == PED_DRIVING && pPlayer->m_pPed->m_objective != OBJECTIVE_LEAVE_CAR) ||
-			(pPlayer->m_pPed->m_objective == OBJECTIVE_LEAVE_CAR && pPlayer->m_pPed->GetPedState() != PED_EXIT_CAR);
-		UpdateCompareFlag(bResult);
+		if((pPlayer->m_pPed->GetPedState() == PED_DRIVING && pPlayer->m_pPed->m_objective != OBJECTIVE_LEAVE_CAR) ||
+			(pPlayer->m_pPed->m_objective == OBJECTIVE_LEAVE_CAR && pPlayer->m_pPed->GetPedState() != PED_EXIT_CAR))
+			bResult = true;
+		else
+			bResult = false;
+		UpdateCompareFlag(bResult != false);
 		return 0;
 	}
 	case COMMAND_ARE_ANY_CAR_CHEATS_ACTIVATED:
@@ -687,7 +703,7 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 //@@1100
 int8 CRunningScript::ProcessCommands1100To1199(int32 command)
 {
-	CVector unused[2];
+	CVector unused1, unused2;
 	char tmp[64];
 	int32 i;
 	uint32 j;
@@ -697,16 +713,19 @@ int8 CRunningScript::ProcessCommands1100To1199(int32 command)
 	CPed *pPed;
 	CVehicle *pVehicle;
 	CObject *pObject;
+	uint8 c;
 	switch(command){
 	case COMMAND_LOAD_SPLASH_SCREEN:
 		READ_TEXT_LABEL(tmp);
-		for(uint8 i = 0; i < KEY_LENGTH_IN_SCRIPT; i++){
-			if(tmp[i] >= 'A' && tmp[i] <= 'Z')
-				tmp[i] += 'a' - 'A';
+		for(c = 0; c < KEY_LENGTH_IN_SCRIPT; c++){
+			if(tmp[c] >= 'A' && tmp[c] <= 'Z')
+				tmp[c] += 'a' - 'A';
 		}
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
 		LoadSplash(tmp);
+		return 0;
 	case COMMAND_LOAD_END_OF_GAME_TUNE:
+		return 0;
 	case COMMAND_GET_CLOSEST_OBJECT_OF_TYPE:
 		return 0;
 	case COMMAND_SET_JAMES_CAR_ON_PATH_TO_PLAYER:
@@ -766,9 +785,9 @@ int8 CRunningScript::ProcessCommands1100To1199(int32 command)
 	case COMMAND_TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME:
 	{
 		READ_TEXT_LABEL(tmp);
-		for(uint8 i = 0; i < KEY_LENGTH_IN_SCRIPT; i++){
-			if(tmp[i] >= 'A' && tmp[i] <= 'Z')
-				tmp[i] += 'a' - 'A';
+		for(c = 0; c < KEY_LENGTH_IN_SCRIPT; c++){
+			if(tmp[c] >= 'A' && tmp[c] <= 'Z')
+				tmp[c] += 'a' - 'A';
 		}
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
 		strcmp(m_abScriptName, tmp);	// the result is not used
@@ -1042,12 +1061,7 @@ int8 CRunningScript::ProcessCommands1100To1199(int32 command)
 		return 0;
 	case COMMAND_SET_THREAT_REACTION_RANGE_MULTIPLIER:
 		CollectParameters(&m_nIp, 1);
-		{
-			int16 range = GET_FLOAT_PARAM(0);
-			if(range < 1)
-				range = 1;
-			nThreatReactionRangeMultiplier = range;
-		}
+		nThreatReactionRangeMultiplier = MaxRef<int16>(GET_FLOAT_PARAM(0), 1);
 		return 0;
 	case COMMAND_SET_CHAR_CEASE_ATTACK_TIMER:
 	{
@@ -1115,7 +1129,7 @@ int8 CRunningScript::ProcessCommands1100To1199(int32 command)
 					bFound = true;
 			}
 		}
-		UpdateCompareFlag(bFound);
+		UpdateCompareFlag(bFound != false);
 		return 0;
 	}
 	case COMMAND_REMOVE_ALL_CHAR_WEAPONS:

@@ -304,8 +304,15 @@ CDarkel::StartFrenzy(eWeaponType weaponType, int32 time, uint16 kill, int32 mode
 	PreviousTime = time / 1000;
 
 	if(fixedWeapon < WEAPONTYPE_TOTALWEAPONS){
-		uint8 slot = GetFrenzyWeaponSlot(weaponType);
-		InterruptedWeaponType = FindPlayerPed()->m_weapons[slot].m_eWeaponType;
+		CWeaponInfo *info;
+		if(weaponType == WEAPONTYPE_UZI_DRIVEBY)
+			info = CWeaponInfo::GetWeaponInfo(WEAPONTYPE_UZI);
+		else if(weaponType == WEAPONTYPE_RAMMEDBYCAR || weaponType == WEAPONTYPE_RUNOVERBYCAR)
+			info = CWeaponInfo::GetWeaponInfo(WEAPONTYPE_UNARMED);
+		else
+			info = CWeaponInfo::GetWeaponInfo(weaponType);
+		uint8 slot = info->m_nWeaponSlot;
+		InterruptedWeaponType = FindPlayerPed()->m_weapons[slot].GetType();
 		AmmoInterruptedWeapon = FindPlayerPed()->m_weapons[slot].m_nAmmoTotal;
 		InterruptedWeaponSelected = FindPlayerPed()->GetWeapon()->m_eWeaponType;
 		if(InterruptedWeaponType)
@@ -316,7 +323,7 @@ CDarkel::StartFrenzy(eWeaponType weaponType, int32 time, uint16 kill, int32 mode
 		FindPlayerPed()->MakeChangesForNewWeapon(fixedWeapon);
 		if(FindPlayerVehicle()){
 			FindPlayerPed()->SetCurrentWeapon(FindPlayerPed()->m_nSelectedWepSlot);
-			FindPlayerPed()->SetAmmo(FindPlayerPed()->GetWeapon()->m_eWeaponType,
+			FindPlayerPed()->SetAmmo((eWeaponType)FindPlayerPed()->GetWeapon()->GetWeaponType(),
 				Min(FindPlayerPed()->GetWeapon()->m_nAmmoTotal, CWeaponInfo::GetWeaponInfo(FindPlayerPed()->GetWeapon()->m_eWeaponType)->m_nAmountofAmmunition));
 			FindPlayerPed()->ClearWeaponTarget();
 		}
@@ -345,9 +352,10 @@ CDarkel::CalcFade(uint32 time, uint32 start, uint32 end)
 		return 0;
 	if(time < start + 500)
 		return 255 * (time - start) / 500;
-	if(time <= end - 500)
+	else if(time > end - 500)
+		return 255 * (end - time) / 500;
+	else
 		return 255;
-	return 255 * (end - time) / 500;
 }
 
 void

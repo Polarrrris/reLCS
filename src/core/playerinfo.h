@@ -80,4 +80,5 @@ class CPlayerInfo { public:	// size 0x190
 	bool IsRestartingAfterArrest();
 	void EvaluateCarPosition(CEntity *, CPed *, float, float *, CVehicle **);
 	void FindClosestCarSectorList(CPtrList &, CPed *, float, float, float, float, float *, CVehicle **);
+	CPlayerPed *GetPed() const { return m_pPed; }
 };

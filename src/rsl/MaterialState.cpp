@@ -71,8 +71,7 @@ sMaterialState::Attach(cStageList *stages)
 static int32
 SendMaterial(uint32 data, sMaterialState *material)
 {
-	gDisplayList.Add(0x10000003);
-	gDisplayList.Add((uint64)(data | 0x6C030000) << 32 | 0x10000000);
+	gDisplayList.AddTag(0x10000003,(uint64)(data | 0x6C030000) << 32 | 0x10000000);
 	gDisplayList.Add(*(CVuVector*)material->ambient);
 	gDisplayList.Add(*(CVuVector*)material->diffuse);
 	gDisplayList.Add(*(CVuVector*)material->colour);

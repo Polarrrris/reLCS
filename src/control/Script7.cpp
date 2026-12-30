@@ -88,6 +88,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	float angle;
 	CVehicle *pVehicle;
 	float x1, y1, z1, x2, y2, z2;
+	CBaseModelInfo *pModelInfo;
 	switch(command){
 	case COMMAND_IS_INT_VAR_GREATER_THAN_CONSTANT:
 	{
@@ -307,7 +308,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 		}
 		else{
 			CSpecialFX::bVideoCam = false;
-			TheCamera.m_mblur.Reset();
+			TheCamera.ResetBlur();
 		}
 		return 0;
 	}
@@ -731,7 +732,10 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
-		bResult = pPed->m_prevObjective == OBJECTIVE_NONE && pPed->m_objective == OBJECTIVE_NONE;
+		if(pPed->m_prevObjective == OBJECTIVE_NONE && pPed->m_objective == OBJECTIVE_NONE)
+			bResult = true;
+		else
+			bResult = false;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -745,7 +749,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 				model[i] += 'a' - 'A';
 		}
 		pPlayerInfo = &CWorld::Players[ScriptParams[0]];
-		CBaseModelInfo *pModelInfo = CModelInfo::GetModelInfo(pPlayerInfo->m_pPed->GetModelIndex());
+		pModelInfo = CModelInfo::GetModelInfo(pPlayerInfo->m_pPed->GetModelIndex());
 		UpdateCompareFlag(CKeyGen::GetUppercaseKey(model) == pModelInfo->m_nameKey);
 		return 0;
 	}
@@ -782,8 +786,8 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	case COMMAND_SET_CAR_MODEL_COMPONENTS:
 	{
 		CollectParameters(&m_nIp, 3);
-		CVehicleModelInfo *pModelInfo = (CVehicleModelInfo*)CModelInfo::GetModelInfo(ScriptParams[0]);
-		pModelInfo->SetComponentsToUse(ScriptParams[1], ScriptParams[2]);
+		pModelInfo = CModelInfo::GetModelInfo(ScriptParams[0]);
+		((CVehicleModelInfo*)pModelInfo)->SetComponentsToUse(ScriptParams[1], ScriptParams[2]);
 		return 0;
 	}
 	case COMMAND_SWITCH_LIFT_CAMERA:
@@ -1066,7 +1070,8 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	case COMMAND_ATTACH_CUTSCENE_OBJECT_TO_BONE:
 	{
 		CollectParameters(&m_nIp, 3);
-		CCutsceneMgr::AttachObjectToBone(CPools::GetObjectPool()->GetAt(ScriptParams[0]), CPools::GetObjectPool()->GetAt(ScriptParams[1]), ScriptParams[2]);
+		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
+		CCutsceneMgr::AttachObjectToBone(pObject, CPools::GetObjectPool()->GetAt(ScriptParams[1]), ScriptParams[2]);
 		return 0;
 	}
 	case COMMAND_ATTACH_CUTSCENE_OBJECT_TO_COMPONENT:
@@ -1112,7 +1117,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 		pPlayerInfo->m_pPed->m_nDrunkenness = ScriptParams[1];
 		pPlayerInfo->m_pPed->m_nFadeDrunkenness = 0;
 		if(pPlayerInfo->m_pPed->m_nDrunkenness == 0)
-			TheCamera.m_mblur.ClearDrunkBlur();
+			TheCamera.ClearDrunkBlur();
 		return 0;
 	}
 	case COMMAND_ADD_MONEY_SPENT_ON_PROPERTY:
@@ -1222,9 +1227,9 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 		pPlayerInfo = &CWorld::Players[ScriptParams[0]];
 		pVehicle = CPools::GetVehiclePool()->GetAt(ScriptParams[1]);
 		if(pPlayerInfo->m_pPed->bInVehicle && pPlayerInfo->m_pPed->m_pMyVehicle)
-			bResult = pPlayerInfo->m_pPed->m_pMyVehicle->GetHasCollidedWith(pVehicle);
+			bResult = pPlayerInfo->m_pPed->m_pMyVehicle->GetHasCollidedWith(pVehicle) != false;
 		else
-			bResult = pPlayerInfo->m_pPed->GetHasCollidedWith(pVehicle);
+			bResult = pPlayerInfo->m_pPed->GetHasCollidedWith(pVehicle) != false;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -1278,7 +1283,8 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	case COMMAND_ATTACH_CUTSCENE_OBJECT_TO_VEHICLE:
 	{
 		CollectParameters(&m_nIp, 2);
-		CCutsceneMgr::AttachObjectToParent(CPools::GetObjectPool()->GetAt(ScriptParams[0]), CPools::GetVehiclePool()->GetAt(ScriptParams[1]));
+		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
+		CCutsceneMgr::AttachObjectToParent(pObject, CPools::GetVehiclePool()->GetAt(ScriptParams[1]));
 		return 0;
 	}
 	case COMMAND_LOAD_MISSION_TEXT:
@@ -1301,7 +1307,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 		if(pPed)
 			pPed->m_lastDamEntity = nil;
 		else
-			debug("CLEAR_CHAR_LAST_DAMAGE_ENTITY - Character doesn't exist\n");
+			debug("CLEAR_CHAR_LAST_DAMAGE_ENTITY - Character doesn't exist");
 		return 0;
 	}
 	case COMMAND_CLEAR_CAR_LAST_DAMAGE_ENTITY:
@@ -1311,7 +1317,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 		if(pVehicle)
 			pVehicle->m_pLastDamageEntity = nil;
 		else
-			debug("CLEAR_CAR_LAST_DAMAGE_ENTITY - Car doesn't exist\n");
+			debug("CLEAR_CAR_LAST_DAMAGE_ENTITY - Vehicle doesn't exist");
 		return 0;
 	}
 	case COMMAND_FREEZE_OBJECT_POSITION:
@@ -1346,9 +1352,17 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	case COMMAND_SET_UP_TAXI_SHORTCUT:
 	{
 		CollectParameters(&m_nIp, 8);
-		CGameLogic::SetUpShortCut(
-			GET_VECTOR_PARAM(0), GET_FLOAT_PARAM(3),
-			GET_VECTOR_PARAM(4), GET_FLOAT_PARAM(7));
+		{
+		float x1 = GET_FLOAT_PARAM(0);
+		float y1 = GET_FLOAT_PARAM(1);
+		float z1 = GET_FLOAT_PARAM(2);
+		float a = GET_FLOAT_PARAM(3);
+		float x2 = GET_FLOAT_PARAM(4);
+		float y2 = GET_FLOAT_PARAM(5);
+		float z2 = GET_FLOAT_PARAM(6);
+		float b = GET_FLOAT_PARAM(7);
+		CGameLogic::SetUpShortCut(CVector(x1, y1, z1), a, CVector(x2, y2, z2), b);
+		}
 		return 0;
 	}
 	case COMMAND_CLEAR_TAXI_SHORTCUT:
@@ -1563,7 +1577,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 #ifdef LCS_LIBRW	// with the reserve of pools.h
 		if(CPools::GetVehiclePool()->GetAt(ScriptParams[0]) && (ScriptParams[0] >> 8) >= 1 && (ScriptParams[0] >> 8) < CPools::GetVehiclePool()->GetSize())
 #else
-		if(CPools::GetVehiclePool()->GetAt(ScriptParams[0]) && (ScriptParams[0] >> 8) >= 1 && (ScriptParams[0] >> 8) <= 69)
+		if(CPools::GetVehiclePool()->GetAt(ScriptParams[0]) && (uint32)((ScriptParams[0] >> 8) - 1) < 69)
 #endif
 			bResult = true;
 		UpdateCompareFlag(bResult);

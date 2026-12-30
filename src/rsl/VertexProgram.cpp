@@ -57,8 +57,8 @@ cShader::End()
 	for(uint32 i = 0; i < gNumShaderFunctions; i++)
 		*to-- = *from--;
 	vif[1] = VIF_UNPACK(4, &vuDataShader);
-	tag = 0x60000004;	// DMA: ret with 4 quadwords
 	vif[0] = 0x01000101;	// STCYCL
+	tag = 0x60000004;	// DMA: ret with 4 quadwords
 }
 
 // cStageList
@@ -202,58 +202,38 @@ void sDmaLink::SetPrev(sDmaLink *prev) { m_prev = prev; }
 void
 sDmaLink::SetNext(sDmaLink *next)
 {
-	sTag *tag = &m_tags[m_link];
-	uint32 vif0 = tag->vif[0];
-	uint32 vif1 = tag->vif[1];
-	tag->dma = (uint64)(int32)next->m_tags << 32 | 0x20000000;	// next
-	tag->vif[1] = vif1;
-	tag->vif[0] = vif0;
+	m_tags[m_link].Set((uint64)(int32)next->m_tags << 32 | 0x20000000, m_tags[m_link].vif[0], m_tags[m_link].vif[1]);	// next
 	m_next = next;
 }
 
 void
 sDmaLink::SetData(void *data, uint32 size, uint32 vif0, uint32 vif1)
 {
-	sTag *tag = &m_tags[m_data];
-	tag->dma = (uint64)(int32)data << 32 | (size | 0x30000000);	// ref
-	tag->vif[1] = vif1;
-	tag->vif[0] = vif0;
+	m_tags[m_data].Set((size | 0x30000000) | (uint64)(int32)data << 32, vif0, vif1);	// ref
 }
 
 void
 sDmaLink::SetNoData()
 {
-	sTag *tag = &m_tags[m_data];
-	tag->dma = 0x30000000;
-	tag->vif[1] = 0;
-	tag->vif[0] = 0;
+	m_tags[m_data].Set(0x30000000, 0, 0);
 }
 
 void
 sDmaLink::SetCall(void *list)
 {
-	sTag *tag = &m_tags[m_data];
-	tag->dma = (uint64)(int32)list << 32 | 0x50000000;	// call
-	tag->vif[1] = 0;
-	tag->vif[0] = 0;
+	m_tags[m_data].Set((uint64)(int32)list << 32 | 0x50000000, 0, 0);	// call
 }
 
 void
 sDmaLink::SetReturn()
 {
-	sTag *tag = &m_tags[m_link];
-	tag->dma = 0x60000000;	// ret
-	tag->vif[1] = 0;
-	tag->vif[0] = 0;
+	m_tags[m_link].Set(0x60000000, 0, 0);	// ret
 }
 
 void
 sDmaLink::SetEnd()
 {
-	sTag *tag = &m_tags[m_link];
-	tag->dma = 0x70000000;	// end
-	tag->vif[1] = 0;
-	tag->vif[0] = 0;
+	m_tags[m_link].Set(0x70000000, 0, 0);	// end
 }
 
 // Where the streams of a batch lie in the buffer of the vector unit. Drawing in parts uses single buffers at the beginning of its memory
@@ -344,13 +324,13 @@ cVu0Program::Wait()
 cProgramCode::cProgramCode(void *start, void *end, void **functions, uint32 address)
  : cVuUpload(start, end, address, 0)
 {
-	m_numFunctions = 0;
-	for(void **f = functions; (int32)*f != -1; f++)
+	m_numFunctions = 0;void **f = functions;
+	while (*f++ != (void*)0xFFFFFFFF)
 		m_numFunctions++;
 	m_functions = new sFunction[m_numFunctions];
-	for(uint32 i = 0; i < (uint32)m_numFunctions; i++, functions++){
-		m_functions[i].label = *functions;
-		m_functions[i].address = ((uint32)((uint8*)*functions - (uint8*)start) >> 3) + address;
+	for(uint32 i = 0; i <m_numFunctions; i++){
+		m_functions[i].label = functions[i];
+		m_functions[i].address = ((uint32)((uint8*)functions[i] - (uint8*)start) >> 3) + address;
 	}
 }
 
@@ -370,6 +350,7 @@ cProgramCode::Find(void *label)
 }
 
 // cVuUpload: in blocks of 256 instructions
+
 
 cVuUpload::cVuUpload(void *start, void *end, uint32 address, int32 isEnd)
 {

@@ -45,6 +45,7 @@ CProjectileInfo *CProjectileInfo::GetProjectileInfo(int32 id)
 	return &gaProjectileInfo[id];
 }
 
+
 bool CProjectileInfo::AddProjectile(CEntity *entity, eWeaponType weapon, CVector pos, float speed, bool unk)
 {
 	uint8 SpecialCollisionResponseCase = COLLRESPONSE_NONE;
@@ -179,8 +180,8 @@ int8 CProjectileInfo::CreateProjectile(eWeaponType weapon, CEntity *source, CMat
 	gaProjectileInfo[i].m_nExplosionTime = time;
 	ms_apProjectile[i]->m_fElasticity = elasticity;
 	ms_apProjectile[i]->m_nSpecialCollisionResponseCases = SpecialCollisionResponseCase;
-	gaProjectileInfo[i].unk_20 = unk;
 	gaProjectileInfo[i].m_bInUse = true;
+	gaProjectileInfo[i].unk_20 = unk;
 	gaProjectileInfo[i].m_nPlayerId = playerId;
 	CWorld::Add(ms_apProjectile[i]);
 

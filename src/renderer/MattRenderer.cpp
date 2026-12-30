@@ -18,6 +18,7 @@ void SoftenPicture();	// draws in white if 3d7498 is set
 
 namespace base { template<> void cSingleton<CMattRenderer>::CreateInstance(); }
 
+
 void MattRenderScene() { CMattRenderer::Instance()->Render(); }
 
 CMattRenderer::CMattRenderer() : m_numFrames(0) {}

@@ -19,7 +19,9 @@ RslfOpen(const char *name, const char *mode)
 {
 	base::cStringT<char> path;
 	{
-		base::cStringT<char> full(gCurrentDirectory.m_data, gCurrentDirectory.m_length, name, strlen(name));
+		base::cStringT<char> *directory = &gCurrentDirectory;
+		uint32 length = strlen(name);
+		base::cStringT<char> full(directory->m_data, directory->m_length, name, length);
 		path.SetImpl(full.m_data, full.m_length);
 	}
 	cUmdFile *umdFile = UmdOpen(path.m_data);
@@ -80,12 +82,15 @@ RslfSeek(void *f, long offset, int32 origin)
 	if(origin == 0)
 		file->position = offset;
 	else if(origin == 1)
-		file->position += (int32)offset;
+		file->position += offset;
 	else if(origin == 2)
-		file->position = UmdGetSize(file->file) - (int32)offset;
+		file->position = UmdGetSize(file->file) - offset;
 	int32 size = UmdGetSize(file->file);
 	int32 position = file->position;
-	return file->position = position < 0 ? 0 : size < position ? size : position;
+	int32 result = 0;
+	if(position >= 0)
+		result = size < position ? size : position;
+	return file->position = result;
 }
 
 extern "C" void
@@ -136,15 +141,11 @@ bool
 RslStreamClose(RslStream *stream, void *data)
 {
 	if(stream){
-		switch(stream->type){
-		case rslSTREAMFILE:
+		int32 type = stream->type;
+		if(type == rslSTREAMFILE)
 			RslfClose(stream->file);
-			break;
-		case rslSTREAMMEMORY:
-			break;
-		default:
+		if(type != rslSTREAMFILE && type != rslSTREAMMEMORY)
 			return false;
-		}
 		delete stream;
 	}
 	return true;

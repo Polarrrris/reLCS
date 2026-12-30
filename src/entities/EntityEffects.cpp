@@ -279,6 +279,10 @@ CEntity::ProcessLightsForEntity()
 			// Light shadow
 			if(effect->light.shadowSize != 0.0f){
 				if(lightOn){
+					// the original limits a value to 1.0 here and does not use it; which one is not known any more
+					float wetness = CWeather::WetRoads;
+					if(wetness > 1.0f)
+						wetness = 1.0f;
 					CShadows::StoreStaticShadow((uintptr)this + i, CShadows::SHADOWTYPE_ADDITIVE,
 						effect->light.shadow, &pos,
 						effect->light.shadowSize, 0.0f,
@@ -307,7 +311,7 @@ CEntity::ProcessLightsForEntity()
 				camDir *= 2.0f/dist;
 				glareDir += camDir;
 				glareDir.Normalise();
-				float camAngle = -DotProduct(glareDir, pTimeCycle->GetSunDirection());
+				float camAngle = -DotProduct(glareDir, pTimeCycle->m_VectorToSun[pTimeCycle->m_CurrentStoredValue]);
 				if(camAngle > 0.0f){
 					camAngle = sqrtf(camAngle) * CWeather::SunGlare;
 					pos += camDir;

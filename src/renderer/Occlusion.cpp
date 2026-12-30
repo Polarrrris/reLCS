@@ -33,7 +33,7 @@ SetOccluders(void *num, void *occluders)	// 0x275690; the first is a number, not
 	COcclusion::PreviousListWalkThroughFA = -1;
 }
 
-bool IsPointInsideLine(float lineX, float lineY, float lineDX, float lineDY, float pX, float pY, float area) {
+int IsPointInsideLine(float lineX, float lineY, float lineDX, float lineDY, float pX, float pY, float area) {
 	if((pX - lineX) * lineDY - (pY - lineY) * lineDX < area)
 		return false;
 	return true;
@@ -52,8 +52,8 @@ void COcclusion::ProcessBeforeRendering(void)
 		ListWalkThroughFA = FarAwayList;
 	}
 
-	int i;
-	for (i = 0; i < 16 && ListWalkThroughFA != -1; i++) {
+	if (ListWalkThroughFA != -1)
+	for (int i = 0; i < 16 && ListWalkThroughFA != -1; i++) {
 		if (aOccluders[ListWalkThroughFA].NearCamera()) {
 			int prevListWalkThroughFA = ListWalkThroughFA;
 
@@ -96,7 +96,7 @@ void COcclusion::ProcessBeforeRendering(void)
 		}
 	}
 
-	for (i = 0; i < NumActiveOccluders; i++) {
+	for (int i = 0; i < NumActiveOccluders; i++) {
 		for (int j = 0; j < NumActiveOccluders; j++) {
 			if (i != j && aActiveOccluders[j].radius < aActiveOccluders[i].radius) {
 				if (OccluderHidesBehind(&aActiveOccluders[i], &aActiveOccluders[j])) {
@@ -113,9 +113,9 @@ void COcclusion::ProcessBeforeRendering(void)
 
 bool COcclusion::OccluderHidesBehind(CActiveOccluder *occl1, CActiveOccluder *occl2) {
 	for (int i = 0; i < occl1->linesCount; i++) {
+		ActiveOccluderLine *line1 = &occl1->lines[i];
 		for (int j = 0; j < occl2->linesCount; j++) {
 			ActiveOccluderLine *line2 = &occl2->lines[j];
-			ActiveOccluderLine *line1 = &occl1->lines[i];
 			if (!IsPointInsideLine(line2->origin.x, line2->origin.y, line2->direction.x, line2->direction.y, line1->origin.x, line1->origin.y, 0.0f))
 				return false;
 			if (!IsPointInsideLine(line2->origin.x, line2->origin.y, line2->direction.x, line2->direction.y,
@@ -132,7 +132,6 @@ bool COccluder::ProcessOneOccluder(CActiveOccluder *occl) {
 	CVector vecLength, vecWidth, vecHeight;
 	CVector pos;
 	bool bFrontFace[6];
-	CVector pt, toPt;
 	float outX, outY;
 
 	occl->linesCount = 0;
@@ -145,82 +144,64 @@ bool COccluder::ProcessOneOccluder(CActiveOccluder *occl) {
 
 	occl->radius = gCenterOnScreen.z + Max(length, width) * 0.35f;
 
-	float s = Sin(angle * (TWOPI / 65536.0f)) * 0.5f;
-	float c = Cos(angle * (TWOPI / 65536.0f)) * 0.5f;
-	vecLength.x = length * s;
-	vecLength.y = -length * c;
-	vecLength.z = 0.0f;
-	vecWidth.x = width * c;
-	vecWidth.y = width * s;
-	vecWidth.z = 0.0f;
-	vecHeight.x = 0.0f;
-	vecHeight.y = 0.0f;
-	vecHeight.z = height * 0.5f;
+	float s = Sin(angle * (TWOPI / 65536.0f));
+	float c = Cos(angle * (TWOPI / 65536.0f));
+	s *= 0.5f;
+	c *= 0.5f;
+	vecLength = CVector(length * s, -length * c, 0.0f);
+	vecWidth = CVector(width * c, width * s, 0.0f);
+	vecHeight = CVector(0.0f, 0.0f, height * 0.5f);
 
 	// Figure out if we see the front or back of a face
-	pt = pos + vecLength;
-	toPt = pt - TheCamera.GetPosition();
-	bFrontFace[0] = DotProduct(toPt, vecLength) < 0.0f;
-	pt = pos - vecLength;
-	toPt = pt - TheCamera.GetPosition();
-	bFrontFace[1] = DotProduct(toPt, -vecLength) < 0.0f;
-	pt = pos + vecWidth;
-	toPt = pt - TheCamera.GetPosition();
-	bFrontFace[2] = DotProduct(toPt, vecWidth) < 0.0f;
-	pt = pos - vecWidth;
-	toPt = pt - TheCamera.GetPosition();
-	bFrontFace[3] = DotProduct(toPt, -vecWidth) < 0.0f;
-	pt = pos + vecHeight;
-	toPt = pt - TheCamera.GetPosition();
-	bFrontFace[4] = DotProduct(toPt, vecHeight) < 0.0f;
-	pt = pos - vecHeight;
-	toPt = pt - TheCamera.GetPosition();
-	bFrontFace[5] = DotProduct(toPt, -vecHeight) < 0.0f;
+	bFrontFace[0] = DotProduct(pos + vecLength - TheCamera.GetPosition(), vecLength) < 0.0f;
+	bFrontFace[1] = DotProduct(pos - vecLength - TheCamera.GetPosition(), -vecLength) < 0.0f;
+	bFrontFace[2] = DotProduct(pos + vecWidth - TheCamera.GetPosition(), vecWidth) < 0.0f;
+	bFrontFace[3] = DotProduct(pos - vecWidth - TheCamera.GetPosition(), -vecWidth) < 0.0f;
+	bFrontFace[4] = DotProduct(pos + vecHeight - TheCamera.GetPosition(), vecHeight) < 0.0f;
+	bFrontFace[5] = DotProduct(pos - vecHeight - TheCamera.GetPosition(), -vecHeight) < 0.0f;
 
 	// the corners of the box
-	gOccluderCoors[0] = CVector(pos.x + vecLength.x + vecWidth.x, pos.y + vecLength.y + vecWidth.y, pos.z + vecHeight.z);
-	gOccluderCoors[1] = CVector(pos.x - vecLength.x + vecWidth.x, pos.y - vecLength.y + vecWidth.y, pos.z + vecHeight.z);
-	gOccluderCoors[2] = CVector(pos.x + vecLength.x - vecWidth.x, pos.y + vecLength.y - vecWidth.y, pos.z + vecHeight.z);
-	gOccluderCoors[3] = CVector(pos.x - vecLength.x - vecWidth.x, pos.y - vecLength.y - vecWidth.y, pos.z + vecHeight.z);
-	gOccluderCoors[4] = CVector(pos.x + vecLength.x + vecWidth.x, pos.y + vecLength.y + vecWidth.y, pos.z - vecHeight.z);
-	gOccluderCoors[5] = CVector(pos.x - vecLength.x + vecWidth.x, pos.y - vecLength.y + vecWidth.y, pos.z - vecHeight.z);
-	gOccluderCoors[6] = CVector(pos.x + vecLength.x - vecWidth.x, pos.y + vecLength.y - vecWidth.y, pos.z - vecHeight.z);
-	gOccluderCoors[7] = CVector(pos.x - vecLength.x - vecWidth.x, pos.y - vecLength.y - vecWidth.y, pos.z - vecHeight.z);
+	gOccluderCoors[0] = pos + vecLength + vecWidth + vecHeight;
+	gOccluderCoors[1] = pos - vecLength + vecWidth + vecHeight;
+	gOccluderCoors[2] = pos + vecLength - vecWidth + vecHeight;
+	gOccluderCoors[3] = pos - vecLength - vecWidth + vecHeight;
+	gOccluderCoors[4] = pos + vecLength + vecWidth - vecHeight;
+	gOccluderCoors[5] = pos - vecLength + vecWidth - vecHeight;
+	gOccluderCoors[6] = pos + vecLength - vecWidth - vecHeight;
+	gOccluderCoors[7] = pos - vecLength - vecWidth - vecHeight;
 
 	for(int i = 0; i < 8; i++) {
 		CVector corner = gOccluderCoors[i];
 		gOccluderCoorsValid[i] = CalcScreenCoors(corner, &gOccluderCoorsOnScreen[i], &outX, &outY);
 	}
 
-	gMinXInOccluder = 999999.9f;
-	gMaxXInOccluder = -999999.9f;
-	gMinYInOccluder = 999999.9f;
-	gMaxYInOccluder = -999999.9f;
+	gMinXInOccluder = gMinYInOccluder = 999999.9f;
+	gMaxXInOccluder = gMaxYInOccluder = -999999.9f;
 
 	// Between two differently facing sides we see an edge, so process those
-	if (EITHER(bFrontFace[2], bFrontFace[0]) && ProcessLineSegment(0, 4, occl))
+	if ((bFrontFace[0] ^ bFrontFace[2]) && ProcessLineSegment(0, 4, occl))
 		return false;
-	if (EITHER(bFrontFace[3], bFrontFace[0]) && ProcessLineSegment(2, 6, occl))
+	if ((bFrontFace[0] ^ bFrontFace[3]) && ProcessLineSegment(2, 6, occl))
 		return false;
-	if (EITHER(bFrontFace[4], bFrontFace[0]) && ProcessLineSegment(0, 2, occl))
+	if ((bFrontFace[0] ^ bFrontFace[4]) && ProcessLineSegment(0, 2, occl))
 		return false;
-	if (EITHER(bFrontFace[5], bFrontFace[0]) && ProcessLineSegment(4, 6, occl))
+	if ((bFrontFace[0] ^ bFrontFace[5]) && ProcessLineSegment(4, 6, occl))
 		return false;
-	if (EITHER(bFrontFace[2], bFrontFace[1]) && ProcessLineSegment(1, 5, occl))
+	if ((bFrontFace[1] ^ bFrontFace[2]) && ProcessLineSegment(1, 5, occl))
 		return false;
-	if (EITHER(bFrontFace[3], bFrontFace[1]) && ProcessLineSegment(3, 7, occl))
+	if ((bFrontFace[1] ^ bFrontFace[3]) && ProcessLineSegment(3, 7, occl))
 		return false;
-	if (EITHER(bFrontFace[4], bFrontFace[1]) && ProcessLineSegment(1, 3, occl))
+	if ((bFrontFace[1] ^ bFrontFace[4]) && ProcessLineSegment(1, 3, occl))
 		return false;
-	if (EITHER(bFrontFace[5], bFrontFace[1]) && ProcessLineSegment(5, 7, occl))
+	if ((bFrontFace[1] ^ bFrontFace[5]) && ProcessLineSegment(5, 7, occl))
 		return false;
-	if (EITHER(bFrontFace[4], bFrontFace[2]) && ProcessLineSegment(0, 1, occl))
+	if ((bFrontFace[2] ^ bFrontFace[4]) && ProcessLineSegment(0, 1, occl))
 		return false;
-	if (EITHER(bFrontFace[3], bFrontFace[4]) && ProcessLineSegment(2, 3, occl))
+	if ((bFrontFace[4] ^ bFrontFace[3]) && ProcessLineSegment(2, 3, occl))
 		return false;
-	if (EITHER(bFrontFace[5], bFrontFace[3]) && ProcessLineSegment(6, 7, occl))
+	if ((bFrontFace[3] ^ bFrontFace[5]) && ProcessLineSegment(6, 7, occl))
 		return false;
-	if (EITHER(bFrontFace[2], bFrontFace[5]) && ProcessLineSegment(4, 5, occl))
+	if ((bFrontFace[5] ^ bFrontFace[2]) && ProcessLineSegment(4, 5, occl))
 		return false;
 
 	if (gMaxXInOccluder - gMinXInOccluder < SCREEN_WIDTH * 0.1f ||
@@ -234,16 +215,15 @@ bool COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *oc
 	if (!gOccluderCoorsValid[corner1] && !gOccluderCoorsValid[corner2])
 		return false;
 
-	float x1, y1, x2, y2;
-
-	CVector p1, p2;
+	CVector clipped1, clipped2, p1, p2;
+	float x, y, clipDist1, clipDist2, ratio;
 	if (!gOccluderCoorsValid[corner1]) {
-		float clipDist1 = Abs((TheCamera.m_viewMatrix * gOccluderCoors[corner1]).z - 1.1f);
-		float clipDist2 = Abs((TheCamera.m_viewMatrix * gOccluderCoors[corner2]).z - 1.1f);
-		float ratio = clipDist2 / (clipDist1 + clipDist2);
-		CVector clippedCoors = (1.0f - ratio) * gOccluderCoors[corner2] + ratio * gOccluderCoors[corner1];
+		clipDist1 = Abs((TheCamera.GetViewMatrix() * gOccluderCoors[corner1]).z - 1.1f);
+		clipDist2 = Abs((TheCamera.GetViewMatrix() * gOccluderCoors[corner2]).z - 1.1f);
+		ratio = clipDist2 / (clipDist1 + clipDist2);
+		clipped1 = ratio * gOccluderCoors[corner1] + (1.0f - ratio) * gOccluderCoors[corner2];
 
-		if (!CalcScreenCoors(clippedCoors, &p1, &x1, &y1))
+		if (!CalcScreenCoors(clipped1, &p1, &x, &y))
 			return true;
 	}
 	else {
@@ -251,12 +231,12 @@ bool COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *oc
 	}
 
 	if (!gOccluderCoorsValid[corner2]) {
-		float clipDist1 = Abs((TheCamera.m_viewMatrix * gOccluderCoors[corner1]).z - 1.1f);
-		float clipDist2 = Abs((TheCamera.m_viewMatrix * gOccluderCoors[corner2]).z - 1.1f);
-		float ratio = clipDist1 / (clipDist1 + clipDist2);
-		CVector clippedCoors = (1.0f - ratio) * gOccluderCoors[corner2] + ratio * gOccluderCoors[corner1];
+		clipDist1 = Abs((TheCamera.GetViewMatrix() * gOccluderCoors[corner1]).z - 1.1f);
+		clipDist2 = Abs((TheCamera.GetViewMatrix() * gOccluderCoors[corner2]).z - 1.1f);
+		ratio = clipDist1 / (clipDist1 + clipDist2);
+		clipped2 = ratio * gOccluderCoors[corner1] + (1.0f - ratio) * gOccluderCoors[corner2];
 
-		if (!CalcScreenCoors(clippedCoors, &p2, &x2, &y2))
+		if (!CalcScreenCoors(clipped2, &p2, &x, &y))
 			return true;
 	}
 	else {
@@ -345,11 +325,10 @@ bool COcclusion::IsAABoxOccluded(const CVector &pos, float width, float length, 
 				if (aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, area))
 					return true;
 				if (aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, 0.0f)) {
-					CVector size(width / 2.0f, length / 2.0f, height / 2.0f);
-					CVector max, min;
-					max = pos + size;
-					min = pos - size;
 					bool visible = false;
+					CVector min = pos - CVector(width / 2.0f, length / 2.0f, height / 2.0f);
+					CVector max = pos + CVector(width / 2.0f, length / 2.0f, height / 2.0f);
+
 					// one corner outside the occluder is enough to see the box
 					if (CalcScreenCoors(min, &coors)) {
 						visible = false;

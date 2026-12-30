@@ -305,7 +305,7 @@ SetViewport(const sDisplayRect *rect, float offsetX, float offsetY, int32 depthB
 		gGuardBand.y = rect->h * 0.5f / y;
 	else
 		gGuardBand.y = rect->h * 0.5f / (4096.0f - y);
-	gGuardBand.z = gGuardBand.w = 1.0f;
+	gGuardBand.w = gGuardBand.z = 1.0f;
 	SetScissor(0, rect);
 	SetScissor(1, rect);
 	gDirty |= DIRTY_VIEWPORT;
@@ -393,10 +393,10 @@ void
 SetClipping(bool on)
 {
 	if(IsClipping() != on){
-		void *routine = &vuNoClipping;
 		if(on)
-			routine = &vuClipping;
-		gConstants.clipRoutine = VU_PROGRAM(routine);
+			gConstants.clipRoutine = VU_PROGRAM(&vuClipping);
+		else
+			gConstants.clipRoutine = VU_PROGRAM(&vuNoClipping);
 		gDirty |= DIRTY_CONSTANTS;
 	}
 }
@@ -405,12 +405,12 @@ void
 SetMaterialColour(uint32 colour)
 {
 	if(gMaterialColour != colour){
+		gMaterialColour = colour;
 		gConstants.colour[0] = colour & 0xFF;
 		gConstants.colour[1] = colour >> 8 & 0xFF;
 		gConstants.colour[2] = colour >> 16 & 0xFF;
 		gConstants.colour[3] = colour >> 24;
 		gDirty |= DIRTY_CONSTANTS;
-		gMaterialColour = colour;
 	}
 }
 
@@ -462,8 +462,8 @@ SetFogRange(float start, float end)
 	float scale = -255.0f / range;
 	float offset = (start / range + 1.0f) * 255.0f;
 	if(scale != gConstants.fogScale || offset != gConstants.fogOffset){
-		gConstants.fogOffset = offset;
 		gConstants.fogScale = scale;
+		gConstants.fogOffset = offset;
 		gDirty |= DIRTY_CONSTANTS;
 	}
 }
@@ -623,10 +623,13 @@ SetTextureInMemory(int32 context, uint32 format, uint32 bufferWidth, uint32 logW
 {
 	uint64 tex0;
 	gTextureKeys[context] = 0;
-	if(alpha)
-		tex0 = (uint64)logHeight << 30 | 1ULL << 34 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)bufferWidth << 14 | address >> 6;
-	else
-		tex0 = (uint64)logHeight << 30 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)bufferWidth << 14 | address >> 6;
+	if(alpha){
+		uint32 base = address >> 6;
+		tex0 = (uint64)logHeight << 30 | 1ULL << 34 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)bufferWidth << 14 | base;
+	}else{
+		uint32 base = address >> 6;
+		tex0 = (uint64)logHeight << 30 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)bufferWidth << 14 | base;
+	}
 	uint32 flags[2] = { DIRTY_TEX0, DIRTY_TEX0_2 };
 	gTex0[context] = gTex0[context] & ~0x7FFFFFFFFULL | tex0;
 	SetTextureMipmaps(context, 1);
@@ -634,7 +637,7 @@ SetTextureInMemory(int32 context, uint32 format, uint32 bufferWidth, uint32 logW
 }
 
 void
-LoadClut(int32 context, const void *data, uint32 format, int32 numColours, int32 flush)
+LoadClut(int32 context, const void *data, int32 format, int32 numColours, int32 flush)
 {
 	uint32 flags[2] = { DIRTY_TEX0, DIRTY_TEX0_2 };
 	if(data == gCurrentCluts[context])
@@ -664,16 +667,16 @@ LoadClut(int32 context, const void *data, uint32 format, int32 numColours, int32
 			UploadTextureQueued(queue, format, 3, 1, bitsPerPixel << 1, data, gClutSpace[context].address);
 	}
 	if(flush){
-		gDisplayList.Add(DMA_CNT | 2);
-		gDisplayList.Add((uint64)VIF_DIRECT(2) << 32);
+		gDisplayList.AddTag(DMA_CNT | 2,(uint64)VIF_DIRECT(2) << 32);
 		sRegisterPacket *packet = (sRegisterPacket*)gDisplayList.Alloc(0x20);
 		packet->tag.tag = GIF_PACKED_AD(1);
 		packet->tag.regs = 0xE;
-		packet->regs[0].value = 0x42;	// any value
-		packet->regs[0].reg = GS_TEXFLUSH;
+		packet->regs[0].reg = GS_TEXFLUSH;	// any value
+		packet->regs[0].value = 0x42;
 	}
+	uint64 bits = (uint64)(gClutSpace[context].address >> 6) << 37 | (uint64)format << 51 | 1ULL << 61;
+	gTex0[context] = gTex0[context] & 0x1FFFFFFFFFULL | bits;
 	gDirty |= flags[context];
-	gTex0[context] = gTex0[context] & 0x1FFFFFFFFFULL | (uint64)(gClutSpace[context].address >> 6) << 37 | (uint64)format << 51 | 1ULL << 61;
 }
 
 uint64
@@ -697,7 +700,7 @@ void
 SetMinFilter(int32 context, uint32 filter)
 {
 	uint32 flags[2] = { DIRTY_TEX1, DIRTY_TEX1_2 };
-	uint64 bits = (int32)(filter << 6);
+	int32 bits = filter << 6;
 	if((gTex1[context] & 7 << 6) != bits){
 		gTex1[context] = gTex1[context] & ~(7ULL << 6) | bits;
 		gDirty |= flags[context];
@@ -708,7 +711,7 @@ void
 SetMagFilter(int32 context, uint32 filter)
 {
 	uint32 flags[2] = { DIRTY_TEX1, DIRTY_TEX1_2 };
-	uint64 bits = (int32)(filter << 5);
+	int32 bits = filter << 5;
 	if((gTex1[context] & 1 << 5) != bits){
 		gTex1[context] = gTex1[context] & ~(1ULL << 5) | bits;
 		gDirty |= flags[context];
@@ -718,10 +721,11 @@ SetMagFilter(int32 context, uint32 filter)
 void
 SetMipmapBias(int32 context, uint32 l, uint32 k, uint32 fixed)
 {
+	uint64 mask = 0xFFFULL << 32 | 3 << 19 | 1;
 	uint32 flags[2] = { DIRTY_TEX1, DIRTY_TEX1_2 };
 	uint64 bits = (uint64)k << 32 | (uint64)l << 19 | fixed;
-	if((gTex1[context] & (0xFFFULL << 32 | 3 << 19 | 1)) != bits){
-		gTex1[context] = gTex1[context] & ~(0xFFFULL << 32 | 3 << 19 | 1) | bits;
+	if((gTex1[context] & mask) != bits){
+		gTex1[context] = gTex1[context] & ~mask | bits;
 		gDirty |= flags[context];
 	}
 }
@@ -731,23 +735,21 @@ float
 Log2(float x)
 {
 	int32 bits = *(int32*)&x;
-	int32 mantissa = bits & ~0x3F800000 | 0x3F800000;
+	*(int32*)&x = bits & ~0x3F800000 | 0x3F800000;
 	int32 exponent = (bits >> 23 & 0x7F) - 127;	// only 7 bits: wrong for 2.0 and more (its exponent is 128)
 	CVuVector powers;
-	x = *(float*)&mantissa;
 	powers.w = 1.0f;
 	powers.z = x;
 	powers.y = x * x;
 	powers.x = x * x * x;
-	return (float)exponent + DotProduct4(powers, *(const CVuVector*)gLogCoefficients);
+	return exponent + DotProduct4(powers, *(const CVuVector*)gLogCoefficients);
 }
 
 void
 Draw3DSetTextureMatrix(const cTextureMatrix *matrix)
 {
 	struct sRows { uint32 v[12]; };
-	gDisplayList.Add(DMA_CNT | 3);
-	gDisplayList.Add(VIF_CODES(VIF_FLUSHE, VIF_UNPACK(3, &vuDataTextureMatrix)));
+	gDisplayList.AddTag(DMA_CNT | 3,VIF_CODES(VIF_FLUSHE, VIF_UNPACK(3, &vuDataTextureMatrix)));
 	*(sRows*)gDisplayList.Alloc(sizeof(sRows)) = *(const sRows*)matrix;
 }
 
@@ -760,7 +762,7 @@ SetFrameBuffer(int32 context, uint32 address, uint32 width, uint32 height, uint3
 	rect.y = 0.0f;
 	rect.w = width;
 	rect.h = height;
-	SetGSRegister(registers[context], (uint64)(int32)(format << 24) | (uint64)mask << 32 | (width >> 6) << 16 | address >> 11);
+	SetGSRegister(registers[context], (uint64)mask << 32 | (uint64)(int32)(format << 24) | (width >> 6) << 16 | address >> 11);
 	SetScissor(context, &rect);
 }
 
@@ -881,26 +883,26 @@ UpdateCulling()	// 0x29F438
 		float height = width / gFrustum.height;
 		float heightLarge = height / gGuardBand.y;
 		CVuVector n;
-		n.x = 1.0f; n.y = -width; n.z = 0.0f; n.w = 0.0f;
+		n.y = -width; n.z = 0.0f; n.w = 0.0f; n.x = 1.0f;
 		Normalise3(n);
-		SetPlane(gCullingPlanes[2], z, -n.x, 0.0f, n.y, 0.0f);
 		SetPlane(gCullingPlanes[2], w, n.x, 0.0f, n.y, 0.0f);
+		SetPlane(gCullingPlanes[2], z, -n.x, 0.0f, n.y, 0.0f);
 		n.x = 1.0f; n.y = -height;
 		Normalise3(n);
-		SetPlane(gCullingPlanes[2], x, 0.0f, -n.x, n.y, 0.0f);
 		SetPlane(gCullingPlanes[2], y, 0.0f, n.x, n.y, 0.0f);
-		SetPlane(gCullingPlanes[1], z, 0.0f, 0.0f, -1.0f, gFrustum.nearZ);
+		SetPlane(gCullingPlanes[2], x, 0.0f, -n.x, n.y, 0.0f);
 		SetPlane(gCullingPlanes[1], w, 0.0f, 0.0f, 1.0f, -gFrustum.farZ);
+		SetPlane(gCullingPlanes[1], z, 0.0f, 0.0f, -1.0f, gFrustum.nearZ);
 		n.x = 1.0f; n.y = -widthLarge;
 		Normalise3(n);
-		SetPlane(gCullingPlanes[1], x, -n.x, 0.0f, n.y, 0.0f);
 		SetPlane(gCullingPlanes[1], y, n.x, 0.0f, n.y, 0.0f);
+		SetPlane(gCullingPlanes[1], x, -n.x, 0.0f, n.y, 0.0f);
 		n.x = 1.0f; n.y = -heightLarge;
 		Normalise3(n);
-		SetPlane(gCullingPlanes[0], z, 0.0f, -n.x, n.y, 0.0f);
 		SetPlane(gCullingPlanes[0], w, 0.0f, n.x, n.y, 0.0f);
-		SetPlane(gCullingPlanes[0], x, 0.0f, 0.0f, -1.0f, gFrustum.nearZ);
+		SetPlane(gCullingPlanes[0], z, 0.0f, -n.x, n.y, 0.0f);
 		SetPlane(gCullingPlanes[0], y, 0.0f, 0.0f, 1.0f, -gFrustum.farZ);
+		SetPlane(gCullingPlanes[0], x, 0.0f, 0.0f, -1.0f, gFrustum.nearZ);
 		VuSetPlanes(gCullingProgram->GetAddress(&vu0SetPlanes), gCullingPlanes);
 		gCullingDirty |= 2 | 4;
 	}
@@ -1256,20 +1258,21 @@ static void SendLine(int32 context, uint32 primitive, const sLineVertex *a, cons
 void
 DrawLine(int32 context, uint32 primitive, const sLinePoint *a, const sLinePoint *b)
 {
+	uint32 mask = 0x3F;
 	const sLinePoint *points[2];
 	sLineVertex vertices[2];
 	points[0] = a;
 	points[1] = b;
-	uint32 mask = 0x3F;
-	for(uint32 i = 0; i < 2; i++){
+	uint32 i;
+	for(i = 0; i < 2; i++){
 		vertices[i].pos.x = points[i]->x;
 		vertices[i].pos.y = points[i]->y;
 		vertices[i].pos.z = points[i]->z;
 		vertices[i].pos.w = 1.0f;
-		vertices[i].colour.x = points[i]->colour[0];
-		vertices[i].colour.y = points[i]->colour[1];
-		vertices[i].colour.z = points[i]->colour[2];
-		vertices[i].colour.w = points[i]->colour[3];
+		((int32*)&vertices[i].colour)[0] = points[i]->colour[0];
+		((int32*)&vertices[i].colour)[1] = points[i]->colour[1];
+		((int32*)&vertices[i].colour)[2] = points[i]->colour[2];
+		((int32*)&vertices[i].colour)[3] = points[i]->colour[3];
 		IntToVector(&vertices[i].colour);
 		vertices[i].uv.x = points[i]->u;
 		vertices[i].uv.y = points[i]->v;
@@ -1278,18 +1281,21 @@ DrawLine(int32 context, uint32 primitive, const sLinePoint *a, const sLinePoint 
 		vertices[i].clip = GetClipFlags(vertices[i].pos);
 	}
 	const cVuPlane *plane = gFrustumPlanes;
-	for(uint32 i = 0; i < 7; i++){
-		uint32 flagsA = vertices[0].clip, flagsB = vertices[1].clip;
-		uint32 any = flagsA | flagsB;
-		if(flagsA & flagsB & mask)
+	for(i = 0; i < 7; i++){
+		uint32 both = vertices[0].clip, other = vertices[1].clip;
+		uint32 any = both | other;
+		both &= other;
+		if(both & mask)
 			break;	// both ends on the wrong side of a plane
-		if((any & mask) == 0){
+		any &= mask;
+		if(any == 0){
 			SendLine(context, primitive, &vertices[0], &vertices[1]);
 			break;
 		}
 		if(any & 1 << i)
 			ClipLine(&vertices[0], &vertices[1], plane, 1 << i);
-		mask = mask << 1 & 0x3F;
+		mask <<= 1;
+		mask &= 0x3F;
 		plane++;
 	}
 }
@@ -1380,6 +1386,7 @@ void unk_2A1920() {}
 void
 RslCameraProjectPoint(float x, float y, float z, float *outX, float *outY, float *outW, float *outZ)	// 0x2A1928 (the tables call it Multiply4x4)
 {
+	CVuVector unused;	// the original has room for it on the stack
 	CVuVector v;
 	v.x = x;
 	v.y = y;
@@ -1403,7 +1410,9 @@ RslCameraProjectPoint(float x, float y, float z, float *outX, float *outY, float
 uint32
 RslCalcScreenZ(float z)
 {
-	return (uint32)((gProjectionToScreen.at.z * z + gProjectionToScreen.pos.z) / (gProjectionToScreen.at.w * z));
+	float w = gProjectionToScreen.at.w * z;
+	float screenZ = gProjectionToScreen.at.z * z + gProjectionToScreen.pos.z;
+	return screenZ / w;
 }
 
 struct sPositionRange { RslV4 scale, offset; uint32 vif[4]; };

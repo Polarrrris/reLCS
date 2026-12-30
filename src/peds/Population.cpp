@@ -49,6 +49,8 @@ uint8 CPopulation::m_CountDownToPedsAtStart;
 int32 gLastSelectedCivilianIndex;
 
 // Names of the helpers are ours
+
+
 inline float GetMinCreationDist() { return CPopulation::PedCreationDistMultiplier() * MIN_CREATION_DIST; }
 inline float GetMaxCreationDist() { return CPopulation::PedCreationDistMultiplier() * (MIN_CREATION_DIST + CREATION_RANGE); }
 inline bool IsTooCloseToCreatePed(const CVector &coors, const CVector &playerCoors)
@@ -862,16 +864,16 @@ bool CPopulation::IsSkateable(const CVector &pos)
 	CColPoint foundCol;
 	CEntity *foundEnt = nil;
 	CWorld::ProcessVerticalLine(pos + CVector(0.0f, 0.0f, 2.0f), pos.z - 2.0f, foundCol, foundEnt, true, false, false, false, false, false, nil);
-	if(foundEnt == nil)
+	if(!foundEnt || !IsSkateable(foundCol.GetSurfaceB()))
 		return false;
-	if(IsSkateable(foundCol.surfaceB.type))
-		return true;
-	return false;
+	return true;
 }
 
 bool CPopulation::IsSkateable(uint8 surface)
 {
-	if(surface == 1 || surface == 5)	// SURFACE_TARMAC, SURFACE_PAVEMENT
+	if(surface == 1)
+		return true;
+	if( surface == 5)	// SURFACE_TARMAC, SURFACE_PAVEMENT
 		return true;
 	return false;
 }
@@ -945,6 +947,7 @@ CPed *CPopulation::AddPedInCar(CVehicle *car, bool isDriver)
 	choose:
 		modelIsLoaded = false;
 		int32 gang;
+		int32 defaultModel = MI_MALE01;
 		for(gang = 0; gang < NUM_GANGS; gang++)
 			if(car->GetModelIndex() == CGangs::GetGangVehicleModel(gang)){
 				model = ChooseGangOccupation(gang);
@@ -967,7 +970,7 @@ CPed *CPopulation::AddPedInCar(CVehicle *car, bool isDriver)
 				model = ChooseNextCivilianOccupation(zoneInfo.pedGroup);
 			}
 			if(i == -1)
-				model = MI_MALE01;
+				model = defaultModel;
 			pedType = GetPedTypeOfModel(model);
 		}
 		break;
@@ -1088,7 +1091,7 @@ void CPopulation::PlaceGangMembers(ePedType pedType, int32 pedAmount, const CVec
 
 void CPopulation::PlaceGangMembersInFormation(ePedType pedType, int32 pedAmount, const CVector &coors)
 {
-	if(TheCamera.IsSphereVisible(coors, 3.0f) && IsTooCloseToPlayer(coors))
+	if(TheCamera.IsSphereVisible(coors, 3.0f) &&(coors - FindPlayerPed()->GetPosition()).Magnitude2D() < GetMinCreationDist())
 		return;
 	if(!CPedPlacement::IsPositionClearForPed(coors, 3.0f, -1, nil))
 		return;
@@ -1155,7 +1158,7 @@ void CPopulation::PlaceGangMembersInCircle(ePedType pedType, int32 pedAmount, co
 		return;
 	float angle = TWOPI / pedAmount;
 	float radius = sqrtf(0.5f / (1.0f - cosf(angle)));	// neighbours stand one metre apart
-	if(TheCamera.IsSphereVisible(coors, radius) && IsTooCloseToPlayer(coors))
+	if(TheCamera.IsSphereVisible(coors, radius) &&(coors - FindPlayerPed()->GetPosition()).Magnitude2D() < GetMinCreationDist())
 		return;
 	if(!CPedPlacement::IsPositionClearForPed(coors, radius, -1, nil))
 		return;
@@ -1183,15 +1186,16 @@ void CPopulation::PlaceGangMembersInCircle(ePedType pedType, int32 pedAmount, co
 			continue;
 
 		CEntity *obstacles[4];
-		for(int32 j = 0; j < 4; j++)
-			obstacles[j] = nil;
+		int32 k;
+		for(k = 0; k < 4; k++)
+			obstacles[k] = nil;
 		CPedPlacement::IsPositionClearForPed(pos, CModelInfo::GetColModel(model)->boundingSphere.radius, 4, obstacles);
 		bool blocked = false;
 		for(int32 j = 0; j < 4; j++)
 			if(obstacles[j]){
 				CEntity *obstacle = obstacles[j];
 				bool isOneOfUs = false;
-				for(int32 k = 0; k < numPeds; k++)
+				for( k = 0; k < numPeds; k++)
 					if(obstacle == peds[k]){
 						isOneOfUs = true;
 						break;
@@ -1231,14 +1235,13 @@ void CPopulation::PlaceGangMembersInCircle(ePedType pedType, int32 pedAmount, co
 		return;
 	}else{
 		// They talk in pairs; with an odd number one of them faces the first
-		int32 odd = numPeds & 1;
 		int32 next;
 		for(i = 0; i < numPeds / 2; i = next){
 			next = i + 1;
 			peds[i]->SetChat(peds[numPeds - next], 100000);
 			peds[numPeds - next]->SetChat(peds[i], 100000);
 		}
-		if(odd){
+		if(numPeds & 1){
 			CPed *ped = peds[(numPeds - 1) / 2];
 			ped->SetHeading(CGeneral::GetRadianAngleBetweenPoints(ped->GetPosition().x, ped->GetPosition().y, peds[0]->GetPosition().x, peds[0]->GetPosition().y));
 			ped->SetPedState(PED_UNKNOWN);

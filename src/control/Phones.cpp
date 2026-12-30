@@ -83,7 +83,8 @@ void CPhoneInfo::Initialise()
 	pCallBackPed = nil;
 	m_nMax = 0;
 	m_nScriptPhonesMax = 0;
-	for(int i = pool->GetSize() - 1; i != -1; i--){
+	int i = pool->GetSize();
+	while(--i != -1){
 		CBuilding *building = pool->GetSlot(i);
 		if(building){
 			if(building->GetModelIndex() == gpModelIndices->MI_PHONEBOOTH1){
@@ -249,9 +250,9 @@ void CPhoneInfo::Update()
 int32 CPhoneInfo::GrabPhone(float xPos, float yPos)
 {
 	// "Grab" means allocating a phone to the script, not picking it up
+	int nearestPhoneId = -1;
 	CVector2D dist;
 	CPhone oldFirstPhone;
-	int nearestPhoneId = -1;
 	float nearestPhoneDist = 100.0f;
 
 	for(int phoneId = m_nScriptPhonesMax; phoneId < m_nMax; phoneId++){
@@ -270,19 +271,21 @@ int32 CPhoneInfo::GrabPhone(float xPos, float yPos)
 	oldFirstPhone = m_aPhones[m_nScriptPhonesMax];
 	m_aPhones[m_nScriptPhonesMax] = m_aPhones[nearestPhoneId];
 	m_aPhones[nearestPhoneId] = oldFirstPhone;
-	return m_nScriptPhonesMax++;
+	int32 phone = m_nScriptPhonesMax;
+	m_nScriptPhonesMax = phone + 1;
+	return phone;
 }
 
 void CPhoneInfo::SetPhoneMessage_JustOnce(int32 phoneId, uint16 *msg1, uint16 *msg2, uint16 *msg3, uint16 *msg4, uint16 *msg5, uint16 *msg6)
 {
 	if(msg1){
-		m_aPhones[phoneId].m_nState = PHONE_STATE_ONETIME_MESSAGE_SET;
 		m_aPhones[phoneId].m_apMessages[0] = msg1;
 		m_aPhones[phoneId].m_apMessages[1] = msg2;
 		m_aPhones[phoneId].m_apMessages[2] = msg3;
 		m_aPhones[phoneId].m_apMessages[3] = msg4;
 		m_aPhones[phoneId].m_apMessages[4] = msg5;
 		m_aPhones[phoneId].m_apMessages[5] = msg6;
+		m_aPhones[phoneId].m_nState = PHONE_STATE_ONETIME_MESSAGE_SET;
 	}else{
 		m_aPhones[phoneId].m_nState = PHONE_STATE_MESSAGE_REMOVED;
 	}

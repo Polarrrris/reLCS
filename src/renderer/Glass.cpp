@@ -78,31 +78,33 @@ void CFallingGlassPane::Update()
 		}
 
 		CVector turn = CrossProduct(m_vecTurn, GetRight());
-		GetRight() += turn;
+		rx += turn.x;
+		ry += turn.y;
+		rz += turn.z;
 		turn = CrossProduct(m_vecTurn, GetForward());
-		GetForward() += turn;
+		fx += turn.x;
+		fy += turn.y;
+		fz += turn.z;
 		turn = CrossProduct(m_vecTurn, GetUp());
-		GetUp() += turn;
-
-		if(GetPosition().z < m_fGroundZ){
+		ux += turn.x;
+		uy += turn.y;
+		uz += turn.z;
+		if(pz < m_fGroundZ){
 			m_bActive = false;
-			CVector pos(GetPosition().x, GetPosition().y, m_fGroundZ);
+			CVector pos(px, py, m_fGroundZ);
 			PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_LIGHT_BREAK, pos);
 			if(!m_bCarGlass){
 				static uint8 nFrameGen = 0;
 				RslRGBA color = { 255, 255, 255, 255 };
 				CVector partPos = pos;
-				float minSpeed = -0.35f, maxSpeed = 0.35f;
-				float minSpeedZ = 0.05f, maxSpeedZ = 0.2f;
-				float minSize = 0.02f, maxSize = 0.2f;
 				for(int32 i = 0; i < 4; i++){
 					CVector dir;
-					dir.x = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
-					dir.y = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
-					dir.z = CGeneral::GetRandomNumberInRange(minSpeedZ, maxSpeedZ);
+					dir.x = CGeneral::GetRandomNumberInRange(-0.35f, 0.35f);
+					dir.y = CGeneral::GetRandomNumberInRange(-0.35f, 0.35f);
+					dir.z = CGeneral::GetRandomNumberInRange(0.05f, 0.2f);
 					int32 rotSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
-					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, partPos, dir, nil, CGeneral::GetRandomNumberInRange(minSize, maxSize), color, rotSpeed, 0, frame, 500);
+					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, partPos, dir, nil, CGeneral::GetRandomNumberInRange(0.02f, 0.2f), color, rotSpeed, 0, frame, 500);
 				}
 			}
 		}
@@ -506,6 +508,7 @@ void CGlass::RenderReflectionPolys()
 void CGlass::WindowRespondsToCollision(CEntity *entity, float amount, CVector speed, CVector point, bool explosion)
 {
 	CObject *object = (CObject*)entity;
+	CVector v[4];
 
 	if(object->bGlassBroken)
 		return;
@@ -514,7 +517,6 @@ void CGlass::WindowRespondsToCollision(CEntity *entity, float amount, CVector sp
 
 	CColModel *col = object->GetColModel();
 	if(col->numTriangles == 2){
-		CVector v[4];
 		col->vertices[0].Get(v[0]);
 		col->vertices[1].Get(v[1]);
 		col->vertices[2].Get(v[2]);
@@ -683,10 +685,14 @@ bool CGlass::HasGlassBeenShatteredAtCoors(float x, float y, float z)
 	CEntity *entity = nil;
 	float dist = 20.0f;
 
-	int32 nStartX = Max(GetSectorIndexX(x - 30.0f), 0);
-	int32 nStartY = Max(GetSectorIndexY(y - 30.0f), 0);
-	int32 nEndX = Min(GetSectorIndexX(x + 30.0f), NUMSECTORS_X - 1);
-	int32 nEndY = Min(GetSectorIndexY(y + 30.0f), NUMSECTORS_Y - 1);
+	float left = x - 30.0f;
+	float right = x + 30.0f;
+	float top = y - 30.0f;
+	float bottom = y + 30.0f;
+	int32 nStartX = Max(GetSectorIndexX(left), 0);
+	int32 nStartY = Max(GetSectorIndexY(top), 0);
+	int32 nEndX = Min(GetSectorIndexX(right), NUMSECTORS_X - 1);
+	int32 nEndY = Min(GetSectorIndexY(bottom), NUMSECTORS_Y - 1);
 
 	CWorld::AdvanceCurrentScanCode();
 
@@ -740,15 +746,16 @@ void CGlass::BreakGlassPhysically(CVector pos, float radius)
 	sphere.surface.piece = 0;
 	sphere.surface.type = 0;
 
-	for(int32 i = n - 1; i >= 0; i--){
-		CObject *object = pool->GetSlot(i);
+	while( n--){
+		CObject *object = pool->GetSlot(n);
 		if(object && IsGlass(object->GetModelIndex()) && object->bUsesCollision){
 			CColModel *col = object->GetColModel();
 			if(col->numTriangles < 2)
 				continue;
 
 			bool hit = false;
-			CVector dist = pos - object->GetPosition();
+			CMatrix &matrix = object->GetMatrix();
+			CVector dist; dist = pos - matrix.GetPosition();
 			sphere.center.x = DotProduct(dist, object->GetRight());
 			sphere.center.y = DotProduct(dist, object->GetForward());
 			sphere.center.z = DotProduct(dist, object->GetUp());

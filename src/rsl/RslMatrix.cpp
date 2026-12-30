@@ -52,7 +52,9 @@ RslMatrixRotateOneMinusCosineSine(RslMatrix *matrix, const RslV3 *axis, float on
 	RslV3 leading, crossed, scaled;
 	RslMatrix rotation;
 
-	rotation.pos.x = rotation.pos.y = rotation.pos.z = 0.0f;
+	rotation.pos.x = 0.0f;
+	rotation.pos.y = 0.0f;
+	rotation.pos.z = 0.0f;
 	leading.x = 1.0f - axis->x * axis->x;
 	leading.y = 1.0f - axis->y * axis->y;
 	leading.z = 1.0f - axis->z * axis->z;

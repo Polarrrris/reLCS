@@ -399,28 +399,28 @@ void cAudioManager::ProcessFires(int32)
 
 void cAudioManager::ProcessWaterCannon(int32)
 {
+	float distSquared;
 	for(uint8 i = 0; i < 3; i++){
-		if(CWaterCannons::aCannons[i].m_nId){
-			m_sQueueSample.m_vecPos = CWaterCannons::aCannons[i].m_avecPos[CWaterCannons::aCannons[i].m_nCur];
-			float distSquared = GetDistanceSquared(m_sQueueSample.m_vecPos);
-			float maxDistSquared = 60.0f * 60.0f;
-			if(distSquared < maxDistSquared){
+		if(CWaterCannons::IsActive(i)){
+			int16 current = CWaterCannons::aCannons[i].m_nCur;
+			m_sQueueSample.m_vecPos = CWaterCannons::aCannons[i].m_avecPos[current];
+			distSquared = GetDistanceSquared(m_sQueueSample.m_vecPos);
+			if(distSquared < 60.0f * 60.0f){
 				m_sQueueSample.m_fDistance = Sqrt(distSquared);
-				float maxDist = 60.0f;
-				m_sQueueSample.m_nVolume = ComputeVolume(100, maxDist, m_sQueueSample.m_fDistance);
+				m_sQueueSample.m_nVolume = ComputeVolume(100, 60.0f, m_sQueueSample.m_fDistance);
 				if(m_sQueueSample.m_nVolume > 0){
+					m_sQueueSample.m_MaxDistance = 60.0f;
 					m_sQueueSample.m_nSampleIndex = 201;
-					m_sQueueSample.m_nFramesToPlay = 8;
-					m_sQueueSample.m_nPriority = 5;
-					m_sQueueSample.m_bReflections = FALSE;
-					m_sQueueSample.m_fSpeedMultiplier = 2.0f;
-					m_sQueueSample.m_bIs2D = FALSE;
-					m_sQueueSample.m_nCounter = i;
-					m_sQueueSample.m_nLoopCount = 0;
-					m_sQueueSample.m_MaxDistance = maxDist;
-					m_sQueueSample.m_nFrequency = 15591;
-					m_sQueueSample.m_bStatic = FALSE;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
+					m_sQueueSample.m_nFrequency = 15591;
+					m_sQueueSample.m_nPriority = 5;
+					m_sQueueSample.m_fSpeedMultiplier = 2.0f;
+					m_sQueueSample.m_nCounter = i;
+					m_sQueueSample.m_bIs2D = FALSE;
+					m_sQueueSample.m_nLoopCount = 0;
+					m_sQueueSample.m_bStatic = FALSE;
+					m_sQueueSample.m_bReflections = FALSE;
+					m_sQueueSample.m_nFramesToPlay = 8;
 					AudioManager.AddSampleToRequestedQueue();
 				}
 			}
@@ -509,7 +509,7 @@ void cAudioManager::ProcessOneShotScriptObject(uint8 sound)
 		vol = 70; maxDistSquared = 40.0f * 40.0f; m_sQueueSample.m_bIs2D = FALSE; m_sQueueSample.m_bReflections = FALSE;
 		break;
 	case 0:
-		m_sQueueSample.m_MaxDistance = 80.0f; m_sQueueSample.m_nBankIndex = SFX_BANK_0; m_sQueueSample.m_nPriority = 1; m_sQueueSample.m_nSampleIndex = 4; m_sQueueSample.m_nFrequency = 14000; vol = 90; m_sQueueSample.m_nFramesToPlay = 3; m_sQueueSample.m_fSpeedMultiplier = 1.0f; maxDistSquared = 80.0f * 80.0f; m_sQueueSample.m_nLoopCount = 1; m_sQueueSample.m_bIs2D = FALSE; m_sQueueSample.m_bReflections = FALSE;
+		m_sQueueSample.m_MaxDistance = 80.0f; m_sQueueSample.m_nBankIndex = SFX_BANK_0; m_sQueueSample.m_nPriority = 1; m_sQueueSample.m_nSampleIndex = 4; m_sQueueSample.m_nFrequency = 14000; vol = 90; m_sQueueSample.m_nFramesToPlay = 3; m_sQueueSample.m_fSpeedMultiplier = 1.0f; maxDistSquared = 80.0f * 80.0f; m_sQueueSample.m_nBankIndex = SFX_BANK_0; m_sQueueSample.m_nPriority = 1; m_sQueueSample.m_nLoopCount = 1; m_sQueueSample.m_bIs2D = FALSE; m_sQueueSample.m_bReflections = FALSE;
 		break;
 	case 65:
 		m_sQueueSample.m_MaxDistance = 40.0f; m_sQueueSample.m_nSampleIndex = 99; m_sQueueSample.m_nBankIndex = SFX_BANK_0; m_sQueueSample.m_nFrequency = 20159; m_sQueueSample.m_nPriority = 1; m_sQueueSample.m_fSpeedMultiplier = 1.0f;
@@ -848,7 +848,15 @@ void cAudioManager::ProcessFrontEnd()
 			m_sQueueSample.m_nSampleIndex = 308;
 			break;
 		case SOUND_GARAGE_OPENING: case SOUND_71: case SOUND_GARAGE_VEHICLE_DECLINED: case SOUND_GARAGE_VEHICLE_ACCEPTED:
+			m_sQueueSample.m_nSampleIndex = 221;
+			processedPickup = true;
+			stereo = true;
+			break;
 		case SOUND_PICKUP_HEALTH: case SOUND_81: case SOUND_PICKUP_ADRENALINE: case SOUND_PICKUP_ARMOUR: case SOUND_PICKUP_MONEY:
+			m_sQueueSample.m_nSampleIndex = 221;
+			processedPickup = true;
+			stereo = true;
+			break;
 		case SOUND_EVIDENCE_PICKUP: case SOUND_UNLOAD_GOLD:
 			m_sQueueSample.m_nSampleIndex = 221;
 			processedPickup = true;
@@ -1078,26 +1086,25 @@ void cAudioManager::ProcessExtraSounds() {}
 
 void cAudioManager::ProcessGarages()
 {
-	float distSquared, maxDistSquared;
+	float distSquared;
 	bool8 distCalculated;
-	CEntity *entity;
 	uint8 state;
 	uint32 sampleIndex;
 	static uint8 iSound = 32;
+	bool8 isStatic = TRUE, reflections = TRUE;
 	for(uint8 i = 0; i < CGarages::NumGarages; i++){
 		CGarage &garage = CGarages::aGarages[i];
 		if(garage.m_eGarageType == GARAGE_NONE) continue;
-		entity = garage.m_pDoor1;
-		if(!entity){
-			entity = garage.m_pDoor2;
-			if(!entity) continue;
-		}
-		PC_ONLY(if(!garage.IsDoorThere(garage.m_pDoor1 ? 1 : 2)) continue;)
-		m_sQueueSample.m_vecPos = entity->GetPosition();
-		distSquared = GetDistanceSquared(m_sQueueSample.m_vecPos);
+		PC_ONLY(if((garage.m_pDoor1 || garage.m_pDoor2) && !garage.IsDoorThere(garage.m_pDoor1 ? 1 : 2)) continue;)
+		if(garage.m_pDoor1)
+			m_sQueueSample.m_vecPos = garage.m_pDoor1->GetPosition();
+		else if(garage.m_pDoor2)
+			m_sQueueSample.m_vecPos = garage.m_pDoor2->GetPosition();
+		else
+			continue;
 		distCalculated = FALSE;
-		maxDistSquared = 80.0f * 80.0f;
-		if(distSquared < maxDistSquared){
+		distSquared = GetDistanceSquared(m_sQueueSample.m_vecPos);
+		if(distSquared < 80.0f * 80.0f){
 			state = CGarages::aGarages[i].m_eGarageState;
 			if(state == GS_OPENING || state == GS_CLOSING || state == GS_AFTERDROPOFF){
 				CalculateDistance(distCalculated, distSquared);
@@ -1145,8 +1152,7 @@ void cAudioManager::ProcessGarages()
 		for(uint8 j = 0; j < m_asAudioEntities[m_sQueueSample.m_nEntityIndex].m_AudioEvents; j++){
 			switch(m_asAudioEntities[m_sQueueSample.m_nEntityIndex].m_awAudioEvent[j]){
 			case SOUND_GARAGE_DOOR_CLOSED: case SOUND_GARAGE_DOOR_OPENED:
-				maxDistSquared = 80.0f * 80.0f;
-				if(distSquared >= maxDistSquared) break;
+				if(distSquared >= 80.0f * 80.0f) break;
 				CalculateDistance(distCalculated, distSquared);
 				m_sQueueSample.m_nVolume = ComputeVolume(60, 80.0f, m_sQueueSample.m_fDistance);
 				if(m_sQueueSample.m_nVolume > 0){
@@ -1160,16 +1166,19 @@ void cAudioManager::ProcessGarages()
 						m_sQueueSample.m_nSampleIndex = 115;
 						m_sQueueSample.m_nFrequency = 18000;
 					}
+					isStatic = TRUE;
+					uint32 priority = 4;
+					m_sQueueSample.m_bStatic = isStatic;
 					m_sQueueSample.m_MaxDistance = 80.0f;
-					m_sQueueSample.m_nLoopCount = 1;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					m_sQueueSample.m_fSpeedMultiplier = 0.0f;
-					m_sQueueSample.m_nPriority = 4;
+					m_sQueueSample.m_nPriority = priority;
+					reflections = TRUE;
 					m_sQueueSample.m_bIs2D = FALSE;
-					m_sQueueSample.m_bStatic = TRUE;
+					m_sQueueSample.m_nLoopCount = 1;
 					m_sQueueSample.m_nCounter = iSound++;
 					if(iSound < 32) iSound = 32;
-					m_sQueueSample.m_bReflections = TRUE;
+					m_sQueueSample.m_bReflections = reflections;
 					AudioManager.AddSampleToRequestedQueue();
 				}
 				break;

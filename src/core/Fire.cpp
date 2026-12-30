@@ -55,6 +55,7 @@ int32 CFireManager::GetNextFreeFire()
 
 void CFireManager::Update()
 {
+	CVector pos;	// not used: 16 bytes of the frame are free in the original
 	for(int i = 0; i < NUM_FIRES; i++){
 		if(m_aFires[i].m_bIsOngoing)
 			m_aFires[i].ProcessFire();
@@ -339,17 +340,16 @@ bool CFireManager::ExtinguishPointWithWater(CVector point, float range)
 {
 	for(int i = 0; i < NUM_FIRES; i++){
 		if(m_aFires[i].m_bIsOngoing && DIST_SQR(point, m_aFires[i].m_vecPos) < range * range){
-			CFire *fire = &m_aFires[i];
-			CVector steamPos = fire->m_vecPos;
-			fire->m_fWaterExtinguishCountdown -= CTimer::GetTimeStep() * 0.012f;
+			CVector steamPos = m_aFires[i].m_vecPos;
+			m_aFires[i].m_fWaterExtinguishCountdown -= CTimer::GetTimeStep() * 0.012f;
 			steamPos.x += ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.015f;
 			steamPos.y += ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.015f;
 			steamPos.z += (CGeneral::GetRandomNumber() & 0xFF) * 0.005f;
 			CParticle::AddParticle(PARTICLE_STEAM_NY_SLOWMOTION, steamPos, CVector(0.0f, 0.0f, 0.2f), nil, 0.5f, 0, 0, 0, 0);
 			CParticle::AddParticle(PARTICLE_STEAM_NY_SLOWMOTION, steamPos, CVector(0.0f, 0.0f, 0.1f), nil, 0.8f, 0, 0, 0, 0);
-			fire->m_bExtinguishedWithWater = true;
-			if(fire->m_fWaterExtinguishCountdown < 0.0f)
-				fire->Extinguish();
+			m_aFires[i].m_bExtinguishedWithWater = true;
+			if(m_aFires[i].m_fWaterExtinguishCountdown < 0.0f)
+				m_aFires[i].Extinguish();
 			return true;
 		}
 	}

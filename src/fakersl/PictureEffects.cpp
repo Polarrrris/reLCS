@@ -25,7 +25,6 @@ extern "C" float atan2f(float, float);
 
 inline CRGBA MakeColour(uint32 rgba) { CRGBA c; c.r = rgba >> 24; c.g = rgba >> 16; c.b = rgba >> 8; c.a = rgba; return c; }
 
-inline uint64 PackAlpha(uint32 a, uint32 b, uint32 c, uint32 d, int8 fix) { return (int64)fix << 32 | (uint64)d << 6 | (uint64)c << 4 | (uint64)b << 2 | (uint64)a; }	// (a - b) * c + d
 enum { GS_XYOFFSET_1 = 0x18, GS_XYOFFSET_2 = 0x19 };
 
 static void

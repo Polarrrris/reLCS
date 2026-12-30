@@ -55,7 +55,7 @@
 #include "rubbish.h"
 #include "particleobject.h"
 #include "statlines.h"
-extern uint8 gSphereMarkerRed, gSphereMarkerGreen, gSphereMarkerBlue;	// 3d5870 to 3d5872, names ours: 255, 255, 128 (not the variables gMarkerRed.. at 3d7900)
+static const uint8 SphereMarkerColour[4] = { 255, 255, 128, 255 };	// 3d5870, name ours (not the variables gMarkerRed.. at 3d7900)
 
 #define PICKUP_PLACEMENT_OFFSET 0.5f
 #define PED_FIND_Z_OFFSET 5.0f
@@ -63,6 +63,14 @@ extern uint8 gSphereMarkerRed, gSphereMarkerGreen, gSphereMarkerBlue;	// 3d5870 
 
 #define METERS_PER_SECOND_TO_GAME_SPEED 0.02f
 
+
+static inline void CheckObjectDamaged(CObject *pObject, bool &bResult)	// name ours
+{
+	if(pObject->bIsVisible == true && pObject->bRenderDamaged == false)
+		bResult = false;
+	else
+		bResult = true;
+}
 
 //@@800
 int8 CRunningScript::ProcessCommands800To899(int32 command)
@@ -72,7 +80,7 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	char name[KEY_LENGTH_IN_SCRIPT];
 	CVector playerPos;
 	CZoneInfo zoneinfo;
-	struct { uint8 r, g, b, a; } color;	// stands on the stack at once, so the type of the original has no alignment of 4 here
+	CRGBA color;
 	CVector min, max;
 	CMatrix tmp_matrix;
 	CVector cp1, cp2, cp3, cp4;
@@ -82,6 +90,7 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	CObject *pObject;
 	uint16 *text;
 	int32 handle;
+	int32 i;
 	float infX, infY, infZ, supX, supY, supZ;
 	float x, y, z;
 	bool bResult;
@@ -161,20 +170,30 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	case COMMAND_GET_RANDOM_CAR_OF_TYPE_IN_AREA:
 	{
 		CollectParameters(&m_nIp, 5);
-		handle = -1;
+		int32 handle = -1;
 		int32 i = CPools::GetVehiclePool()->GetSize();
-		while(--i != -1 && handle == -1){
+		while(i-- && handle == -1){
 			pVehicle = CPools::GetVehiclePool()->GetSlot(i);
-			if(pVehicle && (pVehicle->GetVehicleAppearance() == VEHICLE_APPEARANCE_CAR || pVehicle->GetVehicleAppearance() == VEHICLE_APPEARANCE_BIKE) &&
-			   !pVehicle->bIsLawEnforcer && (pVehicle->GetModelIndex() == ScriptParams[4] || ScriptParams[4] < 0) && pVehicle->VehicleCreatedBy == RANDOM_VEHICLE &&
-			   pVehicle->IsWithinArea(GET_FLOAT_PARAM(0), GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3))){
-				handle = CPools::GetVehiclePool()->GetIndex(pVehicle);
-				pVehicle->VehicleCreatedBy = MISSION_VEHICLE;
-				++CCarCtrl::NumMissionCars;
-				--CCarCtrl::NumRandomCars;
-				if(m_bIsMissionScript)
-					CTheScripts::MissionCleanUp.AddEntityToList(handle, CLEANUP_CAR);
-			}
+			if(!pVehicle)
+				continue;
+			if(pVehicle->GetVehicleAppearance() != VEHICLE_APPEARANCE_CAR && pVehicle->GetVehicleAppearance() != VEHICLE_APPEARANCE_BIKE)
+				continue;
+			if(pVehicle->bIsLawEnforcer)
+				continue;
+			if(pVehicle->GetModelIndex() != ScriptParams[4] && ScriptParams[4] >= 0)
+				continue;
+			uint8 createdBy = pVehicle->VehicleCreatedBy;
+			if(createdBy != RANDOM_VEHICLE)
+				continue;
+			if(!pVehicle->IsWithinArea(GET_FLOAT_PARAM(0), GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3)))
+				continue;
+			handle = CPools::GetVehiclePool()->GetIndex(pVehicle);
+			createdBy = MISSION_VEHICLE;	// through the local, inferred: the constant is not shared with VEHICLE_APPEARANCE_BIKE in the original
+			pVehicle->VehicleCreatedBy = createdBy;
+			++CCarCtrl::NumMissionCars;
+			--CCarCtrl::NumRandomCars;
+			if(m_bIsMissionScript)
+				CTheScripts::MissionCleanUp.AddEntityToList(handle, CLEANUP_CAR);
 		}
 		ScriptParams[0] = handle;
 		StoreParameters(&m_nIp, 1);
@@ -199,8 +218,10 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	{
 		CollectParameters(&m_nIp, 6);
 		int32 model = ScriptParams[0];
-		if(model < 0)
-			model = CTheScripts::UsedObjectArray[-model].index;
+		if(model < 0){
+			i = -model;
+			model = CTheScripts::UsedObjectArray[i].index;
+		}
 		x = GET_FLOAT_PARAM(3);
 		y = GET_FLOAT_PARAM(4);
 		z = GET_FLOAT_PARAM(5);
@@ -354,12 +375,8 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	case COMMAND_SET_TEXT_COLOUR:
 	{
 		CollectParameters(&m_nIp, 4);
-		CRGBA newColor(ScriptParams[0], ScriptParams[1], ScriptParams[2], ScriptParams[3]);
-		color.r = newColor.r;
-		color.g = newColor.g;
-		color.b = newColor.b;
-		color.a = newColor.a;
-		CTheScripts::IntroTextLines[CTheScripts::NumberOfIntroTextLinesThisFrame].m_sColor = *(CRGBA*)&color;
+		color = CRGBA(ScriptParams[0], ScriptParams[1], ScriptParams[2], ScriptParams[3]);
+		CTheScripts::IntroTextLines[CTheScripts::NumberOfIntroTextLinesThisFrame].m_sColor = color;
 		return 0;
 	}
 	case COMMAND_SET_TEXT_JUSTIFY:
@@ -741,12 +758,12 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 			if(pPed->m_vehDoor){
 				eDoors door;	// the original leaves both unset, too
 				switch(pPed->m_vehDoor){
-				case CAR_DOOR_RF: door = DOOR_FRONT_RIGHT; break;
-				case CAR_DOOR_RR: door = DOOR_REAR_RIGHT; break;
 				case CAR_DOOR_LF: door = DOOR_FRONT_LEFT; break;
 				case CAR_DOOR_LR: door = DOOR_REAR_LEFT; break;
+				case CAR_DOOR_RF: door = DOOR_FRONT_RIGHT; break;
+				case CAR_DOOR_RR: door = DOOR_REAR_RIGHT; break;
 				}
-				if(pPed->GetPedState() == PED_DRAG_FROM_CAR || pPed->GetPedState() == PED_EXIT_CAR || !pPed->m_pMyVehicle->IsDoorClosed(door)){
+				if(pPed->GetPedState() == PED_EXIT_CAR || pPed->GetPedState() == PED_DRAG_FROM_CAR || !pPed->m_pMyVehicle->IsDoorClosed(door)){
 					int32 flags;
 					if(pPed->m_pMyVehicle->m_vehType == VEHICLE_TYPE_BIKE){
 						if(pPed->m_vehDoor == CAR_DOOR_LF ||
@@ -813,8 +830,10 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 		CEntity *pClosestEntity = nil;
 		float min_dist = 2.0f * radius;
 		int32 mi = ScriptParams[4];
-		if(mi < 0)
-			mi = CTheScripts::UsedObjectArray[-mi].index;
+		if(mi < 0){
+			i = -mi;
+			mi = CTheScripts::UsedObjectArray[i].index;
+		}
 		CWorld::FindObjectsOfTypeInRange(mi, CVector(x, y, z), radius, true, &total, 16, apEntities, true, false, false, true, true);
 		if(total == 0)
 			CWorld::FindObjectsOfTypeInRangeSectorList(mi, CWorld::GetBigBuildingList(LEVEL_GENERIC), CVector(x, y, z), radius, true, &total, 16, apEntities);
@@ -860,10 +879,9 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CObject *pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
-		bool damaged = true;
-		if(!pObject->bRenderDamaged && pObject->bIsVisible)
-			damaged = false;
-		UpdateCompareFlag(damaged);
+		bool damaged;
+		CheckObjectDamaged(pObject, damaged);
+		UpdateCompareFlag(damaged == true);
 		return 0;
 	}
 	case COMMAND_START_KILL_FRENZY_HEADSHOT:
@@ -944,12 +962,12 @@ int8 CRunningScript::ProcessCommands800To899(int32 command)
 	{
 		CollectParameters(&m_nIp, 3);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
-		int32 time = ScriptParams[2];
+		handle = ScriptParams[2];
 		if(pPed){
-			if(time < 0)
+			if(handle < 0)
 				pPed->SetWaitState((eWaitState)ScriptParams[1], nil);
 			else
-				pPed->SetWaitState((eWaitState)ScriptParams[1], &time);
+				pPed->SetWaitState((eWaitState)ScriptParams[1], &handle);
 		}
 		return 0;
 	}
@@ -1298,10 +1316,10 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 		pos = pVehicle->GetPosition();
 		dist = pos - CVector(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), 0.0f);
 		float angle = CGeneral::GetATanOfXY(dist.x, dist.y);
-		float heading = angle + HALFPI;
-		if(heading > TWOPI)
-			heading -= TWOPI;
-		pVehicle->SetHeading(heading);
+		infY = angle + HALFPI;
+		if(infY > TWOPI)
+			infY -= TWOPI;
+		pVehicle->SetHeading(infY);
 		return 0;
 	}
 	case COMMAND_IS_CRANE_LIFTING_CAR:
@@ -1321,8 +1339,8 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 			z = CWorld::FindGroundZForCoord(x, y);
 		radius = GET_FLOAT_PARAM(3);
 		pos = CVector(x, y, z);
-		C3dMarkers::PlaceMarkerSet(m_nIp + (uintptr)this, MARKERTYPE_CYLINDER, pos, radius,
-			gSphereMarkerRed, gSphereMarkerGreen, gSphereMarkerBlue, SPHERE_MARKER_A,
+		C3dMarkers::PlaceMarkerSet((uintptr)this + m_nIp, MARKERTYPE_CYLINDER, pos, radius,
+			SphereMarkerColour[0], SphereMarkerColour[1], SphereMarkerColour[2], SPHERE_MARKER_A,
 			SPHERE_MARKER_PULSE_PERIOD, 0.1f, 0);
 		return 0;
 	}
@@ -1337,8 +1355,10 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
-		bResult = pPed->m_nPedType != PEDTYPE_PROSTITUTE && pPed->m_nPedType != PEDTYPE_CIVFEMALE;
-		UpdateCompareFlag(bResult);
+		bool female = false;
+		if(pPed->m_nPedType == PEDTYPE_PROSTITUTE || pPed->m_nPedType == PEDTYPE_CIVFEMALE)
+			female = true;
+		UpdateCompareFlag(!female);
 		return 0;
 	}
 	case COMMAND_SCRIPT_NAME:
@@ -1587,10 +1607,6 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 					case -975:
 					case -969:
 						break;
-					default:
-						debug("CREATE_RANDOM_CAR_FOR_CAR_PARK - Unknown car model %d\n", model);
-						model = -1;
-						break;
 					case MI_LANDSTAL:
 					case MI_LINERUN:
 					case MI_PATRIOT:
@@ -1645,6 +1661,10 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 					case -968 ... -954:
 						model = -1;
 						break;
+					default:
+						debug("CREATE_RANDOM_CAR_FOR_CAR_PARK - Unknown car model %d\n", model);
+						model = -1;
+						break;
 					}
 				}else
 					model = -1;
@@ -1652,8 +1672,7 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 			if(++index >= MAXVEHICLESLOADED)
 				index = 0;
 		}
-		if(model == -1)
-			return 0;
+		if(model != -1){
 		CVehicle *car;
 		if(CModelInfo::IsBikeModel(model)){
 			CBike *bike = new CBike(model, RANDOM_VEHICLE);
@@ -1678,10 +1697,11 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 		car->AutoPilot.m_nTempAction = TEMPACT_NONE;
 		car->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_STOP_FOR_CARS;
 		car->AutoPilot.m_nCruiseSpeed = car->AutoPilot.m_fMaxTrafficSpeed = 9.0f;
-		car->AutoPilot.m_nCurrentLane = car->AutoPilot.m_nNextLane = 0;
+		car->AutoPilot.m_nNextLane = car->AutoPilot.m_nCurrentLane = 0;
 		car->bEngineOn = false;
 		car->m_nZoneLevel = gpTheZones->GetLevelFromPosition(&pos);
 		CWorld::Add(car);
+		}
 		return 0;
 	}
 	case COMMAND_IS_COLLISION_IN_MEMORY:
@@ -1812,7 +1832,10 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 		}
 		return 0;
 	case COMMAND_HAS_SAVE_GAME_FINISHED:
-		bResult = !FrontEndMenuManager.m_bMenuActive && !FrontEndMenuManager.m_bActivateSaveMenu;
+		if(FrontEndMenuManager.m_bMenuActive || FrontEndMenuManager.m_bActivateSaveMenu)
+			bResult = false;
+		else
+			bResult = true;
 		UpdateCompareFlag(bResult);
 		return 0;
 	case COMMAND_NO_SPECIAL_CAMERA_FOR_THIS_GARAGE:
@@ -1903,14 +1926,14 @@ void CTheScripts::DrawScriptSpheres()
 	for(uint32 i = 0; i < MAX_NUM_SCRIPT_SPHERES; i++){
 		if(ScriptSphereArray[i].m_bInUse)
 			C3dMarkers::PlaceMarkerSet(ScriptSphereArray[i].m_Id, MARKERTYPE_CYLINDER, ScriptSphereArray[i].m_vecCenter, ScriptSphereArray[i].m_fRadius,
-				gSphereMarkerRed, gSphereMarkerGreen, gSphereMarkerBlue, SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.1f, 0);
+				SphereMarkerColour[0], SphereMarkerColour[1], SphereMarkerColour[2], SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.1f, 0);
 	}
 }
 
 int32 CTheScripts::AddScriptSphere(uintptr id, CVector pos, float radius)
 {
 	uint32 i = 0;
-	while(i < MAX_NUM_SCRIPT_SPHERES && ScriptSphereArray[i].m_bInUse)
+	while( ScriptSphereArray[i].m_bInUse && i < MAX_NUM_SCRIPT_SPHERES)
 		i++;
 	// as in Vice City there is no test for a full array
 	ScriptSphereArray[i].m_bInUse = true;
@@ -2043,6 +2066,3 @@ void CTheScripts::UndoEntityInvisibilitySettings()
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-uint8 gSphereMarkerRed = 255;	// 0x3D5870
-uint8 gSphereMarkerGreen = 255;	// 0x3D5871
-uint8 gSphereMarkerBlue = 128;	// 0x3D5872

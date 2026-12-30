@@ -50,6 +50,7 @@ class CAnimBlendSequence { public:	// size 0xC
 	bool HasTranslation() const { if(type & KF_TRANS) return true; return false; }
 	int32 GetNumFrames() const { return numFrames; }	// name ours
 	KeyFrame *GetKeyFrame(int32 n) { if(type & KF_TRANS) return &((KeyFrameTrans*)keyFrames)[n]; return &((KeyFrame*)keyFrames)[n]; }
+	bool HasFlag(uint16 flag) const { return (type & flag) != 0; }
 };
 class CAnimBlendNode { public:	// size 0x1C
 	float theta0, theta1;	// 0x00 ok, angle and 1/sin of the interpolation (names from the use in CQuaternion::Slerp)

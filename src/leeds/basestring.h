@@ -5,7 +5,7 @@ namespace base {
 	template<class T> class cStringT { public:
 		uint32 m_length;	// 0x0
 		T *m_data;	// 0x4, in the main heap, a multiple of 32 bytes
-		static T msEmptyString[];
+		static T msEmptyString[1];	// the size is known: the original takes the address with la
 		cStringT() { m_length = 0; m_data = msEmptyString; }
 		cStringT(const T *a, uint32 lengthA, const T *b, uint32 lengthB);	// 0x1549B0, joins two
 		~cStringT() { if(m_data != msEmptyString) cMainMemoryManager::Instance()->Free(m_data); }

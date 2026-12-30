@@ -47,7 +47,8 @@ WaterBlock::WaterBlock(uint32 numX, uint32 numY, uint32 maxInstances, bool lit)
 	}
 	m_pShader->End();
 
-	uint32 numPairs = (numX - 1) * numY - 2 + numX;
+	int32 num = (numX - 1) * numY - 2;
+	uint32 numPairs = num + numX;
 	cVertexFormat layout;
 	if(m_bLit)
 		layout.Create(m_pStages->m_pVertexProgram, 7, 1);
@@ -93,17 +94,24 @@ void WaterBlock::BeginVertices() {}
 // The grid is one strip: numX - 1 rows of numY pairs with two more vertices between them
 void WaterBlock::SelectVertex(uint32 x, uint32 y)
 {
-	// byte offsets in the grid, in units of one vertex
+	// Both buffers have the same layout, so get the vertex indices from the first one.
 	if(x == 0){
 		m_nNumSelected = 1;
-		m_aSelected[0] = y << 5 >> 4;
+		const tWaterVertexPair *positions = m_apPositions[0];
+		const CVuVector *vertex = &positions[y].first;
+		m_aSelected[0] = ((uintptr)vertex - (uintptr)positions) / sizeof(CVuVector);
 	}else if(x == m_nNumX - 1){
 		m_nNumSelected = 1;
-		m_aSelected[0] = (((m_nNumY + 1) * (m_nNumX - 2) + y) << 5 | 16) >> 4;
+		const tWaterVertexPair *positions = m_apPositions[0];
+		const CVuVector *vertex = &positions[(m_nNumY + 1) * (m_nNumX - 2) + y].second;
+		m_aSelected[0] = ((uintptr)vertex - (uintptr)positions) / sizeof(CVuVector);
 	}else{
 		m_nNumSelected = 2;
-		m_aSelected[1] = (((m_nNumY + 1) * (x - 1) + y) << 5 | 16) >> 4;
-		m_aSelected[0] = ((m_nNumY + 1) * x + y) << 5 >> 4;
+		const tWaterVertexPair *positions = m_apPositions[0];
+		const CVuVector *second = &positions[(m_nNumY + 1) * (x - 1) + y].second;
+		m_aSelected[1] = ((uintptr)second - (uintptr)positions) / sizeof(CVuVector);
+		const CVuVector *first = &positions[(m_nNumY + 1) * x + y].first;
+		m_aSelected[0] = ((uintptr)first - (uintptr)positions) / sizeof(CVuVector);
 	}
 }
 
@@ -119,8 +127,10 @@ void WaterBlock::SetPosition(float x, float y, float z)
 
 void WaterBlock::SetPositionComponent(float value, uint32 component)
 {
-	for(uint32 i = 0; i < m_nNumSelected; i++)
-		*(float*)(component * 4 + (uint8*)&((CVuVector*)m_apPositions[m_nCurrent])[m_aSelected[i]]) = value;
+	for(uint32 i = 0; i < m_nNumSelected; i++){
+		float *pos = (float*)&((CVuVector*)m_apPositions[m_nCurrent])[m_aSelected[i]];
+		pos[component] = value;
+	}
 }
 
 void WaterBlock::SetUV(float u, float v)
@@ -161,9 +171,10 @@ void WaterBlock::EndVertices()
 			normals->first = normals[-1].second;
 			normals->second = normals[1].first;
 		}
-		normals = m_bLit ? normals + (m_nNumY + 1) : normals;
 		positions += m_nNumY + 1;
 		uvs += m_nNumY + 1;
+		if(m_bLit)
+			normals += m_nNumY + 1;
 	}
 }
 
@@ -213,12 +224,7 @@ void WaterBlock::End()
 		SetVertexFormat(7);
 	else
 		SetVertexFormat(5);
-	uint32 fix = m_nAlphaRef >> 1;
-	uint64 blend = (uint64)fix << 32;	// (source - destination) * fixed value + destination
-	blend |= 1 << 6;
-	blend |= 2 << 4;
-	blend |= 1 << 2;
-	SetGSRegister(0x42, blend);	// ALPHA_1
+	SetGSRegister(GS_ALPHA_1, PackAlpha(0, 1, 2, 1, m_nAlphaRef >> 1));
 	SetMaterialColour(m_nColour);
 	BeginParts();
 	for(uint32 i = 0; i < m_apVertexLists[m_nCurrent]->GetNumParts(); i++){

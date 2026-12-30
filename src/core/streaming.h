@@ -75,6 +75,7 @@ struct CStreamingData {	// part of the game data resource; the statics of Vice C
 	CStreamingInfo ms_startRequestedList, ms_endRequestedList;	// 0x1E354
 	int32 islandLODindust, islandLODcomInd, islandLODcomSub, islandLODsubInd, islandLODsubCom;	// 0x1E37C
 	CEntity *pIslandLODindustEntity, *pIslandLODcomIndEntity, *pIslandLODcomSubEntity, *pIslandLODsubIndEntity, *pIslandLODsubComEntity;	// 0x1E390
+	int32 GetStreamId(CStreamingInfo *info) { return info - ms_aInfoForModel; }
 };
 
 class CStreaming { public:

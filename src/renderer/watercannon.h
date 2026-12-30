@@ -22,4 +22,5 @@ class CWaterCannons { public:
 	static void UpdateOne(uint32 id, CVector *pos, CVector *dir);
 	static void Update();
 	static void Render();
+	static bool IsActive(int32 i) { return aCannons[i].m_nId != 0; }
 };

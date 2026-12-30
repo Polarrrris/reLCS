@@ -86,7 +86,7 @@ DmaInit()	// 0x212740
 	D_ENABLEW = 0;
 	gFirstChain = 0;
 	gLastTag = 0;
-	for(int32 i = 9; i >= 0; i--)
+	for(int32 i = 0; i < 10; i++)
 		gDmaModes[i] = 1;
 }
 
@@ -95,10 +95,9 @@ DmaSetup(int32 channel, int32 fromMemory, int32 transferTag, int32 interrupt, in
 {
 	D_SQWC = skip | size << 16;
 	uint32 mode = fromMemory != 0;
-	mode = transferTag ? mode | CHCR_TTE : mode;
-	mode = interrupt ? mode | CHCR_TIE : mode;
-	mode = unk ? mode | 8 : mode;
-	gDmaModes[channel] = mode;
+	uint32 withTag = transferTag ? mode | CHCR_TTE : mode;
+	uint32 withInterrupt = interrupt ? withTag | CHCR_TIE : withTag;
+	gDmaModes[channel] = unk ? withInterrupt | 8 : withInterrupt;
 }
 
 void

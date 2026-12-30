@@ -361,40 +361,37 @@ void CWeather::AddRain()
 		AddSplashesDuringHurricane();
 
 	if(Rain > 0.1f){
-		int32 numDrops = (int32)(5.0f * Rain);
+		int32 numDrops = 5.0f * Rain;
 		CVector pos, dir, unused1, unused2, unused3, unused4, unused5;	// the original also reserves 80 bytes that nothing uses
 		RslRGBA colour = { 0, 0, 0, 0 };
-		if(numDrops <= 0)
-			return;
-		float minSpeed = 30.0f, minSize = 0.1f, maxSpeed = 40.0f, maxSize = 0.75f;
 		int32 frame;
 		for(int32 i = 0; i < numDrops; i++){
 			pos.x = CGeneral::GetRandomNumberInRange(0, (int32)SCREEN_WIDTH);
 			pos.y = CGeneral::GetRandomNumberInRange(0, (int32)SCREEN_HEIGHT / 5);
 			pos.z = 0.0f;
 			dir.x = 0.0f;
-			dir.y = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
+			dir.y = CGeneral::GetRandomNumberInRange(30.0f, 40.0f);
 			dir.z = 0.0f;
 			frame = (int32)Rain & 3;
-			CParticle::AddParticle(PARTICLE_RAINDROP_2D, pos, dir, 0, CGeneral::GetRandomNumberInRange(minSize, maxSize), colour, 0, 0, frame, 0);
+			CParticle::AddParticle(PARTICLE_RAINDROP_2D, pos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.75f), colour, 0, 0, frame, 0);
 
 			pos.x = CGeneral::GetRandomNumberInRange(0, (int32)SCREEN_WIDTH);
 			pos.y = CGeneral::GetRandomNumberInRange((int32)SCREEN_HEIGHT / 5, (int32)SCREEN_HEIGHT / 2);
 			pos.z = 0.0f;
 			dir.x = 0.0f;
-			dir.y = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
+			dir.y = CGeneral::GetRandomNumberInRange(30.0f, 40.0f);
 			dir.z = 0.0f;
 			frame = (int32)Rain & 3;
-			CParticle::AddParticle(PARTICLE_RAINDROP_2D, pos, dir, 0, CGeneral::GetRandomNumberInRange(minSize, maxSize), colour, 0, 0, frame, 0);
+			CParticle::AddParticle(PARTICLE_RAINDROP_2D, pos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.75f), colour, 0, 0, frame, 0);
 
 			pos.x = CGeneral::GetRandomNumberInRange(0, (int32)SCREEN_WIDTH);
 			pos.y = 0.0f;
 			pos.z = 0.0f;
 			dir.x = 0.0f;
-			dir.y = CGeneral::GetRandomNumberInRange(minSpeed, maxSpeed);
+			dir.y = CGeneral::GetRandomNumberInRange(30.0f, 40.0f);
 			dir.z = 0.0f;
 			frame = (int32)Rain & 3;
-			CParticle::AddParticle(PARTICLE_RAINDROP_2D, pos, dir, 0, CGeneral::GetRandomNumberInRange(minSize, maxSize), colour, 0, 0, frame, 0);
+			CParticle::AddParticle(PARTICLE_RAINDROP_2D, pos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.75f), colour, 0, 0, frame, 0);
 		}
 	}
 }

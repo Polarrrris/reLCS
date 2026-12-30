@@ -223,23 +223,23 @@ void CSetPiece::Update()
 CVehicle *CSetPiece::TryToGenerateCopCar(CVector2D spawn, CVector2D target)
 {
 	CVehicle *vehicle = new CAutomobile(MI_POLICE, RANDOM_VEHICLE);
-	CVector pos;
+	CVector pos, direction;
+	CColPoint point;
+	int16 total;
+	CEntity *entity;
 	pos.x = spawn.x;
 	pos.y = spawn.y;
 	pos.z = 1000.0f;
-	CColPoint point;
-	CEntity *entity;
 	if(CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, nil))
-		pos.z = point.point.z + vehicle->GetHeightAboveRoad();
-	CVector direction;
+		pos.z = point.GetPoint().z + vehicle->GetHeightAboveRoad();
 	direction = CVector(target.x - spawn.x, target.y - spawn.y, 0.0f);
 	direction.Normalise();
 	vehicle->fx = direction.x; vehicle->fy = direction.y; vehicle->fz = 0.0f;
 	vehicle->rx = direction.y; vehicle->ry = -direction.x; vehicle->rz = 0.0f;
 	vehicle->ux = 0.0f; vehicle->uy = 0.0f; vehicle->uz = 1.0f;
 	vehicle->px = pos.x; vehicle->py = pos.y; vehicle->pz = pos.z;
-	int16 total;
-	CWorld::FindObjectsKindaColliding(pos, vehicle->GetColModel()->boundingSphere.radius, false, &total, 16, nil, false, true, true, false, false);
+	float radius = vehicle->GetColModel()->boundingSphere.radius;
+	CWorld::FindObjectsKindaColliding(pos, radius, false, &total, 16, nil, false, true, true, false, false);
 	if(total == 0){
 		vehicle->ChangeLawEnforcerState(true);
 		CWorld::Add(vehicle);
@@ -253,16 +253,17 @@ CCopPed *CSetPiece::TryToGenerateCopPed(CVector2D spawn)
 {
 	CCopPed *cop = new CCopPed(COP_STREET, 0);
 	CVector pos;
+	CColPoint point;
+	int16 total;
+	CEntity *entity;
 	pos.x = spawn.x;
 	pos.y = spawn.y;
 	pos.z = 1000.0f;
-	CColPoint point;
-	CEntity *entity;
 	if(CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, nil))
-		pos.z = point.point.z + 0.9f;
+		pos.z = point.GetPoint().z + 0.9f;
 	cop->px = pos.x; cop->py = pos.y; cop->pz = pos.z;
-	int16 total;
-	CWorld::FindObjectsKindaColliding(pos, cop->GetColModel()->boundingSphere.radius, false, &total, 16, nil, false, true, true, false, false);
+	float radius = cop->GetColModel()->boundingSphere.radius;
+	CWorld::FindObjectsKindaColliding(pos, radius, false, &total, 16, nil, false, true, true, false, false);
 	if(total == 0){
 		CWorld::Add(cop);
 		return cop;

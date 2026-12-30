@@ -215,15 +215,8 @@ void VehicleCheat(int model)
 		if(node >= 0){
 			CAutomobile *vehicle = new CAutomobile(model, RANDOM_VEHICLE);
 			if(vehicle){
-				CPathNode *pNode = &gpThePaths->m_pathNodes[node];
-				float x, y, z;
-				CVector pos;
-				pos.x = x = pNode->GetX();
-				pos.y = y = pNode->GetY();
-				pos.z = z = pNode->GetZ();
-				vehicle->px = x;
-				vehicle->py = y;
-				vehicle->pz = z + 4.0f;
+				CVector pos;gpThePaths->m_pathNodes[node].GetPosition( pos);
+				vehicle->SetPosition(pos. x, pos. y, pos. z + 4.0f);
 				vehicle->SetOrientation(0.0f, 0.0f, DEGTORAD(200.0f));
 				vehicle->SetStatus(STATUS_ABANDONED);
 				vehicle->m_nDoorLock = CARLOCK_UNLOCKED;
@@ -982,59 +975,59 @@ void CPad::Update(int16 pad)
 					if (CRecordDataForGame::RecordingState != RECORDSTATE_2 && !CRecordDataForChase::ShouldThisPadBeLeftAlone(pad))
 					{
 						if((rdata[1] & 0xF) != 9){
-						
-						NewState.DPadUp			= ( paddata & 0x1000 )	   ? 255 : 0;
-						NewState.DPadDown		= ( paddata & 0x4000 )  ? 255 : 0;
-						NewState.DPadLeft		= ( paddata & 0x8000 )  ? 255 : 0;
-						NewState.DPadRight		= ( paddata & 0x2000 ) ? 255 : 0;
-						NewState.Triangle		= ( paddata & 0x10 )	   ? 255 : 0;
-						NewState.Cross			= ( paddata & 0x40 )  ? 255 : 0;
-						NewState.Square			= ( paddata & 0x80 )  ? 255 : 0;
-						NewState.Circle			= ( paddata & 0x20 ) ? 255 : 0;
-						NewState.Start			= ( paddata & 0x800 )  ? 255 : 0;
-						NewState.Select			= ( paddata & 0x100 ) ? 255 : 0;
-						NewState.LeftShoulder1	= ( paddata & 4 )	   ? 255 : 0;
-						NewState.LeftShoulder2	= ( paddata & 1 )	   ? 255 : 0;
-						NewState.RightShoulder1 = ( paddata & 8 )	   ? 255 : 0;
-						NewState.RightShoulder2 = ( paddata & 2 )	   ? 255 : 0;
-						NewState.LeftShock		= ( paddata & 0x200 )	   ? 255 : 0;
-						NewState.RightShock		= ( paddata & 0x400 )	   ? 255 : 0;
-						NewState.RightStickX = rdata[4];
-						NewState.RightStickY = rdata[5];
-						NewState.LeftStickX = rdata[6];
-						NewState.LeftStickY = rdata[7];
-						unk_16f7e8(&NewState.RightStickX);
-						unk_16f7e8(&NewState.RightStickY);
-						unk_16f7e8(&NewState.LeftStickX);
-						unk_16f7e8(&NewState.LeftStickY);
+
+							NewState.DPadUp			= ( paddata & 0x1000 )	   ? 255 : 0;
+							NewState.DPadDown		= ( paddata & 0x4000 )  ? 255 : 0;
+							NewState.DPadLeft		= ( paddata & 0x8000 )  ? 255 : 0;
+							NewState.DPadRight		= ( paddata & 0x2000 ) ? 255 : 0;
+							NewState.Triangle		= ( paddata & 0x10 )	   ? 255 : 0;
+							NewState.Cross			= ( paddata & 0x40 )  ? 255 : 0;
+							NewState.Square			= ( paddata & 0x80 )  ? 255 : 0;
+							NewState.Circle			= ( paddata & 0x20 ) ? 255 : 0;
+							NewState.Start			= ( paddata & 0x800 )  ? 255 : 0;
+							NewState.Select			= ( paddata & 0x100 ) ? 255 : 0;
+							NewState.LeftShoulder1	= ( paddata & 4 )	   ? 255 : 0;
+							NewState.LeftShoulder2	= ( paddata & 1 )	   ? 255 : 0;
+							NewState.RightShoulder1 = ( paddata & 8 )	   ? 255 : 0;
+							NewState.RightShoulder2 = ( paddata & 2 )	   ? 255 : 0;
+							NewState.LeftShock		= ( paddata & 0x200 )	   ? 255 : 0;
+							NewState.RightShock		= ( paddata & 0x400 )	   ? 255 : 0;
+							NewState.RightStickX = rdata[4];
+							NewState.RightStickY = rdata[5];
+							NewState.LeftStickX = rdata[6];
+							NewState.LeftStickY = rdata[7];
+							unk_16f7e8(&NewState.RightStickX);
+							unk_16f7e8(&NewState.RightStickY);
+							unk_16f7e8(&NewState.LeftStickX);
+							unk_16f7e8(&NewState.LeftStickY);
 						}else{
-						NewState.DPadUp = rdata[10]; unk_16f870(&NewState.DPadUp);
-						NewState.DPadDown = rdata[11]; unk_16f870(&NewState.DPadDown);
-						NewState.DPadLeft = rdata[9]; unk_16f870(&NewState.DPadLeft);
-						NewState.DPadRight = rdata[8]; unk_16f870(&NewState.DPadRight);
-						NewState.Triangle = rdata[12]; unk_16f870(&NewState.Triangle);
-						NewState.Cross = rdata[14]; unk_16f870(&NewState.Cross);
-						NewState.Square = rdata[15]; unk_16f870(&NewState.Square);
-						NewState.Circle = rdata[13]; unk_16f870(&NewState.Circle);
-						NewState.Start = (paddata & 0x800) ? 255 : 0;
-						NewState.Select = (paddata & 0x100) ? 255 : 0;
-						NewState.LeftShoulder1 = rdata[16];
-						NewState.LeftShoulder2 = rdata[18];
-						NewState.RightShoulder1 = rdata[17];
-						NewState.RightShoulder2 = rdata[19];
-						NewState.LeftShock = (paddata & 0x200) ? 255 : 0;
-						NewState.RightShock = (paddata & 0x400) ? 255 : 0;
-						NewState.RightStickX = rdata[4];
-						NewState.RightStickY = rdata[5];
-						NewState.LeftStickX = rdata[6];
-						NewState.LeftStickY = rdata[7];
-						unk_16f7e8(&NewState.RightStickX);
-						unk_16f7e8(&NewState.RightStickY);
-						unk_16f7e8(&NewState.LeftStickX);
-						unk_16f7e8(&NewState.LeftStickY);
+							NewState.DPadUp = rdata[10]; unk_16f870(&NewState.DPadUp);
+							NewState.DPadDown = rdata[11]; unk_16f870(&NewState.DPadDown);
+							NewState.DPadLeft = rdata[9]; unk_16f870(&NewState.DPadLeft);
+							NewState.DPadRight = rdata[8]; unk_16f870(&NewState.DPadRight);
+							NewState.Triangle = rdata[12]; unk_16f870(&NewState.Triangle);
+							NewState.Cross = rdata[14]; unk_16f870(&NewState.Cross);
+							NewState.Square = rdata[15]; unk_16f870(&NewState.Square);
+							NewState.Circle = rdata[13]; unk_16f870(&NewState.Circle);
+							NewState.Start = (paddata & 0x800) ? 255 : 0;
+							NewState.Select = (paddata & 0x100) ? 255 : 0;
+							NewState.LeftShoulder1 = rdata[16];
+							NewState.LeftShoulder2 = rdata[18];
+							NewState.RightShoulder1 = rdata[17];
+							NewState.RightShoulder2 = rdata[19];
+							NewState.LeftShock = (paddata & 0x200) ? 255 : 0;
+							NewState.RightShock = (paddata & 0x400) ? 255 : 0;
+							NewState.RightStickX = rdata[4];
+							NewState.RightStickY = rdata[5];
+							NewState.LeftStickX = rdata[6];
+							NewState.LeftStickY = rdata[7];
+							unk_16f7e8(&NewState.RightStickX);
+							unk_16f7e8(&NewState.RightStickY);
+							unk_16f7e8(&NewState.LeftStickX);
+							unk_16f7e8(&NewState.LeftStickY);
 						}
 					}
-								}
+				}
 				if( ANY_BUTTON_PRESSED(NewState) )
 					LastTimeTouched = CTimer::GetTimeInMilliseconds();
 				break;
@@ -1062,11 +1055,9 @@ void CPad::Update(int16 pad)
 		if(bObsoleteControllerMessage && !FrontEndMenuManager.m_bMenuActive){
 			if(!CMenuManager::m_bPauseMenuDisabled)
 				CMenuManager::unk_3d8bae = true;
-			else
-				CMenuManager::unk_3d8bae = false;
 		}
-		if(CMenuManager::m_bPauseMenuDisabled != 0)
-			CMenuManager::unk_3d8bae = 0;
+		if(CMenuManager::m_bPauseMenuDisabled)
+			CMenuManager::unk_3d8bae = false;
 	}
 	if(++iCurrHornHistory >= 8)
 		iCurrHornHistory = 0;

@@ -87,6 +87,7 @@ void CPlayerInfo::Clear()
 	unk_168 = 0;
 }
 
+
 void CPlayerInfo::Process()
 {
 	// Unused taxi feature. Gives you a dollar for every second with a passenger. Can be toggled via 0x29A opcode.

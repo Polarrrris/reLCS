@@ -841,6 +841,7 @@ CPed::RestorePreviousObjective()
 	bObjectiveCompleted = false;
 }
 
+
 void
 CPed::ProcessObjective()
 {
@@ -2993,7 +2994,7 @@ CPed::GetFormationPosition()
 {
 	if(m_pedInObjective == NULL)
 		return GetPosition();
-	if(m_pedInObjective->m_nPedState == PED_DEAD){
+	if(m_pedInObjective->GetPedState() == PED_DEAD){
 		if(m_pedInObjective->m_pedInObjective == NULL){
 			m_pedInObjective = NULL;
 			return GetPosition();
@@ -3003,7 +3004,7 @@ CPed::GetFormationPosition()
 	CVector leaderPos = m_pedInObjective->GetPosition();
 	CVector formationOffset;
 	CVector result;
-	float offset = CGeneral::GetRandomNumberInRange(1.0f, 1.25f) * 1.75f;
+	float offset = 1.75f * (1.0f + CGeneral::GetRandomNumberInRange(0.0f, 0.25f));
 	switch(m_pedFormation){
 	case FORMATION_FRONT:
 		formationOffset = CVector(0.0f, offset, 0.0f);
@@ -3556,7 +3557,7 @@ CPed::SetBeingDraggedFromCar(CVehicle *veh, uint32 vehEnterType, bool quickJack)
 	m_pSeekTarget->RegisterReference((CEntity**)&m_pSeekTarget);
 	if(veh->m_vehType == VEHICLE_TYPE_BIKE){
 		((CBike*)veh)->bIsBeingPickedUp = true;
-		if(veh->pPassengers[0] == this || (vehEnterType == CAR_WINDSCREEN && veh->pPassengers[0] == NULL))
+		if(this == veh->pPassengers[0] || (vehEnterType == CAR_WINDSCREEN && veh->pPassengers[0] == NULL))
 			m_vehDoor = CAR_DOOR_LR;
 		else
 			m_vehDoor = CAR_DOOR_LF;
@@ -3582,7 +3583,7 @@ CPed::SetBeingDraggedFromCar(CVehicle *veh, uint32 vehEnterType, bool quickJack)
 	if(veh->m_vehType == VEHICLE_TYPE_CAR)
 		Say(SOUND_PED_CAR_JACKED);
 	SetRadioStation();
-	uint8 doorFlag = 0;
+	uint32 doorFlag = 0;
 	if(veh->m_vehType == VEHICLE_TYPE_BIKE){
 		if(m_vehDoor == CAR_DOOR_LF || m_vehDoor == CAR_DOOR_RF || m_vehDoor == CAR_WINDSCREEN)
 			doorFlag = CAR_DOOR_FLAG_LF | CAR_DOOR_FLAG_RF;
@@ -3830,9 +3831,12 @@ CPed::EnterCar()
 		return;
 	}
 	CVector posForDoor;
-	posForDoor = GetPositionToOpenCarDoor(veh, m_vehDoor, this);	// not used
+	posForDoor = GetPositionToOpenCarDoor(veh, m_vehDoor, this);
+	float zDiff = posForDoor.z - GetPosition().z;	// inferred from SetEnterCar_AllClear; the clamped height is no longer used
+	if(zDiff < 0.0f)
+		zDiff = 0.0f;	// not used
 	if(veh->CanPedOpenLocks(this) && m_vehDoor && m_pVehicleAnim){
-			veh->ProcessOpenDoor(m_vehDoor, m_pVehicleAnim->animId, m_pVehicleAnim->currentTime);
+		veh->ProcessOpenDoor(m_vehDoor, m_pVehicleAnim->animId, m_pVehicleAnim->currentTime);
 	}
 	bIsInTheAir = false;
 	LineUpPedWithCar(LINE_UP_TO_CAR_START);
@@ -4869,7 +4873,8 @@ CPed::GetNearestTrainDoor(CVehicle *train, CVector &doorPos)
 
 	GetNearestTrainPedPosition(train, doorPos);
 	enterStepOffset = CVector(1.5f, 0.0f, 0.0f);
-	doorPosition = trainModel->m_positions[m_vehDoor] - enterStepOffset;
+	const CVector &pos = trainModel->m_positions[m_vehDoor];
+	doorPosition = pos - enterStepOffset;
 	doorPosition = Multiply3x3(trainMat, doorPosition);
 	doorPosition += train->GetPosition();	// not used
 	return true;
@@ -5122,6 +5127,7 @@ CPed::RegisterThreatWithGangPeds(CEntity *attacker)
 		}
 	}
 }
+
 
 bool
 CPed::FindBestCoordsFromNodes(CVector unused, CVector *bestCoords)
@@ -6411,7 +6417,7 @@ CPed::KillCharOnFootMelee(CVector &ourPos, CVector &targetPos, CVector &distWith
 			if(m_nPedType == PEDTYPE_COP || m_pedInObjective->m_pMyVehicle->bIsBus)
 				GoToNearestDoor(m_pedInObjective->m_pMyVehicle);
 			else{
-				CVector doorPos;
+				CVector doorPos, unused;
 				m_vehDoor = 0;
 				if(m_pedInObjective == m_pedInObjective->m_pMyVehicle->pDriver || m_pedInObjective->m_pMyVehicle->bIsBus)
 					m_vehDoor = CAR_DOOR_LF;

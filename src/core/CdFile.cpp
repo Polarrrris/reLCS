@@ -210,8 +210,8 @@ int32 CdFileOpen(const char *name)
 	gDiscFiles[file].name = gDiscEntries[i].name;
 	gDiscFiles[file].sector = gDiscEntries[i].sector;
 	gDiscFiles[file].size = gDiscEntries[i].size;
-	gDiscFiles[file].position = 0;
 	gDiscFiles[file].id = ++gLastFileId;
+	gDiscFiles[file].position = 0;
 	gNumOpenFiles++;
 	return file;
 }

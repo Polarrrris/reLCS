@@ -56,6 +56,7 @@ CSprite2d::SetTexture(const char *name, const char *mask)
 		m_pTexture = RslTextureRead(name, mask);
 }
 
+
 void
 CSprite2d::InitPerFrame()
 {

@@ -48,7 +48,7 @@
 #define max(a, b) ((a) > (b) ? (a) : (b))
 inline int32 Max(int32 a, int32 b) { return a < b ? b : a; }
 inline int32 Min(int32 a, int32 b) { return a < b ? a : b; }
-inline int32 Clamp(int32 v, int32 low, int32 high) { if(v < low) v = low; if(v >= high) v = high; return v; }
+inline int32 Clamp(const int32 &x, const int32 &low, const int32 &high) { int32 v = x; if(v < low) v = low; if(v >= high) v = high; return v; }
 #define clamp(v, low, high) ((v) < (low) ? (low) : (v) > (high) ? (high) : (v))
 #include "display.h"
 struct UnkDeletable { uint8 unk_0[0x5c]; virtual void unk_1(); virtual void unk_2(); virtual ~UnkDeletable(); };
@@ -655,21 +655,21 @@ void CMenuManager::ProcessMemoryCard()
 				m_nMenuFadeAlpha = 255;
 			else
 				unk_3d8be4 = 1;
+			break;
 		}else{
 			unk_3d8be4 = 0;
 			CheckCard();
-			if(m_nCurrScreen == MENUPAGE_SAVE_CHECK){
-				CheckCardSpace();
-				if(m_nCurrScreen == MENUPAGE_SAVE_CHECK){
-					m_nMenuFadeAlpha = 0;
-					m_nCurrScreen = MENUPAGE_CHOOSE_SAVE_SLOT;
-					ResetFade();
-					m_nCurrOption = 0;
-					CheckCard();
-				}
-			}
+			if(m_nCurrScreen != MENUPAGE_SAVE_CHECK)
+				break;
+			CheckCardSpace();
+			if(m_nCurrScreen != MENUPAGE_SAVE_CHECK)
+				break;
+			m_nMenuFadeAlpha = 0;
+			m_nCurrScreen = MENUPAGE_CHOOSE_SAVE_SLOT;
+			ResetFade();
+			m_nCurrOption = 0;
 		}
-		break;
+		// fall through
 	case MENUPAGE_CHOOSE_SAVE_SLOT:
 		CheckCard();
 		break;
@@ -720,11 +720,11 @@ void CMenuManager::ProcessMemoryCard()
 					ResetFrame();
 				}
 				m_nCardMessage = 2;
-			}else if(m_nCurrScreen == MENUPAGE_CHOOSE_LOAD_SLOT){
-				m_nSlotAction = 1;
-				m_nCardMessage = 0;
-			}else if(m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT){
-				m_nSlotAction = 2;
+			}else{
+				if(m_nCurrScreen == MENUPAGE_CHOOSE_LOAD_SLOT)
+					m_nSlotAction = 1;
+				else if(m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT)
+					m_nSlotAction = 2;
 				m_nCardMessage = 0;
 			}
 		}
@@ -768,9 +768,9 @@ void CMenuManager::ProcessMemoryCard()
 			if(TheMemoryCard.FormatCard(0) == CMemoryCard::NO_ERR_SUCCESS){
 				m_nMenuFadeAlpha = 0;
 				ResetFade();
+				m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode + 1500;
 				m_nCurrScreen = MENUPAGE_FORMAT_SUCCESSFUL;
 				m_nCurrOption = 0;
-				m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode + 1500;
 			}else{
 				TheMemoryCard.PopulateSlotInfo(0);
 				SetErrorScreen("FET_SG", "FESZ_FF", MENUPAGE_SAVE_FAILED);
@@ -783,8 +783,8 @@ void CMenuManager::ProcessMemoryCard()
 		if(CTimer::m_snTimeInMillisecondsPauseMode >= m_nScreenChangeTime){
 			m_nPrevScreen = m_nCurrScreen;
 			m_nCurrScreen = MENUPAGE_SAVE_CHECK;
-			m_nCurrOption = 0;
 			m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
+			m_nCurrOption = 0;
 			m_nMenuFadeAlpha = 0;
 			ResetFade();
 		}
@@ -804,7 +804,6 @@ void CMenuManager::ProcessMemoryCard()
 				ResetFade();
 				m_nCurrOption = 0;
 				m_nCurrScreen = MENUPAGE_SAVE_SUCCESSFUL;
-				wasDrawn = false;
 			}else{
 				TheMemoryCard.PopulateErrorMessage();
 				TheMemoryCard.PopulateSlotInfo(0);
@@ -812,8 +811,8 @@ void CMenuManager::ProcessMemoryCard()
 					SetErrorScreen("FET_SG", "FES_CMP", MENUPAGE_SAVE_FAILED);
 				else
 					SetErrorScreen("FET_SG", TheMemoryCard.pErrorMsg, MENUPAGE_SAVE_FAILED);
-				wasDrawn = false;
 			}
+			wasDrawn = false;
 		}
 		break;
 	}
@@ -892,8 +891,8 @@ void CMenuManager::DrawFrame()
 		RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void*)FALSE);
 		RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)FALSE);
 	}else if(m_nMenuFadeAlpha >= 255){
-		m_nMenuFadeAlpha = 255;
 		m_nTextAlpha = 255;
+		m_nMenuFadeAlpha = 255;
 		uint8 wide = m_PrefsUseWideScreen;
 		m_PrefsUseWideScreen = true;
 		CSprite2d::SetScaleValues();
@@ -1615,11 +1614,12 @@ void CMenuManager::PrintStats()
 			ConstructStatLine(i);
 			float alpha = 255.0f;
 			if(y < 72.0f){
-				if((y - 52.0f) / 20.0f < 1.0f)	// both ways are the same in the machine code
-					alpha = (int32)((y - 52.0f) * (255.0f/20.0f));
-				else
-					alpha = (int32)((y - 52.0f) * (255.0f/20.0f));
-				}
+				float fade = y - 52.0f;
+				fade /= 20.0f;
+				if(fade < 1.0f && fade > 0.0f)
+					alpha = (int32)(fade * 255.0f);
+				alpha = (int32)((y - 52.0f) / 20.0f * 255.0f);
+			}
 			if(y > 176.0f){
 				float fade = (y - 176.0f) / 20.0f;
 				if(fade < 1.0f && fade > 0.0f)
@@ -1808,8 +1808,9 @@ void CMenuManager::DrawController()
 	m_aFrontEndSprites[MENUSPRITE_CONTROLLER].Draw(115.0f, 60.0f, 250.0f, 190.0f, CRGBA(255, 255, 255, FadeIn(255)));
 	CSprite2d::mbAspectScalingEnabled = true;
 	CSprite2d::SetScaleValues();
+	float lineY = 99.0f;
 	if(!m_DisplayControllerOnFoot){
-		CSprite2d::DrawRect(CRect(185.0f, 98.0f, 291.0f, 99.0f), CRGBA(255, 255, 255, 255), true);
+		CSprite2d::DrawRect(CRect(185.0f, lineY - 1.0f, 291.0f, lineY), CRGBA(255, 255, 255, 255), true);
 		CFont::SetFontStyle(FONT_STANDARD);
 		CFont::SetDropShadowPosition(0);
 		CFont::SetScale(WIDESCREEN ? 0.54f*0.71f/0.75f*0.75f*0.7f : 0.54f*0.71f*0.7f, 0.71f*0.7f);
@@ -1818,7 +1819,7 @@ void CMenuManager::DrawController()
 		CFont::SetJustifyOff();
 		CFont::SetRightJustifyOff();
 		CFont::SetCentreOn();
-		CFont::PrintString(240.0f, 99.0f, TheText.Get("FEC_LB"));
+		CFont::PrintString(240.0f, lineY, TheText.Get("FEC_LB"));
 	}
 }
 
@@ -3208,13 +3209,13 @@ void CMenuManager::ShutDownJustMenu()
 	CTimer::EndUserPause();
 }
 
-void CMenuManager::FilterOutColorMarkersFromString(uint16 *string)
+void
+CMenuManager::FilterOutColorMarkersFromString(uint16 *string)
 {
 	uint16 copy[256];
 	UnicodeStrcpy(copy, string);
-	int32 length = 0;
-	uint16 *dst = string;
 	uint16 *src = copy;
+	int32 length = 0;
 	while(*src != '\0'){
 		if(*src == '~'){
 			src++;
@@ -3225,7 +3226,7 @@ void CMenuManager::FilterOutColorMarkersFromString(uint16 *string)
 				continue;
 			}
 		}else{
-			*dst++ = *src;
+			string[length] = *src;
 			length++;
 		}
 		src++;
@@ -3922,8 +3923,8 @@ void CMenuManager::SuspendHandler(eVolatileCallbackState state)
 void CMenuManager::DrawScreenBorder()
 {
 	CRGBA color(255, 255, 255, 255);
+	int32 size = 8;
 	if(m_bAdjustingScreen){
-		int32 size = 8;
 		CSprite2d::DrawRect(CRect(0.0f, 0.0f, 640.0f, size), color, false);
 		CSprite2d::DrawRect(CRect(0.0f, 448.0f - size, 640.0f, 448.0f), color, false);
 		CSprite2d::DrawRect(CRect(0.0f, size, size, 448.0f - size), color, false);

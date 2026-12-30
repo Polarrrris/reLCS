@@ -1,5 +1,6 @@
 // 0x3332D8 - 0x333844: RslTAnim (RpHAnim of RenderWare)
 #include "animblend.h"
+#include "rsllib.h"
 
 RslTAnimTree *
 RslTAnimTreeCreate(int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTreeFlag flags, int32 maxKeyFrameSize)
@@ -75,6 +76,13 @@ RslTAnimIDGetIndex(RslTAnimTree *tree, int32 id)
 	return 0;	// not -1 as in RenderWare
 }
 
+static inline void
+RslTAnimFrameToMatrix(RslTAnimInterpFrame *frame, RslMatrix *m)
+{
+	RslQuatConvertToMatrix(&frame->q, m);
+	m->pos = frame->t;
+}
+
 int32
 RslTAnimTreeUpdateMatrices(RslTAnimTree *tree)
 {
@@ -82,8 +90,7 @@ RslTAnimTreeUpdateMatrices(RslTAnimTree *tree)
 	RslMatrix *stack[32];
 	RslMatrix root;
 	RslMatrix **sp;
-	RslMatrix *rootp = &root;
-	RslMatrix *parent = rootp;
+	RslMatrix *parent = &root;
 	RslTAnimInterpFrame *frame;
 	RslTAnimNodeInfo *info;
 	RslMatrix *matrix;
@@ -97,14 +104,11 @@ RslTAnimTreeUpdateMatrices(RslTAnimTree *tree)
 			root = *RslNodeGetMatrix(node);
 			for(node = RslObjectGetParent(node); node; node = RslObjectGetParent(node)){
 				m = root;
-				RslMatrixMultiply(rootp, &m, RslNodeGetMatrix(node));
+				RslMatrixMultiply(&root, &m, RslNodeGetMatrix(node));
 			}
 		}
 	}else{
-		root.right.x = 1.0f; root.right.y = 0.0f; root.right.z = 0.0f;
-		root.up.x = 0.0f; rootp->up.y = 1.0f; root.up.z = 0.0f;
-		root.at.x = 0.0f; root.at.y = 0.0f; rootp->at.z = 1.0f;
-		root.pos.x = 0.0f; root.pos.y = 0.0f; root.pos.z = 0.0f;
+		RslMatrixSetIdentity(&root);
 	}
 
 	sp = &stack[1];
@@ -112,15 +116,12 @@ RslTAnimTreeUpdateMatrices(RslTAnimTree *tree)
 	info = tree->nodeInfo;
 	matrix = tree->matrixArray;
 	for(i = 0; i < tree->numNodes; i++){
-		RslQuatConvertToMatrix(&frame->q, &m);
-		m.pos = frame->t;
+		RslTAnimFrameToMatrix(frame, &m);
 		RslMatrixMultiply(matrix, &m, parent);
 		RslNode *node = info->node;
 		if(node){
-			RslMatrix *modelling = &node->modelling;
-			RslMatrix *ltm = &node->ltm;
-			*modelling = m;
-			*ltm = *matrix;
+			RslMatrixCopy(&node->modelling, &m);
+			RslMatrixCopy(&node->ltm, matrix);
 			node->object.privateFlags &= ~2;
 		}
 		switch(info->flags & 3){

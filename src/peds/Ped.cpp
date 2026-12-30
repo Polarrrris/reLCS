@@ -1122,12 +1122,13 @@ CPed::ScanForInterestingStuff()
 		int32 chance = (uint16)CGeneral::GetRandomNumber() % 100;
 		if(chance < 10){
 			uint32 bestMonetaryValue = 0;
+			int32 i = 0;
 			int16 mostExpensiveVehAround = -1;
 			CVehicle *veh;
 			int16 lastVehicle;
 			CEntity *vehicles[8];
 			CWorld::FindObjectsInRange(CVector(GetPosition()), 10.0f, true, &lastVehicle, 6, vehicles, false, true, false, false, false);
-			for(int32 i = 0; i < lastVehicle; i++){
+			for( i = 0; i < lastVehicle; i++){
 				veh = (CVehicle*)vehicles[i];
 				if(veh->VehicleCreatedBy == MISSION_VEHICLE || veh->m_vecMoveSpeed.Magnitude() > 0.1f)
 					continue;
@@ -1148,7 +1149,7 @@ CPed::ScanForInterestingStuff()
 			CPed *charToMug = NULL;
 			for(uint16 i = 0; i < m_numNearPeds; i++){
 				CVector dist = m_nearPeds[i]->GetPosition() - GetPosition();
-				if(dist.MagnitudeSqr() > sq(7.0f))
+				if(dist.MagnitudeSqr() > 49.0f)
 					break;
 				uint16 pedType = m_nearPeds[i]->m_nPedType;
 				if((pedType == PEDTYPE_CIVMALE || pedType == PEDTYPE_CIVFEMALE || pedType == PEDTYPE_CRIMINAL || pedType == PEDTYPE_UNUSED1 || pedType == PEDTYPE_PROSTITUTE)
@@ -2824,13 +2825,15 @@ CPed::GetLocalDirection(const CVector2D &posOffset)
 	return GetLocalDirection(m_fRotationCur, posOffset);
 }
 
-bool
+void
 CPed::SetDirectionToWalkAroundVehicle(CPhysical *vehicle)
 {
-	int32 time = 250;
+	int32 time;
 	if(m_nMoveState == PEDMOVE_WALK)
 		time = 2000;
-	return SetFollowPath(m_vecSeekPos, 0.0f, m_nMoveState, vehicle, m_pedInObjective, time);
+	else
+		time = 250;
+	SetFollowPath(m_vecSeekPos, 0.0f, m_nMoveState, vehicle, m_pedInObjective, time);
 }
 
 void
@@ -2846,23 +2849,21 @@ CPed::SetDirectionToWalkAroundObject(CEntity *obj)
 	CMatrix objMat(obj->GetMatrix());
 	CVector cornerToGo;	// not used, takes room on the stack of the original (1dd430, sp+0xc0)
 	float dirToSet = obj->GetForward().Heading();
-	bool objUpsideDown = false;
 	bool goingToEnterCar = false;
+	bool objUpsideDown = false;
 	bool goingToEnterCarAndItsVan = false;
 
 	float checkIntervalInDist = (objColMax.y - objColMin.y) * 0.1f;
 	float checkIntervalInTime;
 
-	if (m_nMoveState == PEDMOVE_STILL)
+	if (GetMoveState() == PEDMOVE_STILL)
 		return;
-	if (m_nMoveState == PEDMOVE_NONE)
+	if (GetMoveState() == PEDMOVE_NONE)
 		return;
 
 	if (CharCreatedBy != MISSION_CHAR && obj->GetModelIndex() == gpModelIndices->MI_PHONEBOOTH1) {
 		bool isRunning = false;
-		if (m_nMoveState == PEDMOVE_RUN)
-			isRunning = true;
-		else if (m_nMoveState == PEDMOVE_SPRINT)
+		if (GetMoveState() == PEDMOVE_RUN || GetMoveState() == PEDMOVE_SPRINT)
 			isRunning = true;
 		SetFlee(obj, 5000);
 		m_pNextPathNode = NULL;
@@ -3037,11 +3038,11 @@ CPed::SetDirectionToWalkAroundObject(CEntity *obj)
 				corners[TOP_RIGHT] = objMat * corners[TOP_RIGHT];
 				if (CWorld::ProcessLineOfSight(corners[TOP_LEFT], corners[TOP_RIGHT], foundCol, foundEnt, true, true, false, true, false, false, false, false, false)) {
 					if (foundEnt->IsVehicle())
-						entityAt[TOP_LEFT] = entityAt[TOP_RIGHT] = 2;
+						entityAt[TOP_RIGHT] = entityAt[TOP_LEFT] = 2;
 					else if (foundEnt->IsBuilding())
-						entityAt[TOP_LEFT] = entityAt[TOP_RIGHT] = 1;
+						entityAt[TOP_RIGHT] = entityAt[TOP_LEFT] = 1;
 					else if (foundEnt->IsObject())
-						entityAt[TOP_LEFT] = entityAt[TOP_RIGHT] = 3;
+						entityAt[TOP_RIGHT] = entityAt[TOP_LEFT] = 3;
 				}
 			}
 			if (!entityAt[BOTTOM_RIGHT] && !entityAt[BOTTOM_LEFT]) {
@@ -3055,11 +3056,11 @@ CPed::SetDirectionToWalkAroundObject(CEntity *obj)
 				corners[BOTTOM_LEFT] = objMat * corners[BOTTOM_LEFT];
 				if (CWorld::ProcessLineOfSight(corners[BOTTOM_RIGHT], corners[BOTTOM_LEFT], foundCol, foundEnt, true, true, false, true, false, false, false, false, false)) {
 					if (foundEnt->IsVehicle())
-						entityAt[BOTTOM_RIGHT] = entityAt[BOTTOM_LEFT] = 2;
+						entityAt[BOTTOM_LEFT] = entityAt[BOTTOM_RIGHT] = 2;
 					else if (foundEnt->IsBuilding())
-						entityAt[BOTTOM_RIGHT] = entityAt[BOTTOM_LEFT] = 1;
+						entityAt[BOTTOM_LEFT] = entityAt[BOTTOM_RIGHT] = 1;
 					else if (foundEnt->IsObject())
-						entityAt[BOTTOM_RIGHT] = entityAt[BOTTOM_LEFT] = 3;
+						entityAt[BOTTOM_LEFT] = entityAt[BOTTOM_RIGHT] = 3;
 				}
 			}
 		} else {
@@ -3175,7 +3176,7 @@ CPed::SetDirectionToWalkAroundObject(CEntity *obj)
 			localPosToHead.z = 0.0f;
 		}
 	} else if (AbsRef(angleDiffBtwObjCenterAndForward) > PI - objTopRightHeading) {
-		if (goingToEnterCar && !(goingToEnterCarAndItsVan && (m_vehDoor == CAR_DOOR_LR || m_vehDoor == CAR_DOOR_RR))) {
+		if (goingToEnterCar && !(goingToEnterCarAndItsVan && (m_vehDoor == CAR_DOOR_LR || GetVehDoor() == CAR_DOOR_RR))) {
 			if (m_vehDoor == CAR_DOOR_LF || m_vehDoor == CAR_DOOR_LR || entityAt[TOP_RIGHT] && !entityAt[TOP_LEFT]) {
 				m_fRotationDest = CGeneral::LimitRadianAngle(dirToSet + HALFPI);
 				localPosToHead.x = objColMin.x;
@@ -3270,7 +3271,7 @@ CPed::SetDirectionToWalkAroundObject(CEntity *obj)
 		dist = 0.5f;
 	if (dist > distLimitForTimer)
 		dist = distLimitForTimer;
-	m_nPedStateTimer = CTimer::GetTimeInMilliseconds() + 280.0f * checkIntervalInTime * dist;
+	m_nPedStateTimer = CTimer::GetTimeInMilliseconds() + 280.0f * dist * checkIntervalInTime;
 }
 
 bool
@@ -4411,8 +4412,8 @@ CPed::SetFall(int extraTime, AnimationId animId, uint8 evenIfNotInControl)
 	}else if(fallAssoc)
 	{
 		float length = fallAssoc->hierarchy->totalLength;
-		float t = CTimer::GetTimeInMilliseconds() + 1000.0f * length + extraTime + (m_randomSeed + CTimer::GetFrameCounter()) % 1000;
-			m_getUpTimer = t;
+		float t = CTimer::GetTimeInMilliseconds();
+		m_getUpTimer = t + 1000.0f * length + extraTime + (m_randomSeed + CTimer::GetFrameCounter()) % 1000;
 	}else
 		m_getUpTimer = CTimer::GetTimeInMilliseconds() + 1000 + extraTime + (m_randomSeed + CTimer::GetFrameCounter()) % 1000;
 	bFallenDown = true;
@@ -4431,6 +4432,8 @@ CPed::Fall()
 	if (m_getUpTimer != 0xFFFFFFFF && bIsStanding && CTimer::GetTimeInMilliseconds() > m_getUpTimer)
 		ClearFall();
 	if (IsPlayer() && (bKnockedUpIntoAir || bKnockedOffBike) && !bIsStanding) {
+		CAnimBlendAssociation *fallAssoc;
+		CAnimBlendAssociation *
 		firstPartialAssoc = RslAnimBlendElementGroupGetFirstAssociation((RslElementGroup *)m_rslObject, ASSOC_PARTIAL);
 		// What???
 		if (firstPartialAssoc && (firstPartialAssoc->GetAnimId() == ANIM_STD_FALL_ONBACK || firstPartialAssoc->GetAnimId() == ANIM_STD_FALL_ONFRONT))
@@ -4439,6 +4442,10 @@ CPed::Fall()
 			fallAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, ANIM_STD_FALL_ONBACK);
 		if (!fallAssoc)
 			fallAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, ANIM_STD_FALL_ONFRONT);
+		// VC started a fall animation here after 80% of the partial; LCS returns.
+		if (!fallAssoc && firstPartialAssoc && 0.8f * firstPartialAssoc->hierarchy->totalLength < firstPartialAssoc->currentTime)
+			return;
+		else
 		if (fallAssoc && fallAssoc->blendAmount > 0.3f && fallAssoc->blendDelta >= 0.0f)	{
 			float time = fallAssoc->currentTime;
 			if (time > 0.667f && time - fallAssoc->timeStep <= 0.667f) {

@@ -240,6 +240,9 @@ class CVehicle : public CPhysical { public:
 	static void HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd);
 	CVehicleModelInfo *GetModelInfo() { return (CVehicleModelInfo*)CModelInfo::GetModelInfo(m_modelIndex); }
 	bool IsAlarmOn() { return m_nAlarmState != 0 && m_nAlarmState != 0xFFFF && GetStatus() != STATUS_WRECKED; }
+	int32 GetVehicleType() { return m_vehType; }
+	int32 GetVehicleType() const { return m_vehType; }
+	void SetRadioStation(int8 station) { m_nRadioStation = station; }
 };	// size 0x350
 
 class CObject;

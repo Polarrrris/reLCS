@@ -1348,6 +1348,7 @@ void cWorldStream::Render(int32 pass)
 	Validate();
 }
 
+
 #ifndef LCS_LIBRW	// fakersl/WorldModels.cpp
 void cWorldStream::RenderModel(sModelData *model, bool clip)
 {

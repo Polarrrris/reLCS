@@ -111,6 +111,7 @@ void CStreamingInfo::SetCdPosnAndSize(uint32 posn, uint32 size)
 	m_size = size;
 }
 
+
 void CStreaming::Init(CStreamingData *data)
 {
 	int32 i;

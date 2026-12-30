@@ -385,6 +385,7 @@ CAutomobile::SetupSuspensionLines()
 void
 CAutomobile::HydraulicControl()
 {
+	float upperLimit;
 	float wheelPositions[4];
 	CVector pos;
 	float suspChange[4];
@@ -557,10 +558,9 @@ CAutomobile::HydraulicControl()
 		float maxDelta = 0.0f;
 		float leftRight = CPad::GetPad(0)->GetCarGunLeftRight(false);
 		float upDown = CPad::GetPad(0)->GetCarGunUpDown();
-		leftRight /= 128.0f;
-		float right = leftRight;
-		float rear = upDown/128.0f;
+		float right = leftRight/128.0f;
 		float front = upDown/-128.0f;
+		float rear = upDown/128.0f;
 		suspChange[CARWHEEL_FRONT_LEFT] = MaxR(front - right, 0.0f);
 		suspChange[CARWHEEL_REAR_LEFT] = MaxR(rear - right, 0.0f);
 		suspChange[CARWHEEL_FRONT_RIGHT] = MaxR(front + right, 0.0f);
@@ -581,7 +581,7 @@ CAutomobile::HydraulicControl()
 				if(suspChange[i] > 1.0f)
 					suspChange[i] = 1.0f;
 
-				float upperLimit = extendedUpperLimit + suspChange[i]*(normalUpperLimit - extendedUpperLimit);
+				upperLimit = extendedUpperLimit + suspChange[i]*(normalUpperLimit - extendedUpperLimit);
 				float springLength = extendedSpringLength + suspChange[i]*(normalSpringLength - extendedSpringLength);
 	
 				wheelPositions[i] = specialColModel->lines[i].p0.z - m_aSuspensionSpringRatio[i]*m_aSuspensionLineLength[i];
@@ -615,7 +615,7 @@ CAutomobile::HydraulicControl()
 				if(suspChange[i] > 1.0f)
 					suspChange[i] = 1.0f;
 
-				float upperLimit = normalUpperLimit + suspChange[i]*(extendedUpperLimit - normalUpperLimit);
+				upperLimit = normalUpperLimit + suspChange[i]*(extendedUpperLimit - normalUpperLimit);
 				float springLength = normalSpringLength + suspChange[i]*(extendedSpringLength - normalSpringLength);
 	
 				wheelPositions[i] = specialColModel->lines[i].p0.z - m_aSuspensionSpringRatio[i]*m_aSuspensionLineLength[i];
@@ -624,7 +624,7 @@ CAutomobile::HydraulicControl()
 				specialColModel->lines[i].p0 = pos;
 				pos.z -= springLength + wheelRadius;
 				float delta = pos.z - specialColModel->lines[i].p1.z;
-				if(Abs(delta) > Abs(maxDelta))
+				if(AbsRef(delta) > Abs(maxDelta))
 					maxDelta = delta;
 				specialColModel->lines[i].p1 = pos;
 				m_aSuspensionSpringLength[i] = springLength;
@@ -798,6 +798,7 @@ void
 CAutomobile::ProcessOpenDoor(uint32 component, uint32 anim, float time)
 {
 	eDoors door;
+	float openStart, openEnd, closeStart, closeEnd, openDuration, closeDuration, ratio;
 
 	// both rear doors of a van move together
 	if(bIsVan){
@@ -811,9 +812,9 @@ CAutomobile::ProcessOpenDoor(uint32 component, uint32 anim, float time)
 
 	switch(component){
 	case CAR_DOOR_RF: door = DOOR_FRONT_RIGHT; break;
-	case CAR_DOOR_RR: door = DOOR_REAR_RIGHT; break;
-	case CAR_DOOR_LF: door = DOOR_FRONT_LEFT; break;
 	case CAR_DOOR_LR: door = DOOR_REAR_LEFT; break;
+	case CAR_DOOR_LF: door = DOOR_FRONT_LEFT; break;
+	case CAR_DOOR_RR: door = DOOR_REAR_RIGHT; break;
 	}
 
 	if(IsDoorMissing(door))
@@ -821,52 +822,141 @@ CAutomobile::ProcessOpenDoor(uint32 component, uint32 anim, float time)
 
 	switch(anim){
 	case ANIM_STD_COACH_GET_OUT_LHS:
-		ProcessVanDoorOpenAnimation(this, component, door, time, 0.0f, 0.3f);
+		openStart = 0.0f;
+		openEnd = 0.3f;
+		if(time > openStart && time < openEnd){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			OpenDoor( component, door, ratio);
+		}else if( time > openEnd)
+			OpenDoor(component, door, 1.0f);
 		break;
 	case ANIM_STD_COACH_GET_IN_LHS:
 	case ANIM_STD_COACH_GET_IN_RHS:
-		ProcessDoorCloseAnimation(this, component, door, time, 1.0f, 1.13f);
+		closeStart = 1.0f;
+		closeEnd = 1.13f;
+		if(time > closeStart && time < closeEnd){
+			closeDuration = closeEnd - closeStart;
+			ratio = 1.0f - (time - closeStart)/closeDuration;
+			if(Doors[door].GetAngleOpenRatio() > ratio)
+				OpenDoor( component, door, ratio);
+		}else if( time > closeEnd)
+			OpenDoor(component, door, 0.0f);
 		break;
 	case ANIM_STD_VAN_OPEN_DOOR_REAR_LHS:
 	case ANIM_STD_VAN_OPEN_DOOR_REAR_RHS:
-		ProcessVanDoorOpenAnimation(this, component, door, time, 0.37f, 0.55f);
+		openStart = 0.37f;
+		openEnd = 0.55f;
+		if(time > openStart && time < openEnd){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			OpenDoor( component, door, ratio);
+		}else if( time > openEnd)
+			OpenDoor(component, door, 1.0f);
 		break;
 	case ANIM_STD_QUICKJACK:
 	case ANIM_STD_CAR_OPEN_DOOR_LHS:
 	case ANIM_STD_CAR_OPEN_DOOR_RHS:
-		ProcessDoorOpenAnimation(this, component, door, time, 0.41f, 0.89f);
+		openStart = 0.41f;
+		openEnd = 0.89f;
+		if(time > openStart && time < openEnd){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			if(Doors[door].GetAngleOpenRatio() < ratio)
+				OpenDoor( component, door, ratio);
+		}else if( time > openEnd)
+			OpenDoor(component, door, 1.0f);
 		break;
 	case ANIM_STD_COACH_OPEN_LHS:
 	case ANIM_STD_COACH_OPEN_RHS:
-		ProcessVanDoorOpenAnimation(this, component, door, time, 0.66f, 0.8f);
+		openStart = 0.66f;
+		openEnd = 0.8f;
+		if(time > openStart && time < openEnd){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			OpenDoor( component, door, ratio);
+		}else if( time > openEnd)
+			OpenDoor(component, door, 1.0f);
 		break;
 	case ANIM_STD_CAR_CLOSE_DOOR_LHS:
 	case ANIM_STD_CAR_CLOSE_DOOR_LO_LHS:
 	case ANIM_STD_CAR_CLOSE_DOOR_RHS:
 	case ANIM_STD_CAR_CLOSE_DOOR_LO_RHS:
-		ProcessDoorCloseAnimation(this, component, door, time, 0.2f, 0.63f);
+		closeStart = 0.2f;
+		closeEnd = 0.63f;
+		if(time > closeStart && time < closeEnd){
+			closeDuration = closeEnd - closeStart;
+			ratio = 1.0f - (time - closeStart)/closeDuration;
+			if(Doors[door].GetAngleOpenRatio() > ratio)
+				OpenDoor( component, door, ratio);
+		}else if( time > closeEnd)
+			OpenDoor(component, door, 0.0f);
 		break;
 	case ANIM_STD_CAR_CLOSE_DOOR_ROLLING_LHS:
 	case ANIM_STD_CAR_CLOSE_DOOR_ROLLING_LO_LHS:
-		ProcessDoorOpenCloseAnimation(this, component, door, time, 0.1f, 0.4f, 0.6f, 0.95f);
+		openStart = 0.1f;
+		openEnd = 0.4f;
+		closeStart = 0.6f;
+		closeEnd = 0.95f;
+		if(time < closeStart && time > openStart){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			if(Doors[door].GetAngleOpenRatio() < ratio)
+				OpenDoor( component, door, ratio);
+		}else if( time > closeStart && time < closeEnd){
+			closeDuration = closeEnd - closeStart;
+			ratio = 1.0f - (time - closeStart)/closeDuration;
+			if(Doors[door].GetAngleOpenRatio() > ratio)
+				OpenDoor(component, door, ratio);
+		}else if(time > closeEnd)
+			OpenDoor(component, door, 0.0f);
 		break;
 	case ANIM_STD_GETOUT_LHS:
 	case ANIM_STD_GETOUT_LO_LHS:
 	case ANIM_STD_GETOUT_RHS:
 	case ANIM_STD_GETOUT_LO_RHS:
-		ProcessDoorOpenAnimation(this, component, door, time, 0.06f, 0.43f);
+		openStart = 0.06f;
+		openEnd = 0.43f;
+		if(time > openStart && time < openEnd){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			if(Doors[door].GetAngleOpenRatio() < ratio)
+				OpenDoor( component, door, ratio);
+		}else if( time > openEnd)
+			OpenDoor(component, door, 1.0f);
 		break;
 	case ANIM_STD_CAR_CLOSE_LHS:
 	case ANIM_STD_CAR_CLOSE_RHS:
-		ProcessVanDoorCloseAnimation(this, component, door, time, 0.35f, 0.5f);
+		closeStart = 0.35f;
+		closeEnd = 0.5f;
+		if(time > closeStart && time < closeEnd){
+			closeDuration = closeEnd - closeStart;
+			ratio = 1.0f - (time - closeStart)/closeDuration;
+			OpenDoor( component, door, ratio);
+		}else if( time > closeEnd)
+			OpenDoor(component, door, 0.0f);
 		break;
 	case ANIM_STD_VAN_CLOSE_DOOR_REAR_LHS:
 	case ANIM_STD_VAN_CLOSE_DOOR_REAR_RHS:
-		ProcessVanDoorCloseAnimation(this, component, door, time, 0.5f, 0.8f);
+		closeStart = 0.5f;
+		closeEnd = 0.8f;
+		if(time > closeStart && time < closeEnd){
+			closeDuration = closeEnd - closeStart;
+			ratio = 1.0f - (time - closeStart)/closeDuration;
+			OpenDoor( component, door, ratio);
+		}else if( time > closeEnd)
+			OpenDoor(component, door, 0.0f);
 		break;
 	case ANIM_STD_VAN_GET_OUT_REAR_LHS:
 	case ANIM_STD_VAN_GET_OUT_REAR_RHS:
-		ProcessVanDoorOpenAnimation(this, component, door, time, 0.5f, 0.6f);
+		openStart = 0.5f;
+		openEnd = 0.6f;
+		if(time > openStart && time < openEnd){
+			openDuration = openEnd - openStart;
+			ratio = (time - openStart)/openDuration;
+			OpenDoor( component, door, ratio);
+		}else if( time > openEnd)
+			OpenDoor(component, door, 1.0f);
 		break;
 	case ANIM_STD_CAR_PULL_OUT_PED_RHS:
 	case ANIM_STD_CAR_PULL_OUT_PED_LO_RHS:
@@ -4487,7 +4577,7 @@ CAutomobile::ProcessEntityCollision(CEntity *ent, CColPoint *colpoints)
 					m_aGroundOffset[i] = m_aWheelColPoints[i].point - phys->GetPosition();
 				}
 
-				m_nSurfaceTouched = m_aWheelColPoints[i].surfaceB.type;
+				m_nSurfaceTouched = m_aWheelColPoints[i].GetSurfaceB();
 				if(ent->IsBuilding())
 					m_pCurGroundEntity = ent;
 			}
@@ -4605,6 +4695,8 @@ CAutomobile::ProcessControlInputs(uint8 pad)
 			m_vecMoveSpeed = m_vecMoveSpeed * (0.28f/moveSpeed);
 	}
 }
+
+
 
 void
 CAutomobile::BlowUpCar(CEntity *culprit)
@@ -5016,8 +5108,10 @@ CPed::MakeTyresMuddySectorList(CPtrList &list)
 					bike = (CBike*)veh;
 				}
 				if(veh->m_vecMoveSpeed.MagnitudeSqr2D() > 0.05f){
+					int32 i;
+					float distSqr;
 					if(car){
-						for(int32 i = 0; i < 4; i++){
+						for( i = 0; i < 4; i++){
 							if(!car->m_aWheelSkidmarkBloody[i] && car->m_aSuspensionSpringRatio[i] < 1.0f){
 								CVector wheelPos, pos;
 								switch(i){
@@ -5036,7 +5130,8 @@ CPed::MakeTyresMuddySectorList(CPtrList &list)
 								}
 								pos = *car * wheelPos;
 								if(Abs(pos.z - GetPosition().z) < 2.0f){
-									if(sq(pos.x - GetPosition().x) + sq(pos.y - GetPosition().y) < 1.0f){
+									distSqr =sq(pos.x - GetPosition().x) + sq(pos.y - GetPosition().y);
+									if(distSqr < 1.0f){
 										if(CGame::nastyGame){
 											car->m_aWheelSkidmarkBloody[i] = true;
 											DMAudio.PlayOneShot(car->m_audioEntityId, SOUND_SPLATTER, 0.0f);
@@ -5053,7 +5148,7 @@ CPed::MakeTyresMuddySectorList(CPtrList &list)
 							}
 						}
 					}else if(bike){
-						for(int32 i = 0; i < 2; i++){
+						for( i = 0; i < 2; i++){
 							if(!bike->m_aWheelSkidmarkBloody[i] && bike->m_aSuspensionSpringRatio[i*2] < 1.0f){
 								CVector wheelPos, pos;
 								switch(i){
@@ -5066,7 +5161,8 @@ CPed::MakeTyresMuddySectorList(CPtrList &list)
 								}
 								pos = *bike * wheelPos;
 								if(Abs(pos.z - GetPosition().z) < 2.0f){
-									if(sq(pos.x - GetPosition().x) + sq(pos.y - GetPosition().y) < 1.0f){
+									distSqr =sq(pos.x - GetPosition().x) + sq(pos.y - GetPosition().y);
+									if(distSqr < 1.0f){
 										if(CGame::nastyGame){
 											bike->m_aWheelSkidmarkBloody[i] = true;
 											DMAudio.PlayOneShot(bike->m_audioEntityId, SOUND_SPLATTER, 0.0f);
