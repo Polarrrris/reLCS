@@ -1,0 +1,26 @@
+name: Problem or question
+description: Something crashes, looks or sounds wrong, or doesn't start. "It works on my PC" is welcome too.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, and what the game did. One sentence is enough. Any language will do.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The first line of log.txt, or the name of the file you downloaded.
+      placeholder: reLCS v1.0-test3
+  - type: input
+    id: system
+    attributes:
+      label: System and graphics card
+      placeholder: Windows 11, GeForce RTX 3060
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag log.txt from the game's folder into this box (import.txt if making the game's files failed). Please don't attach game files or the disc image.

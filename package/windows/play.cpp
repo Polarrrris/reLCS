@@ -13,6 +13,7 @@ namespace fs = std::filesystem;
 static const wchar_t TITLE[] = L"GTA: Liberty City Stories", ID[] = L"SLUS_214.23";
 static const char ID8[] = "SLUS_214.23";
 constexpr uint64_t FILES_MB = 1810, ROOM_MB = 1900;	// what the import writes, and what has to be free
+static const wchar_t GAME[] = L"reLCS", ISSUES[] = L"https://github.com/Polarrrris/reLCS/issues";
 static fs::path gFolder;
 
 static int say(const std::wstring &s, UINT icon) { return MessageBoxW(nullptr, s.c_str(), TITLE, icon | MB_SETFOREGROUND); }
@@ -28,12 +29,14 @@ lastLines(const fs::path &p, size_t bytes)
 	return w;
 }
 
-// Starts a program of this folder without a console; what it prints goes to a file
+// Starts a program of this folder without a console; what it prints goes to a file, behind the first line
 static HANDLE
-start(const std::wstring &program, const std::vector<std::wstring> &arguments, const wchar_t *log)
+start(const std::wstring &program, const std::vector<std::wstring> &arguments, const wchar_t *log, const std::string &first = "")
 {
 	SECURITY_ATTRIBUTES inherit = { sizeof(inherit), nullptr, TRUE };
 	HANDLE out = CreateFileW((gFolder / log).c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inherit, CREATE_ALWAYS, 0, nullptr);
+	DWORD done;
+	if(!first.empty()) WriteFile(out, first.data(), (DWORD)first.size(), &done, nullptr);
 	std::wstring line = L"\"" + (gFolder / program).wstring() + L"\"";
 	for(const std::wstring &a : arguments) line += L" \"" + a + L"\"";	// no quotation marks in names, no \ at the end
 	STARTUPINFOW s = { sizeof(s) };
@@ -144,6 +147,81 @@ import()
 	return false;
 }
 
+static std::string
+lineOf(const wchar_t *file)
+{
+	std::ifstream f(gFolder / file);
+	std::string line;
+	std::getline(f, line);
+	while(!line.empty() && line.back() == '\r') line.pop_back();
+	return line;
+}
+
+static std::string
+systemName()	// "Windows 11 (10.0.26100)". GetVersionEx doesn't tell the truth to every program
+{
+	const HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+	OSVERSIONINFOW v = { sizeof(v) };
+	if(auto get = (LONG (WINAPI*)(OSVERSIONINFOW*))GetProcAddress(nt, "RtlGetVersion")) get(&v);
+	std::string s = std::string("Windows ") + (v.dwMajorVersion == 10 ? v.dwBuildNumber >= 22000 ? "11 " : "10 " : "") + "(" + std::to_string(v.dwMajorVersion) + "." + std::to_string(v.dwMinorVersion) + "." + std::to_string(v.dwBuildNumber) + ")";
+	if(auto wine = (const char *(*)())GetProcAddress(nt, "wine_get_version")) s += std::string(", Wine ") + wine();
+	return s;
+}
+
+static std::wstring
+encode(const std::string &s)	// for an address on the web. Only ASCII: half a letter at the end of a line would make the address invalid
+{
+	std::wstring o;
+	for(unsigned char c : s){
+		if(c >= 128) c = '?';
+		if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_' || c == '~') o += (wchar_t)c;
+		else{ o += L'%'; o += L"0123456789ABCDEF"[c >> 4]; o += L"0123456789ABCDEF"[c & 15]; }
+	}
+	return o;
+}
+
+static std::wstring
+wide(const std::string &s)
+{
+	std::wstring w(s.size(), 0);
+	w.resize(MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), w.data(), (int)w.size()));
+	return w;
+}
+
+// The game has ended with an error. Says so, and opens a report on GitHub if the player wants to
+static void
+stopped(bool atStart, const std::string &version, const std::string &system)
+{
+	std::string why, gpu, last[3];	// last: what was printed before the crash
+	{
+		std::ifstream f(gFolder / L"log.txt");
+		int lines = 0;
+		for(std::string line; std::getline(f, line);){
+			if(!line.empty() && line.back() == '\r') line.pop_back();
+			if(gpu.empty() && line.rfind("Vulkan device: ", 0) == 0) gpu = ", " + line.substr(15);
+			if(lines || line.rfind("CRASH ", 0) == 0){ if(lines++ < 25) why += line + "\n"; }
+			else if(!line.empty()){ last[0] = last[1]; last[1] = last[2]; last[2] = line; }
+		}
+	}
+	wchar_t home[MAX_PATH];
+	const DWORD length = GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
+	const std::string homeFolder = length && length < MAX_PATH ? fs::path(home).u8string() : std::string();
+	std::string before, beforeShort;
+	for(std::string &line : last){
+		for(const auto &[from, to] : { std::pair(gFolder.u8string(), "."), std::pair(homeFolder, "~") })	// the name of the player is nobody's business
+			if(from.size() > 3) for(size_t i; (i = line.find(from)) != std::string::npos;) line.replace(i, from.size(), to);
+		if(!line.empty()){ before += line.substr(0, 300) + "\n"; beforeShort += line.substr(0, 120) + "\n"; }
+	}
+	why = beforeShort + why;
+
+	const std::wstring text = (atStart ? L"The game could not start. If this is about Vulkan, a new driver for your graphics card may help.\n\n" + wide(before) : L"The game has stopped because of an error.\n") +
+		L"\nDo you want to report it? A page on GitHub opens, already filled in. Nothing is published until you send it.\n\nPlease also add log.txt from the folder that opens.";
+	if(MessageBoxW(nullptr, text.c_str(), TITLE, MB_YESNO | MB_ICONERROR | MB_SETFOREGROUND) != IDYES) return;
+	const std::wstring report = std::wstring(ISSUES) + L"/new?template=problem.yml&title=" + encode("The game stopped: ") + L"&version=" + encode(version) + L"&system=" + encode(system + gpu) + L"&log=" + encode(why.substr(0, 900));
+	ShellExecuteW(nullptr, nullptr, L"explorer.exe", (L"/select,\"" + (gFolder / L"log.txt").wstring() + L"\"").c_str(), nullptr, SW_SHOWNORMAL);
+	ShellExecuteW(nullptr, L"open", report.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
 int WINAPI
 wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
@@ -167,8 +245,8 @@ wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 	SetEnvironmentVariableW(L"RW_VK_CACHE_DIR", (gFolder / L"cache").c_str());
 	fs::rename(gFolder / L"log.txt", gFolder / L"log-before.txt", e);
 	const ULONGLONG from = GetTickCount64();
-	const DWORD code = wait(start(L"reLCS.exe", {}, L"log.txt"));
-	if(code != 0 && GetTickCount64() - from < 15000)
-		say(L"The game could not start. If this is about Vulkan, a new driver for your graphics card may help. The end of log.txt:\n\n" + lastLines(gFolder / L"log.txt", 500), MB_ICONERROR);
+	const std::string version = lineOf(L"version.txt"), system = systemName();
+	const DWORD code = wait(start(std::wstring(GAME) + L".exe", {}, L"log.txt", version + " | " + system + "\r\n"));
+	if(code != 0 && code != STATUS_CONTROL_C_EXIT && code != DBG_TERMINATE_PROCESS) stopped(GetTickCount64() - from < 15000, version, system);	// the two: Windows is shutting down
 	return code;
 }

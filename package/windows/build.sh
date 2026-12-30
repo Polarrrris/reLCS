@@ -15,7 +15,8 @@ cmake -G Ninja -S . -B $B -DCMAKE_TOOLCHAIN_FILE="$PWD/vendor/windows64.cmake" -
 cmake --build $B -j "${JOBS:-4}" --target reLCS
 
 name=reLCS${1:+-$1}-windows-x86_64; W=$(mktemp -d); O=$W/reLCS; mkdir -p $O/licenses
-$T-strip -o $O/reLCS.exe $B/reLCS.exe
+$T-strip --strip-debug -o $O/reLCS.exe $B/reLCS.exe	# the names of the functions stay, for reports (src/skel/CrashReport.cpp)
+echo "reLCS ${1:-build $(git log -1 --format='%h of %cs')}" > $O/version.txt	# for reports: package/play.sh, play.cpp
 $T-windres package/windows/app.rc $B/app.o
 CXX=$T-g++-posix EXTRA=$PWD/$B/app.o "$PORTS/disc/add.sh" $O
 $T-g++-posix -std=c++17 -O2 -s -static -municode -mwindows -o $O/play.exe package/windows/play.cpp $B/app.o -lcomdlg32 -lole32 -lshell32 -luuid

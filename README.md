@@ -36,6 +36,8 @@ You need a 64-bit PC with a Vulkan driver, and Windows 10 or 11, the Steam Deck,
 
 On the Steam Deck, unpack it in Desktop Mode, add `play.sh` with "Add a Non-Steam Game", and start it in Game Mode. Windows may warn about a program it doesn't know (it isn't signed): "More info", "Run anyway". GitHub builds the packages after every change ([`package/`](package)); the builds between releases are under [Actions](https://github.com/Polarrrris/reLCS/actions/workflows/build.yml).
 
+**Something is wrong, or it works well?** [Tell me](https://github.com/Polarrrris/reLCS/issues/new?template=problem.yml), one sentence is enough. When the game stops with an error, it offers to open a report that is already filled in. `log.txt` in the game's folder says the version, the graphics card and, after a crash, where in the program it happened.
+
 ## Build on Linux
 
 You need Bash, Git, CMake, Ninja, GCC with its plugin headers (`gcc-14-plugin-dev` on Debian, included on Arch), and development files for SDL2 and zlib. Clang doesn't work, because the build uses a GCC plugin to group floating point products like the original compiler. Running the game needs a Vulkan driver.

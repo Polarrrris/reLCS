@@ -10,3 +10,4 @@ Steam Deck: unpack this in Desktop Mode, add play.sh in Steam with "Add a Non-St
 You need a Vulkan driver and glibc 2.38 or newer (Ubuntu 24.04, Debian 13, SteamOS 3.7, or newer ones).
 Controllers work as they are; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter: full screen.
 Saves and settings are in saves/, the log of the last start is log.txt. To update, unpack the new version over this one.
+Something is wrong? https://github.com/Polarrrris/reLCS/issues - please add log.txt.

@@ -10,3 +10,4 @@ Windows may warn about a program it doesn't know: "More info", "Run anyway". It 
 You need 64-bit Windows 10 or 11 and a graphics card with a Vulkan driver.
 Controllers work as they are; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter: full screen.
 Saves and settings are in saves\, the log of the last start is log.txt. To update, unpack the new version over this one.
+Something is wrong? https://github.com/Polarrrris/reLCS/issues - please add log.txt.
