@@ -38,7 +38,7 @@ struct tParticleSystemData {	// size 0x94 ok
 	uint16 m_nAnimationSpeed;	// 0x42 ok
 	uint16 m_nRotationSpeed;	// 0x44 ok
 	float m_fGravitationalAcceleration;	// 0x48 ok
-	int32 m_nFrictionDecceleration;	// 0x4C ok
+	uint32 m_nFrictionDecceleration;	// 0x4C ok
 	uint32 m_nLifeSpan;		// 0x50 ok, unsigned conversion to float, unsigned conversion to float
 	float m_fPositionRandomError, m_fVelocityRandomError, m_fExpansionRateError;	// 0x54, 0x58, 0x5C ok
 	int32 m_nRotationRateError;	// 0x60 ok
@@ -70,7 +70,7 @@ class CParticle { public:	// size 0x50 ok
 	float m_fSize;			// 0x30 ok
 	float m_fExpansionRate;		// 0x34 ok
 	int16 m_nFadeToBlackTimer, m_nFadeAlphaTimer;	// 0x38, 0x3A ok
-	int16 m_nAnimationSpeedTimer;	// 0x3C ok
+	uint16 m_nAnimationSpeedTimer;	// 0x3C ok
 	int16 m_nRotationStep;		// 0x3E ok
 	int16 m_nRotation;		// 0x40 ok
 	uint8 m_nCurrentFrame;		// 0x42 ok
@@ -80,17 +80,15 @@ class CParticle { public:	// size 0x50 ok
 	CParticle();	// 1cc6a8, empty
 	static float ms_afRandTable[RAND_TABLE_SIZE];
 	static CParticle *m_pUnusedListHead;	// 3d9db0
-	static void _Next(CParticle *&pParticle, CParticle *&pPrevParticle, tParticleSystemData *pPSystemData, bool bRemoveParticle) {
+	static CParticle *_Next(CParticle *pParticle, CParticle *&pPrevParticle, tParticleSystemData *pPSystemData, bool bRemoveParticle) {
 		if(bRemoveParticle) {
 			RemoveParticle(pParticle, pPrevParticle, pPSystemData);
 			if(pPrevParticle)
-				pParticle = pPrevParticle->m_pNext;
-			else
-				pParticle = pPSystemData->m_pParticles;
-		} else {
-			pPrevParticle = pParticle;
-			pParticle = pParticle->m_pNext;
+				return pPrevParticle->m_pNext;
+			return pPSystemData->m_pParticles;
 		}
+		pPrevParticle = pParticle;
+		return pParticle->m_pNext;
 	}
 	static float m_SinTable[SIN_COS_TABLE_SIZE], m_CosTable[SIN_COS_TABLE_SIZE];
 	static float Sin(int32 value) { return m_SinTable[value]; }

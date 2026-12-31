@@ -9,13 +9,15 @@ GetModelFromName(const char *name)
 {
 	if(CKeyGen::GetUppercaseKey(name) == CKeyGen::GetUppercaseKey("cstoni_a")){
 		for(int32 i = 0; *CSnames[i] != '\0'; i++){
-			if(CModelInfo::GetModelInfo(0)->m_nameKey == CKeyGen::GetUppercaseKey(IGnames[i])){	// model 0 = the player
+			uint32 playerKey = CModelInfo::GetModelInfo(0)->m_nameKey;	// model 0 = the player
+			if(playerKey == CKeyGen::GetUppercaseKey(IGnames[i])){
 				name = CSnames[i];
 				break;
 			}
 		}
 	}
-	uint32 key = CKeyGen::GetUppercaseKey(name);
+	uint32 key;
+	key = CKeyGen::GetUppercaseKey(name);
 	for(int32 i = 0; i < CModelInfo::ms_numModelInfos; i++){
 		CBaseModelInfo *mi = CModelInfo::GetModelInfo(i);
 		if(mi && mi->GetRslObject() && RslObjectGetType(mi->GetRslObject()) == RSL_ELEMENTGROUP && mi->m_nameKey == key)

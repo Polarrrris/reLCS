@@ -229,9 +229,12 @@ void CObject::ProcessControl()
 				PlayOneShotScriptObject(SCRIPT_SOUND_HIT_BALL, GetPosition());
 				m_vecTurnSpeed += CVector(((CGeneral::GetRandomNumber() & 0xF) - 7) * 0.1f, ((CGeneral::GetRandomNumber() & 0xF) - 7) * 0.1f, 0.0f);
 				int32 bounces = (uint8)(m_nBeachballBounces + 1);
+				int32 score;
 				if(bounces >= BEACHBALL_MAX_SCORE)
-					bounces = BEACHBALL_MAX_SCORE;
-				m_nBeachballBounces = bounces;
+					score = BEACHBALL_MAX_SCORE;
+				else
+					score = bounces;
+				m_nBeachballBounces = score;
 				sprintf(gString, "%d", m_nBeachballBounces);
 				CMoneyMessages::RegisterOne(GetPosition(), gString, 255, 50, 0, 0.6f, 0.5f);
 				CStats::RegisterHighestScore(3, m_nBeachballBounces);
@@ -241,6 +244,7 @@ void CObject::ProcessControl()
 	if(bIsBIGBuilding != 0)
 		SetIsInSafePosition(true);
 }
+
 
 // written out: the original tests and copies here, it does not use min.s and max.s
 #define CLAMP_COLOUR(v) if((v) < 0.0f) (v) = 0.0f; else if((v) > 255.0f) (v) = 255.0f

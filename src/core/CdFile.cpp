@@ -246,15 +246,20 @@ int32 CdFileTell(int32 file)
 
 cUmdRequest *CdFileRead(int32 file, void *buffer, int32 size, void (*)(cUmdRequest*), int32 channel)
 {
-	if(size & 31)
-		DebugPrintf("UmdStreamRead %s (%x) size %x fpos %x\n", gDiscFiles[file].name, gDiscFiles[file].size, size, gDiscFiles[file].position);
-	if(gDiscFiles[file].position & (CDSTREAM_SECTOR_SIZE - 1))
-		DebugPrintf("UmdStreamRead %s (%x) size %x fpos %x\n", gDiscFiles[file].name, gDiscFiles[file].size, size, gDiscFiles[file].position);
+	if (size & 31)
+		DebugPrintf("UmdStreamRead %s (%x) size %x fpos %x\n", gDiscFiles[file].name, gDiscFiles[file].size, size,
+			gDiscFiles[file].position);
+	if (gDiscFiles[file].position & (CDSTREAM_SECTOR_SIZE - 1))
+		DebugPrintf("UmdStreamRead %s (%x) size %x fpos %x\n", gDiscFiles[file].name, gDiscFiles[file].size, size,
+			gDiscFiles[file].position);
 	gLastReadSize = (uint32)(size + CDSTREAM_SECTOR_SIZE - 1) / CDSTREAM_SECTOR_SIZE * CDSTREAM_SECTOR_SIZE;
 	// a negative size: bytes, not sectors
 	CdStreamRead(channel, buffer, gDiscFiles[file].sector + gDiscFiles[file].position / CDSTREAM_SECTOR_SIZE, -size);
-	CdFileSeek(file, size, 1);
-	return (cUmdRequest*)(intptr)++gNumReads;
+	int32 &position = gDiscFiles[file].position;
+	int32 next = position + size;
+	position = next < 0 ? 0 : next;
+	position = gDiscFiles[file].size < position ? gDiscFiles[file].size : position;
+	return (cUmdRequest *)++gNumReads;
 }
 
 cUmdRequest *CdFileReadAsync(int32 file, void *buffer, int32 size, int32, void (*callback)(cUmdRequest*))

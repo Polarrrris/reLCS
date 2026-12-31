@@ -414,35 +414,44 @@ bool CPopulation::TestSafeForRealObject(CDummyObject *dummy)
 }
 
 // Returns true when a ped was added
+inline float RandomInRange(const float &low, float high) { return low + (high - low) * base::RandomReal(); }	// name ours; the same in Camera.cpp
+
 bool CPopulation::AddToPopulation(float minDist, float maxDist, float minDistOffScreen, float maxDistOffScreen)
 {
 	CVector playerCentreOfWorld;
 	CVector generatedCoors;
 	CZoneInfo zoneInfo;
-	CVector unk_90, unk_A0;	// two vectors of the frame that are not used
+	CVector unk_90, unk_A0; // two vectors of the frame that are not used
 	int32 pedTypeToAdd;
 	int32 modelToAdd;
 	int32 man = -1, woman = -1;
-	CPed *gangLeader = nil;
 	bool addCop = false, forceAddingCop = false;
+	CPed *gangLeader = nil;
 	bool isSecurityGuard = false;
-	PC_ONLY(if(CPools::GetPedPool()->GetNoOfUsedSpaces() > CPools::GetPedPool()->GetSize() - 12) return false;)	// a mission that keeps on making people: the last places are for it. AddPed has no test for a full pool
+	PC_ONLY(if (CPools::GetPedPool()->GetNoOfUsedSpaces() >
+		CPools::GetPedPool()->GetSize() - 12) return false;) // a mission that keeps on making people: the last places
+																												// are for it. AddPed has no test for a full pool
 	CPlayerInfo *playerInfo = &CWorld::Players[CWorld::PlayerInFocus];
 	playerCentreOfWorld = FindPlayerCentreOfWorld(CWorld::PlayerInFocus);
 	gpTheZones->GetZoneInfoForTimeOfDay(&playerCentreOfWorld, &zoneInfo);
 
-	if(FindPlayerPed()->m_Wanted.m_nWantedLevel > 2){
-		if(CGame::currArea == AREA_MAIN_MAP && (CGeneral::GetRandomNumber() & 0x1F) == 0)
+	if (FindPlayerPed()->m_Wanted.m_nWantedLevel > 2) {
+		if (CGame::currArea == AREA_MAIN_MAP && (CGeneral::GetRandomNumber() & 0x1F) == 0)
 			forceAddingCop = FindPlayerVehicle() != nil;
 		uint8 maxCops;
-		if(CGame::currArea == AREA_MAIN_MAP)
+		if (CGame::currArea == AREA_MAIN_MAP)
 			maxCops = playerInfo->m_pPed->m_Wanted.m_MaxCops;
 		else
 			maxCops = playerInfo->m_pPed->m_Wanted.m_MaxCops * 1.6f;
-		if(ms_nNumCop < maxCops || forceAddingCop)
-			if((!playerInfo->m_pPed->bInVehicle && (CCarCtrl::NumLawEnforcerCars >= playerInfo->m_pPed->m_Wanted.m_MaximumLawEnforcerVehicles ||
-			      CCarCtrl::NumRandomCars >= playerInfo->m_nTrafficMultiplier * CCarCtrl::CarDensityMultiplier ||
-			      CCarCtrl::NumRandomCars + CCarCtrl::NumLawEnforcerCars + CCarCtrl::NumMissionCars + CCarCtrl::NumParkedCars + CCarCtrl::NumAmbulancesOnDuty + CCarCtrl::NumFiretrucksOnDuty >= CCarCtrl::MaxNumberOfCarsInUse)) || forceAddingCop){
+		if (ms_nNumCop < maxCops || forceAddingCop)
+			if ((!playerInfo->m_pPed->bInVehicle &&
+					(CCarCtrl::NumLawEnforcerCars >= playerInfo->m_pPed->m_Wanted.m_MaximumLawEnforcerVehicles ||
+						CCarCtrl::NumRandomCars >= playerInfo->m_nTrafficMultiplier * CCarCtrl::CarDensityMultiplier ||
+						CCarCtrl::NumRandomCars + CCarCtrl::NumLawEnforcerCars + CCarCtrl::NumMissionCars +
+								CCarCtrl::NumParkedCars + CCarCtrl::NumAmbulancesOnDuty +
+								CCarCtrl::NumFiretrucksOnDuty >=
+							CCarCtrl::MaxNumberOfCarsInUse)) ||
+				forceAddingCop) {
 				addCop = true;
 				minDist = PedCreationDistMultiplier() * MIN_CREATION_DIST;
 				maxDist = PedCreationDistMultiplier() * (MIN_CREATION_DIST + CREATION_RANGE);
@@ -451,179 +460,197 @@ bool CPopulation::AddToPopulation(float minDist, float maxDist, float minDistOff
 
 	float missionAndWeatherMult = -0.5f * sqrtf(MaxF(CWeather::Snow, CWeather::Rain)) + 1.0f;
 	// Taxi side mission
-	if(CTheScripts::IsPlayerOnAMission()){
+	if (CTheScripts::IsPlayerOnAMission()) {
 		CPed *player = FindPlayerPed();
-		if(player && player->bInVehicle && player->m_pMyVehicle &&
-		   (player->m_pMyVehicle->CEntity::GetModelIndex() == MI_TAXI || player->m_pMyVehicle->CEntity::GetModelIndex() == MI_CABBIE ||
-		    player->m_pMyVehicle->CEntity::GetModelIndex() == MI_BORGNINE || player->m_pMyVehicle->CEntity::GetModelIndex() == MI_KAUFMAN))
+		if (player && player->bInVehicle && player->m_pMyVehicle &&
+			(player->m_pMyVehicle->CEntity::GetModelIndex() == MI_TAXI ||
+				player->m_pMyVehicle->CEntity::GetModelIndex() == MI_CABBIE ||
+				player->m_pMyVehicle->CEntity::GetModelIndex() == MI_BORGNINE ||
+				player->m_pMyVehicle->CEntity::GetModelIndex() == MI_KAUFMAN))
 			missionAndWeatherMult = 1.0f;
 	}
-	if(CDarkel::FrenzyOnGoing())
+	if (CDarkel::FrenzyOnGoing())
 		missionAndWeatherMult = 1.0f;
 
 	int32 maxPeds = CGame::currArea == AREA_MAIN_MAP ? MaxNumberOfPedsInUse : MaxNumberOfPedsInUseInterior;
 	float numberMult = CIniFile::PedNumberMultiplier;
-	if(CDarkel::FrenzyOnGoing())
+	if (CDarkel::FrenzyOnGoing())
 		numberMult = 1.0f;
-	maxPeds = MinF((zoneInfo.pedDensity + zoneInfo.carDensity) * playerInfo->m_fRoadDensity * PedDensityMultiplier * numberMult * missionAndWeatherMult, maxPeds);
-	if(ms_nTotalPeds >= maxPeds && !addCop)
+	maxPeds = MinF((zoneInfo.pedDensity + zoneInfo.carDensity) * playerInfo->m_fRoadDensity * PedDensityMultiplier *
+			numberMult * missionAndWeatherMult,
+		maxPeds);
+	if (ms_nTotalPeds >= maxPeds && !addCop)
 		return false;
 
 	uint16 decisionThreshold = CGeneral::GetRandomNumberInRange(0, 1000);
-	if(decisionThreshold < zoneInfo.copPedThreshold || addCop){
+	if (decisionThreshold < zoneInfo.copPedThreshold || addCop) {
 		pedTypeToAdd = PEDTYPE_COP;
 		modelToAdd = ChoosePolicePedOccupation();
-	}else{
+	} else {
 		int32 i;
-		for(i = 0; i < NUM_GANGS; i++){
-			if(decisionThreshold < zoneInfo.gangPedThreshold[i]){
-				if(CGeneral::GetRandomNumberInRange(0, 2) != 0){
+		for (i = 0; i < NUM_GANGS; i++) {
+			if (decisionThreshold < zoneInfo.gangPedThreshold[i]) {
+				if (CGeneral::GetRandomNumberInRange(0, 2) != 0) {
 					pedTypeToAdd = PEDTYPE_GANG1 + i;
 					isSecurityGuard = IsSecurityGuard((ePedType)pedTypeToAdd);
-				}else
+				} else
 					i = NUM_GANGS;
 				break;
 			}
 		}
-		if(i == NUM_GANGS || isSecurityGuard){
-			if(!isSecurityGuard && base::RandomReal() > 0.95f){
+		if (i == NUM_GANGS || isSecurityGuard) {
+			if (!isSecurityGuard && base::RandomReal() > 0.95f) {
 				ChooseCivilianCoupleOccupations(zoneInfo.pedGroup, man, woman);
-				if(man == -1 || woman == -1)
+				if (man == -1 || woman == -1)
 					return false;
 				pedTypeToAdd = GetPedTypeOfModel(man);
-			}else{
-				if(isSecurityGuard)
+			} else {
+				if (isSecurityGuard)
 					modelToAdd = ChooseGangOccupation(pedTypeToAdd - PEDTYPE_GANG1);
 				else
 					modelToAdd = ChooseCivilianOccupation(zoneInfo.pedGroup);
-				if(modelToAdd == (uint32)-1)
+				if (modelToAdd == (uint32)-1)
 					return false;
 				pedTypeToAdd = GetPedTypeOfModel(modelToAdd);
 			}
 		}
 	}
-	if(!addCop && m_AllRandomPedsThisType > PEDTYPE_PLAYER1)
+	if (!addCop && m_AllRandomPedsThisType > PEDTYPE_PLAYER1)
 		pedTypeToAdd = m_AllRandomPedsThisType;
 
 	int32 pedAmount;
-	if(pedTypeToAdd >= PEDTYPE_GANG1 && pedTypeToAdd <= PEDTYPE_GANG9 && !isSecurityGuard)
+	if (pedTypeToAdd >= PEDTYPE_GANG1 && pedTypeToAdd <= PEDTYPE_GANG9 && !isSecurityGuard)
 		pedAmount = ComputeRandomisedGangSize();
 	else
 		pedAmount = 1;
 	float minCreationDist = minDist;
-	if(pedTypeToAdd >= PEDTYPE_GANG1 && pedTypeToAdd <= PEDTYPE_GANG9 && !isSecurityGuard){
+	if (pedTypeToAdd >= PEDTYPE_GANG1 && pedTypeToAdd <= PEDTYPE_GANG9 && !isSecurityGuard) {
 		minCreationDist += CGeneral::GetRandomNumberInRange(30.0f, 60.0f);
 		maxDist += CGeneral::GetRandomNumberInRange(30.0f, 60.0f);
 	}
 
 	int32 node1, node2;
 	float randomPos;
-	if(!gpThePaths->GeneratePedCreationCoors(playerCentreOfWorld.x, playerCentreOfWorld.y, minCreationDist, maxDist, minDistOffScreen, maxDistOffScreen, &generatedCoors, &node1, &node2, &randomPos, nil))
+	if (!gpThePaths->GeneratePedCreationCoors(playerCentreOfWorld.x, playerCentreOfWorld.y, minCreationDist, maxDist,
+			minDistOffScreen, maxDistOffScreen, &generatedCoors, &node1, &node2, &randomPos, nil))
 		return false;
-	int32 nodeSpawnRate = Min((int32)gpThePaths->m_pathNodes[node1].spawnRate, (int32)gpThePaths->m_pathNodes[node2].spawnRate);
-	if(nodeSpawnRate != 15)
+	int32 nodeSpawnRate =
+		Min((int32)gpThePaths->m_pathNodes[node1].spawnRate, (int32)gpThePaths->m_pathNodes[node2].spawnRate);
+	if (nodeSpawnRate != 15)
 		DebugPrintf("ped density not 15 (%d)\n", nodeSpawnRate);
-	if((CGeneral::GetRandomNumber() & 0xF) > nodeSpawnRate)
+	if ((CGeneral::GetRandomNumber() & 0xF) > nodeSpawnRate)
 		return false;
-	CPathFind::TakeWidthIntoAccountForCoors(&gpThePaths->m_pathNodes[node1], &gpThePaths->m_pathNodes[node2], CGeneral::GetRandomNumber(), &generatedCoors.x, &generatedCoors.y);
+	CPathFind::TakeWidthIntoAccountForCoors(&gpThePaths->m_pathNodes[node1], &gpThePaths->m_pathNodes[node2],
+		CGeneral::GetRandomNumber(), &generatedCoors.x, &generatedCoors.y);
 
-	if(pedTypeToAdd >= PEDTYPE_GANG1 && pedTypeToAdd <= PEDTYPE_GANG9 && !isSecurityGuard){
+	if (pedTypeToAdd >= PEDTYPE_GANG1 && pedTypeToAdd <= PEDTYPE_GANG9 && !isSecurityGuard) {
 		PlaceGangMembers((ePedType)pedTypeToAdd, pedAmount, generatedCoors);
 		return false;
 	}
-	if(man > -1 && woman > -1){
+	if (man > -1 && woman > -1) {
 		PlaceCouple(PEDTYPE_CIVMALE, man, PEDTYPE_CIVFEMALE, woman, generatedCoors);
 		return false;
 	}
 
-	for(int32 i = 0; i < pedAmount; i++){
-		if(pedTypeToAdd == PEDTYPE_COP){
-			if(modelToAdd == COP_STREET){
-				if(!CStreaming::HasModelLoaded(MI_COP))
+	for (int32 i = 0; i < pedAmount; i++) {
+		if (pedTypeToAdd == PEDTYPE_COP) {
+			if (modelToAdd == COP_STREET) {
+				if (!CStreaming::HasModelLoaded(MI_COP))
 					return false;
-			}else if(modelToAdd == COP_FBI){
-				if(!CStreaming::HasModelLoaded(MI_FBI) || !CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_MP5)->m_nModelId))
+			} else if (modelToAdd == COP_FBI) {
+				if (!CStreaming::HasModelLoaded(MI_FBI) ||
+					!CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_MP5)->m_nModelId))
 					return false;
-			}else if(modelToAdd == COP_SWAT){
-				if(!CStreaming::HasModelLoaded(MI_SWAT) || !CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_UZI)->m_nModelId))
+			} else if (modelToAdd == COP_SWAT) {
+				if (!CStreaming::HasModelLoaded(MI_SWAT) ||
+					!CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_UZI)->m_nModelId))
 					return false;
-			}else if(modelToAdd == COP_ARMY){
-				if(!CStreaming::HasModelLoaded(MI_ARMY) || !CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_MP5)->m_nModelId) ||
-				   !CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_GRENADE)->m_nModelId))
+			} else if (modelToAdd == COP_ARMY) {
+				if (!CStreaming::HasModelLoaded(MI_ARMY) ||
+					!CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_MP5)->m_nModelId) ||
+					!CStreaming::HasModelLoaded(CWeaponInfo::GetWeaponInfo(WEAPONTYPE_GRENADE)->m_nModelId))
 					return false;
 			}
-		}else if(!IsPedModelLoaded(modelToAdd))
+		} else if (!IsPedModelLoaded(modelToAdd))
 			return false;
 		generatedCoors.z += 0.7f;
 
-		if(i < pedAmount){
+		if (i < pedAmount) {
 			CGeneral::GetRandomNumber();
-			if(gangLeader){	// left over from GTA III, no group gets here any more
-				float offsetMin, offsetMax;
-				offsetMin = offsetMax = i * 0.75f;
+			if (gangLeader) { // left over from GTA III, no group gets here any more
+				float offsetMax = i * 0.75f;
 				offsetMax += 0.75f;
-				float xOffset = CGeneral::GetRandomNumberInRange(offsetMin, offsetMax);
-				float yOffset = CGeneral::GetRandomNumberInRange(offsetMin, offsetMax);
-				if(CGeneral::GetRandomNumber() & 1)
+				float offsetMin = i * 0.75f;
+				float xOffset = RandomInRange(offsetMin, offsetMax);
+				float yOffset = RandomInRange(offsetMin, offsetMax);
+				if (CGeneral::GetRandomNumber() & 1)
 					xOffset = -xOffset;
-				if(CGeneral::GetRandomNumber() & 1)
+				if (CGeneral::GetRandomNumber() & 1)
 					yOffset = -yOffset;
 				generatedCoors.x = gangLeader->GetPosition().x + xOffset;
 				generatedCoors.y = gangLeader->GetPosition().y + yOffset;
 			}
 		}
-		if(!CPedPlacement::IsPositionClearForPed(generatedCoors, -1.0f, -1, nil))
+		if (!CPedPlacement::IsPositionClearForPed(generatedCoors, -1.0f, -1, nil))
 			return false;
-		if(i + 1 < pedAmount){
+		if (i + 1 < pedAmount) {
 			bool foundGround;
-			float groundZ = CWorld::FindGroundZFor3DCoord(generatedCoors.x, generatedCoors.y, generatedCoors.z + 2.0f, &foundGround) + 0.7f;
-			if(!foundGround)
+			float groundZ = CWorld::FindGroundZFor3DCoord(
+								generatedCoors.x, generatedCoors.y, generatedCoors.z + 2.0f, &foundGround) +
+				0.7f;
+			if (!foundGround)
 				return false;
 			generatedCoors.z = Max(generatedCoors.z, groundZ);
 		}
 		bool surfaceAndDistIsOk = true;
-		if(TheCamera.IsSphereVisible(generatedCoors, 2.0f) && IsTooCloseToCreatePed(generatedCoors, playerCentreOfWorld))
+		if (TheCamera.IsSphereVisible(generatedCoors, 2.0f) &&
+			IsTooCloseToCreatePed(generatedCoors, playerCentreOfWorld))
 			surfaceAndDistIsOk = false;
 		// Skaters only on tarmac and pavement
-		if(((CPedModelInfo*)CModelInfo::GetModelInfo(modelToAdd))->m_pedStatType == PEDSTAT_SKATER)
+		if (((CPedModelInfo *)CModelInfo::GetModelInfo(modelToAdd))->m_pedStatType == PEDSTAT_SKATER)
 			surfaceAndDistIsOk = IsSkateable(generatedCoors);
-		if(!surfaceAndDistIsOk)
+		if (!surfaceAndDistIsOk)
 			return false;
 
 		CPed *newPed = AddPed((ePedType)pedTypeToAdd, modelToAdd, generatedCoors, 0, true);
-		if(forceAddingCop == true && newPed->m_nPedType == PEDTYPE_COP)
-			((CCopPed*)newPed)->m_bThrowsSpikeTrap = true;
+		if (forceAddingCop && newPed->m_nPedType == PEDTYPE_COP)
+			((CCopPed *)newPed)->m_bThrowsSpikeTrap = true;
 
 		bool gonnaSunbathe = false;
-		if(IsSunbather(modelToAdd)){
+		if (IsSunbather(modelToAdd)) {
 			CColPoint foundCol;
 			CEntity *foundEnt = nil;
-			CWorld::ProcessVerticalLine(generatedCoors + CVector(0.0f, 0.0f, 2.0f), generatedCoors.z - 2.0f, foundCol, foundEnt, true, false, false, false, false, false, nil);
-			if(foundEnt && (foundCol.surfaceB.type == SURFACE_CONCRETE_BEACH || foundCol.surfaceB.type == SURFACE_SAND) &&
-			   CClock::GetHours() >= 10 && CClock::GetHours() <= 18 && CWeather::Rain == 0.0f && CWeather::Snow == 0.0f){
+			CWorld::ProcessVerticalLine(generatedCoors + CVector(0.0f, 0.0f, 2.0f), generatedCoors.z - 2.0f, foundCol,
+				foundEnt, true, false, false, false, false, false, nil);
+			if (foundEnt &&
+				(foundCol.surfaceB.type == SURFACE_CONCRETE_BEACH || foundCol.surfaceB.type == SURFACE_SAND) &&
+				CClock::GetHours() >= 10 && CClock::GetHours() <= 18 && CWeather::Rain == 0.0f &&
+				CWeather::Snow == 0.0f) {
 				CEntity *obstacles[2] = { nil, nil };
 				gonnaSunbathe = true;
-				if(CPedPlacement::IsPositionClearForPed(generatedCoors, 3.0f, 2, obstacles))
-					for(int32 j = 0; j < 2; j++)
-						if(obstacles[j] && obstacles[j] != newPed)
+				if (CPedPlacement::IsPositionClearForPed(generatedCoors, 3.0f, 2, obstacles))
+					for (int32 j = 0; j < 2; j++)
+						if (obstacles[j] && obstacles[j] != newPed)
 							gonnaSunbathe = false;
 			}
 		}
-		if(gonnaSunbathe){
+		if (gonnaSunbathe) {
 			newPed->m_fRotationCur = newPed->m_fRotationDest = base::RandomReal() * TWOPI;
-			CGeneral::GetRandomNumberInRange(0, 2);	// result not used, chose the kind of the sunbathing in Vice City
-			newPed->SetWaitState(WAITSTATE_SUN_BATHE_IDLE, nil);
-		}else
+			if (CGeneral::GetRandomOneInTwo()) // chose the kind of the sunbathing in Vice City, both the same here
+				newPed->SetWaitState(WAITSTATE_SUN_BATHE_IDLE, nil);
+			else
+				newPed->SetWaitState(WAITSTATE_SUN_BATHE_IDLE, nil);
+		} else
 			newPed->SetWanderPath(CGeneral::GetRandomNumberInRange(0, 8));
 
-		if(i != 0){
+		if (i != 0) {
 			newPed->SetLeader(gangLeader);
 			newPed->SetPedState(PED_UNKNOWN);
 			gangLeader->SetPedState(PED_UNKNOWN);
-		}else
+		} else
 			gangLeader = newPed;
-		CVisibilityComponents::SetElementGroupAlpha((RslElementGroup*)newPed->m_rslObject, 0);
-		if(i + 1 > pedAmount || pedAmount <= 1)
+		CVisibilityComponents::SetElementGroupAlpha((RslElementGroup *)newPed->m_rslObject, 0);
+		if (i + 1 > pedAmount || pedAmount <= 1)
 			return true;
 	}
 	return false;
@@ -824,12 +851,13 @@ void CPopulation::ChooseCivilianCoupleOccupations(int32 group, int32 &man, int32
 			CPedModelInfo *womanInfo = (CPedModelInfo*)CModelInfo::GetModelInfo(model);
 			// Both skate or none of them
 			if(manInfo && womanInfo){
-				bool manSkates = manInfo->m_pedStatType == PEDSTAT_SKATER;
-				if(!manSkates && womanInfo->m_pedStatType != PEDSTAT_SKATER){
+				int32 manStat = manInfo->m_pedStatType;
+				int32 womanStat = womanInfo->m_pedStatType;
+				if(manStat != PEDSTAT_SKATER && womanStat != PEDSTAT_SKATER){
 					woman = model;
 					break;
 				}
-				if(manSkates && womanInfo->m_pedStatType == PEDSTAT_SKATER){
+				if(manStat == PEDSTAT_SKATER && womanStat == PEDSTAT_SKATER){
 					woman = model;
 					break;
 				}
@@ -837,6 +865,7 @@ void CPopulation::ChooseCivilianCoupleOccupations(int32 group, int32 &man, int32
 		}
 	}
 }
+
 
 bool CPopulation::IsMale(int32 model)
 {

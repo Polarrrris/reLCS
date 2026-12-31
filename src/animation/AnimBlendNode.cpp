@@ -62,7 +62,7 @@ CAnimBlendNode::NextKeyFrame()
 		return false;
 
 	looped = false;
-	size = sequence->HasTranslation() ? sizeof(KeyFrameTrans) : sizeof(KeyFrame);
+	size = sequence->HasFlag(CAnimBlendSequence::KF_TRANS) ? sizeof(KeyFrameTrans) : sizeof(KeyFrame);
 	end = (KeyFrame*)((uint8*)sequence->GetKeyFrame(0) + size * numFrames);
 	kf = (KeyFrame*)((uint8*)sequence->keyFrames + frameA);
 	while(remainingTime <= 0.0f){

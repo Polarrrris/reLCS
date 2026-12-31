@@ -220,33 +220,36 @@ ElementRenderEnvironmentGeometry(RslElement *element)	// 0x2E8418, name ours
 RslElement *
 ElementDefaultRenderCallBack(RslElement *element)
 {
+	{
+		RslGeometry *geometry = element->geometry;
+		for (int32 i = 0; i < geometry->materials.num; i++) // nothing is left of it but the counting
+			;
+	}
 	RslGeometry *geometry = element->geometry;
-	for(int32 i = 0; i < geometry->materials.num; i++)	// nothing is left of it but the counting
-		;
-	sGeometryData *data = (sGeometryData*)geometry->boundingSphere;
+	sGeometryData *data = (sGeometryData *)geometry->boundingSphere;
 	RslSkin *skin = RslSkinGeometryGetSkin(geometry);
 	CBaseModelInfo *mi = CVisibilityComponents::GetElementModelInfo(element);
-	if(mi)
+	if (mi)
 		gpuAddReference(mi);
 	sDisplayState *state = GetDisplayState();
 	CMatrix matrix(RslNodeGetLTM(element->object.parent), false);
 	matrix.GetPosition() += gCurrentViewOffs;
-	matrix.rw = matrix.uw = matrix.fw = 0.0f;
+	matrix.rw = matrix.fw = matrix.uw = 0.0f;
 	matrix.pw = 1.0f;
 	SetWorldMatrix2(matrix);
 
 	int32 visible;
-	if(skin){
-		CVuVector sphere = *(CVuVector*)&data->boundingSphere;
-		if(data->size == 0xE8B0)	// one model is never left out
+	if (skin) {
+		CVuVector sphere = *(CVuVector *)&data->boundingSphere;
+		if (data->size == 0xE8B0) // one model is never left out
 			visible = 2;
-		else{
-			sphere.w *= 3.5f;	// the bones may be anywhere
+		else {
+			sphere.w *= 3.5f; // the bones may be anywhere
 			visible = IsSphereInFrustum(&sphere, 1);
 		}
-	}else
-		visible = IsSphereInFrustum((CVuVector*)&data->boundingSphere, 1);
-	if(visible == 0)
+	} else
+		visible = IsSphereInFrustum((CVuVector *)&data->boundingSphere, 1);
+	if (visible == 0)
 		return element;
 	SetClipping(visible == 2);
 
@@ -258,35 +261,39 @@ ElementDefaultRenderCallBack(RslElement *element)
 
 	uint32 format = data->vertexFormat;
 	cShader *shader;
-	switch(format){
+	switch (format) {
 	case 0x0D: shader = state->shader; break;
 	case 0x07: shader = state->litShader; break;
 	case 0x17: shader = state->skinShader; break;
-	case 0x27: format = 7; shader = state->litShader; break;
+	case 0x27:
+		format = 7;
+		shader = state->litShader;
+		break;
 	case 0x47: return ElementRenderEnvironmentGeometry(element);
 	default: return element;
 	}
 	PSPLightsForElement(element, shader == state->litShader);
 	SetVertexFormat(format);
-	uint8 *lists = (uint8*)data + data->listsOffset;
+	uint8 *lists = (uint8 *)data + data->listsOffset;
 
-	if(skin){
+	if (skin) {
 		SetBatchMode(1);
 		RslMatrix *bones = nil;
 		RslMatrix *skinToBone = RslSkinGetSkinToBoneMatrices(skin);
 		RslTAnimTree *tree = RslSkinElementGetTAnimTree(element);
-		if(tree)
+		if (tree)
 			bones = RslTAnimTreeGetMatrixArray(tree);
-		if(skinToBone && bones){
+		if (skinToBone && bones) {
 			CVector scale(data->scale);
 			SetSkinWorldMatrix();
 			uint32 numBones = RslSkinGetNumBones(skin);
 			gDisplayList.m_end -= numBones * sizeof(RslMatrix);
-			RslMatrix *matrices = (RslMatrix*)gDisplayList.m_end;
+			RslMatrix *matrices = (RslMatrix *)gDisplayList.m_end;
 			state->skin->SetMatrices(matrices, numBones, false);
-			for(uint32 i = 0; i < numBones; i++){
+			for (uint32 i = 0; i < numBones; i++) {
 				CMatrix bone;
-				bone = *(CMatrix*)&bones[i] * *(CMatrix*)&skinToBone[i];
+				const CMatrix &toBone = *(CMatrix *)&skinToBone[i];
+				bone = *(CMatrix *)&bones[i] * toBone;
 				bone.Translate(Multiply3x3(bone, data->position));
 				bone.GetRight() *= scale.x;
 				bone.GetForward() *= scale.y;
@@ -295,57 +302,57 @@ ElementDefaultRenderCallBack(RslElement *element)
 				bone.px += gCurrentViewOffs.x;
 				bone.py += gCurrentViewOffs.y;
 				bone.pz += gCurrentViewOffs.z;
-				RslMatrixCopy(&matrices[i], (RslMatrix*)&bone);
+				RslMatrixCopy(&matrices[i], (RslMatrix *)&bone);
 			}
 		}
 	}
 
 	bool shaderSet = false;
-	for(uint32 i = 0; i < data->numMeshes; i++){
+	for (uint32 i = 0; i < data->numMeshes; i++) {
 		sGeometryMesh *mesh = data->GetMesh(i);
 		C_Texture *texture = nil;
 		RslMaterial *material = geometry->materials.materials[mesh->material];
-		if((RslMaterialGetEffects(material) & 2) == 0)
+		if ((RslMaterialGetEffects(material) & 2) == 0)
 			continue;
-		if(!shaderSet){
+		if (!shaderSet) {
 			shaderSet = true;
 			SetShader(state->environmentShader);
 		}
 		state->environment->SetAlpha(EnvironmentAlpha(material));
-		if(material->texture)
-			texture = *(C_Texture**)material->texture;
-		SetHalfAlphaColour(*(uint32*)RslMaterialGetColor(material));
-		if(texture){
+		if (material->texture)
+			texture = *(C_Texture **)material->texture;
+		SetHalfAlphaColour(*(uint32 *)RslMaterialGetColor(material));
+		if (texture) {
 			cGSDevice *device = &gGSDevice;
 			device->SetShaderConstantArrayVec4F(mesh->mipmapBias + (texture->flags & 63) * 16);
 			device->SetTextureScale(mesh->uvScale[0] * 2.0f, mesh->uvScale[1] * 2.0f);
 			SetTexture(texture, 1.0f);
 			EnableTextureMapping(1);
-		}else
+		} else
 			EnableTextureMapping(0);
 		CallDisplayList(lists + mesh->offset);
 	}
 	SetShader(shader);
-	for(uint32 i = 0; i < data->numMeshes; i++){
+	for (uint32 i = 0; i < data->numMeshes; i++) {
 		sGeometryMesh *mesh = data->GetMesh(i);
 		C_Texture *texture = nil;
 		RslMaterial *material = geometry->materials.materials[mesh->material];
-		if(RslMaterialGetEffects(material) & 2)
+		if (RslMaterialGetEffects(material) & 2)
 			continue;
-		if(material->texture)
-			texture = *(C_Texture**)material->texture;
-		SetHalfAlphaColour(*(uint32*)RslMaterialGetColor(material));
-		if(texture){
+		if (material->texture)
+			texture = *(C_Texture **)material->texture;
+		SetHalfAlphaColour(*(uint32 *)RslMaterialGetColor(material));
+		if (texture) {
 			cGSDevice *device = &gGSDevice;
 			device->SetShaderConstantArrayVec4F(mesh->mipmapBias + (texture->flags & 63) * 16);
 			device->SetTextureScale(mesh->uvScale[0] * 2.0f, mesh->uvScale[1] * 2.0f);
 			SetTexture(texture, 1.0f);
 			EnableTextureMapping(1);
-		}else
+		} else
 			EnableTextureMapping(0);
 		CallDisplayList(lists + mesh->offset);
 	}
-	if(skin)
+	if (skin)
 		SetBatchMode(0);
 	EnableTextureMapping(1);
 	AndysTurnOffTheLights();

@@ -5514,14 +5514,16 @@ void
 CPed::SetDuck(int32 time, bool sth)
 {
 	CAnimBlendAssociation *animAssoc;
+	time = -1;
 	animAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, (AnimationId)153);
 	if (!animAssoc || animAssoc->blendDelta < 0.0f) {
 		animAssoc = CAnimManager::BlendAnimation((RslElementGroup *)m_rslObject, ASSOCGRP_STD, (AnimationId)155, 4.0f);
 		animAssoc->flags &= ~ASSOC_FADEOUTWHENDONE;
-		m_duckTimer = -1;
+		m_duckTimer = time;
 		bIsDucking = true;
 	}
 }
+
 
 void
 CPed::Duck()

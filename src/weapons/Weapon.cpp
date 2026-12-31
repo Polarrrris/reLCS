@@ -1843,30 +1843,43 @@ CWeapon::DoShotgunFire(eWeaponType weaponType, float shooterAngle, CEntity *shoo
 bool
 CWeapon::FireShotgun(CEntity *shooter, CVector *fireSource)
 {
-	CVector unused[3];
+	CVector unused;
+	CVector source;
+	CVector unused2[4];
 	CWeaponInfo *info = GetInfo();
-	CVector source = *fireSource;
+	source = *fireSource;
 
-	float heading = RADTODEG(shooter->GetForward().Heading());
-	float angle = heading * 0.017453216f;
+	{
+		float heading = RADTODEG(shooter->GetHeading());
+		float angle = heading * 0.017453216f;
 
-	CVector2D rotOffset(-Sin(angle), Cos(angle));
-	rotOffset.Normalise();
+		CVector2D rotOffset;
+		rotOffset.x = -Sin(angle);
+		rotOffset.y = Cos(angle);
+		rotOffset.Normalise();
 
-	CVector gunflashPos = source;
-	gunflashPos += CVector(rotOffset.x * 0.1f, rotOffset.y * 0.1f, 0.0f);
-	CParticle::AddParticle(PARTICLE_GUNFLASH, gunflashPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.0f);
-	gunflashPos += CVector(rotOffset.x * 0.1f, rotOffset.y * 0.1f, 0.0f);
-	CParticle::AddParticle(PARTICLE_GUNFLASH, gunflashPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.15f);
-	gunflashPos += CVector(rotOffset.x * 0.1f, rotOffset.y * 0.1f, 0.0f);
-	CParticle::AddParticle(PARTICLE_GUNFLASH, gunflashPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.2f);
-	CParticle::AddParticle(PARTICLE_GUNFLASH, source, CVector(0.0f, 0.0f, 0.0f), NULL, 0.0f);
+		CVector gunflashPos = source;
+		gunflashPos.x += rotOffset.x * 0.1f;
+		gunflashPos.y += rotOffset.y * 0.1f;
+		CParticle::AddParticle(PARTICLE_GUNFLASH, gunflashPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.0f);
+		gunflashPos.x += rotOffset.x * 0.1f;
+		gunflashPos.y += rotOffset.y * 0.1f;
+		CParticle::AddParticle(PARTICLE_GUNFLASH, gunflashPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.15f);
+		gunflashPos.x += rotOffset.x * 0.1f;
+		gunflashPos.y += rotOffset.y * 0.1f;
+		CParticle::AddParticle(PARTICLE_GUNFLASH, gunflashPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.2f);
+		CParticle::AddParticle(PARTICLE_GUNFLASH, source, CVector(0.0f, 0.0f, 0.0f), NULL, 0.0f);
 
-	CVector gunsmokePos = source;
-	CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, CVector(rotOffset.x * 0.10f, rotOffset.y * 0.10f, 0.0f), NULL, 0.1f);
-	CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, CVector(rotOffset.x * 0.15f, rotOffset.y * 0.15f, 0.0f), NULL, 0.1f);
-	CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, CVector(rotOffset.x * 0.20f, rotOffset.y * 0.20f, 0.0f), NULL, 0.1f);
-	CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, CVector(rotOffset.x * 0.25f, rotOffset.y * 0.25f, 0.0f), NULL, 0.1f);
+		CVector gunsmokePos = source;
+		CVector smokeDir1(rotOffset.x * 0.1f, rotOffset.y * 0.1f, 0.0f);
+		CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, smokeDir1, NULL, 0.1f);
+		CVector smokeDir2(rotOffset.x * 0.15f, rotOffset.y * 0.15f, 0.0f);
+		CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, smokeDir2, NULL, 0.1f);
+		CVector smokeDir3(rotOffset.x * 0.2f, rotOffset.y * 0.2f, 0.0f);
+		CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, smokeDir3, NULL, 0.1f);
+		CVector smokeDir4(rotOffset.x * 0.25f, rotOffset.y * 0.25f, 0.0f);
+		CParticle::AddParticle(PARTICLE_GUNSMOKE2, gunsmokePos, smokeDir4, NULL, 0.1f);
+	}
 
 	CEventList::RegisterEvent(EVENT_GUNSHOT, EVENT_ENTITY_PED, shooter, (CPed*)shooter, 1000);
 
@@ -1874,14 +1887,17 @@ CWeapon::FireShotgun(CEntity *shooter, CVector *fireSource)
 		1.0f, 0.8f, 0.0f, CPointLights::FOG_NONE, false);
 
 	float shooterAngle;
-	CVector targetPos;	// not used
+	CVector unused3, targetPos;	// not used
 	if (shooter->IsPed() && ((CPed*)shooter)->m_pPointGunAt != NULL) {
 		CEntity *threatAttack = ((CPed*)shooter)->m_pPointGunAt;
 		shooterAngle = CGeneral::GetAngleBetweenPoints(threatAttack->GetPosition().x, threatAttack->GetPosition().y, source.x, source.y);
-		targetPos = ((CPed*)shooter)->m_pPointGunAt->GetPosition();
+		targetPos.x = ((CPed*)shooter)->m_pPointGunAt->GetPosition().x;
+		targetPos.y = ((CPed*)shooter)->m_pPointGunAt->GetPosition().y;
+		targetPos.z = ((CPed*)shooter)->m_pPointGunAt->GetPosition().z;
+
 	} else {
-		shooterAngle = RADTODEG(shooter->GetForward().Heading());
-		targetPos = CVector(0.0f, 0.0f, 0.0f);
+		shooterAngle = RADTODEG(shooter->GetHeading());
+		targetPos.x = targetPos.y = targetPos.z = 0.0f;
 	}
 
 	bool quadDamage = false;

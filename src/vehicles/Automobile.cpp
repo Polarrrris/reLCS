@@ -1020,48 +1020,54 @@ CAutomobile::IsOpenTopCar()
 void
 CAutomobile::dmgDrawCarCollidingParticles(const CVector &pos, float amount)
 {
-	int i, n;
+	int n;
 
-	if(!GetIsOnScreen())
+	if (!GetIsOnScreen())
 		return;
 
 	n = (int)amount;
-	CVector speed = FindPlayerSpeed();	// unused
-	CVector v1, v2;
+	CVector speed = FindPlayerSpeed(); // unused
+	CVector v1;
 
-	int num = (n/20 + 4) & 0x1F;
-	for(i = 0; i < num; i++){
+	int numSparks = n / 20 + 4;
+	numSparks &= 0x1F;
+	for (int32 i = 0; i < numSparks; i++) {
+		CVector v2;
+		CVector &vec = v2; // the original has the address in a register, for z and for the dust
 		v2.x = CGeneral::GetRandomNumberInRange(-0.1f, 0.1f);
 		v2.y = CGeneral::GetRandomNumberInRange(-0.1f, 0.1f);
-		v2.z = 0.006f;
+		vec.z = 0.006f;
 		v1 = v2;
 		CParticle::AddParticle(PARTICLE_SPARK_SMALL, pos, v1);
 	}
 
-	num = n/20 + 2;
-	if(num > 15)
+	int num = n / 20 + 2;
+	if (num > 15)
 		num = 15;
-	for(i = 0; i < num; i++){
-		v2 = pos;
+	for (int32 i = 0; i < num; i++) {
+		CVector v2 = pos;
+		CVector &vec = v2;
 		v2.x += CGeneral::GetRandomNumberInRange(-1.2f, 1.2f);
 		v2.y += CGeneral::GetRandomNumberInRange(-1.2f, 1.2f);
 		v1 = v2;
-		v2.x = v2.y = v2.z = 0.0f;
-		CParticle::AddParticle(PARTICLE_CARCOLLISION_DUST, v1, v2, nil, 0.5f);
+		v2.x = 0.0f;
+		v2.y = 0.0f;
+		v2.z = 0.0f;
+		CParticle::AddParticle(PARTICLE_CARCOLLISION_DUST, v1, vec, nil, 0.5f);
 	}
 
-	num = n/50 + 1;
-	if(num > 10)
+	num = n / 50 + 1;
+	if (num > 10)
 		num = 10;
 	RslRGBA col = CVehicleModelInfo::mspInfo->vehicleColourTable[m_currentColour1];
-	for(i = 0; i < num; i++){
+	for (int32 i = 0; i < num; i++) {
 		v1.x = CGeneral::GetRandomNumberInRange(-0.25f, 0.25f);
 		v1.y = CGeneral::GetRandomNumberInRange(-0.25f, 0.25f);
 		v1.z = CGeneral::GetRandomNumberInRange(0.1f, 0.25f);
 		int frame = CGeneral::GetRandomNumberInRange(0, 4);
 		int rotSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
-		CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, v1, nil,
-			CGeneral::GetRandomNumberInRange(0.02f, 0.08f), col, rotSpeed, 0, frame);
+		CParticle::AddParticle(
+			PARTICLE_CAR_DEBRIS, pos, v1, nil, CGeneral::GetRandomNumberInRange(0.02f, 0.08f), col, rotSpeed, 0, frame);
 	}
 }
 

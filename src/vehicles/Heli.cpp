@@ -595,16 +595,19 @@ CHeli::Render()
 void
 CHeli::PreRenderAlways()
 {
-	CVector shadowPos(m_fSearchLightX, m_fSearchLightY, GetPosition().z);
+	CVector shadowPos;
+	shadowPos.x = m_fSearchLightX;
+	shadowPos.y = m_fSearchLightY;
+	shadowPos.z = GetPosition().z;
 	if(m_fSearchLightIntensity > 0.0f){
 		CShadows::StoreShadowToBeRendered(SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &shadowPos,
 			6.0f, 0.0f, 0.0f, -6.0f,
 			80*m_fSearchLightIntensity, 80*m_fSearchLightIntensity, 80*m_fSearchLightIntensity, 80*m_fSearchLightIntensity,
 			50.0f, true, 1.0f, nil, false);
 
-		CVector front;
+		CVector front, toPlayer;
 		front = GetMatrix() * CVector(0.0f, 7.0f, 0.0f);
-		CVector toPlayer = FindPlayerCoors() - front;
+		toPlayer = FindPlayerCoors() - front;
 		toPlayer.Normalise();
 		float intensity = m_fSearchLightIntensity*pTimeCycle->GetSpriteBrightness()*pTimeCycle->GetSpriteBrightness();
 		if(DotProduct(toPlayer, TheCamera.GetForward()) < -0.8f)
@@ -617,7 +620,7 @@ CHeli::PreRenderAlways()
 				CCoronas::FLARE_HEADLIGHTS, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 	}
 
-	CVector back;
+	CVector back, unused;
 	back = GetMatrix() * CVector(0.0f, -9.0f, 0.0f);
 	if(CTimer::GetTimeInMilliseconds() & 0x100)
 		CCoronas::RegisterCorona((uintptr)this + 2, 255, 0, 0, 255,
@@ -628,6 +631,7 @@ CHeli::PreRenderAlways()
 			back, 1.0f, 60.0f, CCoronas::TYPE_STAR,
 			CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 }
+
 
 RslObject*
 GetHeliElementObjectCB(RslObject *object, void *data)
@@ -733,34 +737,43 @@ CHeli::FindSwatPositionRelativeToHeli(int32 n)
 bool
 CHeli::SendDownSwat()
 {
-	if(m_numSwat == 0)
+	if (m_numSwat == 0)
 		return false;
-	if(!CStreaming::HasModelLoaded(MI_SWAT))
+	if (!CStreaming::HasModelLoaded(MI_SWAT))
 		return false;
-	if(CGeneral::GetRandomNumber() & 0x7F)
+	if (CGeneral::GetRandomNumber() & 0x7F)
 		return false;
-	if((GetPosition() - FindPlayerCoors()).Magnitude() > 50.0f)
+	if ((GetPosition() - FindPlayerCoors()).Magnitude() > 50.0f)
 		return false;
-	if(m_vecMoveSpeed.Magnitude() > 0.1f)
+	if (m_vecMoveSpeed.Magnitude() > 0.1f)
 		return false;
+
+	CVector pos;
 
 	CMatrix mat(GetMatrix());
-	CVector pos = Multiply3x3(mat, FindSwatPositionRelativeToHeli(m_numSwat-1)) + GetPosition();
+	pos = Multiply3x3(mat, FindSwatPositionRelativeToHeli(m_numSwat - 1));
+	pos += GetPosition();
+
+	float waterLevel;
 
 	float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, pos.z, nil);
-	if(Abs(FindPlayerCoors().z - groundZ) < 2.5f && CRopes::RegisterRope((uintptr)this + m_numSwat-1, pos, false)){
-		CCopPed *swat = (CCopPed*)CPopulation::AddPed(PEDTYPE_COP, 3, pos, 0, true);
-		swat->bUsesCollision = true;
+	if (Abs(FindPlayerCoors().z - groundZ) < 2.5f) {
+		if (CRopes::RegisterRope((uintptr)this + m_numSwat - 1, pos, false)) {
+		CCopPed *swat = (CCopPed *)CPopulation::AddPed(PEDTYPE_COP, 3, pos, 0, true);
+		swat->SetUsesCollision(false);
+		swat->SetUsesCollision(true);
 		swat->m_pRopeEntity = this;
 		RegisterReference(&swat->m_pRopeEntity);
-		swat->m_nRopeID = (uintptr)this + m_numSwat-1;
+		swat->m_nRopeID = (uintptr)this + m_numSwat - 1;
 		m_numSwat--;
 		m_aSwatState[m_numSwat] = 255;
-		CAnimManager::BlendAnimation((RslElementGroup*)swat->m_rslObject, ASSOCGRP_STD, ANIM_STD_ABSEIL, 4.0f);
+		CAnimManager::BlendAnimation((RslElementGroup *)swat->m_rslObject, ASSOCGRP_STD, ANIM_STD_ABSEIL, 4.0f);
 		return true;
+		}
 	}
 	return false;
 }
+
 
 
 void

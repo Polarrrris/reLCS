@@ -507,7 +507,7 @@ bool CCranes::DoesMilitaryCraneHaveThisOneAlready(uint32 mi)
 	return false;
 }
 
-void CCranes::RegisterCarForMilitaryCrane(uint32 mi)
+bool CCranes::RegisterCarForMilitaryCrane(uint32 mi)
 {
 	switch(mi){
 	case MI_FIRETRUCK: CarsCollectedMilitaryCrane |= 1; break;
@@ -517,8 +517,8 @@ void CCranes::RegisterCarForMilitaryCrane(uint32 mi)
 	case MI_RHINO: CarsCollectedMilitaryCrane |= 0x10; break;
 	case MI_BARRACKS: CarsCollectedMilitaryCrane |= 0x20; break;
 	case MI_POLICE: CarsCollectedMilitaryCrane |= 0x40; break;
-	default: return;
 	}
+	return false;
 }
 
 bool CCranes::HaveAllCarsBeenCollectedByMilitaryCrane()

@@ -174,6 +174,7 @@ class CAnimBlendAssocGroup { public:	// size 0x14
 	CAnimBlendAssociation *GetAnimation(uint32 id);
 	CAnimBlendAssociation *CopyAnimation(const char *name);
 	CAnimBlendAssociation *CopyAnimation(uint32 id);
+	int32 GetNumAssociations() const { return numAssociations; }
 };
 struct CAnimBlock { char name[20]; bool4 isLoaded; int16 refCount; int32 firstIndex, numAnims; void *chunk; };	// size 0x28, refCount at 0x18 ok
 struct RslStream;
@@ -181,7 +182,7 @@ struct AnimAssocDesc { int32 animId, flags; };
 struct AnimAssocDefinition { const char *name, *blockName; int32 modelIndex, numAnims; const char **animNames; AnimAssocDesc *animDescs; };	// size 0x18
 #define NUM_ANIM_ASSOC_GROUPS 84	// loops of CreateAnimAssocGroups and RemoveAnimBlock
 class CAnimManager { public:
-	static const AnimAssocDefinition ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS];	// 0x399A68
+	static AnimAssocDefinition ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS];	// 0x399A68
 	static CAnimBlock *GetAnimationBlock(const char *name);
 	static int32 GetAnimationBlockIndex(const char *name);
 	static CAnimBlendTree *GetAnimation(const char *name, CAnimBlock *block);

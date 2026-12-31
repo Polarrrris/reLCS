@@ -315,7 +315,8 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 		m_nTimer = CTimer::GetTimeInMilliseconds();
 		if((FindPlayerCoors() - m_vecPos).Magnitude() > 10.0f)
 			m_fRevenue += (float)(timePassed * m_nMoneySpeed) / SQR(1200.0f);
-		m_fRevenue = MinOp((float)m_nQuantity, m_fRevenue);
+		float *pRevenue = &m_fRevenue;
+		m_fRevenue = MinOp((float)m_nQuantity, *pRevenue);
 		if(m_fRevenue < 10.0f)
 			m_pObject->m_nCostValue = 0;
 		else
@@ -518,19 +519,20 @@ bool
 CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 playerId, uint8 unk)
 {
 	DebugPrintf("~~~~~ Player %d Picking up an item\n", playerId);
-	if(!m_pObject){
+	if (!m_pObject) {
 		DebugPrintf("Something, somewhere has gone horribly wrong.. %x\n", this);
 		return false;
 	}
 	bool result = false;
-	if(m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_PROPERTY && m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_PROPERTY_FORSALE)
+	if (m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_PROPERTY &&
+		m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_PROPERTY_FORSALE)
 		CPad::GetPad(0)->StartShake(120, 100);
 	eWeaponType weaponType = CPickups::WeaponForModel(m_pObject->GetModelIndex());
-	switch(m_eType){
+	switch (m_eType) {
 	case PICKUP_IN_SHOP:
-		if(CWorld::Players[playerId].m_nMoney >= CostOfWeapon[weaponType]){
-			if(!CPickups::GivePlayerGoodiesWithPickUpMI(m_pObject->GetModelIndex(), playerId)){
-				if(!player->DoesPlayerWantNewWeapon(weaponType, false))
+		if (CWorld::Players[playerId].m_nMoney >= CostOfWeapon[weaponType]) {
+			if (!CPickups::GivePlayerGoodiesWithPickUpMI(m_pObject->GetModelIndex(), playerId)) {
+				if (!player->DoesPlayerWantNewWeapon(weaponType, false))
 					break;
 				player->GiveWeapon(weaponType, AmmoForWeapon[weaponType], true);
 				player->m_nSelectedWepSlot = player->GetWeaponSlot(weaponType);
@@ -539,29 +541,27 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 			CWorld::Players[playerId].m_nMoney -= CostOfWeapon[weaponType];
 			result = true;
 			GetRidOfObjects();
-			m_bRemoved = true;
 			m_nTimer = CTimer::GetTimeInMilliseconds() + 5000;
-		}
-		else
+			m_bRemoved = true;
+		} else
 			CGarages::TriggerMessage("PU_MONY", -1, 6000, -1);
 		break;
 	case PICKUP_ON_STREET:
 	case PICKUP_ON_STREET_SLOW:
-		if(playerId >= 0 && !CPickups::GivePlayerGoodiesWithPickUpMI(m_pObject->GetModelIndex(), playerId)){
-			if(!player->DoesPlayerWantNewWeapon(weaponType, false))
+		if (playerId >= 0 && !CPickups::GivePlayerGoodiesWithPickUpMI(m_pObject->GetModelIndex(), playerId)) {
+			if (!player->DoesPlayerWantNewWeapon(weaponType, false))
 				break;
-			if(weaponType != WEAPONTYPE_UNARMED){
-				if(m_nQuantity != 0)
+			if (weaponType != WEAPONTYPE_UNARMED) {
+				if (m_nQuantity != 0)
 					player->GiveWeapon(weaponType, m_nQuantity, true);
-				else if(!m_bWasAmmoCollected)
+				else if (!m_bWasAmmoCollected)
 					player->GiveWeapon(weaponType, AmmoForWeapon_OnStreet[weaponType], true);
 				else
 					player->GiveWeapon(weaponType, 0, true);
-				if(player->m_nSelectedWepSlot == player->GetWeaponSlot(WEAPONTYPE_UNARMED))
+				if (player->m_nSelectedWepSlot == player->GetWeaponSlot(WEAPONTYPE_UNARMED))
 					player->m_nSelectedWepSlot = player->GetWeaponSlot(weaponType);
 				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON, m_pObject->GetModelIndex() - MI_GRENADE_);
-			}
-			else if(m_pObject->GetModelIndex() == gpModelIndices->MI_PICKUP_CAMERA && vehicle != nil){
+			} else if (m_pObject->GetModelIndex() == gpModelIndices->MI_PICKUP_CAMERA && vehicle != nil) {
 				DMAudio.PlayFrontEndSound(SOUND_PICKUP_BONUS, 0);
 				CPickups::bPickUpcamActivated = true;
 				CPickups::pPlayerVehicle = FindPlayerVehicle();
@@ -569,40 +569,40 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 				CPickups::StaticCamStartTime = CTimer::GetTimeInMilliseconds();
 			}
 		}
-		switch(m_eType){
-		case PICKUP_ON_STREET:
-			m_nTimer = CTimer::GetTimeInMilliseconds() + 30000;
-			break;
+		switch (m_eType) {
+		case PICKUP_ON_STREET: m_nTimer = CTimer::GetTimeInMilliseconds() + 30000; break;
 		case PICKUP_ON_STREET_SLOW:
-			if(m_pObject->GetModelIndex() == gpModelIndices->MI_PICKUP_BRIBE)
+			if (m_pObject->GetModelIndex() == gpModelIndices->MI_PICKUP_BRIBE)
 				m_nTimer = CTimer::GetTimeInMilliseconds() + 300000;
 			else
 				m_nTimer = CTimer::GetTimeInMilliseconds() + 360000;
 			break;
 		}
+		result = true;
 		GetRidOfObjects();
 		m_bRemoved = true;
 		DebugPrintf("REMOVED WEAPON FROM WORLD\n");
 		return true;
+		break;
 	case PICKUP_ONCE:
 	case PICKUP_ONCE_TIMEOUT:
 	case PICKUP_ONCE_TIMEOUT_SLOW:
-		if(playerId >= 0 && !CPickups::GivePlayerGoodiesWithPickUpMI(m_pObject->GetModelIndex(), playerId)){
-			if(!player->DoesPlayerWantNewWeapon(weaponType, false)){
+		if (playerId >= 0 && !CPickups::GivePlayerGoodiesWithPickUpMI(m_pObject->GetModelIndex(), playerId)) {
+			if (!player->DoesPlayerWantNewWeapon(weaponType, false)) {
 				ExtractAmmoFromPickup(player);
 				break;
 			}
-			if(weaponType != WEAPONTYPE_UNARMED){
-				if(m_nQuantity != 0)
+			if (weaponType != WEAPONTYPE_UNARMED) {
+				if (m_nQuantity != 0)
 					player->GiveWeapon(weaponType, m_nQuantity, true);
-				else if(m_bWasAmmoCollected)
+				else if (m_bWasAmmoCollected)
 					player->GiveWeapon(weaponType, 0, true);
 				else
 					player->GiveWeapon(weaponType, AmmoForWeapon[weaponType], true);
-				if(player->m_nSelectedWepSlot == player->GetWeaponSlot(WEAPONTYPE_UNARMED))
+				if (player->m_nSelectedWepSlot == player->GetWeaponSlot(WEAPONTYPE_UNARMED))
 					player->m_nSelectedWepSlot = player->GetWeaponSlot(weaponType);
 			}
-			if(m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_SAVEGAME)
+			if (m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_SAVEGAME)
 				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON, m_pObject->GetModelIndex() - MI_GRENADE_);
 			else
 				DMAudio.PlayFrontEndSound(169, 0);
@@ -613,19 +613,20 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 	case PICKUP_COLLECTABLE1:
 		CWorld::Players[playerId].m_nCollectedPackages++;
 		CWorld::Players[playerId].m_nMoney += 100;
-		if(CWorld::Players[playerId].m_nCollectedPackages == CWorld::Players[playerId].m_nTotalPackages){
+		if (CWorld::Players[playerId].m_nCollectedPackages == CWorld::Players[playerId].m_nTotalPackages) {
 			debug("All collectables have been picked up\n");
 			CGarages::TriggerMessage("CO_ALL", -1, 5000, -1);
 			CWorld::Players[CWorld::PlayerInFocus].m_nMoney += 100000;
-		}
-		else
-			CGarages::TriggerMessage("CO_ONE", CWorld::Players[CWorld::PlayerInFocus].m_nCollectedPackages, 5000, CWorld::Players[CWorld::PlayerInFocus].m_nTotalPackages);
+		} else
+			CGarages::TriggerMessage("CO_ONE", CWorld::Players[CWorld::PlayerInFocus].m_nCollectedPackages, 5000,
+				CWorld::Players[CWorld::PlayerInFocus].m_nTotalPackages);
 		Remove();
 		DMAudio.PlayFrontEndSound(SOUND_PICKUP_HIDDEN_PACKAGE, 0);
 		return true;
 	case PICKUP_MONEY:
 		CWorld::Players[playerId].m_nMoney += m_nQuantity;
 		sprintf(gString, "$%d", m_nQuantity);
+		result = true;
 		Remove();
 		DMAudio.PlayFrontEndSound(SOUND_PICKUP_MONEY, 0);
 		player->Say(122);
@@ -636,7 +637,7 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 		DMAudio.PlayFrontEndSound(SOUND_PICKUP_MONEY, 0);
 		break;
 	case PICKUP_PROPERTY_LOCKED:
-		if(!m_bWasControlMessageShown){
+		if (!m_bWasControlMessageShown) {
 			m_bWasControlMessageShown = true;
 			CHud::SetHelpMessage(TheText.Get(m_sTextKey), false, false, true);
 		}
@@ -644,24 +645,22 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 	case PICKUP_PROPERTY_FORSALE:
 		ModifyStringLabelForControlSetting(m_sTextKey);
 		CMessages::InsertNumberInString(TheText.Get(m_sTextKey), m_nQuantity, 0, 0, 0, 0, 0, gUString);
-		if(!CHud::IsHelpMessageBeingDisplayed())
+		if (!CHud::IsHelpMessageBeingDisplayed())
 			CHud::SetHelpMessage(gUString, false, false, true);
-		if(CollectPickupBuffer == 0)
+		if (CollectPickupBuffer == 0)
 			break;
-		if(CTheScripts::IsPlayerOnAMission())
+		if (CTheScripts::IsPlayerOnAMission())
 			CHud::SetHelpMessage(TheText.Get("PROP_2"), true, false, true);
-		else if(CWorld::Players[CWorld::PlayerInFocus].m_nMoney >= m_nQuantity){
+		else if (CWorld::Players[CWorld::PlayerInFocus].m_nMoney >= m_nQuantity) {
 			CWorld::Players[CWorld::PlayerInFocus].m_nMoney -= m_nQuantity;
 			CHud::SetHelpMessage(nil, true, false, true);
 			result = true;
 			Remove();
-		}
-		else
+		} else
 			CHud::SetHelpMessage(TheText.Get("PROP_1"), true, false, true);
 		break;
 	case PICKUP_19:
-	case PICKUP_ONCE_TIMEOUT_SECONDS:
-		break;
+	case PICKUP_ONCE_TIMEOUT_SECONDS: break;
 	}
 	return result;
 }
@@ -705,156 +704,141 @@ void
 CPickups::DoPickUpEffects(CEntity *entity)
 {
 	int16 colorId = 0;
-	CPickup *pickup = FindPickUpForThisObject((CObject*)entity);
-	bool doInnerGlow = false;
+	CPickup *pickup = FindPickUpForThisObject((CObject *)entity);
 	bool doOuterGlow = true;
-	if(!pickup)
+	bool doInnerGlow = false;
+	if (!pickup)
 		return;
 
-	if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_KILLFRENZY){
-		if(CTheScripts::IsPlayerOnAMission() || CDarkel::FrenzyOnGoing())
+	if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_KILLFRENZY) {
+		if (CTheScripts::IsPlayerOnAMission() || CDarkel::FrenzyOnGoing())
 			entity->bDoNotRender = true;
 		else
 			entity->bDoNotRender = false;
 	}
 
-	if(entity->bDoNotRender == false){
-		if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_ADRENALINE || entity->GetModelIndex() == gpModelIndices->MI_PICKUP_CAMERA){
+	if (entity->bDoNotRender == false) {
+		if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_ADRENALINE ||
+			entity->GetModelIndex() == gpModelIndices->MI_PICKUP_CAMERA) {
 			colorId = 37;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_BODYARMOUR){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_BODYARMOUR) {
 			colorId = WEAPONTYPE_ARMOUR;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_BRIBE){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_BRIBE) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_INFO || entity->GetModelIndex() == gpModelIndices->MI_PICKUP_KILLFRENZY){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_INFO ||
+			entity->GetModelIndex() == gpModelIndices->MI_PICKUP_KILLFRENZY) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_HEALTH || entity->GetModelIndex() == gpModelIndices->MI_PICKUP_BONUS){
-			doInnerGlow = true;
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_HEALTH ||
+			entity->GetModelIndex() == gpModelIndices->MI_PICKUP_BONUS) {
 			doOuterGlow = false;
+			doInnerGlow = true;
 			colorId = WEAPONTYPE_HEALTH;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_PROPERTY){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_PROPERTY) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_PROPERTY_FORSALE){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_PROPERTY_FORSALE) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_REVENUE){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_REVENUE) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_SAVEGAME){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_SAVEGAME) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_CLOTHES){
-			doInnerGlow = true;
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_CLOTHES) {
 			doOuterGlow = false;
+			doInnerGlow = true;
 			colorId = 37;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[0]){
-			doInnerGlow = true;
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[0]) {
 			doOuterGlow = false;
+			doInnerGlow = true;
 			colorId = 37;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[1]){
-			doInnerGlow = true;
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[1]) {
 			doOuterGlow = false;
+			doInnerGlow = true;
 			colorId = 37;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[2]){
-			doInnerGlow = true;
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[2]) {
 			doOuterGlow = false;
+			doInnerGlow = true;
 			colorId = 37;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[3]){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[3]) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else if(entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[4]){
+		} else if (entity->GetModelIndex() == gpModelIndices->MI_PICKUP_RACE[4]) {
 			doInnerGlow = true;
 			doOuterGlow = false;
-		}
-		else
+		} else
 			colorId = WeaponForModel(entity->GetModelIndex());
 
 		CVector pos = pickup->m_vecPos;
-		if(doOuterGlow){
+		if (doOuterGlow) {
 			bool corona1 = false;
 			bool corona2 = false;
 			int timerVal = (CTimer::GetTimeInMilliseconds() >> 9) & 7;
 
-			if(timerVal < 3)
+			if (timerVal < 3)
 				corona1 = false;
-			else if(timerVal == 3)
+			else if (timerVal == 3)
 				corona1 = (CGeneral::GetRandomNumber() & 3) != 0;
 			else
 				corona1 = true;
 
 			timerVal = (timerVal - 1) & 7;
-			if(timerVal < 3)
+			if (timerVal < 3)
 				corona2 = false;
-			else if(timerVal == 3)
+			else if (timerVal == 3)
 				corona2 = (CGeneral::GetRandomNumber() & 3) != 0;
 			else
 				corona2 = true;
 
-			if(((CObject*)entity)->bAmmoCollected){
+			if (((CObject *)entity)->bAmmoCollected) {
 				corona2 = false;
 				corona1 = false;
 			}
 
-			if(corona1){
-				CCoronas::RegisterCorona((uintptr)entity,
-					aPickupColors[colorId].r * 0.45f, aPickupColors[colorId].g * 0.45f, aPickupColors[colorId].b * 0.45f,
-					255, pos, -0.76f, 65.0f,
-					CCoronas::TYPE_HEX, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF,
-					0.0f, false, -0.4f);
-				CShadows::StoreStaticShadow((uintptr)entity,
-					SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &pos, 2.0f, 0.0f, 0.0f, -2.0f, 0,
-					aPickupColors[colorId].r * 0.3f, aPickupColors[colorId].g * 0.3f, aPickupColors[colorId].b * 0.3f,
-					4.0f, 1.0f, 40.0f, false, 0.0f);
-				float radius = (CGeneral::GetRandomNumber() & 0xF) * 0.1f + 3.0f;
-				CPointLights::AddLight(CPointLights::LIGHT_POINT, pos, CVector(0.0f, 0.0f, 0.0f), radius, aPickupColors[colorId].r / 256.0f, aPickupColors[colorId].g / 256.0f, aPickupColors[colorId].b / 256.0f, CPointLights::FOG_NONE, true);
-			}else
-				CCoronas::RegisterCorona((uintptr)entity, 0, 0, 0, 255, pos, -0.57f, 65.0f, CCoronas::TYPE_HEX, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+			if (corona1) {
+				CCoronas::RegisterCorona((uintptr)entity, aPickupColors[colorId].r * 0.45f,
+					aPickupColors[colorId].g * 0.45f, aPickupColors[colorId].b * 0.45f, 255, pos, -0.76f, 65.0f,
+					CCoronas::TYPE_HEX, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF,
+					CCoronas::STREAK_OFF, 0.0f, false, -0.4f);
+				CShadows::StoreStaticShadow((uint32)entity, SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &pos, 2.0f, 0.0f,
+					0.0f, -2.0f, 0, aPickupColors[colorId].r * 0.3f, aPickupColors[colorId].g * 0.3f,
+					aPickupColors[colorId].b * 0.3f, 4.0f, 1.0f, 40.0f, false, 0.0f);
+				CPointLights::AddLight(CPointLights::LIGHT_POINT, pos, CVector(0.0f, 0.0f, 0.0f),
+					(CGeneral::GetRandomNumber() & 0xF) * 0.1f + 3.0f, aPickupColors[colorId].r / 256.0f,
+					aPickupColors[colorId].g / 256.0f, aPickupColors[colorId].b / 256.0f, CPointLights::FOG_NONE, true);
+			} else
+				CCoronas::RegisterCorona((uintptr)entity, 0, 0, 0, 255, pos, -0.57f, 65.0f, CCoronas::TYPE_HEX,
+					CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 
-			if(corona2){
-				CCoronas::RegisterCorona(
-					(uintptr)entity + 1,
-					aPickupColors[colorId].r * 0.55f, aPickupColors[colorId].g * 0.55f, aPickupColors[colorId].b * 0.55f,
-					255,
-					pos,
-					-0.6f,
-					65.0f,
-					CCoronas::TYPE_HEX, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF,
-					0.0f, false, -0.4f);
-				if(!corona1)
-					CShadows::StoreStaticShadow((uintptr)entity, SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &pos, 2.0f, 0.0f, 0.0f, -2.0f, 0,
-						aPickupColors[colorId].r * 0.25f, aPickupColors[colorId].g * 0.25f, aPickupColors[colorId].b * 0.25f,
-						4.0f, 1.0f, 40.0f, false, 0.0f);
-			}else
-				CCoronas::RegisterCorona((uintptr)entity + 1, 0, 0, 0, 255, pos, -0.45f, 65.0f, CCoronas::TYPE_HEX, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+			if (corona2) {
+				CCoronas::RegisterCorona((uintptr)entity + 1, aPickupColors[colorId].r * 0.55f,
+					aPickupColors[colorId].g * 0.55f, aPickupColors[colorId].b * 0.55f, 255, pos, -0.6f, 65.0f,
+					CCoronas::TYPE_HEX, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF,
+					CCoronas::STREAK_OFF, 0.0f, false, -0.4f);
+				if (!corona1)
+					CShadows::StoreStaticShadow((uintptr)entity, SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &pos, 2.0f,
+						0.0f, 0.0f, -2.0f, 0, aPickupColors[colorId].r * 0.25f, aPickupColors[colorId].g * 0.25f,
+						aPickupColors[colorId].b * 0.25f, 4.0f, 1.0f, 40.0f, false, 0.0f);
+			} else
+				CCoronas::RegisterCorona((uintptr)entity + 1, 0, 0, 0, 255, pos, -0.45f, 65.0f, CCoronas::TYPE_HEX,
+					CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 		}
 
-		CObject *object = (CObject*)entity;
-		if(object->bPickupObjWithMessage || object->bOutOfStock || object->m_nBonusValue || object->m_nCostValue){
-			
-			float dist = (TheCamera.GetPosition() - entity->GetPosition()).Magnitude2D();
+		CObject *object = (CObject *)entity;
+		if (object->bPickupObjWithMessage || object->bOutOfStock || object->m_nBonusValue || object->m_nCostValue) {
+			float dist = Sqrt(SQR(TheCamera.GetPosition().x - entity->GetPosition().x) + SQR(TheCamera.GetPosition().y - entity->GetPosition().y));
 			const float MAXDIST = 14.0f;
 
-			if(dist < MAXDIST && NumMessages < NUMPICKUPMESSAGES){
+			if (dist < MAXDIST && NumMessages < NUMPICKUPMESSAGES) {
 				CVector vecOut;
 				float fDistX, fDistY;
-				if(CSprite::CalcScreenCoors(entity->GetPosition() + CVector(0.0f, 0.0f, 1.2f), &vecOut, &fDistX, &fDistY, true)){
+				if (CSprite::CalcScreenCoors(
+						CVector(entity->GetPosition().x, entity->GetPosition().y, entity->GetPosition().z + 1.2f),
+						&vecOut, &fDistX, &fDistY, true)) {
 					aMessages[NumMessages].m_pos.x = vecOut.x * 0.75f;
 					aMessages[NumMessages].m_pos.y = vecOut.y;
 					aMessages[NumMessages].m_dist.x = fDistX;
@@ -864,7 +848,10 @@ CPickups::DoPickUpEffects(CEntity *entity)
 					aMessages[NumMessages].m_color.g = aPickupColors[colorId].g;
 					aMessages[NumMessages].m_color.b = aPickupColors[colorId].b;
 					aMessages[NumMessages].m_color.a = (1.0f - dist / MAXDIST) * 255.0f;
-					aMessages[NumMessages].m_bOutOfStock = object->bOutOfStock;
+						if (object->bOutOfStock)
+						aMessages[NumMessages].m_bOutOfStock = true;
+					else
+						aMessages[NumMessages].m_bOutOfStock = false;
 					aMessages[NumMessages].m_quantity = object->m_nBonusValue;
 					aMessages[NumMessages].money = object->m_nCostValue;
 					NumMessages++;
@@ -874,31 +861,32 @@ CPickups::DoPickUpEffects(CEntity *entity)
 
 		uint32 model = entity->GetModelIndex();
 		CColModel *colModel = entity->GetColModel();
-		float lengthX = colModel->boundingBox.max.x - colModel->boundingBox.min.x;
-		float lengthY = colModel->boundingBox.max.y - colModel->boundingBox.min.y;
-		float lengthZ = colModel->boundingBox.max.z - colModel->boundingBox.min.z;
-		float maxDimension = MaxOp(MaxOp(lengthZ, lengthY), lengthX);
-		if(maxDimension <= 0.0f)
+		float lengthY = colModel->boundingBox.GetMax().y - colModel->boundingBox.GetMin().y;
+		float lengthX = -colModel->boundingBox.min.x + colModel->boundingBox.max.x;
+		float lengthZ = colModel->boundingBox.GetMax().z - colModel->boundingBox.GetMin().z;
+		float maxDimension = FMax(FMax(lengthZ, lengthY), lengthX);
+		if (maxDimension <= 0.0f)
 			return;
 
-		float scale = (MaxOp(1.2f / maxDimension, 1.0f) - 1.0f) * 0.6f + 1.0f;
-		if(model == MI_MINIGUN || model == MI_MINIGUN2)
+		float scale = FMax(1.2f / maxDimension, 1.0f);
+		scale = (scale - 1.0f) * 0.6f + 1.0f;
+		if (model == MI_MINIGUN || model == MI_MINIGUN2)
 			scale = 1.2f;
 
 		float angle = (float)(CTimer::GetTimeInMilliseconds() & 0x7FF) * (2.0f * EFFECT_PI / 0x800);
 		float c = cosf(angle) * scale;
 		float s = sinf(angle) * scale;
-		entity->GetRight().x = c;
-		entity->GetRight().y = s;
-		entity->GetRight().z = 0.0f;
-		entity->GetForward().x = -s;
-		entity->GetForward().y = c;
-		entity->GetForward().z = 0.0f;
-		entity->GetUp().x = 0.0f;
-		entity->GetUp().y = 0.0f;
-		entity->GetUp().z = scale;
+		entity->rx = c;
+		entity->ry = s;
+		entity->rz = 0.0f;
+		entity->fx = -s;
+		entity->fy = c;
+		entity->fz = 0.0f;
+		entity->ux = 0.0f;
+		entity->uy = 0.0f;
+		entity->uz = scale;
 
-		if(entity->GetModelIndex() == MI_MINIGUN2){
+		if (entity->GetModelIndex() == MI_MINIGUN2) {
 			CMatrix matrix1;
 			CMatrix matrix2;
 			entity->px = pickup->m_vecPos.x;
@@ -906,46 +894,37 @@ CPickups::DoPickUpEffects(CEntity *entity)
 			entity->pz = pickup->m_vecPos.z;
 			matrix1.SetRotateX(0.0f);
 			matrix1.Rotate(DEGTORAD(4.477f), DEGTORAD(-29.731f), DEGTORAD(-1.064f));
-			matrix1.Translate(0.829f, -0.001f, 0.226f);
-			*(CMatrix*)entity = *(CMatrix*)entity * matrix1;
+			matrix1.Translate(CVector(0.829f, -0.001f, 0.226f));
+			*(CMatrix *)entity = *(CMatrix *)entity * matrix1;
 		}
 
-		if(doOuterGlow){
+		if (doOuterGlow) {
 			CVector scale;
-			CColModel *colModel = entity->GetColModel();
-			if(lengthX == maxDimension)
-				scale = CVector(colModel->boundingBox.max.x - colModel->boundingBox.min.x, 0.0f, 0.0f);
-			else if(lengthY == maxDimension)
-				scale = CVector(0.0f, colModel->boundingBox.max.y - colModel->boundingBox.min.y, 0.0f);
+			CVector pos;
+			if (lengthX == maxDimension)
+				scale = CVector(
+					entity->GetColModel()->boundingBox.max.x - entity->GetColModel()->boundingBox.min.x, 0.0f, 0.0f);
+			else if (lengthY == maxDimension)
+				scale = CVector(
+					0.0f, entity->GetColModel()->boundingBox.max.y - entity->GetColModel()->boundingBox.min.y, 0.0f);
 			else
-				scale = CVector(0.0f, 0.0f, colModel->boundingBox.max.z - colModel->boundingBox.min.z);
+				scale = CVector(
+					0.0f, 0.0f, entity->GetColModel()->boundingBox.max.z - entity->GetColModel()->boundingBox.min.z);
 
-			for(int i = 0; i < 4; i++){
-				CVector pos = *entity * (scale * ((float)i / 3.0f));
-				CCoronas::RegisterCorona(
-					(uintptr)entity + 8 + i,
-					aPickupColors[colorId].r * 0.15f,
-					aPickupColors[colorId].g * 0.15f,
-					aPickupColors[colorId].b * 0.15f,
-					255,
-					pos,
-					-1.0f,
-					65.0f,
-					CCoronas::TYPE_STAR, CCoronas::FLARE_NONE,
-					CCoronas::REFLECTION_OFF,
-					CCoronas::LOSCHECK_OFF,
-					CCoronas::STREAK_OFF,
-					0.0f,
-					false,
-					-0.5f);
+			for (int i = 0; i < 4; i++) {
+				pos = scale * ((float)i / 3.0f);
+				pos = *entity * pos;
+				CCoronas::RegisterCorona((uintptr)entity + 8 + i, aPickupColors[colorId].r * 0.15f,
+					aPickupColors[colorId].g * 0.15f, aPickupColors[colorId].b * 0.15f, 255, pos, -1.0f, 65.0f,
+					CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF,
+					CCoronas::STREAK_OFF, 0.0f, false, -0.5f);
 			}
 		}
 
-		if(doInnerGlow)
-			CCoronas::RegisterCorona(
-				(uintptr)entity + 9,
-				82, 94, 150, 255, entity->GetPosition(), -1.2f, 50.0f,
-				CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_ON, 0.0f);
+		if (doInnerGlow)
+			CCoronas::RegisterCorona((uintptr)entity + 9, 82, 94, 150, 255, entity->GetPosition(), -1.2f, 50.0f,
+				CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF,
+				CCoronas::STREAK_ON, 0.0f);
 	}
 }
 

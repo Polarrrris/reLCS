@@ -1259,45 +1259,48 @@ CBoat::AddWakePoint(CVector point)
 void
 CBoat::FillBoatList()
 {
-	for(int32 i = 0; i < 4; i++)
-		apNodeWakeGeneratingBoats[i] = 0;
-	int16 frameId = 0;
+	int16 frameId;
+	for (frameId = 0; frameId < 4; frameId++)
+		apNodeWakeGeneratingBoats[frameId] = 0;
+	frameId = 0;
 	float camPosX = TheCamera.GetPosition().x;
 	float camPosY = TheCamera.GetPosition().y;
 	float camFwdX = TheCamera.GetForward().x;
 	float camFwdY = TheCamera.GetForward().y;
 	float camDist = Sqrt(SQR(camFwdX) + SQR(camFwdY));
-	if(camDist > 0.0f){
+	if (camDist > 0.0f) {
 		camFwdX /= camDist;
 		camFwdY /= camDist;
 	}
-	int32 i = CPools::GetVehiclePool()->GetSize();
-	while(i--){
-		CBoat *boat = (CBoat*)CPools::GetVehiclePool()->GetSlot(i);
-		if(boat && boat->m_vehType == VEHICLE_TYPE_BOAT && boat->m_nNumWakePoints != 0){
+	CVehiclePool *pool = CPools::GetVehiclePool();
+	int32 i = pool->GetSize();
+	while (i--) {
+		CBoat *boat = (CBoat *)pool->GetSlot(i);
+		if (boat && boat->m_vehType == VEHICLE_TYPE_BOAT && boat->m_nNumWakePoints != 0) {
 			float dx = boat->GetPosition().x - camPosX;
 			float dy = boat->GetPosition().y - camPosY;
-			float distToCam = camFwdX*dx + camFwdY*dy;
-			if(distToCam > 100.0f || distToCam < -15.0f)
+			float distToCam = camFwdX * dx + camFwdY * dy;
+			if (distToCam > 100.0f || distToCam < -15.0f)
 				continue;
 			float distSq = SQR(dx) + SQR(dy);
-			if(distSq > SQR(70.0f))
+			if (distSq > SQR(70.0f))
 				continue;
-			if(frameId < 4)
-				apNodeWakeGeneratingBoats[frameId++] = boat;
-			else{
+			if (frameId < 4) {
+				apNodeWakeGeneratingBoats[frameId] = boat;
+				frameId++;
+			} else {
 				float nearest = 999999.9f;
 				int16 frameId2 = -1;
-				for(int16 j = 0; j < 4; j++){
+				for (int16 j = 0; j < 4; j++) {
 					float ddx = apNodeWakeGeneratingBoats[j]->GetPosition().x - camPosX;
 					float ddy = apNodeWakeGeneratingBoats[j]->GetPosition().y - camPosY;
 					float tmpDistSq = SQR(ddx) + SQR(ddy);
-					if(tmpDistSq < nearest){
+					if (tmpDistSq < nearest) {
 						nearest = tmpDistSq;
 						frameId2 = j;
 					}
 				}
-				if(frameId2 != -1 && (distSq < nearest || boat->GetStatus() == STATUS_PLAYER))
+				if (frameId2 != -1 && (distSq < nearest || boat->GetStatus() == STATUS_PLAYER))
 					apNodeWakeGeneratingBoats[frameId2] = boat;
 			}
 		}

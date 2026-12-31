@@ -125,7 +125,7 @@ void SetPrimitive(int32 context, uint32 bits);	// 0x29E188
 void SetPrimitiveBits(int32 context, uint32 bits, int32 on);	// 0x29E228
 void SetMinFilter(int32 context, uint32 filter);	// 0x29ED28
 void SetMagFilter(int32 context, uint32 filter);	// 0x29ED98
-void LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uint32 numMipmaps, bool alpha, uint8 transparency, const void *data, uint32 swizzled);	// 0x29E278, this and the next: names ours
+void LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uint32 numMipmaps, bool alpha, uint32 transparency, const void *data, uint32 swizzled);	// 0x29E278, this and the next: names ours
 void SetTextureInMemory(int32 context, uint32 format, uint32 bufferWidth, uint32 logWidth, uint32 logHeight, bool alpha, uint32 address);	// 0x29E8A8
 void LoadClut(int32 context, const void *data, int32 format, int32 numColours, int32 flush);	// 0x29E9B0
 uint64 GetTex0(int32 context);	// 0x29EC88

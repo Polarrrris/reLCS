@@ -1175,7 +1175,7 @@ static const char *aVic7Names[] = {
 	"VIC7_prod_with_foot",
 };
 
-const AnimAssocDefinition CAnimManager::ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS] = {	// 0x399A68
+AnimAssocDefinition CAnimManager::ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS] = {	// 0x399A68
 	{ "man", "ped", 1, 169, aManNames, aManDescs },	// ASSOCGRP_STD
 	{ "van", "van", 1, 8, aVanNames, aVanDescs },	// ASSOCGRP_VAN
 	{ "coach", "coach", 1, 5, aCoachNames, aCoachDescs },	// ASSOCGRP_COACH
@@ -1412,7 +1412,7 @@ CAnimManager::BlendAnimation(RslElementGroup *group, AssocGroupId groupId, Anima
 void
 CAnimManager::CreateAnimAssocGroups()
 {
-	int32 i, j;
+	int32 i; uint32 j;
 
 	for(i = 0; i < NUM_ANIM_ASSOC_GROUPS; i++){
 		mspInst->assocGroups[i].groupId = i;
@@ -1426,7 +1426,7 @@ CAnimManager::CreateAnimAssocGroups()
 		RslAnimBlendElementGroupInit(group);
 		mspInst->assocGroups[i].firstAnimId = ms_aAnimAssocDefinitions[i].animDescs[0].animId;
 		mspInst->assocGroups[i].CreateAssociations(ms_aAnimAssocDefinitions[i].blockName, group, ms_aAnimAssocDefinitions[i].animNames, ms_aAnimAssocDefinitions[i].numAnims);
-		for(j = 0; (uint32)j < (uint32)mspInst->assocGroups[i].numAssociations; j++){
+		for(j = 0; j < mspInst->assocGroups[i].GetNumAssociations(); j++){
 			const AnimAssocDesc *desc = &ms_aAnimAssocDefinitions[i].animDescs[j];
 			mspInst->assocGroups[i].GetAnimation(desc->animId)->SetFlags(desc->flags);
 		}

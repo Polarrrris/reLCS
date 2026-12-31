@@ -359,6 +359,14 @@ static inline void GetTrianglePoints(const CColModel *col, int32 i, CVector &a, 
 	GetVertex(verts, tri.c).Get(c);
 }
 
+inline void
+GetTrianglePoints(const CompressedVector *verts, const CColTriangle &tri, CVector &a, CVector &b, CVector &c)	// name ours
+{
+	GetVertex(verts, tri.a).Get(a);
+	GetVertex(verts, tri.b).Get(b);
+	GetVertex(verts, tri.c).Get(c);
+}
+
 void CGlass::RenderEntityInGlass(CEntity *entity)
 {
 	CObject *object = (CObject*)entity;
@@ -611,6 +619,7 @@ void CGlass::WindowRespondsToExplosion(CEntity *entity, CVector point)
 void CGlass::CarWindscreenShatters(CVehicle *vehicle, bool)
 {
 	CVector v[6];
+	CVector planeNormal, vec1, vec2;
 	float proj1[6];
 	float proj2[6];
 
@@ -622,34 +631,29 @@ void CGlass::CarWindscreenShatters(CVehicle *vehicle, bool)
 	CColTriangle *trib = nil;
 	int16 triIndex = -1;
 	for(int32 i = 0; i < col->numTriangles; i++){
-		CColTriangle *tri = &col->triangles[i];
-		if(tri->surface == SURFACE_GLASS){
-			if(tria){
-				trib = tri;
+		if(col->triangles[i].surface == SURFACE_GLASS){
+			if(tria == nil){
+				tria = &col->triangles[i];
+				triIndex = i;
+			}else{
+				trib = &col->triangles[i];
 				break;
 			}
-			triIndex = i;
-			tria = tri;
 		}
 	}
 	if(trib == nil)
 		return;
 
-	CVector planeNormal;
 	col->trianglePlanes[triIndex].GetNormal(planeNormal);
 	planeNormal = Multiply3x3(*vehicle, planeNormal);
 
-	CVector vec1 = CrossProduct(vehicle->GetRight(), planeNormal);
+	vec1 = CrossProduct(vehicle->GetRight(), planeNormal);
 	vec1.Normalise();
-	CVector vec2 = CrossProduct(planeNormal, vehicle->GetUp());
+	vec2 = CrossProduct(planeNormal, vehicle->GetUp());
 	vec2.Normalise();
 
-	GetVertex(col->vertices, tria->a).Get(v[0]);
-	GetVertex(col->vertices, tria->b).Get(v[1]);
-	GetVertex(col->vertices, tria->c).Get(v[2]);
-	GetVertex(col->vertices, trib->a).Get(v[3]);
-	GetVertex(col->vertices, trib->b).Get(v[4]);
-	GetVertex(col->vertices, trib->c).Get(v[5]);
+	GetTrianglePoints(col->vertices, *tria, v[0], v[1], v[2]);
+	GetTrianglePoints(col->vertices, *trib, v[3], v[4], v[5]);
 
 	v[0] = *vehicle * v[0];
 	v[1] = *vehicle * v[1];
@@ -672,9 +676,9 @@ void CGlass::CarWindscreenShatters(CVehicle *vehicle, bool)
 	proj2[5] = DotProduct(v[5], vec2);
 
 	int32 originIndex = 0;
+	float origin = proj1[0] + proj2[0];
 	float max1 = proj1[0];
 	float max2 = proj2[0];
-	float origin = proj1[0] + proj2[0];
 	for(int16 i = 1; i < 6; i++){
 		float o = proj1[i] + proj2[i];
 		if(o < origin){
@@ -687,15 +691,11 @@ void CGlass::CarWindscreenShatters(CVehicle *vehicle, bool)
 			max2 = proj2[i];
 	}
 
-	float bound1 = max1 - proj1[originIndex];
-	float bound2 = max2 - proj2[originIndex];
+	max1 -= proj1[originIndex];
+	max2 -= proj2[originIndex];
 
-	CVector pos = v[originIndex];
-	CVector up = bound1 * vec1;
-	CVector right = bound2 * vec2;
-	CVector speed = vehicle->m_vecMoveSpeed;
-	CVector center = v[originIndex] + (0.5f * bound1) * vec1 + (0.5f * bound2) * vec2;
-	GeneratePanesForWindow(2, pos, up, right, speed, center, 0.1f, false, false, 2, true);
+	GeneratePanesForWindow(2, v[originIndex], max1 * vec1, max2 * vec2, vehicle->m_vecMoveSpeed,
+		v[originIndex] + (0.5f * max1) * vec1 + (0.5f * max2) * vec2, 0.1f, false, false, 2, true);
 
 	PlayOneShotScriptObject(SCRIPT_SOUND_GLASS_BREAK_L, vehicle->GetPosition());
 }

@@ -617,88 +617,93 @@ inline bool8 cAudioManager::IsPhoneCallActive()
 void cAudioManager::ProcessActiveQueues()
 {
 	CVector position;
+	uint8 i, j, index;
+	int64 flag;
 	uint8 channelOffset = 0;
-	bool8 flag;
-	uint8 i, j;
-	tSound *act;
-	int32 emittingVol;
-	for(i = 0; i < m_nActiveSamples; i++){
-		m_aRequestedQueue[m_nActiveQueue][i].m_bIsBeingPlayed = FALSE;
-		m_asActiveSamples[i].m_bIsBeingPlayed = FALSE;
+	tSound *sample = nil, *act = nil;
+	int32 emittingVol = 0;
+	for (index = 0; index < m_nActiveSamples; index++) {
+		m_aRequestedQueue[m_nActiveQueue][index].m_bIsBeingPlayed = FALSE;
+		m_asActiveSamples[index].m_bIsBeingPlayed = FALSE;
 	}
-	for(i = 0; i < m_nRequestedCount[m_nActiveQueue]; i++){
-		tSound &sample = m_aRequestedQueue[m_nActiveQueue][m_aRequestedOrderList[m_nActiveQueue][i]];
-		if(sample.m_nSampleIndex != NO_SAMPLE){
-			for(j = 0; j < m_nActiveSamples; j++){
+	for (i = 0; i < m_nRequestedCount[m_nActiveQueue]; i++) {
+		index = m_aRequestedOrderList[m_nActiveQueue][i];
+		sample = &m_aRequestedQueue[m_nActiveQueue][index];
+		if (sample->m_nSampleIndex != NO_SAMPLE) {
+			for (j = 0; j < m_nActiveSamples; j++) {
 				act = &m_asActiveSamples[j];
-				if(sample.m_nEntityIndex == act->m_nEntityIndex && sample.m_nCounter == act->m_nCounter && sample.m_nSampleIndex == act->m_nSampleIndex){
-					if(sample.m_nLoopCount != 0){
-						if(m_FrameCounter & 1)
+				if (sample->m_nEntityIndex == act->m_nEntityIndex && sample->m_nCounter == act->m_nCounter &&
+					sample->m_nSampleIndex == act->m_nSampleIndex) {
+					if (sample->m_nLoopCount != 0) {
+						if (m_FrameCounter & 1)
 							flag = j & 1;
 						else
 							flag = (j & 1) ^ 1;
-						if(flag && !SampleManager.GetChannelUsedFlag(j)){
-							sample.m_bIsPlayingFinished = TRUE;
+						if (flag && !SampleManager.GetChannelUsedFlag(j)) {
+							sample->m_bIsPlayingFinished = TRUE;
 							act->m_nSampleIndex = NO_SAMPLE;
 							act->m_nEntityIndex = AEHANDLE_NONE;
 							act->m_bIsPlayingFinished = TRUE;
 							continue;
 						}
 					}
-					sample.m_bIsBeingPlayed = TRUE;
+					sample->m_bIsBeingPlayed = TRUE;
 					act->m_bIsBeingPlayed = TRUE;
-					sample.m_nVolumeChange = -1;
-					if(sample.m_bStatic || (sample.m_nLoopCount == 0 && !SampleManager.GetChannelUsedFlag(j))){
-						sample.m_bIsBeingPlayed = FALSE;
+					sample->m_nVolumeChange = -1;
+					if (sample->m_bStatic || (sample->m_nLoopCount == 0 && !SampleManager.GetChannelUsedFlag(j))) {
+						sample->m_bIsBeingPlayed = FALSE;
 						act->m_bIsBeingPlayed = FALSE;
 						continue;
 					}
-					int32 freq = sample.m_nFrequency;
-					if(sample.m_bIs2D){
-						emittingVol = m_bDoubleVolume ? 2 * Min<int32>(sample.m_nVolume, 63) : sample.m_nVolume;
+					int32 freq = sample->m_nFrequency;
+					if (sample->m_bIs2D) {
+						emittingVol = m_bDoubleVolume ? 2 * Min<int32>(sample->m_nVolume, 63) : sample->m_nVolume;
 						SampleManager.SetChannelFrequency(j, freq);
-						SampleManager.SetChannelPan(j, sample.m_nPan);
-						SampleManager.SetChannelVolume(j, emittingVol, SampleManager.UsesMusicVolume(act->m_nSampleIndex) != 0);
-					}else{
-						float position2 = sample.m_fDistance;
+						SampleManager.SetChannelPan(j, sample->m_nPan);
+						SampleManager.SetChannelVolume(
+							j, emittingVol, SampleManager.UsesMusicVolume(act->m_nSampleIndex) != 0);
+					} else {
+						float position2 = sample->m_fDistance;
 						float position1 = act->m_fDistance;
 						act->m_fDistance = position2;
-						freq = ComputeDopplerEffectedFrequency(sample.m_nFrequency, position1, position2, sample.m_fSpeedMultiplier);
-						sample.m_nFrequency = freq;
+						freq = ComputeDopplerEffectedFrequency(
+							sample->m_nFrequency, position1, position2, sample->m_fSpeedMultiplier);
+						sample->m_nFrequency = freq;
 						CTimer::GetIsSlowMotionActive();
 						freq = act->m_nFrequency;
-						if(sample.m_nFrequency != freq){
-							freq = Clamp2(sample.m_nFrequency, freq, 6000);
+						if (sample->m_nFrequency != freq) {
+							freq = Clamp2(sample->m_nFrequency, freq, 6000);
 							act->m_nFrequency = freq;
-							if(CTimer::GetIsSlowMotionActive())
+							if (CTimer::GetIsSlowMotionActive())
 								freq = freq * 0.75f;
 							SampleManager.SetChannelFrequency(j, freq);
 						}
 						int32 vol = act->m_nVolume;
-						if(sample.m_nVolume != vol){
-							vol = Clamp2(sample.m_nVolume, vol, 10);
+						if (sample->m_nVolume != vol) {
+							vol = Clamp2(sample->m_nVolume, vol, 10);
 							act->m_nVolume = vol;
 						}
 						emittingVol = m_bDoubleVolume ? 2 * Min<int32>(vol, 63) : vol;
-						if(IsPhoneCallActive())
-							SampleManager.SetChannelVolume(j, (uint8)(emittingVol * m_nGlobalSfxVolumeMultiplier / 127), false);
-						else{
-							if(m_nGlobalSfxVolumeMultiplier < 127)
+						if (IsPhoneCallActive())
+							SampleManager.SetChannelVolume(
+								j, (uint8)(emittingVol * m_nGlobalSfxVolumeMultiplier / 127), false);
+						else {
+							if (m_nGlobalSfxVolumeMultiplier < 127)
 								emittingVol = emittingVol * m_nGlobalSfxVolumeMultiplier / 127;
 							SampleManager.SetChannelVolume(j, (uint8)emittingVol, false);
 						}
-						TranslateEntity(&sample.m_vecPos, &position);
+						TranslateEntity(&sample->m_vecPos, &position);
 						int32 pan = act->m_nPan;
-						int32 newPan = ComputePan(sample.m_MaxDistance, &position);
-						if(newPan != pan){
+						int32 newPan = ComputePan(sample->m_MaxDistance, &position);
+						if (newPan != pan) {
 							pan = Clamp2(newPan, pan, 10);
 							act->m_nPan = pan;
 						}
 						SampleManager.SetChannelPan(j, (uint8)pan);
-						if(m_bIsSurround){
+						if (m_bIsSurround) {
 							int32 mix = act->m_nFrontRearPan;
-							int32 newMix = ComputeFrontRearMix(sample.m_MaxDistance, &position);
-							if(newMix != mix){
+							int32 newMix = ComputeFrontRearMix(sample->m_MaxDistance, &position);
+							if (newMix != mix) {
 								mix = Clamp2(newMix, mix, 10);
 								act->m_nFrontRearPan = mix;
 							}
@@ -710,57 +715,64 @@ void cAudioManager::ProcessActiveQueues()
 			}
 		}
 	}
-	for(j = 0; j < m_nActiveSamples; j++){
+	for (j = 0; j < m_nActiveSamples; j++) {
 		act = &m_asActiveSamples[j];
-		if(act->m_nSampleIndex != NO_SAMPLE && !act->m_bIsBeingPlayed){
+		if (act->m_nSampleIndex != NO_SAMPLE && !act->m_bIsBeingPlayed) {
 			SampleManager.StopChannel(j);
 			act->m_nSampleIndex = NO_SAMPLE;
 			act->m_nEntityIndex = AEHANDLE_NONE;
 		}
 	}
-	for(i = 0; i < m_nRequestedCount[m_nActiveQueue]; i++){
-		tSound &sample = m_aRequestedQueue[m_nActiveQueue][m_aRequestedOrderList[m_nActiveQueue][i]];
-		if(!sample.m_bIsBeingPlayed && !sample.m_bIsPlayingFinished && m_asAudioEntities[sample.m_nEntityIndex].m_bIsUsed && sample.m_nSampleIndex < NO_SAMPLE){
-			if(sample.m_nCounter > 255 && sample.m_nLoopCount != 0 && sample.m_nReflectionDelay != 0){	// reflection
-				sample.m_nFramesToPlay = 1;
-				sample.m_nReflectionDelay--;
-			}else{
-				for(j = 0; j < m_nActiveSamples; j++){
+	for (i = 0; i < m_nRequestedCount[m_nActiveQueue]; i++) {
+		index = m_aRequestedOrderList[m_nActiveQueue][i];
+		sample = &m_aRequestedQueue[m_nActiveQueue][index];
+		if (!sample->m_bIsBeingPlayed && !sample->m_bIsPlayingFinished &&
+			m_asAudioEntities[sample->m_nEntityIndex].m_bIsUsed && sample->m_nSampleIndex < NO_SAMPLE) {
+			if (sample->m_nCounter > 255 && sample->m_nLoopCount != 0 && sample->m_nReflectionDelay != 0) { // reflection
+				sample->m_nReflectionDelay--;
+				sample->m_nFramesToPlay = 1;
+			} else {
+				for (j = 0; j < m_nActiveSamples; j++) {
 					uint8 k = (j + m_nChannelOffset) % m_nActiveSamples;
 					act = &m_asActiveSamples[k];
-					if(!act->m_bIsBeingPlayed){
-						if(sample.m_nLoopCount != 0){
-							uint32 samplesPerFrame = sample.m_nFrequency / m_nTimeSpent;
-							SampleManager.GetSampleLength(sample.m_nSampleIndex);
-							if(samplesPerFrame == 0)
+					if (!act->m_bIsBeingPlayed) {
+						if (sample->m_nLoopCount != 0) {
+							uint32 samplesPerFrame = sample->m_nFrequency / m_nTimeSpent;
+							SampleManager.GetSampleLength(sample->m_nSampleIndex);
+							if (samplesPerFrame == 0)
 								continue;
-							sample.m_nFramesToPlay = 1;
+							sample->m_nFramesToPlay = 1;
 						}
 						channelOffset++;
-						memcpy(act, &sample, sizeof(tSound));
-						if(!act->m_bIs2D){
+						memcpy(act, sample, sizeof(tSound));
+						if (!act->m_bIs2D) {
 							TranslateEntity(&act->m_vecPos, &position);
 							act->m_nPan = ComputePan(act->m_MaxDistance, &position);
 						}
-						emittingVol = m_bDoubleVolume ? 2 * Min<int32>(act->m_nVolume, 63) : act->m_nVolume;
+						if (m_bDoubleVolume) {
+							int32 x = act->m_nVolume;
+							emittingVol = 2 * Min<int32>(x, 63);
+						} else
+							emittingVol = act->m_nVolume;
 						SampleManager.InitialiseChannel(k, act->m_nSampleIndex, act->m_nBankIndex, 0, act->unk_51 != 0);
 						uint32 freq = act->m_nFrequency;
-						if(!act->m_bIs2D && CTimer::GetIsSlowMotionActive())
+						if (!act->m_bIs2D && CTimer::GetIsSlowMotionActive())
 							freq = freq * 0.75f;
 						SampleManager.SetChannelFrequency(k, freq);
-						if(IsPhoneCallActive() && !act->m_bIs2D)
-							SampleManager.SetChannelVolume(k, (uint8)(emittingVol * m_nGlobalSfxVolumeMultiplier / 127), false);
-						else{
-							if(m_nGlobalSfxVolumeMultiplier < 127)
+						if (IsPhoneCallActive() && !act->m_bIs2D)
+							SampleManager.SetChannelVolume(
+								k, (uint8)(emittingVol * m_nGlobalSfxVolumeMultiplier / 127), false);
+						else {
+							if (m_nGlobalSfxVolumeMultiplier < 127)
 								emittingVol = emittingVol * m_nGlobalSfxVolumeMultiplier / 127;
 							SampleManager.SetChannelVolume(k, (uint8)emittingVol, false);
 						}
 						SampleManager.SetChannelPan(k, act->m_nPan);
-						if(m_bIsSurround)
+						if (m_bIsSurround)
 							SampleManager.SetChannelFrontRearPan(k, act->m_nFrontRearPan);
 						SampleManager.StartChannel(k);
-						sample.m_bIsBeingPlayed = TRUE;
-						sample.m_nVolumeChange = -1;
+						sample->m_bIsBeingPlayed = TRUE;
+						sample->m_nVolumeChange = -1;
 						act->m_bIsBeingPlayed = TRUE;
 						break;
 					}

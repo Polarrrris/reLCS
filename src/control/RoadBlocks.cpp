@@ -100,16 +100,21 @@ void CRoadBlocks::GenerateRoadBlocks()
 
 bool CRoadBlocks::GenerateRoadBlockCopsForCar(CVehicle *pVehicle, int32 roadBlockType)
 {
-	CMatrix tmp;	// unused
-	const CVector vecRoadBlockOffets[6] = { CVector(-1.5f, 1.8f, 0.0f), CVector(-1.5f, -1.8f, 0.0f), CVector(1.5f, 1.8f, 0.0f),
-		CVector(1.5f, -1.8f, 0.0f), CVector(-1.5f, 0.0f, 0.0f), CVector(1.5f, 0.0f, 0.0f) };
-	CEntity *pEntityToAttack = FindPlayerVehicle() ? (CEntity*)FindPlayerVehicle() : (CEntity*)CWorld::Players[CWorld::PlayerInFocus].m_pPed;
+	CMatrix tmp; // unused
+	const CVector vecRoadBlockOffets[6] = { CVector(-1.5f, 1.8f, 0.0f), CVector(-1.5f, -1.8f, 0.0f),
+		CVector(1.5f, 1.8f, 0.0f), CVector(1.5f, -1.8f, 0.0f), CVector(-1.5f, 0.0f, 0.0f), CVector(1.5f, 0.0f, 0.0f) };
+	CEntity *pEntityToAttack;
+	if (FindPlayerVehicle())
+		pEntityToAttack = FindPlayerVehicle();
+	else
+		pEntityToAttack = CWorld::Players[CWorld::PlayerInFocus].m_pPed;
 	float fRadius = pVehicle->GetBoundRadius() / CModelInfo::GetColModel(MI_POLICE)->boundingSphere.radius;
-	for(int32 i = 0; i < 2; i++){
-		CVector posForZ = *pVehicle * (fRadius * vecRoadBlockOffets[i + 2 * roadBlockType]);
-		int32 modelInfoId = MI_COP;
-		eCopType copType = COP_STREET;
-		switch(pVehicle->GetModelIndex()){
+	for (int32 i = 0; i < 2; i++) {
+		CVector posForZ;
+		posForZ = *pVehicle * (fRadius * vecRoadBlockOffets[i + 2 * roadBlockType]);
+		int32 modelInfoId;
+		eCopType copType;
+		switch (pVehicle->GetModelIndex()) {
 		case MI_ENFORCER:
 			copType = COP_SWAT;
 			modelInfoId = MI_SWAT;
@@ -122,13 +127,17 @@ bool CRoadBlocks::GenerateRoadBlockCopsForCar(CVehicle *pVehicle, int32 roadBloc
 			copType = COP_ARMY;
 			modelInfoId = MI_ARMY;
 			break;
+		default:
+			copType = COP_STREET;
+			modelInfoId = MI_COP;
+			break;
 		}
 		CCopPed *pCopPed;
-		if(CStreaming::HasModelLoaded(modelInfoId)){
+		if (CStreaming::HasModelLoaded(modelInfoId)) {
 			pCopPed = new CCopPed(copType);
-			if(copType == COP_STREET)
+			if (copType == COP_STREET)
 				pCopPed->SetCurrentWeapon(WEAPONTYPE_COLT45);
-		}else{
+		} else {
 			pCopPed = new CCopPed(COP_STREET);
 			pCopPed->SetCurrentWeapon(WEAPONTYPE_COLT45);
 		}
@@ -141,30 +150,37 @@ bool CRoadBlocks::GenerateRoadBlockCopsForCar(CVehicle *pVehicle, int32 roadBloc
 		pCopPed->bNotAllowedToDuck = false;
 		pCopPed->m_nExtendedRangeTimer = CTimer::GetTimeInMilliseconds() + 10000;
 		pCopPed->m_nRoadblockVeh = pVehicle;
-		pVehicle->RegisterReference((CEntity**)&pCopPed->m_nRoadblockVeh);
-		pCopPed->bCrouchWhenShooting = roadBlockType == 2 ? false : true;
-		if(pEntityToAttack){
+		pVehicle->RegisterReference((CEntity **)&pCopPed->m_nRoadblockVeh);
+		if (roadBlockType == 2)
+			pCopPed->bCrouchWhenShooting = false;
+		else
+			pCopPed->bCrouchWhenShooting = true;
+		if (pEntityToAttack) {
 			pCopPed->SetWeaponLockOnTarget(pEntityToAttack);
 			pCopPed->SetAttack(pEntityToAttack);
 		}
 		pCopPed->m_pMyVehicle = pVehicle;
-		pVehicle->RegisterReference((CEntity**)&pCopPed->m_pMyVehicle);
+		pVehicle->RegisterReference((CEntity **)&pCopPed->m_pMyVehicle);
 		pCopPed->bCullExtraFarAway = true;
-		CVisibilityComponents::SetElementGroupAlpha((RslElementGroup*)pCopPed->m_rslObject, 0);
+		CVisibilityComponents::SetElementGroupAlpha((RslElementGroup *)pCopPed->m_rslObject, 0);
 		CWorld::Add(pCopPed);
 	}
 	return true;
 }
 
+
 void CRoadBlocks::CreateRoadBlockBetween2Points(CVector point1, CVector point2)
 {
-	CVector forward = point2 - point1;
-	CVector pos = (point1 + point2) * 0.5f;
-	float distBetween = forward.Magnitude();
-	CVector dir = forward;
-	dir.Normalise();
-	CVector right(dir.y, -dir.x, 0.0f);
+	CVector forward, pos, dir, right;
 	CMatrix tmp;
+	forward = point2 - point1;
+	float distBetween = forward.Magnitude();
+	pos = (point1 + point2) * 0.5f;
+	dir = forward;
+	dir.Normalise();
+	right.x = dir.y;
+	right.y = -dir.x;
+	right.z = 0.0f;
 	right.Normalise();
 	if(DotProduct(FindPlayerCoors() - pos, right) < 0.0f){
 		right.x = -right.x;
@@ -172,6 +188,9 @@ void CRoadBlocks::CreateRoadBlockBetween2Points(CVector point1, CVector point2)
 		right.z = -right.z;
 	}
 
+	int16 colliding;
+	float angle, offset;
+	int32 i;
 	int32 vehicleId;
 	if(FindPlayerPed()->m_Wanted.AreArmyRequired())
 		vehicleId = MI_BARRACKS;
@@ -183,26 +202,29 @@ void CRoadBlocks::CreateRoadBlockBetween2Points(CVector point1, CVector point2)
 		vehicleId = MI_POLICE;
 
 	float fModelRadius = 2.0f * CModelInfo::GetColModel(vehicleId)->boundingSphere.radius + 0.25f;
-	int32 numRoadblockVehicles = Min((int32)(distBetween / fModelRadius), 6);
-	for(int32 i = 0; i < numRoadblockVehicles; i++){
-		float offset = (i - numRoadblockVehicles * 0.5f) * fModelRadius;
+	int32 numRoadblockVehicles = distBetween / fModelRadius;
+	numRoadblockVehicles = Min(numRoadblockVehicles, 6);
+	for(i = 0; i < numRoadblockVehicles; i++){
+		offset = (i - numRoadblockVehicles * 0.5f) * fModelRadius;
 		tmp.SetTranslate(0.0f, 0.0f, 0.0f);
-		tmp.rx = -dir.y;
-		tmp.ry = dir.x;
-		tmp.rz = 0.0f;
 		tmp.fx = dir.x;
 		tmp.fy = dir.y;
 		tmp.fz = dir.z;
+		tmp.rx = -dir.y;
+		tmp.ry = dir.x;
+		tmp.rz = 0.0f;
 		tmp.ux = 0.0f;
 		tmp.uy = 0.0f;
 		tmp.uz = 1.0f;
-		tmp.RotateZ(((CGeneral::GetRandomNumber() & 0xFF) - 128.0f) * 0.003f);
+		angle = ((CGeneral::GetRandomNumber() & 0xFF) - 128.0f) * 0.003f;
+		tmp.RotateZ(angle);
 		if(CGeneral::GetRandomNumber() & 1)
 			tmp.RotateZ(PI);
 		tmp.GetPosition() = pos + offset * dir;
 		tmp.pz += 0.6f;
-		int16 colliding;
-		CWorld::FindObjectsKindaColliding(CVector(tmp.GetPosition()), CModelInfo::GetColModel(vehicleId)->boundingSphere.radius - 0.25f, false, &colliding, 2, nil, false, true, true, false, false);
+
+		CVector testPos(tmp.GetPosition());
+		CWorld::FindObjectsKindaColliding(testPos, CModelInfo::GetColModel(vehicleId)->boundingSphere.radius - 0.25f, false, &colliding, 2, nil, false, true, true, false, false);
 		if(colliding == 0){
 			CAutomobile *pVehicle = new CAutomobile(vehicleId, RANDOM_VEHICLE);
 			pVehicle->SetStatus(STATUS_ABANDONED);
@@ -216,7 +238,8 @@ void CRoadBlocks::CreateRoadBlockBetween2Points(CVector point1, CVector point2)
 			pVehicle->bIsLocked = false;
 			pVehicle->AutoPilot.m_nCarMission = MISSION_NONE;
 			pVehicle->AutoPilot.m_nTempAction = TEMPACT_NONE;
-			pVehicle->AutoPilot.m_nCurrentLane = pVehicle->AutoPilot.m_nNextLane = 0;
+			pVehicle->AutoPilot.m_nCurrentLane = 0;
+			pVehicle->AutoPilot.m_nNextLane = 0;
 			pVehicle->AutoPilot.m_fMaxTrafficSpeed = 0.0f;
 			pVehicle->AutoPilot.m_nCruiseSpeed = 0;
 			pVehicle->bExtendedRange = true;
@@ -238,37 +261,39 @@ void CRoadBlocks::CreateRoadBlockBetween2Points(CVector point1, CVector point2)
 
 	int32 numBarriers = distBetween / ROADBLOCK_OBJECT_WIDTH;
 	CStreaming::RequestModel(gpModelIndices->MI_ROADWORKBARRIER1, STREAMFLAGS_DONT_REMOVE);
-	if(!CStreaming::HasModelLoaded(gpModelIndices->MI_ROADWORKBARRIER1))
-		return;
-	for(int32 i = 0; i < numBarriers; i++){
-		float offset = (i - numBarriers * 0.5f) * ROADBLOCK_OBJECT_WIDTH;
-		tmp.SetTranslate(0.0f, 0.0f, 0.0f);
-		tmp.rx = -dir.y;
-		tmp.ry = dir.x;
-		tmp.rz = 0.0f;
-		tmp.fx = dir.x;
-		tmp.fy = dir.y;
-		tmp.fz = dir.z;
-		tmp.ux = 0.0f;
-		tmp.uy = 0.0f;
-		tmp.uz = 1.0f;
-		tmp.RotateZ(((CGeneral::GetRandomNumber() & 0xFF) - 128.0f) * 0.003f);
-		tmp.GetPosition() = pos + offset * dir + right * 5.0f;
-		tmp.px += (CGeneral::GetRandomNumber() & 0xF) * 0.1f;
-		tmp.py += (CGeneral::GetRandomNumber() & 0xF) * 0.1f;
-		bool found;
-		tmp.pz = CWorld::FindGroundZFor3DCoord(tmp.px, tmp.py, tmp.pz + 2.0f, &found);
-		if(found){
-			CColModel *colModel = CModelInfo::GetColModel(gpModelIndices->MI_ROADWORKBARRIER1);
-			tmp.pz -= colModel->boundingBox.min.z;
-			int16 colliding;
-			CWorld::FindObjectsKindaColliding(CVector(tmp.GetPosition()), colModel->boundingSphere.radius, false, &colliding, 2, nil, false, true, true, false, false);
-			if(colliding == 0){
-				CObject *pObject = new CObject(gpModelIndices->MI_ROADWORKBARRIER1, true);
-				*(CMatrix*)pObject = tmp;
-				pObject->ObjectCreatedBy = TEMP_OBJECT;
-				pObject->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 600000;
-				CWorld::Add(pObject);
+	if(CStreaming::HasModelLoaded(gpModelIndices->MI_ROADWORKBARRIER1)){
+		for(i = 0; i < numBarriers; i++){
+			offset = (i - numBarriers * 0.5f) * ROADBLOCK_OBJECT_WIDTH;
+			tmp.SetTranslate(0.0f, 0.0f, 0.0f);
+			tmp.fx = dir.x;
+			tmp.fy = dir.y;
+			tmp.fz = dir.z;
+			tmp.rx = -dir.y;
+			tmp.ry = dir.x;
+			tmp.rz = 0.0f;
+			tmp.ux = 0.0f;
+			tmp.uy = 0.0f;
+			tmp.uz = 1.0f;
+			angle = ((CGeneral::GetRandomNumber() & 0xFF) - 128.0f) * 0.003f;
+			tmp.RotateZ(angle);
+			tmp.GetPosition() = pos + offset * dir + right * 5.0f;
+			tmp.px += (CGeneral::GetRandomNumber() & 0xF) * 0.1f;
+			tmp.py += (CGeneral::GetRandomNumber() & 0xF) * 0.1f;
+			bool found;
+			tmp.pz = CWorld::FindGroundZFor3DCoord(tmp.px, tmp.py, tmp.pz + 2.0f, &found);
+			if(found){
+				tmp.pz -= CModelInfo::GetColModel(gpModelIndices->MI_ROADWORKBARRIER1)->boundingBox.min.z;
+
+				CVector testPos(tmp.GetPosition());
+				float radius = CModelInfo::GetColModel(gpModelIndices->MI_ROADWORKBARRIER1)->boundingSphere.radius;
+				CWorld::FindObjectsKindaColliding(testPos, radius, false, &colliding, 2, nil, false, true, true, false, false);
+				if(colliding == 0){
+					CObject *pObject = new CObject(gpModelIndices->MI_ROADWORKBARRIER1, true);
+					*(CMatrix*)pObject = tmp;
+					pObject->ObjectCreatedBy = TEMP_OBJECT;
+					pObject->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 600000;
+					CWorld::Add(pObject);
+				}
 			}
 		}
 	}

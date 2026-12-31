@@ -1109,7 +1109,7 @@ void cAudioManager::ProcessCesna(cVehicleParams &params)
 
 void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle *veh)
 {
-	static const int32 GearFreqAdj[] = { 6000, 6000, 3400, 1200, 0, -1000 };	// 391E70
+	static const int32 GearFreqAdj[] = { 6000, 6000, 3400, 1200, 0, -1000 }; // 391E70
 	int32 accelerateState;
 	bool slowingDown;
 	uint8 channelUsed;
@@ -1130,9 +1130,10 @@ void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle
 	int32 bank;
 	char buf[100];
 	uint8 vol, wheelsOnGround, engineSoundType;
-	if(m_bIsSurround) nChannel = 21;
+	if (m_bIsSurround)
+		nChannel = 21;
 	float velocityChangeForAudio, gasPedalAudio, time;
-	if(bPlayerJustEnteredCar){
+	if (bPlayerJustEnteredCar) {
 		bPlayerJustEnteredCar = FALSE;
 		LastAccel = 0;
 		CurrentPretendGear = 1;
@@ -1141,7 +1142,7 @@ void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle
 		nCruising = 0;
 		bAccelSampleStopped = TRUE;
 	}
-	if(MusicManager.PlayerInCar()){
+	if (MusicManager.PlayerInCar()) {
 		accelerateState = Pads[0].GetAccelerate();
 		brakeState = Pads[0].GetBrake();
 	} else {
@@ -1149,95 +1150,120 @@ void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle
 		brakeState = 0;
 	}
 	slowingDown = false;
-	if(params.m_fVelocityChange < -0.001f) slowingDown = true;
+	if (params.m_fVelocityChange < -0.001f)
+		slowingDown = true;
 	channelUsed = SampleManager.GetChannelUsedFlag(nChannel);
-	gasPedalAudio = MaxF(MinF((params.m_fVelocityChange + params.m_fVelocityChange) / params.m_pTransmission->fMaxVelocity, 1.0f), 0.0f);
-	switch(MODEL(params.m_pVehicle)){
-	case 203: case 204: case 206:
+	gasPedalAudio = MaxF(
+		MinF((params.m_fVelocityChange + params.m_fVelocityChange) / params.m_pTransmission->fMaxVelocity, 1.0f), 0.0f);
+	switch (MODEL(params.m_pVehicle)) {
+	case 203:
+	case 204:
+	case 206:
 		CurrentPretendGear = params.m_pTransmission->nNumberOfGears;
 		currentGear = CurrentPretendGear;
-		if(params.m_pVehicle->bIsHandbrakeOn){
+		if (params.m_pVehicle->bIsHandbrakeOn) {
 			nCruising = 0;
 			LastAccel = 0;
 			accelerateState = 0;
 			brakeState = 0;
-		} else nCruising = 1;
+		} else
+			nCruising = 1;
 		isMoped = true;
 		break;
-	default:
-		currentGear = params.m_pVehicle->m_nCurrentGear;
-		break;
+	default: currentGear = params.m_pVehicle->m_nCurrentGear; break;
 	}
-	switch(params.m_VehicleType){
+	switch (params.m_VehicleType) {
 	case VEHICLE_TYPE_CAR:
-		wheelsOnGround = ((CAutomobile*)params.m_pVehicle)->m_nDriveWheelsOnGround;
-		wheelsOnGroundPrev = ((CAutomobile*)params.m_pVehicle)->m_nDriveWheelsOnGroundPrev;
-		gasPedalAudioPtr = &((CAutomobile*)params.m_pVehicle)->m_fGasPedalAudio;
-		velocityChangeForAudio = ((CAutomobile*)params.m_pVehicle)->m_fVelocityChangeForAudio;
+		wheelsOnGround = ((CAutomobile *)params.m_pVehicle)->m_nDriveWheelsOnGround;
+		wheelsOnGroundPrev = ((CAutomobile *)params.m_pVehicle)->m_nDriveWheelsOnGroundPrev;
+		gasPedalAudioPtr = &((CAutomobile *)params.m_pVehicle)->m_fGasPedalAudio;
+		velocityChangeForAudio = ((CAutomobile *)params.m_pVehicle)->m_fVelocityChangeForAudio;
 		vehicle = params.m_pVehicle;
 		break;
 	case VEHICLE_TYPE_BIKE:
-		wheelsOnGround = ((CBike*)params.m_pVehicle)->m_nDriveWheelsOnGround;
-		wheelsOnGroundPrev = ((CBike*)params.m_pVehicle)->m_nDriveWheelsOnGroundPrev;
-		velocityChangeForAudio = ((CBike*)params.m_pVehicle)->m_fVelocityChangeForAudio;
-		gasPedalAudioPtr = &((CBike*)params.m_pVehicle)->m_fGasPedalAudio;
+		wheelsOnGround = ((CBike *)params.m_pVehicle)->m_nDriveWheelsOnGround;
+		wheelsOnGroundPrev = ((CBike *)params.m_pVehicle)->m_nDriveWheelsOnGroundPrev;
+		velocityChangeForAudio = ((CBike *)params.m_pVehicle)->m_fVelocityChangeForAudio;
+		gasPedalAudioPtr = &((CBike *)params.m_pVehicle)->m_fGasPedalAudio;
 		vehicle = params.m_pVehicle;
 		break;
 	default:
 		debug(" ** AUDIOLOG: Unrecognised vehicle type %d in ProcessVehicleEngine() * \n", params.m_VehicleType);
 		return;
 	}
-	if(params.m_fVelocityChange != 0.0f){
+	if (params.m_fVelocityChange != 0.0f) {
 		time = vehicle->m_vecMoveSpeed.z / params.m_fVelocityChange;
-		if(time > 0.0f) freqModifier = -(int32)(uint32)(MinF(0.2f, time) * 15000.0f);
-		else freqModifier = (uint32)(MaxF(-0.2f, time) * -15000.0f);
-		if(slowingDown) freqModifier = -freqModifier;
-	} else freqModifier = 0;
-	wheelSpinFreq = (uint32)(nWheelSpinFreq * (MinA(fWheelSpinLimit, params.unk_1C) / fWheelSpinLimit));
+		if (time > 0.0f)
+			freqModifier = -(int32)(uint32)(MinF(0.2f, time) * 15000.0f);
+		else
+			freqModifier = (uint32)(MaxF(-0.2f, time) * -15000.0f);
+		if (slowingDown)
+			freqModifier = -freqModifier;
+	} else
+		freqModifier = 0;
 	lostTraction = false;
-	if(params.unk_1C > fWheelSpinLimit) lostTraction = true;
-	if(params.m_VehicleType == VEHICLE_TYPE_BIKE){
-		if(((CBike*)vehicle)->bExtraSpeed) freqModifier += 1400;
-		freqModifier += (int32)(nBikeLeanFreq * Abs(Sin(((CBike*)vehicle)->m_fLeanLRAngle)));
+	if (params.unk_1C > fWheelSpinLimit)
+		lostTraction = true;
+	float spin = MinF(fWheelSpinLimit, params.unk_1C);
+	wheelSpinFreq = (uint32)(nWheelSpinFreq * (spin / fWheelSpinLimit));
+	lostTraction = false;
+	if (params.unk_1C > fWheelSpinLimit)
+		lostTraction = true;
+	if (params.m_VehicleType == VEHICLE_TYPE_BIKE) {
+		if (((CBike *)vehicle)->bExtraSpeed)
+			freqModifier += 1400;
+		freqModifier += (int32)(nBikeLeanFreq * Abs(Sin(((CBike *)vehicle)->m_fLeanLRAngle)));
 	}
 	engineSoundType = aVehicleSettings[params.m_nIndex].m_nBank;
 	bank = engineSoundType - 4;
 	sprintf(buf, "Vehicle Index = %i\n", params.m_nIndex);
 	baseSample = gBankStartSample[engineSoundType] - gBankStartSample[4];
-	if(accelerateState > 0){
-		if(nCruising > 0){
-PlayCruising:
+	if (accelerateState > 0) {
+		if (nCruising > 0) {
+		PlayCruising:
 			bAccelSampleStopped = TRUE;
-			if(!isMoped && (accelerateState < 150 || wheelsOnGround == 0 || brakeState > 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction || currentGear < params.m_pTransmission->nNumberOfGears - 1)) nCruising = 0;
+			if (!isMoped &&
+				(accelerateState < 150 || wheelsOnGround == 0 || brakeState > 0 || params.m_pVehicle->bIsHandbrakeOn ||
+					lostTraction || currentGear < params.m_pTransmission->nNumberOfGears - 1))
+				nCruising = 0;
 			else {
-				if(accelerateState < 220 || params.m_fVelocityChange + 0.001f < velocityChangeForAudio){
-					if(nCruising > 3) nCruising--;
-				} else if(nCruising < 800) nCruising++;
+				if (accelerateState < 220 || params.m_fVelocityChange + 0.001f < velocityChangeForAudio) {
+					if (nCruising > 3)
+						nCruising--;
+				} else if (nCruising < 800)
+					nCruising++;
 				int32 baseFreq = wheelSpinFreq + 22050;
 				freq = freqModifier + baseFreq;
 				freq += nCruising * 27;
 				uint32 cruiseFreq = freq;
-				AddPlayerCarSample(127, engineSoundType == SFX_BANK_TRUCK ? cruiseFreq >> 1 : cruiseFreq, baseSample + 5524, engineSoundType, 64, TRUE, params);
+				AddPlayerCarSample(127, engineSoundType == SFX_BANK_TRUCK ? cruiseFreq >> 1 : cruiseFreq,
+					baseSample + 5524, engineSoundType, 64, TRUE, params);
 			}
 		} else {
 			//! MAYBE: how the tests for it are nested is chosen for the match
 			bool stuckInSand;
-			if(params.m_VehicleType == VEHICLE_TYPE_CAR){
-				if(((CAutomobile*)params.m_pVehicle)->bStuckInSand)
+			if (params.m_VehicleType == VEHICLE_TYPE_CAR) {
+				if (((CAutomobile *)params.m_pVehicle)->bStuckInSand)
 					stuckInSand = true;
 				else
 					stuckInSand = false;
-			}else
+			} else
 				stuckInSand = false;
-			if(accelerateState < 150 || wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction ||
-				(currentGear < 2 && params.m_fVelocityChange - velocityChangeForAudio < 0.01f) || brakeState > 0){
-				if(((wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction) && !stuckInSand) || brakeState > 0){
-					if((wheelsOnGround == 0 && wheelsOnGroundPrev != 0) || (((params.m_pVehicle->bIsHandbrakeOn && !bHandbrakeOnLastFrame) || (lostTraction && !bLostTractionLastFrame)) && wheelsOnGround != 0))
+			if (accelerateState < 150 || wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction ||
+				(currentGear < 2 && params.m_fVelocityChange - velocityChangeForAudio < 0.01f) || brakeState > 0) {
+				if (((wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction) && !stuckInSand) ||
+					brakeState > 0) {
+					if ((wheelsOnGround == 0 && wheelsOnGroundPrev != 0) ||
+						(((params.m_pVehicle->bIsHandbrakeOn && !bHandbrakeOnLastFrame) ||
+							 (lostTraction && !bLostTractionLastFrame)) &&
+							wheelsOnGround != 0))
 						*gasPedalAudioPtr *= 0.6f;
 					freqModifier = 0;
 					wheelSpinFreq = 0;
-					if(engineSoundType == 22 || engineSoundType == 23) freq = (uint32)(*gasPedalAudioPtr * 15000.0f) + 14000;
-					else freq = (uint32)(*gasPedalAudioPtr * 25000.0f) + 14000;
+					if (engineSoundType == 22 || engineSoundType == 23)
+						freq = (uint32)(*gasPedalAudioPtr * 15000.0f) + 14000;
+					else
+						freq = (uint32)(*gasPedalAudioPtr * 25000.0f) + 14000;
 					vol = (int32)(*gasPedalAudioPtr * 25.0f) + 80;
 				} else {
 					freq = (uint32)(gasPedalAudio * 8000.0f) + 16000;
@@ -1247,25 +1273,32 @@ PlayCruising:
 				freq += freqModifier;
 				unk_59F8 = unk_59F8 != 1;
 				freq += wheelSpinFreq;
-				if(engineSoundType == SFX_BANK_TRUCK) freq >>= 1;
-				if(channelUsed && unk_59F8){
+				if (engineSoundType == SFX_BANK_TRUCK)
+					freq >>= 1;
+				if (channelUsed && unk_59F8) {
 					SampleManager.StopChannel(nChannel);
 					bAccelSampleStopped = TRUE;
 				}
-				if(params.m_pVehicle->bIsDrowning) { uint8 v = vol >> 2; vol = v; }
+				if (params.m_pVehicle->bIsDrowning) {
+					uint8 v = vol >> 2;
+					vol = v;
+				}
 				AddPlayerCarSample(vol, freq, aEngineSamples[bank].m_nRev, SFX_BANK_0, 2, TRUE, params);
 			} else {
 				TranslateEntity(&m_sQueueSample.m_vecPos, &pos);
 				int32 pan = ComputePan(37.0f, &pos);
-				if(m_bIsSurround) frontRearPan = ComputeFrontRearMix(37.0f, &pos);
-				if(bAccelSampleStopped){
-					if(CurrentPretendGear != 1 || currentGear != 2) CurrentPretendGear = Max<int32>(1, currentGear - 1);
+				if (m_bIsSurround)
+					frontRearPan = ComputeFrontRearMix(37.0f, &pos);
+				if (bAccelSampleStopped) {
+					if (CurrentPretendGear != 1 || currentGear != 2)
+						CurrentPretendGear = Max<int32>(1, currentGear - 1);
 					processedAccelSampleStopped = true;
 					bAccelSampleStopped = FALSE;
 				}
-				if(!channelUsed){
-					if(!processedAccelSampleStopped){
-						if(CurrentPretendGear < params.m_pTransmission->nNumberOfGears - 1) CurrentPretendGear++;
+				if (!channelUsed) {
+					if (!processedAccelSampleStopped) {
+						if (CurrentPretendGear < params.m_pTransmission->nNumberOfGears - 1)
+							CurrentPretendGear++;
 						else {
 							nCruising = 1;
 							params.m_pVehicle->bAudioChangingGear = TRUE;
@@ -1278,8 +1311,9 @@ PlayCruising:
 				vol = ComputeVolume(127, 37.0f, m_sQueueSample.m_fDistance);
 				SampleManager.SetChannelVolume(nChannel, vol, false);
 				SampleManager.SetChannelPan(nChannel, pan);
-				if(m_bIsSurround) SampleManager.SetChannelFrontRearPan(nChannel, frontRearPan);
-				if(engineSoundType == SFX_BANK_TRUCK){
+				if (m_bIsSurround)
+					SampleManager.SetChannelFrontRearPan(nChannel, frontRearPan);
+				if (engineSoundType == SFX_BANK_TRUCK) {
 					int32 baseFreq = wheelSpinFreq + 22050;
 					freq = (freqModifier + baseFreq + GearFreqAdj[CurrentPretendGear]) >> 1;
 				} else {
@@ -1287,48 +1321,60 @@ PlayCruising:
 					freq = freqModifier + baseFreq + GearFreqAdj[CurrentPretendGear];
 				}
 				SampleManager.SetChannelFrequency(nChannel, freq);
-				if(!channelUsed) SampleManager.StartChannel(nChannel);
+				if (!channelUsed)
+					SampleManager.StartChannel(nChannel);
 			}
 		}
 	} else {
-		if(slowingDown){
-			if(channelUsed){
+		if (slowingDown) {
+			if (channelUsed) {
 				SampleManager.StopChannel(nChannel);
 				bAccelSampleStopped = TRUE;
 			}
-			if(wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction) gasPedalAudio = *gasPedalAudioPtr;
-			else if(params.m_VehicleType == VEHICLE_TYPE_BIKE) gasPedalAudio = 0.0f;
-			else gasPedalAudio = MinF(params.m_fVelocityChange / params.m_pTransmission->fMaxReverseVelocity, 1.0f);
-			if(gasPedalAudio < 0.0f) gasPedalAudio = 0.0f;
+			if (wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction)
+				gasPedalAudio = *gasPedalAudioPtr;
+			else if (params.m_VehicleType == VEHICLE_TYPE_BIKE)
+				gasPedalAudio = 0.0f;
+			else
+				gasPedalAudio = MinF(params.m_fVelocityChange / params.m_pTransmission->fMaxReverseVelocity, 1.0f);
+			if (gasPedalAudio < 0.0f)
+				gasPedalAudio = 0.0f;
 			*gasPedalAudioPtr = gasPedalAudio;
-		} else if(LastAccel > 0){
-			if(channelUsed){
+		} else if (LastAccel > 0) {
+			if (channelUsed) {
 				SampleManager.StopChannel(nChannel);
 				bAccelSampleStopped = TRUE;
 			}
 			nCruising = 0;
-			if(wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction || (params.m_fVelocityChange < 0.01f && *gasPedalAudioPtr > 0.2f)){
-				if(MODEL(params.m_pVehicle) == MI_FAGGIO || MODEL(params.m_pVehicle) == MI_PIZZABOY || MODEL(params.m_pVehicle) == MI_NOODLEBOY) gasPedalAudio = 0.0f;
+			if (wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction ||
+				(params.m_fVelocityChange < 0.01f && *gasPedalAudioPtr > 0.2f)) {
+				if (MODEL(params.m_pVehicle) == MI_FAGGIO || MODEL(params.m_pVehicle) == MI_PIZZABOY ||
+					MODEL(params.m_pVehicle) == MI_NOODLEBOY)
+					gasPedalAudio = 0.0f;
 				else {
 					*gasPedalAudioPtr *= 0.6f;
 					gasPedalAudio = *gasPedalAudioPtr;
 				}
 			}
-			if(gasPedalAudio > 0.05f){
+			if (gasPedalAudio > 0.05f) {
 				float relative = (gasPedalAudio - 0.05f) / 0.95f;
 				freq = (uint32)(relative * 5000.0f) + 19000;
 				vol = (int32)(relative * 25.0f) + 40;
-				if(params.m_pVehicle->bIsDrowning) vol >>= 2;
-				if(engineSoundType == SFX_BANK_TRUCK) freq >>= 1;
+				if (params.m_pVehicle->bIsDrowning)
+					vol >>= 2;
+				if (engineSoundType == SFX_BANK_TRUCK)
+					freq >>= 1;
 				AddPlayerCarSample(vol, freq, baseSample + 5525, engineSoundType, 63, FALSE, params);
 			}
 		}
 		freq = (uint32)(gasPedalAudio * 10000.0f) + 22050;
-		if(engineSoundType == SFX_BANK_TRUCK) freq >>= 1;
+		if (engineSoundType == SFX_BANK_TRUCK)
+			freq >>= 1;
 		vol = 127 - (int32)(gasPedalAudio * 40.0f);
-		if(params.m_pVehicle->bIsDrowning) vol >>= 2;
+		if (params.m_pVehicle->bIsDrowning)
+			vol >>= 2;
 		AddPlayerCarSample(vol, freq, aEngineSamples[bank].m_nIdle, SFX_BANK_0, 52, TRUE, params);
-		CurrentPretendGear = MaxR<uint8>(currentGear, 1);
+		CurrentPretendGear = MaxRef<uint8>(currentGear, 1);
 	}
 	LastAccel = accelerateState;
 	bHandbrakeOnLastFrame = params.m_pVehicle->bIsHandbrakeOn;

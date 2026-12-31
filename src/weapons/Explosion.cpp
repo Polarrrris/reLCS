@@ -89,251 +89,264 @@ CVector *CExplosion::GetExplosionPosition(uint8 id)
 bool CExplosion::AddExplosion(CEntity *explodingEntity, CEntity *culprit, eExplosionType type, const CVector &pos, uint32 lifetime, uint8 makeSound, bool, bool doubled)
 {
 	CVector pPosn;
+	bool bDontExplode = false;
 	RslRGBA color = { 160, 160, 160, 255 };
 	RslRGBA colorMedium = { 0, 0, 0, 0 };
-	bool bDontExplode = false;
 
-	if(culprit == FindPlayerPed()){
+	if (culprit == FindPlayerPed()) {
 		CWorld::Players[CWorld::PlayerInFocus].m_nHavocLevel += 5;
 		CWorld::Players[CWorld::PlayerInFocus].m_fMediaAttention += 7.0f;
 	}
 
 	pPosn = pos;
 	pPosn.z += 5.0f;
-	CShadows::AddPermanentShadow(SHADOWTYPE_DARK, gpShadowHeliTex, &pPosn, 8.0f, 0.0f, 0.0f, -8.0f, 200, 0, 0, 0, 10.0f, 1, 30000.0f);
+	CShadows::AddPermanentShadow(
+		SHADOWTYPE_DARK, gpShadowHeliTex, &pPosn, 8.0f, 0.0f, 0.0f, -8.0f, 200, 0, 0, 0, 10.0f, 1, 30000.0f);
 
 	int n = 0;
-	while(gaExplosion[n].m_nIteration != 0 && n < ARRAY_SIZE(gaExplosion)) n++;
-	if(n == ARRAY_SIZE(gaExplosion))
-		return false;
+	while (gaExplosion[n].m_nIteration != 0 && n < ARRAY_SIZE(gaExplosion))
+		n++;
+	if (n != ARRAY_SIZE(gaExplosion)) {
+		CExplosion &explosion = gaExplosion[n];
+		explosion.m_ExplosionType = type;
+		explosion.m_vecPosition = pos;
+		explosion.m_fRadius = 1.0f;
+		explosion.m_fZshift = 0.0f;
+		explosion.m_pCreatorEntity = culprit;
+		if (culprit != nil)
+			culprit->RegisterReference(&explosion.m_pCreatorEntity);
+		explosion.m_pVictimEntity = explodingEntity;
+		if (explodingEntity != nil)
+			explodingEntity->RegisterReference(&explosion.m_pVictimEntity);
+		explosion.m_bMakeSound = makeSound;
+			explosion.m_nIteration = 1;
+		explosion.m_nActiveCounter = 1;
+		explosion.m_bIsBoat = false;
+		if (lifetime != 0)
+			explosion.m_nParticlesExpireTime = CTimer::GetTimeInMilliseconds() + lifetime;
+		else
+			explosion.m_nParticlesExpireTime = 0;
 
-	CExplosion &explosion = gaExplosion[n];
-	explosion.m_ExplosionType = type;
-	explosion.m_vecPosition = pos;
-	explosion.m_fRadius = 1.0f;
-	explosion.m_fZshift = 0.0f;
-	explosion.m_pCreatorEntity = culprit;
-	if(culprit != nil)
-		culprit->RegisterReference(&explosion.m_pCreatorEntity);
-	explosion.m_pVictimEntity = explodingEntity;
-	if(explodingEntity != nil)
-		explodingEntity->RegisterReference(&explosion.m_pVictimEntity);
-	explosion.m_bMakeSound = makeSound;
-	explosion.m_nActiveCounter = 1;
-	explosion.m_nIteration = 1;
-	explosion.m_bIsBoat = false;
-	if(lifetime != 0)
-		explosion.m_nParticlesExpireTime = CTimer::GetTimeInMilliseconds() + lifetime;
-	else
-		explosion.m_nParticlesExpireTime = 0;
-
-	switch(type){
-	case EXPLOSION_GRENADE: {
-		explosion.m_fRadius = 9.0f;
-		explosion.m_fPower = 300.0f;
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		CVector posGround = pos;
-		posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 3.0f, nil);
-		CEventList::RegisterEvent(EVENT_EXPLOSION, posGround, 250);
-		if((TheCamera.GetPosition() - explosion.m_vecPosition).Magnitude() < 40.0f){
-			RslRGBA colorGrenade = { 96, 96, 96, 255 };
-			int16 shade = CGeneral::GetRandomNumberInRange(-64, 0);
-			colorGrenade.g += shade;
-			colorGrenade.b += shade;
-			CParticle::AddParticle(PARTICLE_EXPLOSION_LFAST, explosion.m_vecPosition, CVector(0.0f, 0.0f, 0.0f), nil, 4.5f, colorGrenade, 0, 0, 0, 0);
-		}
-		break;
-	}
-	case EXPLOSION_MOLOTOV: {
-		explosion.m_fRadius = 6.0f;
-		explosion.m_fPower = 0.0f;
-		lifetime += 3000;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		CVector posGround = pos;
-		bool found;
-		float groundZ = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 3.0f, &found);
-		if(found)
-			posGround.z = groundZ;
-		float waterLevel;
-		if(CWaterLevel::GetWaterLevelNoWaves(posGround.x, posGround.y, posGround.z, &waterLevel) &&
-		   posGround.z < waterLevel && waterLevel - 6.0f < posGround.z)
-			bDontExplode = true;
-		else if(found)
-			gFireManager.StartFire(posGround, 1.8f, false, true);
-		break;
-	}
-	case EXPLOSION_ROCKET:
-		explosion.m_fRadius = 10.0f;
-		explosion.m_fPower = 300.0f;
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
-		if((TheCamera.GetPosition() - explosion.m_vecPosition).Magnitude() < 40.0f)
-			CParticle::AddParticle(PARTICLE_EXPLOSION_LFAST, explosion.m_vecPosition, CVector(0.0f, 0.0f, 0.0f), nil, 5.5f, color, 0, 0, 0, 0);
-		break;
-	case EXPLOSION_CAR:
-	case EXPLOSION_CAR_QUICK:
-	case EXPLOSION_BOAT:
-		explosion.m_fRadius = 9.0f;
-		explosion.m_fPower = 300.0f;
-		lifetime += 4250;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		explosion.m_fStartTime = (int32)CTimer::GetTimeInMilliseconds();
-		if(explosion.m_pVictimEntity != nil){
-			if(explosion.m_pVictimEntity->IsVehicle() && ((CVehicle*)explosion.m_pVictimEntity)->m_vehType == VEHICLE_TYPE_BOAT)
-				explosion.m_bIsBoat = true;
-			CEventList::RegisterEvent(EVENT_EXPLOSION, EVENT_ENTITY_VEHICLE, explosion.m_pVictimEntity, nil, 1000);
-		}else
-			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 1000);
-
-		if(explosion.m_pVictimEntity != nil && !explosion.m_bIsBoat){
-			int32 num = (CGeneral::GetRandomNumber() & 1) + 1;
-			for(int i = 0; i < num; i++)
-				;	// empty in the original too
-			CVector componentPos(0.0f, 0.0f, 0.0f);
-			CVector wheelPos(0.0f, 0.0f, 0.0f);
-			CVehicle *veh = (CVehicle*)explosion.m_pVictimEntity;
-			if(veh->IsBike())
-				veh->GetComponentWorldPosition(3, componentPos);	// BIKE_FORKS_REAR
-			else if(veh->IsComponentPresent(CAR_BUMP_REAR) && veh->IsComponentPresent(CAR_WHEEL_LB)){
-				veh->GetComponentWorldPosition(CAR_BUMP_REAR, componentPos);
-				veh->GetComponentWorldPosition(CAR_WHEEL_LB, wheelPos);
-				componentPos = (componentPos + wheelPos) * 0.5f;
-			}else if(veh->IsComponentPresent(CAR_BOOT))
-				veh->GetComponentWorldPosition(CAR_BOOT, componentPos);
-			if(componentPos.x != 0.0f){
-				num = (CGeneral::GetRandomNumber() & 1) + 1;
-				for(int i = 0; i < num; i++)
-					CParticle::AddJetExplosion(componentPos, (CGeneral::GetRandomNumber() & 7) / 7.0f + 1.5f, 0.5f);
-			}
-		}
-		break;
-	case EXPLOSION_HELI:
-	case EXPLOSION_HELI2:
-		if(type == EXPLOSION_HELI2){
-			explosion.m_fRadius = 12.0f;
-			explosion.m_fPower = 500.0f;
-		}else{
-			explosion.m_fRadius = 6.0f;
+		switch (type) {
+		case EXPLOSION_GRENADE: {
+			explosion.m_fRadius = 9.0f;
 			explosion.m_fPower = 300.0f;
+				uint32 stopTime = lifetime + 750;
+				explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			CVector posGround = pos;
+			posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 3.0f, nil);
+			CEventList::RegisterEvent(EVENT_EXPLOSION, posGround, 250);
+				if ((TheCamera.GetPosition() - explosion.GetPosition()).Magnitude() < 40.0f) {
+					int16 shade = CGeneral::GetRandomNumberInRange(-64, 0);
+				RslRGBA colorGrenade = { 96, 96, 96, 255 };
+				colorGrenade.g += shade;
+				colorGrenade.b += shade;
+					CParticle::AddParticle(PARTICLE_EXPLOSION_LFAST, explosion.GetPosition(), CVector(0.0f, 0.0f, 0.0f),
+						nil, 4.5f, RslRGBA(colorGrenade), 0, 0, 0, 0);
+			}
+			break;
 		}
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		explosion.m_fStartTime = (int32)CTimer::GetTimeInMilliseconds();
-		for(int i = 0; i < 10; i++){
-			CVector randpos = pos;
-			float x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			float y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			float z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			randpos.x += x;
-			randpos.y += y;
-			randpos.z += z;
-			CParticle::AddParticle(PARTICLE_EXPLOSION_MFAST, randpos, CVector(0.0f, 0.0f, 0.0f), nil, 2.5f, color, 0, 0, 0, 0);
-
-			randpos = pos;
-			x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			randpos.x += x;
-			randpos.y += y;
-			randpos.z += z;
-			CParticle::AddParticle(PARTICLE_EXPLOSION_LFAST, randpos, CVector(0.0f, 0.0f, 0.0f), nil, 5.0f, color, 0, 0, 0, 0);
-
-			randpos = pos;
-			x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
-			randpos += CVector(x, y, z);
-			CParticle::AddJetExplosion(randpos, 1.4f, 3.0f);
+		case EXPLOSION_MOLOTOV: {
+			explosion.m_fRadius = 6.0f;
+			explosion.m_fPower = 0.0f;
+				uint32 stopTime = lifetime + 3000;
+				explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			CVector posGround = pos;
+			bool found;
+			float groundZ = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 3.0f, &found);
+			if (found)
+				posGround.z = groundZ;
+			float waterLevel;
+			if (CWaterLevel::GetWaterLevelNoWaves(posGround.x, posGround.y, posGround.z, &waterLevel) &&
+				posGround.z < waterLevel && waterLevel - 6.0f < posGround.z)
+				bDontExplode = true;
+			else if (found)
+				gFireManager.StartFire(posGround, 1.8f, false, true);
+			break;
 		}
-		CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 1000);
-		break;
-	case EXPLOSION_MINE: {
-		explosion.m_fRadius = 10.0f;
-		explosion.m_fPower = 150.0f;
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		CVector posGround = pos;
-		posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);	// then not used, in the original too
-		CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
-		break;
-	}
-	case EXPLOSION_BARREL: {
-		explosion.m_fRadius = 7.0f;
-		explosion.m_fPower = 150.0f;
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		for(int i = 0; i < 6; i++){
-			CVector randpos = pos;
-			float x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.02f;
-			float y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.02f;
-			float z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.04f;
-			randpos.x += x;
-			randpos.y += y;
-			randpos.z += z;
-			CParticle::AddParticle(PARTICLE_EXPLOSION_MEDIUM, randpos, CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, colorMedium, 0, 0, 0, 0);
+		case EXPLOSION_ROCKET: {
+			explosion.m_fRadius = 10.0f;
+			explosion.m_fPower = 300.0f;
+			uint32 stopTime = lifetime + 750;
+			explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
+			if ((TheCamera.GetPosition() - explosion.m_vecPosition).Magnitude() < 40.0f)
+				CParticle::AddParticle(PARTICLE_EXPLOSION_LFAST, explosion.m_vecPosition, CVector(0.0f, 0.0f, 0.0f), nil,
+					5.5f, color, 0, 0, 0, 0);
+			break;
 		}
-		CVector posGround = pos;
-		posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);
-		CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
-		break;
-	}
-	case EXPLOSION_TANK_GRENADE: {
-		explosion.m_fRadius = 10.0f;
-		explosion.m_fPower = 150.0f;
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		CVector posGround = pos;
-		posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);
-		CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
-		break;
-	}
-	case EXPLOSION_HELI_BOMB: {
-		explosion.m_fRadius = 8.0f;
-		explosion.m_fPower = 50.0f;
-		lifetime += 750;
-		explosion.m_fStopTime = lifetime + CTimer::GetTimeInMilliseconds();
-		explosion.m_fPropagationRate = 0.5f;
-		CVector posGround = pos;
-		posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);
-		CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
-		break;
-	}
-	default:
-		Error("Undefined explosion type, AddExplosion, Explosion.cpp");
-		break;
-	}
+		case EXPLOSION_CAR:
+		case EXPLOSION_CAR_QUICK:
+		case EXPLOSION_BOAT: {
+			explosion.m_fRadius = 9.0f;
+			explosion.m_fPower = 300.0f;
+			uint32 stopTime = lifetime + 4250;
+			explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			explosion.m_fStartTime = (int32)CTimer::GetTimeInMilliseconds();
+			if (explosion.m_pVictimEntity != nil) {
+				if (explosion.m_pVictimEntity->IsVehicle() &&
+					((CVehicle *)explosion.m_pVictimEntity)->GetVehicleType() == VEHICLE_TYPE_BOAT)
+					explosion.m_bIsBoat = true;
+				CEventList::RegisterEvent(EVENT_EXPLOSION, EVENT_ENTITY_VEHICLE, explosion.m_pVictimEntity, nil, 1000);
+			} else
+				CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 1000);
 
-	if(doubled){
-		explosion.m_fRadius *= 2.0f;
-		explosion.m_fPower *= 2.0f;
-	}
+			if (explosion.m_pVictimEntity != nil && !explosion.m_bIsBoat) {
+				int i;
+				int32 num = (CGeneral::GetRandomNumber() & 1) + 1;
+				for (i = 0; i < num; i++)
+					; // empty in the original too
+				CVector componentPos(0.0f, 0.0f, 0.0f);
+				CVector wheelPos(0.0f, 0.0f, 0.0f);
+				CVehicle *veh = (CVehicle *)explosion.m_pVictimEntity;
+				if (veh->GetVehicleType() == VEHICLE_TYPE_BIKE)
+					veh->GetComponentWorldPosition(3, componentPos); // BIKE_FORKS_REAR
+				else if (veh->IsComponentPresent(CAR_BUMP_REAR) && veh->IsComponentPresent(CAR_WHEEL_LB)) {
+					veh->GetComponentWorldPosition(CAR_BUMP_REAR, componentPos);
+					veh->GetComponentWorldPosition(CAR_WHEEL_LB, wheelPos);
+					componentPos = (componentPos + wheelPos) * 0.5f;
+				} else if (veh->IsComponentPresent(CAR_BOOT))
+					veh->GetComponentWorldPosition(CAR_BOOT, componentPos);
+				if (componentPos.x != 0.0f) {
+					num = (CGeneral::GetRandomNumber() & 1) + 1;
+					for (i = 0; i < num; i++)
+						CParticle::AddJetExplosion(componentPos, (CGeneral::GetRandomNumber() & 7) / 7.0f + 1.5f, 0.5f);
+				}
+			}
+			break;
+		}
+		case EXPLOSION_HELI:
+		case EXPLOSION_HELI2: {
+			if (type == EXPLOSION_HELI2) {
+				explosion.m_fRadius = 12.0f;
+				explosion.m_fPower = 500.0f;
+			} else {
+				explosion.m_fRadius = 6.0f;
+				explosion.m_fPower = 300.0f;
+			}
+			uint32 stopTime = lifetime + 750;
+			explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			explosion.m_fStartTime = (int32)CTimer::GetTimeInMilliseconds();
+			for (int i = 0; i < 10; i++) {
+				CVector randpos = pos;
+				float x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+				float y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+				float z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+				randpos.x += x;
+				randpos.y += y;
+				randpos.z += z;
+				CParticle::AddParticle(
+					PARTICLE_EXPLOSION_MFAST, randpos, CVector(0.0f, 0.0f, 0.0f), nil, 2.5f, color, 0, 0, 0, 0);
 
-	if(bDontExplode){
+				randpos = pos;
+				{
+					float x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+					float y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+					float z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+					randpos += CVector(x, y, z);
+				}
+				CParticle::AddParticle(
+					PARTICLE_EXPLOSION_LFAST, randpos, CVector(0.0f, 0.0f, 0.0f), nil, 5.0f, color, 0, 0, 0, 0);
+
+				randpos = pos;
+				{
+					float x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+					float y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+					float z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.05f;
+					randpos += CVector(x, y, z);
+				}
+				CParticle::AddJetExplosion(randpos, 1.4f, 3.0f);
+			}
+			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 1000);
+			break;
+		}
+		case EXPLOSION_MINE: {
+			explosion.m_fRadius = 10.0f;
+			explosion.m_fPower = 150.0f;
+			uint32 stopTime = lifetime + 750;
+			explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			CVector posGround = pos;
+			posGround.z = CWorld::FindGroundZFor3DCoord(
+				posGround.x, posGround.y, posGround.z + 4.0f, nil); // then not used, in the original too
+			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
+			break;
+		}
+		case EXPLOSION_BARREL: {
+			explosion.m_fRadius = 7.0f;
+			explosion.m_fPower = 150.0f;
+				uint32 stopTime = lifetime + 750;
+				explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			for (int i = 0; i < 6; i++) {
+				CVector randpos = pos;
+				float x = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.02f;
+				float y = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.02f;
+				float z = ((CGeneral::GetRandomNumber() & 0xFF) - 128) * 0.04f;
+				randpos.x += x;
+				randpos.y += y;
+				randpos.z += z;
+				CParticle::AddParticle(
+					PARTICLE_EXPLOSION_MEDIUM, randpos, CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, colorMedium, 0, 0, 0, 0);
+			}
+			CVector posGround = pos;
+			posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);
+			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
+			break;
+		}
+		case EXPLOSION_TANK_GRENADE: {
+			explosion.m_fRadius = 10.0f;
+			explosion.m_fPower = 150.0f;
+			uint32 stopTime = lifetime + 750;
+			explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			CVector posGround = pos;
+			posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);
+			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
+			break;
+		}
+		case EXPLOSION_HELI_BOMB: {
+			explosion.m_fRadius = 8.0f;
+			explosion.m_fPower = 50.0f;
+				uint32 stopTime = lifetime + 750;
+				explosion.m_fStopTime = stopTime + CTimer::GetTimeInMilliseconds();
+			explosion.m_fPropagationRate = 0.5f;
+			CVector posGround = pos;
+			posGround.z = CWorld::FindGroundZFor3DCoord(posGround.x, posGround.y, posGround.z + 4.0f, nil);
+			CEventList::RegisterEvent(EVENT_EXPLOSION, pos, 250);
+			break;
+		}
+		default: Error("Undefined explosion type, AddExplosion, Explosion.cpp"); break;
+		}
+
+		if (doubled) {
+			explosion.m_fRadius *= 2.0f;
+			explosion.m_fPower *= 2.0f;
+		}
+
+		if (!bDontExplode) {
+			if (explosion.m_fPower != 0.0f && explosion.m_nParticlesExpireTime == 0)
+				CWorld::TriggerExplosion(
+					pos, explosion.m_fRadius, explosion.m_fPower, culprit, IS_BIG_EXPLOSION(type), doubled);
+
+			if (type == EXPLOSION_MOLOTOV)
+				TheCamera.CamShake(0.2f, pos.x, pos.y, pos.z);
+			else {
+				TheCamera.CamShake(0.6f, pos.x, pos.y, pos.z);
+				CPad::GetPad(0)->StartShake_Distance(300, 128, pos.x, pos.y, pos.z);
+			}
+			return true;
+		}
 		explosion.m_nIteration = 0;
-		return false;
 	}
-
-	if(explosion.m_fPower != 0.0f && explosion.m_nParticlesExpireTime == 0)
-		CWorld::TriggerExplosion(pos, explosion.m_fRadius, explosion.m_fPower, culprit, IS_BIG_EXPLOSION(type), doubled);
-
-	if(type == EXPLOSION_MOLOTOV)
-		TheCamera.CamShake(0.2f, pos.x, pos.y, pos.z);
-	else{
-		TheCamera.CamShake(0.6f, pos.x, pos.y, pos.z);
-		CPad::GetPad(0)->StartShake_Distance(300, 128, pos.x, pos.y, pos.z);
-	}
-	return true;
+	return false;
 }
+
 
 void CExplosion::Update()
 {

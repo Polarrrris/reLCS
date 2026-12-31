@@ -817,46 +817,34 @@ void CParticle::Update()
 	RslRGBA color = { 0, 0, 0, 0 };
 
 	float fTimeStep = CTimer::GetTimeStep();
-	float fFricDeccel50 = powf(0.50f, fTimeStep);
-	float fFricDeccel80 = powf(0.80f, fTimeStep);
-	float fFricDeccel90 = powf(0.90f, fTimeStep);
-	float fFricDeccel95 = powf(0.95f, fTimeStep);
-	float fFricDeccel96 = powf(0.96f, fTimeStep);
-	float fFricDeccel99 = powf(0.99f, fTimeStep);
+	float fFricDeccel[6]; // an array by the stack, the index in the order of the names
+	fFricDeccel[0] = powf(0.50f, fTimeStep);
+	fFricDeccel[1] = powf(0.80f, fTimeStep);
+	fFricDeccel[2] = powf(0.90f, fTimeStep);
+	fFricDeccel[3] = powf(0.95f, fTimeStep);
+	fFricDeccel[4] = powf(0.96f, fTimeStep);
+	fFricDeccel[5] = powf(0.99f, fTimeStep);
 
 	CParticleObject::UpdateAll();
 
-	// ejaculation at 23:00, 23:15, 23:30, 23:45 
-	if ( CClock::ms_nGameClockHours == 23 &&
-		(	   CClock::ms_nGameClockMinutes == 0 
-			|| CClock::ms_nGameClockMinutes == 15 
-			|| CClock::ms_nGameClockMinutes == 30
-			|| CClock::ms_nGameClockMinutes == 45 ) )
-	{
-		AddParticle(PARTICLE_CAR_SPLASH,
-					CVector(557.029f, -4.0f, 151.464f),
-					CVector(0.0f, 0.0f, 2.5f),
-					NULL,
-					2.0f,
-					CRGBA(255, 255, 255, 255),
-					0,
-					0,
-					1,
-					1000);
+	// ejaculation at 23:00, 23:15, 23:30, 23:45
+	if(CClock::ms_nGameClockHours == 23 &&
+		(CClock::ms_nGameClockMinutes == 0 || CClock::ms_nGameClockMinutes == 15 ||
+		CClock::ms_nGameClockMinutes == 30 || CClock::ms_nGameClockMinutes == 45)){
+		AddParticle(PARTICLE_CAR_SPLASH, CVector(557.029f, -4.0f, 151.464f), CVector(0.0f, 0.0f, 2.5f), NULL, 2.0f,
+			CRGBA(255, 255, 255, 255), 0, 0, 1, 1000);
 	}
 
-	for ( int32 i = 0; i < NUM_PARTICLE_SYSTEMS; i++ )
-	{
+	for(int32 i = 0; i < NUM_PARTICLE_SYSTEMS; i++){
 		tParticleSystemData *psystem = &mod_ParticleSystemManager.m_aParticles[i];
 		CParticle *particle = psystem->m_pParticles;
 		CParticle *prevParticle = nil;
 		bool bRemoveParticle;
 
-		if ( particle == nil )
+		if(particle == nil)
 			continue;
 
-		for ( ; particle != nil; _Next(particle, prevParticle, psystem, bRemoveParticle) )
-		{
+		for(; particle != nil; particle = _Next(particle, prevParticle, psystem, bRemoveParticle)){
 			CVector vecWind(0.0f, 0.0f, 0.0f);
 
 			bRemoveParticle = false;
@@ -864,18 +852,14 @@ void CParticle::Update()
 			CVector vecMoveStep = particle->m_vecVelocity * CTimer::GetTimeStep();
 			CVector vecPos = particle->m_vecPosition;
 
-			if ( psystem->m_Type == PARTICLE_BEASTIE )
-			{
-				int32 nSinCosIndex = (int32)((float)particle->m_nRotation * 2.8444445f) & (SIN_COS_TABLE_SIZE - 1);
+			if(psystem->m_Type == PARTICLE_BEASTIE){
+				int32 nSinCosIndex = (int32)(particle->m_nRotation * 2.8444445f) & (SIN_COS_TABLE_SIZE - 1);
 				particle->m_vecVelocity.z = Sin(nSinCosIndex) * 0.25f;
 				particle->m_vecVelocity.y = Cos(nSinCosIndex);
 				particle->m_vecVelocity.x = Cos(nSinCosIndex) * 0.5f;
 
-				if ( particle->m_vecVelocity.Magnitude() > 2.0f
-						|| vecPos.z > 40.0f
-						|| (TheCamera.GetPosition() - vecPos).Magnitude() < 60.0f
-					)
-				{
+				if(particle->m_vecVelocity.Magnitude() > 2.0f || vecPos.z > 40.0f ||
+					(TheCamera.GetPosition() - vecPos).Magnitude() < 60.0f){
 					bRemoveParticle = true;
 					continue;
 				}
@@ -883,10 +867,8 @@ void CParticle::Update()
 
 			vecPos += vecMoveStep;
 
-			if ( CWeather::Wind > 0.0f )
-			{
-				if ( vecMoveStep.Magnitude() != 0.0f )
-				{
+			if(CWeather::Wind > 0.0f){
+				if(vecMoveStep.Magnitude() != 0.0f){
 					vecWind.x = -CWeather::Wind * CGeneral::GetRandomNumberInRange(0.75f, 1.25f);
 					vecWind.y = -CWeather::Wind * CGeneral::GetRandomNumberInRange(0.75f, 1.25f);
 					vecWind *= PARTICLE_WIND_TEST_SCALE * psystem->m_fWindFactor * CTimer::GetTimeStep();
@@ -894,88 +876,102 @@ void CParticle::Update()
 				}
 			}
 
-			if(psystem->m_Type == PARTICLE_CAR_SPLASH || psystem->m_Type == PARTICLE_BOAT_SPLASH || psystem->m_Type == PARTICLE_RAINDROP_2D
-				|| psystem->m_Type == PARTICLE_RAINDROP || psystem->m_Type == PARTICLE_RAINDROP_SMALL
-				|| psystem->m_Type == PARTICLE_RAIN_SPLASH || psystem->m_Type == PARTICLE_RAIN_SPLASH_BIGGROW)
-			{
+			if(psystem->m_Type == PARTICLE_CAR_SPLASH || psystem->m_Type == PARTICLE_BOAT_SPLASH ||
+				psystem->m_Type == PARTICLE_RAINDROP_2D || psystem->m_Type == PARTICLE_RAINDROP ||
+				psystem->m_Type == PARTICLE_RAINDROP_SMALL || psystem->m_Type == PARTICLE_RAIN_SPLASH ||
+				psystem->m_Type == PARTICLE_RAIN_SPLASH_BIGGROW){
+				// the water drops on the screen of Vice City: their number is still calculated, nothing uses it (which
+				// member of TheCamera is not known)
+				int32 nMaxDrops = 6.0f * TheCamera.CamFrontXNorm;
 				CGeneral::GetRandomNumber();
-				if(psystem->m_Type == PARTICLE_BOAT_SPLASH || psystem->m_Type == PARTICLE_CAR_SPLASH) {
+				if(psystem->m_Type == PARTICLE_BOAT_SPLASH || psystem->m_Type == PARTICLE_CAR_SPLASH){
 					float fWaterLevel = 0.0f;
 					CWaterLevel::GetWaterLevelNoWaves(vecPos.x, vecPos.y, vecPos.z, &fWaterLevel);
-					if(vecPos.z + particle->m_fSize < fWaterLevel) {
+					if(vecPos.z + particle->m_fSize < fWaterLevel){
 						bRemoveParticle = true;
 						continue;
 					}
 					// left over from the water drops on the screen of Vice City
-					TheCamera.GetLookDirection();
-					CVector vecDist = TheCamera.GetPosition() - vecPos;
+					switch(TheCamera.GetLookDirection()){
+					case LOOKING_LEFT:
+					case LOOKING_RIGHT:
+					case LOOKING_FORWARD: nMaxDrops /= 2; break;
+					default: nMaxDrops = 0; break;
+					}
+					CVector vecCamPos = TheCamera.GetPosition();
+					CVector vecDist = vecCamPos - vecPos;
 				}
 			}
 
-			if (  CTimer::GetTimeInMilliseconds() > particle->m_nTimeWhenWillBeDestroyed || particle->m_nAlpha == 0 )
-			{
+			if(CTimer::GetTimeInMilliseconds() > particle->m_nTimeWhenWillBeDestroyed || particle->m_nAlpha == 0){
 				bRemoveParticle = true;
 				continue;
 			}
 
-			if ( particle->m_nTimeWhenColorWillBeChanged != 0 )
-			{
-				if ( particle->m_nTimeWhenColorWillBeChanged > CTimer::GetTimeInMilliseconds() )
-				{
-					float colorMul = 1.0f - float(particle->m_nTimeWhenColorWillBeChanged - CTimer::GetTimeInMilliseconds()) / float(psystem->m_ColorFadeTime);
+			if(particle->m_nTimeWhenColorWillBeChanged != 0){
+				if(particle->m_nTimeWhenColorWillBeChanged > CTimer::GetTimeInMilliseconds()){
+					float colorMul = 1.0f -
+					float(particle->m_nTimeWhenColorWillBeChanged - CTimer::GetTimeInMilliseconds()) /
+					float(psystem->m_ColorFadeTime);
 
-					int32 r = psystem->m_RenderColouring.r;
-					int32 g = psystem->m_RenderColouring.g;
-					int32 b = psystem->m_RenderColouring.b;
-					r += (int32)((float)(psystem->m_FadeDestinationColor.r - r) * colorMul);
-					g += (int32)((float)(psystem->m_FadeDestinationColor.g - g) * colorMul);
-					b += (int32)((float)(psystem->m_FadeDestinationColor.b - b) * colorMul);
-					if(r < 0) r = 0; else if(r > 255) r = 255;
-					if(g < 0) g = 0; else if(g > 255) g = 255;
-					if(b < 0) b = 0; else if(b > 255) b = 255;
-					particle->m_Color.r = r;
-					particle->m_Color.g = g;
-					particle->m_Color.b = b;
-				}
-				else
+					RslRGBA &from = psystem->m_RenderColouring;
+					RslRGBA &to = psystem->m_FadeDestinationColor;
+					RslRGBA &dest = particle->m_Color;
+					int32 r = from.r;
+					int32 g = from.g;
+					int32 b = from.b;
+					r += (int32)((to.r - r) * colorMul);
+					g += (int32)((to.g - g) * colorMul);
+					b += (int32)((to.b - b) * colorMul);
+					if(r < 0)
+						r = 0;
+					else if(r > 255)
+						r = 255;
+					if(g < 0)
+						g = 0;
+					else if(g > 255)
+						g = 255;
+					if(b < 0)
+						b = 0;
+					else if(b > 255)
+						b = 255;
+					dest.r = r;
+					dest.g = g;
+					dest.b = b;
+				}else
 					particle->m_Color = psystem->m_FadeDestinationColor;
 			}
 
-			if ( psystem->Flags & CLIPOUT2D )
-			{
-				if ( particle->m_vecPosition.x < -10.0f || particle->m_vecPosition.x > SCREEN_WIDTH + 10.0f
-					|| particle->m_vecPosition.y < -10.0f || particle->m_vecPosition.y > SCREEN_HEIGHT + 10.0f )
-				{
+			if(psystem->Flags & CLIPOUT2D){
+				if(particle->m_vecPosition.x < -10.0f || particle->m_vecPosition.x > SCREEN_WIDTH + 10.0f ||
+					particle->m_vecPosition.y < -10.0f || particle->m_vecPosition.y > SCREEN_HEIGHT + 10.0f){
 					bRemoveParticle = true;
 					continue;
 				}
 			}
 
-			if ( !(psystem->Flags & SCREEN_TRAIL) )
-			{
-				float size;
+			if(!(psystem->Flags & SCREEN_TRAIL)){
+				float size = particle->m_fSize;
 
-				if ( particle->m_fExpansionRate > 0.0f )
-				{
-					float speed = Max(vecWind.Magnitude(), vecMoveStep.Magnitude());
+				if(particle->m_fExpansionRate > 0.0f){
+					float speed = vecWind.Magnitude();
+					float moveSpeed = vecMoveStep.Magnitude();
+					if(speed <= moveSpeed)
+						speed = moveSpeed;
 
-					if ( psystem->m_Type == PARTICLE_EXHAUST_FUMES || psystem->m_Type == PARTICLE_ENGINE_STEAM )
+					if(psystem->m_Type == PARTICLE_EXHAUST_FUMES || psystem->m_Type == PARTICLE_ENGINE_STEAM)
 						speed *= 2.0f;
 
-					if ( ( psystem->m_Type == PARTICLE_BOAT_SPLASH || psystem->m_Type == PARTICLE_CAR_SPLASH )
-							&& particle->m_fSize > 1.2f )
-					{
-						size = particle->m_fSize - (speed * particle->m_fExpansionRate + particle->m_fExpansionRate);
+					if((psystem->m_Type == PARTICLE_BOAT_SPLASH || psystem->m_Type == PARTICLE_CAR_SPLASH) &&
+						size > 1.2f){
+						size -= speed * particle->m_fExpansionRate + particle->m_fExpansionRate;
 						particle->m_vecVelocity.z -= 0.15f;
-					}
-					else
-						size = particle->m_fSize + (speed * particle->m_fExpansionRate + particle->m_fExpansionRate);
-				}
-				else
-					size = particle->m_fSize + particle->m_fExpansionRate;
+					}else
+						size += speed * particle->m_fExpansionRate + particle->m_fExpansionRate;
+				}else
+					size += particle->m_fExpansionRate;
 
-				if ( size < 0.0f )
-				{
+				if(size < 0.0f){
 					bRemoveParticle = true;
 					continue;
 				}
@@ -983,253 +979,166 @@ void CParticle::Update()
 				particle->m_fSize = size;
 			}
 
-			switch ( psystem->m_nFrictionDecceleration )
-			{
-				case 50:
-					particle->m_vecVelocity *= fFricDeccel50;
-					break;
+			switch(psystem->m_nFrictionDecceleration){
+			case 0: break;
+			case 50: particle->m_vecVelocity *= fFricDeccel[0]; break;
 
-				case 80:
-					particle->m_vecVelocity *= fFricDeccel80;
-					break;
+			case 80: particle->m_vecVelocity *= fFricDeccel[1]; break;
 
-				case 90:
-					particle->m_vecVelocity *= fFricDeccel90;
-					break;
+			case 90: particle->m_vecVelocity *= fFricDeccel[2]; break;
 
-				case 95:
-					particle->m_vecVelocity *= fFricDeccel95;
-					break;
+			case 95: particle->m_vecVelocity *= fFricDeccel[3]; break;
 
-				case 96:
-					particle->m_vecVelocity *= fFricDeccel96;
-					break;
+			case 96: particle->m_vecVelocity *= fFricDeccel[4]; break;
 
-				case 99:
-					particle->m_vecVelocity *= fFricDeccel99;
-					break;				
+			case 99: particle->m_vecVelocity *= fFricDeccel[5]; break;
 			}
 
-			if ( psystem->m_fGravitationalAcceleration > 0.0f )
-			{
-				if ( -50.0f * psystem->m_fGravitationalAcceleration < particle->m_vecVelocity.z )
+			if(psystem->m_fGravitationalAcceleration > 0.0f){
+				if(-50.0f * psystem->m_fGravitationalAcceleration < particle->m_vecVelocity.z)
 					particle->m_vecVelocity.z -= psystem->m_fGravitationalAcceleration * CTimer::GetTimeStep();
 
-				if ( psystem->Flags & ZCHECK_FIRST )
-				{
-					if ( particle->m_vecPosition.z < particle->m_fZGround )
-					{
-						switch ( psystem->m_Type )
-						{
-							case PARTICLE_RAINDROP:
-							case PARTICLE_RAINDROP_SMALL:
-								{
-									bRemoveParticle = true;
+				if(psystem->Flags & ZCHECK_FIRST){
+					if(particle->m_vecPosition.z < particle->m_fZGround){
+						switch(psystem->m_Type){
+						case PARTICLE_RAINDROP:
+						case PARTICLE_RAINDROP_SMALL: {
+								bRemoveParticle = true;
 
-									if ( CGeneral::GetRandomNumber() & 1 )
-									{
+								if(CGeneral::GetRandomNumber() & 1){
+									AddParticle(PARTICLE_RAIN_SPLASH,
+										CVector(particle->m_vecPosition.x, particle->m_vecPosition.y,
+										0.05f + particle->m_fZGround),
+										CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
+								}else{
+									AddParticle(PARTICLE_RAIN_SPLASHUP,
+										CVector(particle->m_vecPosition.x, particle->m_vecPosition.y,
+										0.05f + particle->m_fZGround),
+										CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
+								}
+
+								continue;
+							} break;
+
+						case PARTICLE_WHEEL_WATER: {
+								bRemoveParticle = true;
+
+								int32 randVal = CGeneral::GetRandomNumber();
+
+								if(randVal & 1){
+									if((randVal % 5) == 0){
 										AddParticle(PARTICLE_RAIN_SPLASH,
-													CVector
-													(
-														particle->m_vecPosition.x,
-														particle->m_vecPosition.y,
-														0.05f + particle->m_fZGround
-													),
-													CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
-									}
-									else
-									{
+											CVector(particle->m_vecPosition.x, particle->m_vecPosition.y,
+											0.05f + particle->m_fZGround),
+											CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
+									}else{
 										AddParticle(PARTICLE_RAIN_SPLASHUP,
-													CVector
-													(
-														particle->m_vecPosition.x,
-														particle->m_vecPosition.y,
-														0.05f + particle->m_fZGround
-													),
-													CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
+											CVector(particle->m_vecPosition.x, particle->m_vecPosition.y,
+											0.05f + particle->m_fZGround),
+											CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
 									}
-
-									continue;
 								}
-								break;
+								continue;
+							} break;
 
-							case PARTICLE_WHEEL_WATER:
-								{
-									bRemoveParticle = true;
+						case PARTICLE_BLOOD:
+						case PARTICLE_BLOOD_SMALL: {
+								bRemoveParticle = true;
 
-									uint16 randVal = CGeneral::GetRandomNumber();
+								CVector vecPosn = particle->m_vecPosition;
+								vecPosn.z += 1.0f;
 
-									if ( randVal & 1 )
-									{
-										if ( (randVal % 5) == 0 )
-										{
-											AddParticle(PARTICLE_RAIN_SPLASH,
-														CVector
-														(
-															particle->m_vecPosition.x,
-															particle->m_vecPosition.y,
-															0.05f + particle->m_fZGround
-														),
-														CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
-										}
-										else
-										{
-											AddParticle(PARTICLE_RAIN_SPLASHUP,
-														CVector
-														(
-															particle->m_vecPosition.x,
-															particle->m_vecPosition.y,
-															0.05f + particle->m_fZGround
-														),
-														CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
-										}
+								Randomizer++;
+								int32 randVal = int32(Randomizer & 7);
 
-									}
-									continue;
+								if(randVal == 5){
+									CShadows::AddPermanentShadow(1, gpBloodPoolTex, &vecPosn, 0.1f, 0.0f, 0.0f, -0.1f, 255,
+										255, 0, 0, 4.0f, (CGeneral::GetRandomNumber() & 4095) + 2000, 1.0f);
+								}else if(randVal == 2){
+									CShadows::AddPermanentShadow(1, gpBloodPoolTex, &vecPosn, 0.2f, 0.0f, 0.0f, -0.2f, 255,
+										255, 0, 0, 4.0f, (CGeneral::GetRandomNumber() & 4095) + 8000, 1.0f);
 								}
-								break;
-
-							case PARTICLE_BLOOD:
-							case PARTICLE_BLOOD_SMALL:
-								{
-									bRemoveParticle = true;
-
-									CVector vecPosn = particle->m_vecPosition;
-									vecPosn.z += 1.0f;
-
-									Randomizer++;
-									int32 randVal = int32(Randomizer & 7);
-
-									if ( randVal == 5 )
-									{
-										CShadows::AddPermanentShadow(1, gpBloodPoolTex, &vecPosn,
-												0.1f, 0.0f, 0.0f, -0.1f,
-												255,
-												255, 0, 0,
-												4.0f, (CGeneral::GetRandomNumber() & 4095) + 2000, 1.0f);
-									}
-									else if ( randVal == 2 )
-									{
-										CShadows::AddPermanentShadow(1, gpBloodPoolTex, &vecPosn,
-												0.2f, 0.0f, 0.0f, -0.2f,
-												255,
-												255, 0, 0,
-												4.0f, (CGeneral::GetRandomNumber() & 4095) + 8000, 1.0f);
-									}
-									continue;
-								}
-								break;
-							default: break;
+								continue;
+							} break;
+						default: break;
 						}
 					}
-				}
-				else if ( psystem->Flags & ZCHECK_STEP )
-				{
+				}else if(psystem->Flags & ZCHECK_STEP){
 					CColPoint point;
 					CEntity *entity;
 
-					if ( CWorld::ProcessVerticalLine(particle->m_vecPosition, vecPos.z, point, entity, 
-														true, true, false, false, true, false, nil) )
-					{
-						if ( vecPos.z <= point.point.z )
-						{
-							vecPos.z = point.point.z;
-							if ( psystem->m_Type == PARTICLE_DEBRIS2 )
-							{
+					if(CWorld::ProcessVerticalLine(particle->m_vecPosition, vecPos.z, point, entity, true, true, false,
+						false, true, false, nil)){
+						if(vecPos.z <= point.GetPoint().z){
+							vecPos.z = point.GetPoint().z;
+							if(psystem->m_Type == PARTICLE_DEBRIS2){
 								particle->m_vecVelocity.x *= 0.8f;
 								particle->m_vecVelocity.y *= 0.8f;
 								particle->m_vecVelocity.z *= -0.4f;
-								if ( particle->m_vecVelocity.z < 0.005f )
+								if(particle->m_vecVelocity.z < 0.005f)
 									particle->m_vecVelocity.z = 0.0f;
 							}
 						}
 					}
-				}
-				else if ( psystem->Flags & ZCHECK_BUMP )
-				{
-					if ( particle->m_vecPosition.z < particle->m_fZGround )
-					{
-						switch ( psystem->m_Type )
-						{
-							case PARTICLE_GUNSHELL_FIRST:
-							case PARTICLE_GUNSHELL:
-								{
-									bRemoveParticle = true;
+				}else if(psystem->Flags & ZCHECK_BUMP){
+					if(particle->m_vecPosition.z < particle->m_fZGround){
+						switch(psystem->m_Type){
+						case PARTICLE_GUNSHELL_FIRST:
+						case PARTICLE_GUNSHELL: {
+								bRemoveParticle = true;
 
-									AddParticle(PARTICLE_GUNSHELL_BUMP1,
-												CVector
-												(
-													particle->m_vecPosition.x,
-													particle->m_vecPosition.y,
-													0.05f + particle->m_fZGround
-												),
-												CVector
-												(
-													CGeneral::GetRandomNumberInRange(-0.02f, 0.02f),
-													CGeneral::GetRandomNumberInRange(-0.02f, 0.02f),
-													CGeneral::GetRandomNumberInRange(0.05f, 0.1f)
-												),
-												nil,
-												particle->m_fSize, color, particle->m_nRotationStep, 0, 0, 0);
+								CVector vecVelocity;
+								vecVelocity.x = CGeneral::GetRandomNumberInRange(-0.02f, 0.02f);
+								vecVelocity.y = CGeneral::GetRandomNumberInRange(-0.02f, 0.02f);
+								vecVelocity.z = CGeneral::GetRandomNumberInRange(0.05f, 0.1f);
+								AddParticle(PARTICLE_GUNSHELL_BUMP1,
+									CVector(
+									particle->m_vecPosition.x, particle->m_vecPosition.y, 0.05f + particle->m_fZGround),
+									vecVelocity, nil, particle->m_fSize, color, particle->m_nRotationStep, 0, 0, 0);
 
-									PlayOneShotScriptObject(86, particle->m_vecPosition);
-								}
-								break;
+								PlayOneShotScriptObject(86, particle->m_vecPosition);
+							} break;
 
-							case PARTICLE_GUNSHELL_BUMP1:
-								{
-									bRemoveParticle = true;
+						case PARTICLE_GUNSHELL_BUMP1: {
+								bRemoveParticle = true;
 
-									AddParticle(PARTICLE_GUNSHELL_BUMP2,
-												CVector
-												(
-													particle->m_vecPosition.x,
-													particle->m_vecPosition.y,
-													0.05f + particle->m_fZGround
-												),
-												CVector(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(0.03f, 0.06f)),
-												nil,
-												particle->m_fSize, color, 0, 0, 0, 0);
+								CVector vecVelocity;
+								vecVelocity.x = 0.0f;
+								vecVelocity.y = 0.0f;
+								vecVelocity.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
+								AddParticle(PARTICLE_GUNSHELL_BUMP2,
+									CVector(
+									particle->m_vecPosition.x, particle->m_vecPosition.y, 0.05f + particle->m_fZGround),
+									vecVelocity, nil, particle->m_fSize, color, 0, 0, 0, 0);
 
-									PlayOneShotScriptObject(87, particle->m_vecPosition);
-								}
-								break;
+								PlayOneShotScriptObject(87, particle->m_vecPosition);
+							} break;
 
-							case PARTICLE_GUNSHELL_BUMP2:
-								{
-									bRemoveParticle = true;
-									continue;
-								}
-								break;
-							default: break;
+						case PARTICLE_GUNSHELL_BUMP2: {
+								bRemoveParticle = true;
+								continue;
+							} break;
+						default: break;
 						}
 					}
 				}
-			}
-			else
-			{
-				if ( psystem->m_fGravitationalAcceleration < 0.0f )
-				{
-					if ( -5.0f * psystem->m_fGravitationalAcceleration > particle->m_vecVelocity.z )
+			}else{
+				if(psystem->m_fGravitationalAcceleration < 0.0f){
+					if(-5.0f * psystem->m_fGravitationalAcceleration > particle->m_vecVelocity.z)
 						particle->m_vecVelocity.z -= psystem->m_fGravitationalAcceleration * CTimer::GetTimeStep();
-				}
-				else
-				{
-					if ( psystem->Flags & ZCHECK_STEP )
-					{
+				}else{
+					if(psystem->Flags & ZCHECK_STEP){
 						CColPoint point;
 						CEntity *entity;
 
-						if ( CWorld::ProcessVerticalLine(particle->m_vecPosition, vecPos.z, point, entity,
-														true, false, false, false, true, false, nil) )
-						{
-							if ( vecPos.z <= point.point.z )
-							{
-								vecPos.z = point.point.z;
-								if ( psystem->m_Type == PARTICLE_HELI_ATTACK )
-								{
+						if(CWorld::ProcessVerticalLine(particle->m_vecPosition, vecPos.z, point, entity, true, false,
+							false, false, true, false, nil)){
+							if(vecPos.z <= point.GetPoint().z){
+								vecPos.z = point.GetPoint().z;
+								if(psystem->m_Type == PARTICLE_HELI_ATTACK){
 									bRemoveParticle = true;
-									AddParticle(PARTICLE_STEAM, vecPos, CVector(0.0f, 0.0f, 0.05f), nil, 0.2f, 0, 0, 0, 0);
+									AddParticle(
+										PARTICLE_STEAM, vecPos, CVector(0.0f, 0.0f, 0.05f), nil, 0.2f, 0, 0, 0, 0);
 									continue;
 								}
 							}
@@ -1238,42 +1147,43 @@ void CParticle::Update()
 				}
 			}
 
-			if ( particle->m_nFadeToBlackTimer != 0 )
-			{
-				particle->m_nColorIntensity = Clamp(particle->m_nColorIntensity - particle->m_nFadeToBlackTimer,
-														0, 255);
+			if(particle->m_nFadeToBlackTimer != 0){
+				int32 intensity = particle->m_nColorIntensity - particle->m_nFadeToBlackTimer;
+				if(intensity < 0)
+					intensity = 0;
+				else if(intensity > 255)
+					intensity = 255;
+				particle->m_nColorIntensity = intensity;
 			}
 
-			if ( particle->m_nFadeAlphaTimer != 0 )
-			{
-				particle->m_nAlpha = Clamp(particle->m_nAlpha - particle->m_nFadeAlphaTimer,
-														0, 255);
-				if ( particle->m_nAlpha == 0 )
-				{
+			if(particle->m_nFadeAlphaTimer != 0){
+				int32 alpha = particle->m_nAlpha - particle->m_nFadeAlphaTimer;
+				if(alpha < 0)
+					alpha = 0;
+				else if(alpha > 255)
+					alpha = 255;
+				particle->m_nAlpha = alpha;
+				if(particle->m_nAlpha == 0){
 					bRemoveParticle = true;
 					continue;
 				}
 			}
 
-			if ( psystem->m_nAnimationSpeed != 0 )
-			{
-				if ( particle->m_nAnimationSpeedTimer > psystem->m_nAnimationSpeed )
-				{
+			if(psystem->m_nAnimationSpeed != 0){
+				if(particle->m_nAnimationSpeedTimer > psystem->m_nAnimationSpeed){
 					particle->m_nAnimationSpeedTimer = 0;
 
-					if ( ++particle->m_nCurrentFrame > psystem->m_nFinalAnimationFrame )
-					{
-						if ( psystem->Flags & CYCLE_ANIM )
+					if(++particle->m_nCurrentFrame > psystem->m_nFinalAnimationFrame){
+						if(psystem->Flags & CYCLE_ANIM)
 							particle->m_nCurrentFrame = psystem->m_nStartAnimationFrame;
 						else
 							--particle->m_nCurrentFrame;
-					}	
-				}
-				else
+					}
+				}else
 					++particle->m_nAnimationSpeedTimer;
 			}
 
-			if ( particle->m_nRotationStep != 0 )
+			if(particle->m_nRotationStep != 0)
 				particle->m_nRotation += particle->m_nRotationStep;
 
 			particle->m_vecPosition = vecPos;
@@ -1664,7 +1574,7 @@ void CParticle::HandleShootableBirdsStuff(CEntity *entity, const CVector &camPos
 	CParticle *particle = psystem->m_pParticles;
 	bool bRemoveParticle;
 
-	for(; particle != nil; _Next(particle, prevParticle, psystem, bRemoveParticle)) {
+	for(; particle != nil; particle = _Next(particle, prevParticle, psystem, bRemoveParticle)) {
 		bRemoveParticle = false;
 
 		CVector vecOffset = particle->m_vecPosition - camPos;

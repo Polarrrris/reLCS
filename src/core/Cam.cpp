@@ -2879,15 +2879,14 @@ bool CCam::RotCamIfInFrontCar(const CVector &targetCoors, float targetOrientatio
 void CCam::ProcessSpecialHeightRoutines()
 {
 	bool StandingOnBoat = false;
-	CVector CamToTarget, CamToPed;
 	float DistOnGround, BetaAngle;
 	CPed *Player;
-	CVector CamPos;
 
-	CamToTarget = EntityPos(TheCamera.pTargetEntity) - TheCamera.GetGameCamPosition();
-	DistOnGround = CamToTarget.Magnitude2D();
+	CVector CamToTarget = EntityPos(TheCamera.pTargetEntity) - TheCamera.GetGameCamPosition();
+	DistOnGround = Sqrt(SQR(CamToTarget.x) + SQR(CamToTarget.y));
 	BetaAngle = CGeneral::GetATanOfXY(CamToTarget.x, CamToTarget.y);
 	m_bTheHeightFixerVehicleIsATrain = false;
+	float PedRadius = 2.1f;
 	CGeneral::GetATanOfXY(TheCamera.GetForward().x, TheCamera.GetForward().y);
 	Player = CWorld::Players[CWorld::PlayerInFocus].m_pPed;
 	m_bTheHeightFixerVehicleIsATrain = false;
@@ -2899,31 +2898,30 @@ void CCam::ProcessSpecialHeightRoutines()
 		if(FindPlayerPed()->m_pCurSurface && FindPlayerPed()->m_pCurSurface->IsVehicle())
 			StandingOnBoat = ((CVehicle*)FindPlayerPed()->m_pCurSurface)->m_vehType == VEHICLE_TYPE_BOAT;
 
-		CamPos = TheCamera.GetGameCamPosition();
-		CamPos.z -= m_fCamBufferedHeight;
 		float FoundPedZ = -100.0f;
+		CVector CamPos = TheCamera.GetGameCamPosition();
+		CamPos.z -= m_fCamBufferedHeight;
 
 		// Move up the camera if there is a ped close to it
 		if(Mode == MODE_FOLLOWPED || Mode == MODE_FIGHT_CAM || Mode == MODE_PILLOWS_PAPS){
 			for(int i = 0; i < Player->m_numNearPeds; i++){
 				CPed *nearPed = Player->m_nearPeds[i];
 				if(nearPed PC_ONLY(&& nearPed->IsPointerValid()) && nearPed->GetPedState() != PED_DEAD){
-					CamToPed = nearPed->GetPosition() - CamPos;
+					CVector CamToPed = nearPed->GetPosition() - CamPos;
 					if(Abs(CamToPed.z) < 1.0f){
-						float DistSq = CamToPed.MagnitudeSqr();
-						if(DistSq < SQR(2.1f)){
-							if(Player->m_nearPeds[i]->GetPosition().z > FoundPedZ)
-								FoundPedZ = Player->m_nearPeds[i]->GetPosition().z;
+						float Dist = CamToPed.MagnitudeSqr();
+						if(Dist < SQR(PedRadius)){
+							if(Player->m_nearPeds[i]->pz > FoundPedZ)
+								FoundPedZ = Player->m_nearPeds[i]->pz;
 						}else{
-							float Dist = Sqrt(DistSq);
-							CamToPed = CamToPed / Dist;
-							CVector PlayerCamSpeed = DotProduct(Front, Player->m_vecMoveSpeed) * Front;
-							float SpeedDiff = DotProduct(PlayerCamSpeed - Player->m_nearPeds[i]->m_vecMoveSpeed, CamToPed);
+							Dist = Sqrt(Dist);
+							CamToPed *= 1.0f / Dist;
+							float SpeedDiff = DotProduct(DotProduct(Front, Player->m_vecMoveSpeed) * Front - Player->m_nearPeds[i]->m_vecMoveSpeed, CamToPed);
 							if(SpeedDiff > 0.01f &&
-							   (m_fPedBetweenCameraHeightOffset > 0.0f && (Dist - 2.1f) / SpeedDiff < fSpecialHeightTime ||
-							    m_fPedBetweenCameraHeightOffset <= 0.0f && (Dist - 2.1f) / SpeedDiff < fSpecialHeightTime * 0.1f))
-								if(Player->m_nearPeds[i]->GetPosition().z > FoundPedZ)
-									FoundPedZ = Player->m_nearPeds[i]->GetPosition().z;
+							   (m_fPedBetweenCameraHeightOffset > 0.0f && (Dist - PedRadius) / SpeedDiff < fSpecialHeightTime ||
+							    m_fPedBetweenCameraHeightOffset <= 0.0f && (Dist - PedRadius) / SpeedDiff < fSpecialHeightTime * 0.1f))
+								if(Player->m_nearPeds[i]->pz > FoundPedZ)
+									FoundPedZ = Player->m_nearPeds[i]->pz;
 						}
 					}
 				}
@@ -2944,9 +2942,9 @@ void CCam::ProcessSpecialHeightRoutines()
 						Offset = 0.25f + PedZDist;
 					m_fPedBetweenCameraHeightOffset = Offset + 1.3f;
 				}else if(Mode == MODE_FIGHT_CAM)
-					m_fPedBetweenCameraHeightOffset = PedZDist + 0.5f + 1.3f;
+					{ Offset = PedZDist + 0.5f; m_fPedBetweenCameraHeightOffset = Offset + 1.3f; }
 				else if(Mode == MODE_PILLOWS_PAPS)
-					m_fPedBetweenCameraHeightOffset = PedZDist + 0.45f + 1.3f;
+					{ Offset = PedZDist + 0.45f; m_fPedBetweenCameraHeightOffset = Offset + 1.3f; }
 			}else
 				m_fPedBetweenCameraHeightOffset = 0.0f;
 		}
@@ -2954,15 +2952,16 @@ void CCam::ProcessSpecialHeightRoutines()
 		// Move camera up for vehicles in the way
 		if(m_bCollisionChecksOn && (Mode == MODE_FOLLOWPED || Mode == MODE_FIGHT_CAM)){
 			bool FoundCar = false;
-			CEntity *vehicle = nil;
+			float TestAngle = DEGTORAD(28.0f);
 			float TestDist = DistOnGround + 1.25f;
+			CEntity *vehicle = nil;
 			float HighestCar = 0.0f;
-			CVector TestPoint, size;
+			CVector TestPoint, size, TestBase;
 			CColPoint colPoint;
 
 			if(m_fDimensionOfHighestNearCar > 0.0f)
 				TestDist += 0.3f;
-			CVector TestBase = CamTargetEntity->GetPosition();
+			TestBase = CamTargetEntity->GetPosition();
 			TestBase.z -= 0.15f;
 
 			TestPoint = TestBase - TestDist * CVector(Cos(BetaAngle), Sin(BetaAngle), 0.0f);
@@ -2975,13 +2974,13 @@ void CCam::ProcessSpecialHeightRoutines()
 				if(((CVehicle*)vehicle)->m_vehType == VEHICLE_TYPE_TRAIN)
 					m_bTheHeightFixerVehicleIsATrain = true;
 			}
-			TestPoint = TestBase - TestDist * CVector(Cos(BetaAngle + DEGTORAD(28.0f)), Sin(BetaAngle + DEGTORAD(28.0f)), 0.0f);
+			TestPoint = TestBase - TestDist * CVector(Cos(BetaAngle + TestAngle), Sin(BetaAngle + TestAngle), 0.0f);
 			if(CWorld::ProcessLineOfSight(CamTargetEntity->GetPosition(), TestPoint, colPoint, vehicle, false, true, false, false, false, false, false, false, false) &&
 			   vehicle->IsVehicle()){
 				size = vehicle->GetColModel()->boundingBox.max;
 				size -= vehicle->GetColModel()->boundingBox.min;
 				if(FoundCar)
-					HighestCar = MaxA(size.z, HighestCar);
+					HighestCar = MaxF(size.z, HighestCar);
 				else{
 					HighestCar = size.z;
 					FoundCar = true;
@@ -2989,13 +2988,13 @@ void CCam::ProcessSpecialHeightRoutines()
 				if(((CVehicle*)vehicle)->m_vehType == VEHICLE_TYPE_TRAIN)
 					m_bTheHeightFixerVehicleIsATrain = true;
 			}
-			TestPoint = TestBase - TestDist * CVector(Cos(BetaAngle - DEGTORAD(28.0f)), Sin(BetaAngle - DEGTORAD(28.0f)), 0.0f);
+			TestPoint = TestBase - TestDist * CVector(Cos(BetaAngle - TestAngle), Sin(BetaAngle - TestAngle), 0.0f);
 			if(CWorld::ProcessLineOfSight(CamTargetEntity->GetPosition(), TestPoint, colPoint, vehicle, false, true, false, false, false, false, false, false, false) &&
 			   vehicle->IsVehicle()){
 				size = vehicle->GetColModel()->boundingBox.max;
 				size -= vehicle->GetColModel()->boundingBox.min;
 				if(FoundCar)
-					HighestCar = MaxA(size.z, HighestCar);
+					HighestCar = MaxF(size.z, HighestCar);
 				else{
 					HighestCar = size.z;
 					FoundCar = true;

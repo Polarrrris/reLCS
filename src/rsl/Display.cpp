@@ -524,11 +524,11 @@ struct sRegisterPacket { sGifTag tag; tGSRegister regs[4]; };
 
 // Copies a texture with its smaller pictures into the memory of the GS and selects it
 void
-LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uint32 numMipmaps, bool alpha, uint8 transparency, const void *data, uint32 swizzled)
+LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uint32 numMipmaps, bool alpha, uint32 transparency, const void *data, uint32 swizzled)
 {
 	uint32 address[8];
 	uint32 bufferWidth[8];	// log2, in 64 pixels
-	uint32 bitsPerPixel;
+	uint32 i, bitsPerPixel;
 
 	tTextureKey key;
 	key.s.format = format;
@@ -559,9 +559,9 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 	}
 	uint32 w = logWidth, h = logHeight;
 	uint32 current = gTextureSpace[context].address;
-	for(uint32 i = 0; i < numMipmaps; i++){
+	for(i = 0; i < numMipmaps; i++){
 		uint32 size = bitsPerPixel << (w + h) >> 3;
-		uint32 loadFormat = format, loadWidth = w, loadHeight = h;
+		uint32 loadWidth = w, loadHeight = h, loadFormat = format;
 		address[i] = current;
 		if(swizzled & 1){	// stored as a smaller picture with more bits per pixel, which is faster
 			if(loadFormat == 0x13){
@@ -577,19 +577,18 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 		}
 		swizzled >>= 1;
 		if(!gQueueTextures)
-			UploadTexture(list, loadFormat, loadWidth, loadHeight, size, data, current);
+			UploadTexture(list + i * 0x80, loadFormat, loadWidth, loadHeight, size, data, current);
 		else
-			UploadTextureQueued(queue, loadFormat, loadWidth, loadHeight, size, data, current);
+			UploadTextureQueued(queue + i * 0x20, loadFormat, loadWidth, loadHeight, size, data, current);
 		if(w < 6)
 			bufferWidth[i] = 0;
 		else
 			bufferWidth[i] = w - 6;
-		current = (current + (size >> 2) + 63) & ~63;
+		current += size >> 2;
+		current = (current + 63) & ~63;
 		data = (const uint8*)data + size;
 		if(w) w--;
 		if(h) h--;
-		queue += 0x20;
-		list += 0x80;
 	}
 
 	gDisplayList.Add(DMA_CNT | 5);
@@ -597,21 +596,38 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 	sRegisterPacket *packet = (sRegisterPacket*)gDisplayList.Alloc(sizeof(sRegisterPacket));
 	packet->tag.tag = GIF_PACKED_AD(4);
 	packet->tag.regs = 0xE;
-	packet->regs[0].value = (uint64)transparency << 32;
 	packet->regs[0].reg = GS_TEXA;
-	packet->regs[1].value = (uint64)(1 << bufferWidth[3]) << 54 | (uint64)(address[3] >> 6) << 40 | (uint64)(1 << bufferWidth[2]) << 34 | (uint64)(address[2] >> 6) << 20 | (uint64)(uint32)(1 << bufferWidth[1]) << 14 | address[1] >> 6;
-	packet->regs[1].reg = context + GS_MIPTBP1_1;
-	packet->regs[2].value = (uint64)(1 << bufferWidth[6]) << 54 | (uint64)(address[6] >> 6) << 40 | (uint64)(1 << bufferWidth[5]) << 34 | (uint64)(address[5] >> 6) << 20 | (uint64)(uint32)(1 << bufferWidth[4]) << 14 | address[4] >> 6;
-	packet->regs[2].reg = context + GS_MIPTBP2_1;
-	packet->regs[3].value = 0x42;	// any value
+	packet->regs[0].value = (uint64)(transparency & 0xFF) << 32;
+	packet->regs[1].reg = (uint32)(context + GS_MIPTBP1_1);
+	uint32 base1 = address[1] >> 6;
+	uint32 width1 = 1 << bufferWidth[1];
+	uint32 base2 = address[2] >> 6;
+	int32 width2 = 1 << bufferWidth[2];
+	uint32 base3 = address[3] >> 6;
+	int32 width3 = 1 << bufferWidth[3];
+	packet->regs[1].value = (uint64)width3 << 54 | (uint64)base3 << 40 | (uint64)width2 << 34 | (uint64)base2 << 20 | (uint64)width1 << 14 | base1;
+	packet->regs[2].reg = (uint32)(context + GS_MIPTBP2_1);
+	uint32 base4 = address[4] >> 6;
+	uint32 width4 = 1 << bufferWidth[4];
+	uint32 base5 = address[5] >> 6;
+	//! @bug the width of level 6 is used for level 5
+	uint32 width5 = 1 << bufferWidth[6];
+	uint32 base6 = address[6] >> 6;
+	uint32 width6 = 1 << bufferWidth[6];
+	packet->regs[2].value = (uint64)width6 << 54 | (uint64)base6 << 40 | (uint64)width5 << 34 | (uint64)base5 << 20 | (uint64)width4 << 14 | base4;
 	packet->regs[3].reg = GS_TEXFLUSH;
+	packet->regs[3].value = 0x42;	// any value
 
 	uint64 tex0;
-	uint32 base = gTextureSpace[context].address;
-	if(alpha)
-		tex0 = (uint64)logHeight << 30 | 1ULL << 34 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)(uint32)(1 << bufferWidth[0]) << 14 | base >> 6;
-	else
-		tex0 = (uint64)logHeight << 30 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)(uint32)(1 << bufferWidth[0]) << 14 | base >> 6;
+	current = gTextureSpace[context].address;
+	uint64 useAlpha = 1ULL << 34;	// TCC
+	if(alpha){
+		uint32 base = current >> 6;
+		tex0 = (uint64)logHeight << 30 | useAlpha | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)(uint32)(1 << bufferWidth[0]) << 14 | base;
+	}else{
+		uint32 base = current >> 6;
+		tex0 = (uint64)logHeight << 30 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)(uint32)(1 << bufferWidth[0]) << 14 | base;
+	}
 	uint32 flags[2] = { DIRTY_TEX0, DIRTY_TEX0_2 };
 	gTex0[context] = gTex0[context] & ~0x7FFFFFFFFULL | tex0;
 	gDirty |= flags[context];

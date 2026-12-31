@@ -2600,6 +2600,9 @@ particleProduceFootDust(CPed *ped, CVector const &pos, float size, int times)
 void
 CPed::PlayFootSteps()
 {
+	//! GUESS: name ours, nothing sets it; the code behind it is not in the binary, but it kept the flags of the two feet from
+	//! being constants
+	bool bothFeet = false;
 	CAnimBlendAssociation *assoc = RslAnimBlendElementGroupGetFirstAssociation((RslElementGroup *)m_rslObject);
 	CAnimBlendAssociation *walkRunAssoc = NULL;
 	float walkRunAssocBlend = 0.0f, idleAssocBlend = 0.0f;
@@ -2634,17 +2637,27 @@ CPed::PlayFootSteps()
 			}
 		}
 	}
+	if(bothFeet){
+		if(!footPosLok){
+			GetBonePosition(footPosL, PED_FOOTL);
+			footPosLok = true;
+		}
+		if(!footPosRok){
+			GetBonePosition(footPosR, PED_FOOTR);
+			footPosRok = true;
+		}
+	}
 	if(walkRunAssoc && walkRunAssocBlend > 0.5f && idleAssocBlend < 1.0f){
 		float stepStart = 1.0f / 15.0f;
 		float stepEnd = walkRunAssoc->hierarchy->totalLength / 2.0f + stepStart;
 		if(isSkater){
-			float moveStart, soundVolume, skateTime;
+			float moveStart, soundVolume;
 			if(walkRunAssoc->animId == ANIM_STD_WALK){
 				moveStart = 0.0f;
-				skateTime = 8.0f / 15.0f;
+				stepEnd = 8.0f / 15.0f;
 			}else{
 				moveStart = 0.0f;
-				skateTime = 5.0f / 15.0f;
+				stepEnd = 5.0f / 15.0f;
 			}
 			switch(CSurfaceTable::GetAdhesionGroup(m_nSurfaceTouched)){
 			case ADHESIVE_LOOSE:
@@ -2674,15 +2687,17 @@ CPed::PlayFootSteps()
 			}
 			if(soundVolume > 0.2f && walkRunAssoc->currentTime > moveStart && walkRunAssoc->currentTime - walkRunAssoc->timeStep <= moveStart)
 				DMAudio.PlayOneShot(m_audioEntityId, SOUND_SKATING, ((walkRunAssoc->animId << 8) | (uint8)(127.0f * soundVolume)));
-			else if(soundVolume > 0.2f && walkRunAssoc->currentTime > skateTime && walkRunAssoc->currentTime - walkRunAssoc->timeStep <= skateTime)
+			else if(soundVolume > 0.2f && walkRunAssoc->currentTime > stepEnd && walkRunAssoc->currentTime - walkRunAssoc->timeStep <= stepEnd)
 				DMAudio.PlayOneShot(m_audioEntityId, SOUND_SKATING, ((walkRunAssoc->animId << 8) | (uint8)(127.0f * soundVolume)));
 		}else if(walkRunAssoc->currentTime >= stepStart && walkRunAssoc->currentTime - walkRunAssoc->timeStep < stepStart){
 			DMAudio.PlayOneShot(m_audioEntityId, SOUND_STEP_START, 1.0f);
+			CVector adjustedFootPos;
 			if(!footPosLok){
 				GetBonePosition(footPosL, PED_FOOTL);
 				footPosLok = true;
-			}
-			CVector adjustedFootPos = footPosL;
+				adjustedFootPos = footPosL;
+			}else
+				adjustedFootPos = footPosL;
 			CVector forward = GetForward();
 			CVector right = GetRight();
 			adjustedFootPos.z -= 0.1f;
@@ -2706,11 +2721,13 @@ CPed::PlayFootSteps()
 				particleProduceFootDust(this, adjustedFootPos, 0.0f, 4);
 		}else if(walkRunAssoc->currentTime >= stepEnd && walkRunAssoc->currentTime - walkRunAssoc->timeStep < stepEnd){
 			DMAudio.PlayOneShot(m_audioEntityId, SOUND_STEP_END, 1.0f);
+			CVector adjustedFootPos;
 			if(!footPosRok){
 				GetBonePosition(footPosR, PED_FOOTR);
 				footPosRok = true;
-			}
-			CVector adjustedFootPos = footPosR;
+				adjustedFootPos = footPosR;
+			}else
+				adjustedFootPos = footPosR;
 			CVector forward = GetForward();
 			CVector right = GetRight();
 			adjustedFootPos.z -= 0.1f;
@@ -2737,9 +2754,13 @@ CPed::PlayFootSteps()
 		}
 	}
 	if(IsPlayer() && !walkRunAssoc && bIsLanding){
-		if(!footPosLok)
+		CVector adjustedFootPos;
+		if(!footPosLok){
 			GetBonePosition(footPosL, PED_FOOTL);
-		CVector adjustedFootPos = footPosL;
+			footPosLok = true;
+			adjustedFootPos = footPosL;
+		}else
+			adjustedFootPos = footPosL;
 		CVector forward = GetForward();
 		CVector right = GetRight();
 		adjustedFootPos.z -= 0.1f;
@@ -2759,9 +2780,12 @@ CPed::PlayFootSteps()
 				CShadows::AddPermanentShadow(SHADOWTYPE_DARK, gpShadowPedTex, &adjustedFootPos, forward.x * -0.26f, forward.y * -0.26f, right.x * 0.14f, right.y * 0.14f,
 					5, 250, 250, 50, 4.0f, 5000, 1.0f);
 		}
-		if(!footPosRok)
+		if(!footPosRok){
 			GetBonePosition(footPosR, PED_FOOTR);
-		adjustedFootPos = footPosR;
+			footPosRok = true;
+			adjustedFootPos = footPosR;
+		}else
+			adjustedFootPos = footPosR;
 		forward = GetForward();
 		right = GetRight();
 		adjustedFootPos.z -= 0.1f;
@@ -2785,7 +2809,7 @@ CPed::PlayFootSteps()
 	if(m_nSurfaceTouched == SURFACE_WATER){
 		float pedSpeed = m_vecMoveSpeed.x * m_vecMoveSpeed.x + m_vecMoveSpeed.y * m_vecMoveSpeed.y;
 		RslRGBA rubberSmokeColor = { 255, 255, 255, 196 };
-		if(pedSpeed > sq(0.03f) && CTimer::GetFrameCounter() % 2 == 0 && pedSpeed > sq(0.13f)){
+		if(pedSpeed > sq(0.03f) && !(CTimer::GetFrameCounter() & 1) && pedSpeed > sq(0.13f)){
 			float particleSize = 2.0f * Sqrt(pedSpeed);
 			if(particleSize < 0.25f)
 				particleSize = 0.25f;
@@ -6658,11 +6682,11 @@ CPed::LookForInterestingNodes()
 	bool found;
 	int32 numEffects;
 
-	if((m_randomSeed + CTimer::GetFrameCounter()) & 7)
+	if ((m_randomSeed + CTimer::GetFrameCounter()) & 7)
 		return false;
-	if(CTimer::GetTimeInMilliseconds() <= m_chatTimer)
+	if (CTimer::GetTimeInMilliseconds() <= m_chatTimer)
 		return false;
-	uint8 randVal = CGeneral::GetRandomNumber();
+	uint32 randVal = (uint8)CGeneral::GetRandomNumber();
 	effect = NULL;
 	found = false;
 	entity = NULL;
@@ -6670,21 +6694,21 @@ CPed::LookForInterestingNodes()
 	int32 maxX = Min(GetSectorIndexX(GetPosition().x + 15.0f), 100);
 	int32 minY = Max(GetSectorIndexY(GetPosition().y - 15.0f), 0);
 	int32 maxY = Min(GetSectorIndexY(GetPosition().y + 15.0f), 100);
-	for(int32 curY = minY; curY <= maxY && !found; curY++){
-		for(int32 curX = minX; curX <= maxX && !found; curX++){
+	for (int32 curY = minY; curY <= maxY && !found; curY++) {
+		for (int32 curX = minX; curX <= maxX && !found; curX++) {
 			CSector *sector = CWorld::GetSector(curX, curY);
 			node = sector->m_lists[ENTITYLIST_VEHICLES].first;
-			while(node && !found){
-				entity = (CEntity*)node->item;
+			while (node && !found) {
+				entity = (CEntity *)node->item;
 				node = node->next;
 				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
 				numEffects = model->GetNum2dEffects();
-				if(numEffects)
-					for(int16 e = 0; e < numEffects; e++){
+				if (numEffects)
+					for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
-						if(effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal){
+						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
-						if(distSq < sq(8.0f)){
+							if (distSq < sq(8.0f)) {
 								found = true;
 								break;
 							}
@@ -6692,17 +6716,17 @@ CPed::LookForInterestingNodes()
 					}
 			}
 			node = sector->m_lists[ENTITYLIST_OBJECTS].first;
-			while(node && !found){
-				entity = (CEntity*)node->item;
+			while (node && !found) {
+				entity = (CEntity *)node->item;
 				node = node->next;
 				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
 				numEffects = model->GetNum2dEffects();
-				if(numEffects)
-					for(int16 e = 0; e < numEffects; e++){
+				if (numEffects)
+					for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
-						if(effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal){
+						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
-						if(distSq < sq(8.0f)){
+							if (distSq < sq(8.0f)) {
 								found = true;
 								break;
 							}
@@ -6710,17 +6734,17 @@ CPed::LookForInterestingNodes()
 					}
 			}
 			node = sector->m_lists[ENTITYLIST_BUILDINGS_OVERLAP].first;
-			while(node && !found){
-				entity = (CEntity*)node->item;
+			while (node && !found) {
+				entity = (CEntity *)node->item;
 				node = node->next;
 				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
 				numEffects = model->GetNum2dEffects();
-				if(numEffects)
-					for(int16 e = 0; e < numEffects; e++){
+				if (numEffects)
+					for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
-						if(effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal){
+						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
-						if(distSq < sq(8.0f)){
+							if (distSq < sq(8.0f)) {
 								found = true;
 								break;
 							}
@@ -6728,17 +6752,17 @@ CPed::LookForInterestingNodes()
 					}
 			}
 			node = sector->m_lists[ENTITYLIST_BUILDINGS].first;
-			while(node && !found){
-				entity = (CEntity*)node->item;
+			while (node && !found) {
+				entity = (CEntity *)node->item;
 				node = node->next;
 				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
 				numEffects = model->GetNum2dEffects();
-				if(numEffects)
-					for(int16 e = 0; e < numEffects; e++){
+				if (numEffects)
+					for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
-						if(effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal){
+						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
-						if(distSq < sq(8.0f)){
+							if (distSq < sq(8.0f)) {
 								found = true;
 								break;
 							}
@@ -6747,30 +6771,29 @@ CPed::LookForInterestingNodes()
 			}
 		}
 	}
-	if(!found)
-		return false;
-	CVector dir = entity->GetMatrix() * effect->attractor.dir - entity->GetPosition();
+	if (found) {
+		CVector dir = entity->GetMatrix() * CVector(effect->attractor.dir) - entity->GetPosition();
 	float angleToFace = CGeneral::GetRadianAngleBetweenPoints(dir.x, dir.y, 0.0f, 0.0f);
-	if((uint8)m_randomSeed < (uint8)CGeneral::GetRandomNumber()){
+	if ((uint8)m_randomSeed < (uint8)CGeneral::GetRandomNumber()) {
 		CVector2D effectPos = CVector2D(entity->GetMatrix() * effect->pos);
-		switch(effect->attractor.type){
-		case ATTRACTORTYPE_ICECREAM:
-			SetInvestigateEvent(EVENT_ICECREAM, effectPos, 0.1f, 15000, angleToFace);
-			break;
+		switch (effect->attractor.type) {
+		case ATTRACTORTYPE_ICECREAM: SetInvestigateEvent(EVENT_ICECREAM, effectPos, 0.1f, 15000, angleToFace); break;
 		case ATTRACTORTYPE_STARE:
-			SetInvestigateEvent(EVENT_SHOPSTALL, effectPos, 1.0f, CGeneral::GetRandomNumberInRange(8000, 10 * effect->attractor.probability + 8500), angleToFace);
+			SetInvestigateEvent(EVENT_SHOPSTALL, effectPos, 1.0f,
+				CGeneral::GetRandomNumberInRange(8000, 10 * effect->attractor.probability + 8500), angleToFace);
 			break;
-		case 2:	// or another value above 1
-		default:
-			break;
+		case 2: // or another value above 1
+		default: break;
 		}
 		return true;
 	}
 	m_chatTimer = CTimer::GetTimeInMilliseconds() + 2000;
 	SetLookFlag(angleToFace, true);
 	SetLookTimer(1000);
+	}
 	return false;
 }
+
 
 void
 RemoveAnimsFromAnimationBlock(RslElementGroup *group, const char *name)

@@ -1282,23 +1282,24 @@ bool
 CGarage::IsEntityEntirelyInside3D(CEntity *pEntity, float fMargin)
 {
 	CColModel *pColModel = pEntity->GetColModel();
-	if(pEntity->GetPosition().x < m_fInfX - fMargin || pEntity->GetPosition().x > m_fSupX + fMargin ||
-		pEntity->GetPosition().y < m_fInfY - fMargin || pEntity->GetPosition().y > m_fSupY + fMargin ||
-		pEntity->GetPosition().z < m_vecCorner1.z - fMargin || pEntity->GetPosition().z > m_fSupZ + fMargin)
+	if(pEntity->GetPosition().x < m_fInfX - fMargin || pEntity->GetPosition().x > m_fSupX + fMargin || pEntity->GetPosition().y < m_fInfY - fMargin || pEntity->GetPosition().y > m_fSupY + fMargin || pEntity->GetPosition().z < m_vecCorner1.z - fMargin)
+		return false;
+	if(pEntity->GetPosition().z > m_fSupZ + fMargin)
 		return false;
 	for(int16 i = 0; i < pColModel->numSpheres; i++){
 		CVector pos;
-		pos = *pEntity * pColModel->spheres[i].center;
+		pos = *pEntity * CVector(pColModel->GetSphere(i).center);
 		if(m_eGarageType == GARAGE_60SECONDS){
-			if(pos.x + pColModel->spheres[i].radius < m_fInfX - fMargin || pos.x - pColModel->spheres[i].radius > m_fSupX + fMargin ||
-				pos.y + pColModel->spheres[i].radius < m_fInfY - fMargin || pos.y - pColModel->spheres[i].radius > m_fSupY + fMargin)
+			if(pos.x + pColModel->GetSphere(i).radius < m_fInfX - fMargin || pos.x - pColModel->GetSphere(i).radius > m_fSupX + fMargin ||
+				pos.y + pColModel->GetSphere(i).radius < m_fInfY - fMargin || pos.y - pColModel->GetSphere(i).radius > m_fSupY + fMargin)
 				return false;
 		}
-		else if(!IsPointInsideGarage(pos, fMargin - pColModel->spheres[i].radius))
+		else if(!IsPointInsideGarage(pos, fMargin - pColModel->GetSphere(i).radius))
 			return false;
 	}
 	return true;
 }
+
 
 bool
 CGarage::IsEntityEntirelyOutside(CEntity *pEntity, float fMargin)
@@ -1715,30 +1716,22 @@ bool
 CGarages::HasImportExportGarageCollectedThisCar(int16 garage, int32 car)
 {
 	switch(aGarages[garage].m_eGarageType){
-	case GARAGE_COLLECTCARS_1: {
-		int32 mask = 1 << car;
-		if(CarTypesCollected[0] & mask)
+	case GARAGE_COLLECTCARS_1:
+		if((uint32)CarTypesCollected[0] & (1 << car))
 			return true;
-		return false;
-	}
-	case GARAGE_COLLECTCARS_2: {
-		int32 mask = 1 << car;
-		if(CarTypesCollected[1] & mask)
+		break;
+	case GARAGE_COLLECTCARS_2:
+		if((uint32)CarTypesCollected[1] & (1 << car))
 			return true;
-		return false;
-	}
-	case GARAGE_COLLECTCARS_3: {
-		int32 mask = 1 << car;
-		if(CarTypesCollected[2] & mask)
+		break;
+	case GARAGE_COLLECTCARS_3:
+		if((uint32)CarTypesCollected[2] & (1 << car))
 			return true;
-		return false;
-	}
-	case GARAGE_COLLECTCARS_4: {
-		int32 mask = 1 << car;
-		if(CarTypesCollected[3] & mask)
+		break;
+	case GARAGE_COLLECTCARS_4:
+		if((uint32)CarTypesCollected[3] & (1 << car))
 			return true;
-		return false;
-	}
+		break;
 	}
 	return false;
 }
@@ -2057,31 +2050,32 @@ CVehicle *
 CStoredCar::RestoreCar()
 {
 	CStreaming::RequestModel(m_nModelIndex, STREAMFLAGS_DEPENDENCY);
-	uint8 createdBy = m_nFlags & FLAG_REWARD ? MISSION_VEHICLE : RANDOM_VEHICLE;
+	uint8 createdBy = RANDOM_VEHICLE;
+	if(m_nFlags & FLAG_REWARD)
+		createdBy = MISSION_VEHICLE;
 	if(!CStreaming::HasModelLoaded(m_nModelIndex))
 		return nil;
 	CVehicleModelInfo::SetComponentsToUse(m_nVariationA, m_nVariationB);
 	CVehicle *pVehicle;
 	if(CModelInfo::IsBikeModel(m_nModelIndex)){
-		CBike *pBike = new CBike(m_nModelIndex, createdBy);
-		pBike->bIsStanding = true;
-		pVehicle = pBike;
+		pVehicle = new CBike(m_nModelIndex, createdBy);
+		((CBike*)pVehicle)->bIsStanding = true;
 	}
 	else if(CModelInfo::IsBoatModel(m_nModelIndex))
 		pVehicle = new CBoat(m_nModelIndex, createdBy);
 	else
 		pVehicle = new CAutomobile(m_nModelIndex, createdBy);
-	pVehicle->SetStatus(STATUS_ABANDONED);
 	pVehicle->SetPosition(m_vecPos.x, m_vecPos.y, m_vecPos.z);
-	pVehicle->GetForward().x = m_vecAngle.x;
-	pVehicle->GetForward().y = m_vecAngle.y;
-	pVehicle->GetForward().z = m_vecAngle.z;
-	pVehicle->GetRight().x = m_vecAngle.y;
-	pVehicle->GetRight().y = -m_vecAngle.x;
-	pVehicle->GetRight().z = 0.0f;
-	pVehicle->GetUp().x = 0.0f;
-	pVehicle->GetUp().y = 0.0f;
-	pVehicle->GetUp().z = 1.0f;
+	pVehicle->SetStatus(STATUS_ABANDONED);
+	pVehicle->fx = m_vecAngle.x;
+	pVehicle->fy = m_vecAngle.y;
+	pVehicle->fz = m_vecAngle.z;
+	pVehicle->rx = m_vecAngle.y;
+	pVehicle->ry = -m_vecAngle.x;
+	pVehicle->rz = 0.0f;
+	pVehicle->ux = 0.0f;
+	pVehicle->uy = 0.0f;
+	pVehicle->uz = 1.0f;
 	pVehicle->pDriver = nil;
 	pVehicle->m_currentColour1 = m_nPrimaryColor;
 	pVehicle->m_currentColour2 = m_nSecondaryColor;
@@ -2119,6 +2113,7 @@ CStoredCar::RestoreCar()
 	}
 	return pVehicle;
 }
+
 
 void
 CGarage::StoreAndRemoveCarsForThisHideOut(CStoredCar *aCars, int32 nMax)
@@ -2253,28 +2248,27 @@ void
 CGarage::TidyUpGarageClose()
 {
 	CVehiclePool *pool = CPools::GetVehiclePool();
-	int i = pool->GetSize();
-	while(--i){
+	for (int i = pool->GetSize() - 1; i; i--) {
 		CVehicle *pVehicle = pool->GetSlot(i);
-		if(!pVehicle)
+		if (!pVehicle)
 			continue;
-		if(!pVehicle->IsCar() && pVehicle->m_vehType != VEHICLE_TYPE_BIKE)
+		if (!pVehicle->IsCar() && pVehicle->m_vehType != VEHICLE_TYPE_BIKE)
 			continue;
-		if(pVehicle->GetStatus() != STATUS_WRECKED || !IsEntityTouching3D(pVehicle))
+		if (pVehicle->GetStatus() != STATUS_WRECKED || !IsEntityTouching3D(pVehicle))
 			continue;
 		bool bRemove = false;
-		if(m_eGarageState != GS_FULLYCLOSED){
+		if (m_eGarageState == GS_FULLYCLOSED)
+			bRemove = true;
+		else {
 			CColModel *pColModel = pVehicle->GetColModel();
-			for(int j = 0; j < pColModel->numSpheres; j++){
+			for (int j = 0; j < pColModel->numSpheres; j++) {
 				CVector pos;
-		pos = *pVehicle * pColModel->spheres[j].center;
-				if(!IsPointInsideGarage(pos, pColModel->spheres[j].radius))
+				pos = *pVehicle * CVector(pColModel->GetSphere(j).center);
+				if (!IsPointInsideGarage(pos, pColModel->GetSphere(j).radius))
 					bRemove = true;
 			}
 		}
-		else
-			bRemove = true;
-		if(bRemove){
+		if (bRemove) {
 			CWorld::Remove(pVehicle);
 			delete pVehicle;
 		}
@@ -2423,18 +2417,20 @@ void
 CGarages::CloseHideOutGaragesBeforeSave()
 {
 	for(int i = 0; i < NUM_GARAGES; i++){
-		if(aGarages[i].m_eGarageType == GARAGE_HIDEOUT_ONE ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_TWO ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_THREE ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_FOUR ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_FIVE ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_SIX ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_SEVEN ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_EIGHT ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_NINE ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_TEN ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_ELEVEN ||
-		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_TWELVE){
+		//! FAKE: the casts from the fourth comparison on; the original masks the byte again only there
+		int32 type = aGarages[i].m_eGarageType;
+		if(type == GARAGE_HIDEOUT_ONE ||
+		   type == GARAGE_HIDEOUT_TWO ||
+		   type == GARAGE_HIDEOUT_THREE ||
+		   (uint8)type == GARAGE_HIDEOUT_FOUR ||
+		   (uint8)type == GARAGE_HIDEOUT_FIVE ||
+		   (uint8)type == GARAGE_HIDEOUT_SIX ||
+		   (uint8)type == GARAGE_HIDEOUT_SEVEN ||
+		   (uint8)type == GARAGE_HIDEOUT_EIGHT ||
+		   (uint8)type == GARAGE_HIDEOUT_NINE ||
+		   (uint8)type == GARAGE_HIDEOUT_TEN ||
+		   (uint8)type == GARAGE_HIDEOUT_ELEVEN ||
+		   (uint8)type == GARAGE_HIDEOUT_TWELVE){
 			CGarage *pGarage = &aGarages[i];
 			if(pGarage->m_eGarageState != GS_FULLYCLOSED){
 				pGarage->m_eGarageState = GS_FULLYCLOSED;
@@ -2446,6 +2442,7 @@ CGarages::CloseHideOutGaragesBeforeSave()
 		}
 	}
 }
+
 
 int32
 CGarages::CountCarsInHideoutGarage(uint8 type)
@@ -2510,31 +2507,30 @@ CGarages::IsPointWithinAnyGarage(CVector &point)
 void
 CGarages::SetAllDoorsBackToOriginalHeight()
 {
-	for(int i = 0; i < NUM_GARAGES; i++){
+	for (int i = 0; i < NUM_GARAGES; i++) {
 		CGarage *pGarage = &aGarages[i];
-		switch(pGarage->m_eGarageType){
-		case GARAGE_NONE:
-			break;
+		switch (pGarage->m_eGarageType) {
+		case GARAGE_NONE: break;
 		default:
 			pGarage->RefreshDoorPointers(true);
-			if(pGarage->m_pDoor1){
+			if (aGarages[i].m_pDoor1) {
 				pGarage->m_pDoor1->GetPosition().x = pGarage->m_fDoor1X;
 				pGarage->m_pDoor1->GetPosition().y = pGarage->m_fDoor1Y;
 				pGarage->m_pDoor1->GetPosition().z = pGarage->m_fDoor1Z;
-				if(pGarage->m_pDoor1->IsObject())
-					((CObject*)pGarage->m_pDoor1)->m_objectMatrix.GetPosition().z = pGarage->m_fDoor1Z;
-				if(pGarage->m_bRotatedDoor)
+				if (pGarage->m_pDoor1->IsObject())
+					((CObject *)pGarage->m_pDoor1)->m_objectMatrix.GetPosition().z = pGarage->m_fDoor1Z;
+				if (pGarage->m_bRotatedDoor)
 					pGarage->BuildRotatedDoorMatrix(pGarage->m_pDoor1, 0.0f);
 				pGarage->m_pDoor1->UpdateRW();
 				pGarage->m_pDoor1->UpdateRslNode();
 			}
-			if(pGarage->m_pDoor2){
+			if (pGarage->m_pDoor2) {
 				pGarage->m_pDoor2->GetPosition().x = pGarage->m_fDoor2X;
 				pGarage->m_pDoor2->GetPosition().y = pGarage->m_fDoor2Y;
 				pGarage->m_pDoor2->GetPosition().z = pGarage->m_fDoor2Z;
-				if(pGarage->m_pDoor2->IsObject())
-					((CObject*)pGarage->m_pDoor2)->m_objectMatrix.GetPosition().z = pGarage->m_fDoor2Z;
-				if(pGarage->m_bRotatedDoor)
+				if (pGarage->m_pDoor2->IsObject())
+					((CObject *)pGarage->m_pDoor2)->m_objectMatrix.GetPosition().z = pGarage->m_fDoor2Z;
+				if (pGarage->m_bRotatedDoor)
 					pGarage->BuildRotatedDoorMatrix(pGarage->m_pDoor2, 0.0f);
 				pGarage->m_pDoor2->UpdateRW();
 				pGarage->m_pDoor2->UpdateRslNode();
@@ -2708,48 +2704,87 @@ CGarages::Load(uint8 *buf, uint32 size)
 bool
 CGarages::IsModelIndexADoor(uint32 id)
 {
-	if(id == gpModelIndices->MI_GARAGEDOOR[0] ||
-		id == gpModelIndices->MI_GARAGEDOOR[15] ||
-		id == gpModelIndices->MI_GARAGEDOOR[25] ||
-		id == gpModelIndices->MI_GARAGEDOOR[26] ||
-		id == gpModelIndices->MI_GARAGEDOOR[27] ||
-		id == gpModelIndices->MI_GARAGEDOOR[28] ||
-		id == gpModelIndices->MI_GARAGEDOOR[29] ||
-		id == gpModelIndices->MI_GARAGEDOOR[30] ||
-		id == gpModelIndices->MI_GARAGEDOOR[31] ||
-		id == gpModelIndices->MI_GARAGEDOOR[32] ||
-		id == gpModelIndices->MI_GARAGEDOOR[33] ||
-		id == gpModelIndices->MI_GARAGEDOOR[34] ||
-		id == gpModelIndices->MI_GARAGEDOOR[35] ||
-		id == gpModelIndices->MI_GARAGEDOOR[36] ||
-		id == gpModelIndices->MI_GARAGEDOOR[37] ||
-		id == gpModelIndices->MI_CRUSHERBODY ||
-		id == gpModelIndices->MI_CRUSHERLID ||
-		id == gpModelIndices->MI_GARAGEDOOR[1] ||
-		id == gpModelIndices->MI_GARAGEDOOR[2] ||
-		id == gpModelIndices->MI_GARAGEDOOR[3] ||
-		id == gpModelIndices->MI_GARAGEDOOR[4] ||
-		id == gpModelIndices->MI_GARAGEDOOR[5] ||
-		id == gpModelIndices->MI_GARAGEDOOR[6] ||
-		id == gpModelIndices->MI_GARAGEDOOR[7] ||
-		id == gpModelIndices->MI_GARAGEDOOR[8] ||
-		id == gpModelIndices->MI_GARAGEDOOR[9] ||
-		id == gpModelIndices->MI_GARAGEDOOR[10] ||
-		id == gpModelIndices->MI_GARAGEDOOR[11] ||
-		id == gpModelIndices->MI_GARAGEDOOR[12] ||
-		id == gpModelIndices->MI_GARAGEDOOR[13] ||
-		id == gpModelIndices->MI_GARAGEDOOR[14] ||
-		id == gpModelIndices->MI_GARAGEDOOR[16] ||
-		id == gpModelIndices->MI_GARAGEDOOR[17] ||
-		id == gpModelIndices->MI_GARAGEDOOR[18] ||
-		id == gpModelIndices->MI_GARAGEDOOR[19] ||
-		id == gpModelIndices->MI_GARAGEDOOR[20] ||
-		id == gpModelIndices->MI_GARAGEDOOR[21] ||
-		id == gpModelIndices->MI_GARAGEDOOR[22] ||
-		id == gpModelIndices->MI_GARAGEDOOR[23])
+	if(id == gpModelIndices->MI_GARAGEDOOR[0])
 		return true;
-	return id == gpModelIndices->MI_GARAGEDOOR[24] ||
-		id == gpModelIndices->MI_GARAGEDOOR39;
+	if(id == gpModelIndices->MI_GARAGEDOOR[15])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[25])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[26])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[27])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[28])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[29])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[30])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[31])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[32])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[33])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[34])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[35])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[36])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[37])
+		return true;
+	if(id == gpModelIndices->MI_CRUSHERBODY)
+		return true;
+	if(id == gpModelIndices->MI_CRUSHERLID)
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[1])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[2])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[3])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[4])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[5])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[6])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[7])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[8])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[9])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[10])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[11])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[12])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[13])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[14])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[16])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[17])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[18])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[19])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[20])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[21])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[22])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[23])
+		return true;
+	if(id == gpModelIndices->MI_GARAGEDOOR[24])
+		return true;
+	return id == gpModelIndices->MI_GARAGEDOOR39;
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)

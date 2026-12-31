@@ -19,7 +19,8 @@ tRpcBuffer gStreamBuffer;	// 0x3F0600
 sceSifClientData gStreamClient;	// 0x3F0640
 struct { int32 data[4 * sizeof(tChannelTable)]; } gSampleBuffer __attribute__((aligned(64)));	// 0x3F0680, 0x5A40 bytes: Service receives as much as it sends
 sceSifClientData gSampleClient;	// 0x3F60C0
-extern uint8 gWaveLog[];	// 0x3D9450
+struct cWaveLog { uint8 unk_0[4]; };
+extern cWaveLog gWaveLog;	// 0x3D9450
 int32 gbNoPspAudio = 0;	// 0x3CF2B4
 int32 gSampManCounter = 0;	// 0x3CF2B8
 int32 gMissionAudioDelay = 0;	// 0x3CF2BC
@@ -66,11 +67,10 @@ int32 cSampleManager::UsesMusicVolume(uint32 nSfx) { return nSfx >= 254 && nSfx 
 
 uint8 cSampleManager::Initialise()
 {
-	int32 i;
-	if(gbNoPspAudio)
+	if (gbNoPspAudio)
 		return TRUE;
-	LogPrintf(gWaveLog, "Initialising libwave... ");
-	LogPrintf(gWaveLog, "Initialising SAS... ");
+	LogPrintf(&gWaveLog, "Initialising libwave... ");
+	LogPrintf(&gWaveLog, "Initialising SAS... ");
 	m_nEffectsFadeVolume = 127;
 	m_nMusicFadeVolume = 127;
 	aLoopedSamples[0] = 0;
@@ -94,6 +94,7 @@ uint8 cSampleManager::Initialise()
 	aLoopedSamples[18] = 5565;
 	aLoopedSamples[19] = 5567;
 	aLoopedSamples[20] = 5568;
+	aLoopedSamples[21] = 5572;
 	aLoopedSamples[22] = 5576;
 	aLoopedSamples[23] = 5580;
 	aLoopedSamples[24] = 5584;
@@ -103,7 +104,6 @@ uint8 cSampleManager::Initialise()
 	aLoopedSamples[28] = 5588;
 	aLoopedSamples[29] = 5589;
 	aLoopedSamples[30] = 5590;
-	aLoopedSamples[21] = 5572;
 	aLoopedSamples[31] = 5594;
 	aLoopedSamples[32] = 5595;
 	aLoopedSamples[33] = 5596;
@@ -140,11 +140,11 @@ uint8 cSampleManager::Initialise()
 	aLoopedSamples[64] = 5648;
 	aLoopedSamples[65] = 5653;
 	aLoopedSamples[66] = 5657;
-	for(i = 0; i < 2; i++){
+	for (int32 i = 0; i < 2; i++) {
 		gChannels.m_anStart[i] = 0;
 		gChannels.m_anStop[i] = 0;
 	}
-	for(i = 0; i < NUM_CHANNELS; i++){
+	for (int32 i = 0; i < NUM_CHANNELS; i++) {
 		gChannels.m_anSample[i] = -1;
 		gChannels.m_anLoop[i] = 0;
 		gChannels.m_anBank[i] = -1;
@@ -153,37 +153,38 @@ uint8 cSampleManager::Initialise()
 		gChannels.m_anVolume[i] = -1;
 	}
 	gSampManCounter = 0;
-	if(SampManRpcInit() < 0){
+	if (SampManRpcInit() < 0) {
 		DebugPrintf("sampman_RPCinit failed\n");
 		return FALSE;
 	}
-	if(SampManCommand(0xA0000, 0) <= 0){
+	if (SampManCommand(0xA0000, 0) <= 0) {
 		DebugPrintf("SAMPMAN INIT failed (rpc)\n");
 		return FALSE;
 	}
+	int32 i;
 	gChannels.unk_8 = 0;
-	for(i = 0; i < 2; i++){
+	for (i = 0; i < 2; i++) {
 		gChannels.unk_0[i] = 0;
 		gChannels.m_anStart[i] = 0;
 		gChannels.m_anStop[i] = 0;
 		gChannels.unk_1C[i] = 0;
 	}
-	for(i = 0; i < NUM_CHANNELS; i++){
+	for (i = 0; i < NUM_CHANNELS; i++) {
 		gChannels.m_anSample[i] = -1;
 		gChannels.m_anBank[i] = -1;
 		gChannels.m_anFrequency[i] = -1;
 		gChannels.m_anPan[i] = -1;
 		gChannels.m_anVolume[i] = -1;
 	}
-	for(i = 0; i < TOTAL_AUDIO_SAMPLES; i++){
+	for (int32 i = 0; i < TOTAL_AUDIO_SAMPLES; i++) {
 		m_aSamples[i].nLength = SampManCommand(0xA0B00, i);
 		m_aSamples[i].nFrequency = SampManCommand(0xA0C00, i);
 	}
-	if(StreamRpcInit() < 0){
+	if (StreamRpcInit() < 0) {
 		debug("music_RPCinit failed\n");
 		return FALSE;
 	}
-	if(StreamCommand(0x80000, 0) <= 0){
+	if (StreamCommand(0x80000, 0) <= 0) {
 		debug("MUSIC INIT failed (rpc)\n");
 		return FALSE;
 	}

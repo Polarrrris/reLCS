@@ -220,79 +220,92 @@ void CFire::ProcessFire()
 
 	m_fWaterExtinguishCountdown = Min(1.0f, m_fWaterExtinguishCountdown + CTimer::GetTimeStep() * 0.002f);
 
-	if(m_pEntity){
+	if (m_pEntity) {
 		m_vecPos = m_pEntity->GetPosition();
 
-		CPed *ped = (CPed*)m_pEntity;
-		if(ped->GetType() == ENTITY_TYPE_PED){
-			if(ped->m_pFire != this){
+		CPed *ped = (CPed *)m_pEntity;
+		if (ped->GetType() == ENTITY_TYPE_PED) {
+			if (ped->m_pFire != this) {
 				Extinguish();
 				return;
 			}
-			if(ped->m_nMoveState != PEDMOVE_RUN)
+			if (ped->m_nMoveState != PEDMOVE_RUN)
 				m_vecPos.z -= 1.0f;
-			if(ped->bInVehicle && ped->m_pMyVehicle){
-				if(ped->m_pMyVehicle->IsCar())
+			if (ped->bInVehicle && ped->m_pMyVehicle) {
+				if (ped->m_pMyVehicle->IsCar())
 					ped->m_pMyVehicle->m_fHealth = 75.0f;
-			}else if(ped == FindPlayerPed())
+			} else if (ped == FindPlayerPed())
 				ped->InflictDamage(m_pSource, WEAPONTYPE_FLAMETHROWER, CTimer::GetTimeStep() * 1.2f, PEDPIECE_TORSO, 0);
-			else if(ped->InflictDamage(m_pSource, WEAPONTYPE_FLAMETHROWER, CTimer::GetTimeStep() * 1.2f, PEDPIECE_TORSO, 0))
+			else if (ped->InflictDamage(
+						 m_pSource, WEAPONTYPE_FLAMETHROWER, CTimer::GetTimeStep() * 1.2f, PEDPIECE_TORSO, 0))
 				ped->bRenderScorched = true;
-		}else if(ped->GetType() == ENTITY_TYPE_VEHICLE){
-			if(((CVehicle*)ped)->m_pCarFire != this){
+		} else if (ped->GetType() == ENTITY_TYPE_VEHICLE) {
+			if (((CVehicle *)ped)->m_pCarFire != this) {
 				Extinguish();
 				return;
 			}
-			if(!m_bIsScriptFire)
-				((CVehicle*)ped)->InflictDamage(m_pSource, WEAPONTYPE_FLAMETHROWER, CTimer::GetTimeStep() * 1.2f, CVector(0.0f, 0.0f, 0.0f));
+			if (!m_bIsScriptFire)
+				((CVehicle *)ped)
+					->InflictDamage(
+						m_pSource, WEAPONTYPE_FLAMETHROWER, CTimer::GetTimeStep() * 1.2f, CVector(0.0f, 0.0f, 0.0f));
 		}
 	}
 
-	if(!FindPlayerVehicle() && !FindPlayerPed()->m_pFire && FindPlayerPed()->bFireProof == 0){
+	if (!FindPlayerVehicle() && !FindPlayerPed()->m_pFire && FindPlayerPed()->bFireProof == 0) {
 		CVector dist;
 		dist = FindPlayerPed()->GetPosition() - m_vecPos;
-		if(dist.MagnitudeSqr() < 2.0f){
+		if (dist.MagnitudeSqr() < 2.0f) {
 			FindPlayerPed()->DoStuffToGoOnFire();
 			gFireManager.StartFire(FindPlayerPed(), m_pSource, 0.8f, true, true);
 		}
 	}
 
-	if(CTimer::GetTimeInMilliseconds() > m_nNextTimeToAddFlames){
-		m_nNextTimeToAddFlames = m_fWaterExtinguishCountdown < 0.3f ? CTimer::GetTimeInMilliseconds() + 400 :
-			m_fWaterExtinguishCountdown < 0.7f ? CTimer::GetTimeInMilliseconds() + 200 : CTimer::GetTimeInMilliseconds() + 80;
+	if (CTimer::GetTimeInMilliseconds() > m_nNextTimeToAddFlames) {
+		if (m_fWaterExtinguishCountdown < 0.3f)
+			m_nNextTimeToAddFlames = CTimer::GetTimeInMilliseconds() + 400;
+		else if (m_fWaterExtinguishCountdown < 0.7f)
+			m_nNextTimeToAddFlames = CTimer::GetTimeInMilliseconds() + 200;
+		else
+			m_nNextTimeToAddFlames = CTimer::GetTimeInMilliseconds() + 80;
 		CVector firePos = m_vecPos;
 		float strength = m_fStrength;
 
-		if(m_pEntity && m_pEntity->IsVehicle() && ((CVehicle*)m_pEntity)->IsCar()){
-			CVehicleModelInfo *mi = (CVehicleModelInfo*)CModelInfo::GetModelInfo(m_pEntity->GetModelIndex());
+		if (m_pEntity && m_pEntity->IsVehicle() && ((CVehicle *)m_pEntity)->IsCar()) {
+			CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(m_pEntity->GetModelIndex());
 			firePos = mi->m_positions[CAR_POS_HEADLIGHTS];
 			CVector pos = m_pEntity->GetMatrix() * firePos;
 			firePos = pos;
 			firePos.z += 0.15f;
 		}
 
-		CParticle::AddParticle(PARTICLE_CARFLAME, firePos, CVector(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(strength * 0.0125f, strength * 0.1f)), nil, strength, 0, 0, 0, 0);
+		CVector speed;
+		speed.x = 0.0f;
+		speed.y = 0.0f;
+		speed.z = CGeneral::GetRandomNumberInRange(strength * 0.0125f, strength * 0.1f);
+		CParticle::AddParticle(PARTICLE_CARFLAME, firePos, speed, nil, strength, 0, 0, 0, 0);
 
-		CVector smokePos = firePos;	// not used, in the original too
+		CVector smokePos = firePos; // not used, in the original too
 		smokePos.x += CGeneral::GetRandomNumberInRange(-strength * 0.625f, strength * 0.625f);
 		smokePos.y += CGeneral::GetRandomNumberInRange(-strength * 0.625f, strength * 0.625f);
 		smokePos.z += CGeneral::GetRandomNumberInRange(strength * 0.625f, strength * 2.5f);
 		CParticle::AddParticle(PARTICLE_CARFLAME_SMOKE, firePos, CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, 0, 0, 0, 0);
 	}
 
-	if(CTimer::GetTimeInMilliseconds() < m_nExtinguishTime || m_bIsScriptFire){
-		if(CTimer::GetTimeInMilliseconds() > m_nStartTime)
+	if (CTimer::GetTimeInMilliseconds() < m_nExtinguishTime || m_bIsScriptFire) {
+		if (CTimer::GetTimeInMilliseconds() > m_nStartTime)
 			m_nStartTime = CTimer::GetTimeInMilliseconds() + 400;
 
 		int16 nRandNumber = CGeneral::GetRandomNumber() & 127;
 		lightpos = m_vecPos;
 		lightpos.z += 5.0f;
-		if(!m_pEntity)
-			CShadows::StoreStaticShadow((uintptr)this, SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &lightpos, 7.0f, 0.0f, 0.0f, -7.0f, 0, nRandNumber / 2, nRandNumber / 2, 0, 10.0f, 1.0f, 40.0f, false, 0.0f);
+		if (!m_pEntity)
+			CShadows::StoreStaticShadow((uintptr)this, SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &lightpos, 7.0f, 0.0f,
+				0.0f, -7.0f, 0, nRandNumber / 2, nRandNumber / 2, 0, 10.0f, 1.0f, 40.0f, false, 0.0f);
 
 		float colour = nRandNumber / 128.0f;
-		CPointLights::AddLight(CPointLights::LIGHT_POINT, m_vecPos, CVector(0.0f, 0.0f, 0.0f), 12.0f, colour, colour, 0.0f, 0, false);
-	}else
+		CPointLights::AddLight(
+			CPointLights::LIGHT_POINT, m_vecPos, CVector(0.0f, 0.0f, 0.0f), 12.0f, colour, colour, 0.0f, 0, false);
+	} else
 		Extinguish();
 }
 

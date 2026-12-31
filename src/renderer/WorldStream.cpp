@@ -1360,7 +1360,7 @@ void cWorldStream::RenderModel(sModelData *model, bool clip)
 	sModelStrip *end = strip + model->numStrips;
 	uint8 *data = (uint8*)strip + model->stripsSize;
 
-	for(; strip != end; data += strip->GetSize(), strip++){
+	while(strip != end){
 		if(clip){
 			RslV4 bound[2];
 			bound[0].x = strip->boundMin[0];
@@ -1374,13 +1374,16 @@ void cWorldStream::RenderModel(sModelData *model, bool clip)
 			bound[0].w = 1.0f;
 			bound[1].w = 1.0f;
 			int32 visible = TestBound(bound, 1);
-			if(visible == 0)
+			if(visible == 0){
+				data += strip->GetSize();
+				strip++;
 				continue;
+			}
 			SetClipping(visible == 2);
 		}
-		sResource *resource;
 		uint32 texId = strip->texture;
-		if(texId != 0xFFFF && (resource = m_level->GetResource(texId))->data){
+		if(texId != 0xFFFF && m_level->resources[texId].data){
+			sResource *resource = &m_level->resources[texId];
 			cGSDevice *device = &gGSDevice;
 			device->SetShaderConstantArrayVec4F(strip->unk_8);
 			if(resource->allocation){
@@ -1414,6 +1417,8 @@ void cWorldStream::RenderModel(sModelData *model, bool clip)
 		}else
 			SetTexture(nil, 1.0f);
 		DrawStrip(data, strip->GetSize() >> 4);
+		data += strip->GetSize();
+		strip++;
 	}
 	if(clip)
 		SetClipping(false);

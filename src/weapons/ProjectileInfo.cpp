@@ -55,19 +55,22 @@ bool CProjectileInfo::AddProjectile(CEntity *entity, eWeaponType weapon, CVector
 	CPed *ped = (CPed*)entity;
 	uint32 time;
 	float scale;
+	float offY = 0.0f, offZ = 0.0f;	// names ours
 	float angle;	// stays undefined for a grenade that no ped throws
 	CVector velocity;
 
 	switch(weapon){
 	case WEAPONTYPE_TEARGAS: {
 		time = CTimer::GetTimeInMilliseconds() + 20000;
+		offY = 0.0f;
+		offZ = 0.0f;
 		if(speed == 0.0f)
 			scale = 0.0f;
 		else
 			scale = speed * 0.22f + 0.15f;
 		if(entity->GetType() == ENTITY_TYPE_PED)
-			angle = Atan2(-ped->GetForward().x, ped->GetForward().y);
-		matrix.SetTranslate(0.0f, 0.0f, 0.0f);
+			angle = ped->GetHeading();
+		matrix.SetTranslate(0.0f, offY, offZ);
 		matrix.RotateZ(angle);
 		matrix.Translate(pos);
 		SpecialCollisionResponseCase = COLLRESPONSE_UNKNOWN5;
@@ -78,13 +81,15 @@ bool CProjectileInfo::AddProjectile(CEntity *entity, eWeaponType weapon, CVector
 	case WEAPONTYPE_GRENADE:
 	case WEAPONTYPE_DETONATOR_GRENADE: {
 		time = CTimer::GetTimeInMilliseconds() + 2100;
+		offY = 0.0f;
+		offZ = 0.0f;
 		if(speed == 0.0f)
 			scale = 0.0f;
 		else
 			scale = speed * 0.22f + 0.15f;
 		if(entity->GetType() == ENTITY_TYPE_PED)
-			angle = Atan2(-ped->GetForward().x, ped->GetForward().y);
-		matrix.SetTranslate(0.0f, 0.0f, 0.0f);
+			angle = ped->GetHeading();
+		matrix.SetTranslate(0.0f, offY, offZ);
 		matrix.RotateZ(angle);
 		matrix.Translate(pos);
 		SpecialCollisionResponseCase = COLLRESPONSE_UNKNOWN5;
@@ -94,11 +99,13 @@ bool CProjectileInfo::AddProjectile(CEntity *entity, eWeaponType weapon, CVector
 	}
 	case WEAPONTYPE_MOLOTOV: {
 		time = CTimer::GetTimeInMilliseconds() + 2000;
+		offY = 0.0f;
+		offZ = 0.0f;
 		scale = speed * 0.22f + 0.15f;
 		if(scale < 0.2f)
 			scale = 0.2f;
-		angle = Atan2(-ped->GetForward().x, ped->GetForward().y);
-		matrix.SetTranslate(0.0f, 0.0f, 0.0f);
+		angle = ped->GetHeading();
+		matrix.SetTranslate(0.0f, offY, offZ);
 		matrix.RotateZ(angle);
 		matrix.Translate(pos);
 		velocity = CVector(scale * -Sin(angle), scale * Cos(angle), (speed * 0.2f + 0.4f) * scale);
@@ -110,24 +117,35 @@ bool CProjectileInfo::AddProjectile(CEntity *entity, eWeaponType weapon, CVector
 		if(entity->GetModelIndex() == 213){
 			matrix = entity->GetMatrix();
 			matrix.px = pos.x; matrix.py = pos.y; matrix.pz = pos.z;
-			scale += Max(DotProduct(((CPhysical*)entity)->m_vecMoveSpeed, entity->GetForward()), 0.0f);
-			scale += Max(DotProduct(((CPhysical*)entity)->m_vecMoveSpeed, entity->GetUp()), 0.0f);
+			scale += MaxF(DotProduct(((CPhysical*)entity)->m_vecMoveSpeed, entity->GetForward()), 0.0f);
+			scale += MaxF(DotProduct(((CPhysical*)entity)->m_vecMoveSpeed, entity->GetUp()), 0.0f);
 		}else if(entity->GetType() == ENTITY_TYPE_PED && ped->IsPlayer()){
-			matrix.fx = TheCamera.Cams[TheCamera.ActiveCam].Front.x; matrix.fy = TheCamera.Cams[TheCamera.ActiveCam].Front.y; matrix.fz = TheCamera.Cams[TheCamera.ActiveCam].Front.z;
-			matrix.ux = TheCamera.Cams[TheCamera.ActiveCam].Up.x; matrix.uy = TheCamera.Cams[TheCamera.ActiveCam].Up.y; matrix.uz = TheCamera.Cams[TheCamera.ActiveCam].Up.z;
-			CVector right = CrossProduct(TheCamera.Cams[TheCamera.ActiveCam].Up, TheCamera.Cams[TheCamera.ActiveCam].Front);
+			uint8 cam = TheCamera.ActiveCam;
+			matrix.fx = TheCamera.Cams[cam].Front.x;
+			matrix.ux = TheCamera.Cams[cam].Up.x;
+			matrix.fy = TheCamera.Cams[cam].Front.y;
+			matrix.uy = TheCamera.Cams[cam].Up.y;
+			matrix.fz = TheCamera.Cams[cam].Front.z;
+			matrix.uz = TheCamera.Cams[cam].Up.z;
+			CVector right;
+			right = CrossProduct(TheCamera.Cams[cam].Up, TheCamera.Cams[cam].Front);
 			matrix.rx = right.x; matrix.ry = right.y; matrix.rz = right.z;
 			matrix.px = pos.x; matrix.py = pos.y; matrix.pz = pos.z;
-		}else if(entity->GetType() == ENTITY_TYPE_PED && ped->m_pSeekTarget != nil){
-			CVector target = ped->m_pSeekTarget->GetPosition();
-			float ry = CGeneral::GetRadianAngleBetweenPoints(1.0f, target.z, 1.0f, pos.z);
-			float rz = Atan2(-ped->GetForward().x, ped->GetForward().y);
-			scale = speed * 0.35f + 0.15f;
-			matrix.SetTranslate(0.0f, 1.0f, 1.0f);
-			matrix.Rotate(0.0f, ry, rz);
-			matrix.Translate(pos);
-		}else
-			matrix = entity->GetMatrix();
+		}else{
+			float ry = 0.0f;
+			if(entity->GetType() == ENTITY_TYPE_PED && ped->m_pSeekTarget != nil){
+				offY = 1.0f;
+				offZ = 1.0f;
+				CVector target = ped->m_pSeekTarget->GetPosition();
+				ry = CGeneral::GetRadianAngleBetweenPoints(1.0f, target.z, 1.0f, pos.z);
+				scale = speed * 0.35f + 0.15f;
+				angle = ped->GetHeading();
+				matrix.SetTranslate(0.0f, offY, offZ);
+				matrix.Rotate(0.0f, ry, angle);
+				matrix.Translate(pos);
+			}else
+				matrix = entity->GetMatrix();
+		}
 		velocity = Multiply3x3(matrix, CVector(0.0f, scale, 0.0f));
 		matrix.GetForward() = -matrix.GetForward();
 		gravity = false;
@@ -247,69 +265,82 @@ void CProjectileInfo::Update()
 		if(info->m_pSource && info->m_pSource->GetType() == ENTITY_TYPE_PED && !((CPed*)info->m_pSource)->IsPointerValid())
 			info->m_pSource = nil;
 
-		if(projectile == nil){
-			info->m_bInUse = false;
-			continue;
-		}
-		if((info->m_eWeaponType == WEAPONTYPE_GRENADE || info->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE || info->m_eWeaponType == WEAPONTYPE_TEARGAS) &&
-		   projectile->m_fElasticity > 0.1f &&
-		   Abs(projectile->m_vecMoveSpeed.x) < 0.05f && Abs(projectile->m_vecMoveSpeed.y) < 0.05f && Abs(projectile->m_vecMoveSpeed.z) < 0.05f)
+		if(projectile){
+			if((info->m_eWeaponType == WEAPONTYPE_GRENADE || info->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE || info->m_eWeaponType == WEAPONTYPE_TEARGAS) &&
+				projectile->m_fElasticity > 0.1f &&
+				Abs(projectile->m_vecMoveSpeed.x) < 0.05f && Abs(projectile->m_vecMoveSpeed.y) < 0.05f && Abs(projectile->m_vecMoveSpeed.z) < 0.05f)
 			projectile->m_fElasticity = 0.03f;
 
-		const CVector &projectilePos = projectile->GetPosition();
-		CVector nextPos = projectilePos + CTimer::GetTimeStep() * projectile->m_vecMoveSpeed;
-		if(nextPos.x <= -PROJECTILE_BOUNDARY || nextPos.x >= PROJECTILE_BOUNDARY || nextPos.y <= -PROJECTILE_BOUNDARY || nextPos.y >= PROJECTILE_BOUNDARY){
-			// no explosion out there
-			info->m_bInUse = false;
-			CWorld::Remove(projectile);
-			delete projectile;
-			continue;
-		}
-		if(info->m_eWeaponType == WEAPONTYPE_TEARGAS && CTimer::GetTimeInMilliseconds() > info->m_nExplosionTime - 19500){
-			CParticle::AddParticle(PARTICLE_TEARGAS, projectilePos, CVector(0.2f, tearGasOffset, 0.0f), nil, 0.0f, 0, 0, 0, 0);
-			CParticle::AddParticle(PARTICLE_TEARGAS, projectilePos, CVector(-0.2f, tearGasOffset, 0.0f), nil, 0.0f, 0, 0, 0, 0);
-			CParticle::AddParticle(PARTICLE_TEARGAS, projectilePos, CVector(tearGasOffset, tearGasOffset, 0.0f), nil, 0.0f, 0, 0, 0, 0);
-			if(CTimer::GetTimeInMilliseconds() & 0x200)
-				CWorld::SetPedsChoking(projectilePos.x, projectilePos.y, projectilePos.z, 6.0f, info->m_pSource);
-		}
+			CVector nextPos = projectile->GetPosition() + CTimer::GetTimeStep() * projectile->m_vecMoveSpeed;
+			if(nextPos.x <= -PROJECTILE_BOUNDARY || nextPos.x >= PROJECTILE_BOUNDARY || nextPos.y <= -PROJECTILE_BOUNDARY || nextPos.y >= PROJECTILE_BOUNDARY){
+				// no explosion out there
+				info->m_bInUse = false;
+				CWorld::Remove(projectile);
+				delete projectile;
+				continue;
+			}
+			if(info->m_eWeaponType == WEAPONTYPE_TEARGAS && CTimer::GetTimeInMilliseconds() > info->m_nExplosionTime - 19500){
+				CVector dir;	// the size is read from dir.z (0.0) in the original
+				dir.x = 0.2f;
+				dir.y = tearGasOffset;
+				dir.z = 0.0f;
+				CParticle::AddParticle(PARTICLE_TEARGAS, projectile->GetPosition(), dir, nil, dir.z, 0, 0, 0, 0);
+				dir.x = -0.2f;
+				dir.y = tearGasOffset;
+				dir.z = 0.0f;
+				CParticle::AddParticle(PARTICLE_TEARGAS, projectile->GetPosition(), dir, nil, dir.z, 0, 0, 0, 0);
+				dir.x = tearGasOffset;
+				dir.y = tearGasOffset;
+				dir.z = 0.0f;
+				CParticle::AddParticle(PARTICLE_TEARGAS, projectile->GetPosition(), dir, nil, dir.z, 0, 0, 0, 0);
+				if(CTimer::GetTimeInMilliseconds() & 0x200)
+					CWorld::SetPedsChoking(projectile->GetPosition().x, projectile->GetPosition().y, projectile->GetPosition().z, 6.0f, info->m_pSource);
+			}
 
-		if(info->m_eWeaponType == WEAPONTYPE_ROCKET)
-			CParticle::AddParticlesAlongLine(PARTICLE_ROCKET_SMOKE, info->m_vecPos, projectilePos, CVector(0.0f, 0.0f, 0.0f), 0.7f, nil, 0.0f, 0, 0, 0, 3000);
+			if(info->m_eWeaponType == WEAPONTYPE_ROCKET)
+				CParticle::AddParticlesAlongLine(PARTICLE_ROCKET_SMOKE, info->m_vecPos, projectile->GetPosition(), CVector(0.0f, 0.0f, 0.0f), 0.7f, nil, 0.0f, 0, 0, 0, 3000);
 
-		if(CTimer::GetTimeInMilliseconds() > info->m_nExplosionTime && info->m_nExplosionTime != 0){
-			if(info->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE){
-				if(info->m_pSource->IsPed() && ((CPed*)info->m_pSource)->IsPlayer()){
-					CPed *ped = (CPed*)info->m_pSource;
-					if(ped->m_weapons[ped->GetWeaponSlot(WEAPONTYPE_DETONATOR)].m_eWeaponType != WEAPONTYPE_DETONATOR ||
-					   ped->m_weapons[ped->GetWeaponSlot(WEAPONTYPE_DETONATOR)].m_nAmmoTotal == 0)
+			if(CTimer::GetTimeInMilliseconds() > info->m_nExplosionTime && info->m_nExplosionTime != 0){
+				if(info->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE){
+					if(info->m_pSource->IsPed() && ((CPed*)info->m_pSource)->IsPlayer()){
+						CPed *ped = (CPed*)info->m_pSource;
+						if(ped->m_weapons[ped->GetWeaponSlot(WEAPONTYPE_DETONATOR)].m_eWeaponType != WEAPONTYPE_DETONATOR ||
+							ped->m_weapons[ped->GetWeaponSlot(WEAPONTYPE_DETONATOR)].m_nAmmoTotal == 0)
 						info->m_nExplosionTime = 0;
+					}
+				}else
+					RemoveProjectile(info, projectile);
+			}else if(info->m_eWeaponType == WEAPONTYPE_ROCKET){
+				CVector pos = projectile->GetPosition();
+				CWorld::pIgnoreEntity = projectile;
+				if(projectile->bHasCollided != 0 ||
+					!CWorld::GetIsLineOfSightClear(info->m_vecPos, pos, true, true, true, true, false, false) ||
+					CHeli::TestRocketCollision(&pos) || CPlane::TestRocketCollision(&pos))
+				RemoveProjectile(info, projectile);
+				CWorld::pIgnoreEntity = nil;
+				PC_ONLY(if(info->m_bInUse)){
+					//! @bug used after RemoveProjectile may have deleted it
+					projectile->m_vecMoveSpeed.x *= 1.07f;
+					projectile->m_vecMoveSpeed.y *= 1.07f;
+					projectile->m_vecMoveSpeed.z *= 1.07f;
 				}
-			}else
+			}else if(info->m_eWeaponType == WEAPONTYPE_MOLOTOV){
+				CVector pos = projectile->GetPosition();
+				CWorld::pIgnoreEntity = projectile;
+				if(info->m_pSource && (info->m_vecPos - info->m_pSource->GetPosition()).MagnitudeSqr() < 2.0f)
+					;	// still at the thrower
+				else if(projectile->bHasCollided != 0 ||
+					!CWorld::GetIsLineOfSightClear(info->m_vecPos, pos, true, true, true, true, false, false))
 				RemoveProjectile(info, projectile);
-		}else if(info->m_eWeaponType == WEAPONTYPE_ROCKET){
-			CVector pos = projectile->GetPosition();
-			CWorld::pIgnoreEntity = projectile;
-			if(projectile->bHasCollided != 0 ||
-			   !CWorld::GetIsLineOfSightClear(info->m_vecPos, pos, true, true, true, true, false, false) ||
-			   CHeli::TestRocketCollision(&pos) || CPlane::TestRocketCollision(&pos))
-				RemoveProjectile(info, projectile);
-			CWorld::pIgnoreEntity = nil;
+				CWorld::pIgnoreEntity = nil;
+			}
 			PC_ONLY(if(info->m_bInUse))
-			projectile->SetMoveSpeed(projectile->m_vecMoveSpeed.x * 1.07f, projectile->m_vecMoveSpeed.y * 1.07f, projectile->m_vecMoveSpeed.z * 1.07f);	// after the delete, in the original too
-		}else if(info->m_eWeaponType == WEAPONTYPE_MOLOTOV){
-			CVector pos = projectile->GetPosition();
-			CWorld::pIgnoreEntity = projectile;
-			if(info->m_pSource && (info->m_vecPos - info->m_pSource->GetPosition()).MagnitudeSqr() < 2.0f)
-				;	// still at the thrower
-			else if(projectile->bHasCollided != 0 ||
-			        !CWorld::GetIsLineOfSightClear(info->m_vecPos, pos, true, true, true, true, false, false))
-				RemoveProjectile(info, projectile);
-			CWorld::pIgnoreEntity = nil;
-		}
-		PC_ONLY(if(info->m_bInUse))
-		info->m_vecPos = projectile->GetPosition();
+			info->m_vecPos = projectile->GetPosition();
+		}else
+			info->m_bInUse = false;
 	}
 }
+
 
 void CProjectileInfo::RemoveAllProjectiles()
 {

@@ -499,7 +499,7 @@ CPlayerPed::ReApplyMoveAnims()
 	for(int i = 0; i < 5; i++){
 		CAnimBlendAssociation *curMoveAssoc = RslAnimBlendElementGroupGetAssociation(GetClump(), moveAnims[i]);
 		if(curMoveAssoc){
-			if(faststrcmp(curMoveAssoc->hierarchy->name, CAnimManager::GetAnimAssociation(m_animGroup, moveAnims[i])->hierarchy->name)){
+			if(faststrcmp(CAnimManager::GetAnimAssociation(m_animGroup, moveAnims[i])->hierarchy->name, curMoveAssoc->hierarchy->name)){
 				CAnimBlendAssociation *newMoveAssoc = CAnimManager::AddAnimation(GetClump(), m_animGroup, moveAnims[i]);
 				newMoveAssoc->blendDelta = curMoveAssoc->blendDelta;
 				newMoveAssoc->blendAmount = curMoveAssoc->blendAmount;
@@ -509,6 +509,7 @@ CPlayerPed::ReApplyMoveAnims()
 		}
 	}
 }
+
 
 void
 CPlayerPed::SetRealMoveAnim()
@@ -1364,7 +1365,7 @@ CPlayerPed::ProcessPlayerWeapon(CPad *padUsed)
 				ClearWeaponTarget();
 				return;
 			}
-			bool lostTarget = DoesTargetHaveToBeBroken(target->GetPosition(), GetWeapon()) || (!CanStrikeLockonTarget() && !bCanPointGunAtTarget && !CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM));
+			bool lostTarget = DoesTargetHaveToBeBroken(m_pPointGunAt->GetPosition(), GetWeapon()) || (!CanStrikeLockonTarget() && !bCanPointGunAtTarget && !CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM));
 			if (lostTarget) {
 				ClearWeaponTarget();
 				return;
@@ -1415,6 +1416,7 @@ CPlayerPed::ProcessPlayerWeapon(CPad *padUsed)
 	}
 	m_bHasLockOnTarget = m_pPointGunAt != nil;
 }
+
 
 void
 CPlayerPed::ProcessWeaponSwitch(CPad *padUsed)

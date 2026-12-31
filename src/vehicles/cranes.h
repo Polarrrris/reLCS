@@ -65,7 +65,7 @@ class CCranes { public:
 	static void UpdateCranes();
 	static void RenderCables();
 	static bool DoesMilitaryCraneHaveThisOneAlready(uint32 mi);
-	static void RegisterCarForMilitaryCrane(uint32 mi);
+	static bool RegisterCarForMilitaryCrane(uint32 mi);
 	static bool HaveAllCarsBeenCollectedByMilitaryCrane();
 	static bool IsThisCarBeingCarriedByAnyCrane(CVehicle *vehicle);
 	static bool IsThisCarBeingTargettedByAnyCrane(CVehicle *vehicle);

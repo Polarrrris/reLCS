@@ -10,8 +10,10 @@
 void
 CAutoPilot::ModifySpeed(float speed)
 {
-	m_fMaxTrafficSpeed = Max(0.01f, speed);
-	float positionBetweenNodes = (float)(CTimer::GetTimeInMilliseconds() - m_nTimeEnteredCurve) / m_nTimeToSpendOnCurrentCurve;
+	speed = Max(speed, 0.01f);
+	float positionBetweenNodes =
+		(float)(CTimer::GetTimeInMilliseconds() - m_nTimeEnteredCurve) / m_nTimeToSpendOnCurrentCurve;
+	m_fMaxTrafficSpeed = speed;
 	float currentDir = m_nCurrentDirection * 0.01f;
 	float nextDir = m_nNextDirection * 0.01f;
 	float currentPathLinkForwardX = PATH_LINK(m_nCurrentPathNodeInfo).dirX * currentDir;
@@ -24,12 +26,12 @@ CAutoPilot::ModifySpeed(float speed)
 		0.0f);
 	CVector positionOnNextLinkIncludingLane(
 		PATH_LINK(m_nNextPathNodeInfo).GetX() + nextPathLinkForwardY * ((m_nNextLane + 0.5f) * LANE_WIDTH),
-		PATH_LINK(m_nNextPathNodeInfo).GetY() - nextPathLinkForwardX * ((m_nNextLane + 0.5f) * LANE_WIDTH),
-		0.0f);
-	m_nTimeToSpendOnCurrentCurve = CCurves::CalcSpeedScaleFactor(&positionOnCurrentLinkIncludingLane, &positionOnNextLinkIncludingLane,
-		PATH_LINK(m_nCurrentPathNodeInfo).dirX * currentDir, PATH_LINK(m_nCurrentPathNodeInfo).dirY * currentDir,
-		PATH_LINK(m_nNextPathNodeInfo).dirX * nextDir, PATH_LINK(m_nNextPathNodeInfo).dirY * nextDir) *
-		(1000.0f / m_fMaxTrafficSpeed);
+		PATH_LINK(m_nNextPathNodeInfo).GetY() - nextPathLinkForwardX * ((m_nNextLane + 0.5f) * LANE_WIDTH), 0.0f);
+	float speedScale =
+		CCurves::CalcSpeedScaleFactor(&positionOnCurrentLinkIncludingLane, &positionOnNextLinkIncludingLane,
+			PATH_LINK(m_nCurrentPathNodeInfo).dirX * currentDir, PATH_LINK(m_nCurrentPathNodeInfo).dirY * currentDir,
+			PATH_LINK(m_nNextPathNodeInfo).dirX * nextDir, PATH_LINK(m_nNextPathNodeInfo).dirY * nextDir);
+	m_nTimeToSpendOnCurrentCurve = (1000.0f / m_fMaxTrafficSpeed) * speedScale;
 	m_nTimeEnteredCurve = CTimer::GetTimeInMilliseconds() - positionBetweenNodes * m_nTimeToSpendOnCurrentCurve;
 }
 

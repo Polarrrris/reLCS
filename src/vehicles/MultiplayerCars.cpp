@@ -71,7 +71,9 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_PCJ600:
 	case MI_FAGGIO:
 	case MI_SANCHEZ:
-		return GetLevelOfCompleteness() >= 0;
+		if(GetLevelOfCompleteness() >= 0)
+			return true;
+		break;
 	case MI_PATRIOT:
 	case MI_RUMPO:
 	case MI_MRWONGS:
@@ -79,7 +81,9 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_HOTROD:
 	case MI_SINDACCO:
 	case MI_MANCHEZ:
-		return GetLevelOfCompleteness() >= 1;
+		if(GetLevelOfCompleteness() >= 1)
+			return true;
+		break;
 	case 130:
 	case MI_STINGER:
 	case MI_INFERNUS:
@@ -90,13 +94,17 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_PONTIAC:
 	case MI_ESPRIT:
 	case MI_FORELLI:
-		return GetLevelOfCompleteness() >= 2;
+		if(GetLevelOfCompleteness() >= 2)
+			return true;
+		break;
 	case MI_BOBCAT:
 	case MI_SECURICA:
 	case MI_CABBIE:
 	case MI_COLUMB:
 	case MI_HOODS:
-		return GetLevelOfCompleteness() >= 3;
+		if(GetLevelOfCompleteness() >= 3)
+			return true;
+		break;
 	case MI_IDAHO:
 	case MI_SENTINEL:
 	case MI_MANANA:
@@ -106,10 +114,13 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_ESPERANT:
 	case MI_PANLANT:
 	case MI_YANKEE:
-		return GetLevelOfCompleteness() >= 4;
+		if(GetLevelOfCompleteness() >= 4)
+			return true;
+		break;
 	}
 	return false;
 }
+
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
 bool gDeveloperFlag;	// 0x3D91F8

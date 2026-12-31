@@ -682,10 +682,11 @@ uint16 *CFont::GetNextSpace(uint16 *s)
 
 uint16 *CFont::ParseToken(uint16 *str, CRGBA &color, bool &flash, bool &bold)
 {
+	uint16 *s = str;
+	s++;
 	Details.bTokenColor = false;
-	uint16 *s = str + 1;
-	if(Details.color.r || Details.color.g || Details.color.b){
-		switch(*s){
+	if (Details.color.r || Details.color.g || Details.color.b) {
+		switch (*s) {
 		case 'r':
 			color.r = 174;
 			color.g = 0;
@@ -764,17 +765,13 @@ uint16 *CFont::ParseToken(uint16 *str, CRGBA &color, bool &flash, bool &bold)
 			color.b = 197;
 			Details.bTokenColor = true;
 			break;
-		case 'f':
-			flash = !flash;
-			break;
-		case 'B':
-			bold = !bold;
-			break;
+		case 'f': flash = !flash; break;
+		case 'B': bold = !bold; break;
 		}
 	}
-	while(*s != '~')
+	while (*s != '~')
 		s++;
-	if(*s == '\0')
+	if (*s == '\0')
 		s++;
 	return s + 1;
 }

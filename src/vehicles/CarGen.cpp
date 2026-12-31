@@ -46,96 +46,98 @@ void CCarGenerator::DoInternalProcessing()
 	CEntity *pEntity;
 	bool groundFound;
 
-	if(CCarCtrl::NumParkedCars >= 10)
+	if (CCarCtrl::NumParkedCars >= 10)
 		return;
-	if(m_nModelIndex < 0){
+	if (m_nModelIndex < 0) {
+		if (m_nModelIndex != -1 && CStreaming::HasModelLoaded(-m_nModelIndex))
 		mi = -m_nModelIndex;
-		if(m_nModelIndex == -1 || !CStreaming::HasModelLoaded(mi)){
+		else {
 			CVector pos = FindPlayerCoors();
 			gpTheZones->GetZoneInfoForTimeOfDay(&pos, &zone);
 			mi = CCarCtrl::ChooseCarModel(CCarCtrl::ChooseCarRating(&zone));
-			if(mi < 0)
+			if (mi < 0)
 				return;
 			m_nModelIndex = -mi;
 			m_nColor1 = -1;
 			m_nColor2 = -1;
 		}
-		if(CheckForBlockage(mi)){
+		if (CheckForBlockage(mi)) {
 			m_nTimer += 4;
 			return;
 		}
-	}else{
-		if(CheckForBlockage(m_nModelIndex)){
+	} else {
+		if (CheckForBlockage(m_nModelIndex)) {
 			m_nTimer += 4;
 			return;
 		}
 		CStreaming::RequestModel(m_nModelIndex, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_PRIORITY);
 		mi = m_nModelIndex;
 	}
-	if(!CStreaming::HasModelLoaded(mi))
+	if (!CStreaming::HasModelLoaded(mi))
 		return;
 
 	CVehicle *pVehicle;
 	float z;
-	if(CModelInfo::IsBoatModel(mi)){
+	if (CModelInfo::IsBoatModel(mi)) {
 		CBoat *pBoat = new CBoat(mi, PARKED_VEHICLE);
 		z = m_vecPos.z;
 		pVehicle = pBoat;
-		if(z <= -100.0f)
+		if (z <= -100.0f)
 			z = CWorld::FindGroundZForCoord(m_vecPos.x, m_vecPos.y);
 		pBoat->bExtendedRange = true;
-	}else{
+	} else {
 		z = m_vecPos.z;
-		if(z <= -100.0f){
+		if (z <= -100.0f) {
 			start.x = m_vecPos.x;
 			start.y = m_vecPos.y;
 			start.z = 1000.0f;
 			groundFound = false;
-			groundFound = CWorld::ProcessVerticalLine(start, -1000.0f,
-				cp, pEntity, true, false, false, false, false, false, nil);
-			if(groundFound)
-				z = cp.point.z;
-		}else
+			groundFound =
+				CWorld::ProcessVerticalLine(start, -1000.0f, cp, pEntity, true, false, false, false, false, false, nil);
+			if (groundFound)
+				z = cp.GetPoint().z;
+		} else
 			z = CWorld::FindGroundZFor3DCoord(m_vecPos.x, m_vecPos.y, z, &groundFound);
-		if(groundFound){
-		if(((CVehicleModelInfo*)CModelInfo::GetModelInfo(mi))->m_vehicleType == VEHICLE_TYPE_BIKE){
-			pVehicle = new CBike(mi, PARKED_VEHICLE);
-			((CBike*)pVehicle)->bIsStanding = true;
-		}else{
-			CAutomobile *pCar = new CAutomobile(mi, PARKED_VEHICLE);
-			pVehicle = pCar;
-		}
-		pVehicle->GetDistanceFromCentreOfMassToBaseOfModel();	// result unused in the original
-		pVehicle->bLightsOn = false;
-		}else{
-			debug("CCarGenerator::DoInternalProcessing - can't find ground z for new car x = %f y = %f \n", m_vecPos.x, m_vecPos.y);
+		if (groundFound) {
+			if (((CVehicleModelInfo *)CModelInfo::GetModelInfo(mi))->m_vehicleType == VEHICLE_TYPE_BIKE) {
+				pVehicle = new CBike(mi, PARKED_VEHICLE);
+				((CBike *)pVehicle)->bIsStanding = true;
+			} else {
+				CAutomobile *pCar = new CAutomobile(mi, PARKED_VEHICLE);
+				pVehicle = pCar;
+			}
+			pVehicle->GetDistanceFromCentreOfMassToBaseOfModel(); // result unused in the original
+			pVehicle->bLightsOn = false;
+		} else {
+			debug("CCarGenerator::DoInternalProcessing - can't find ground z for new car x = %f y = %f \n", m_vecPos.x,
+				m_vecPos.y);
 			return;
 		}
 	}
 	pVehicle->bIsStatic = false;
 	pVehicle->bEngineOn = false;
-	pVehicle->SetTranslateOnly(m_vecPos.x, m_vecPos.y, z + pVehicle->GetDistanceFromCentreOfMassToBaseOfModel());
+	pVehicle->SetPosition(m_vecPos.x, m_vecPos.y, z + pVehicle->GetDistanceFromCentreOfMassToBaseOfModel());
 	pVehicle->SetOrientation(0.0f, 0.0f, m_fAngle * PI / 180.0f);
 	pVehicle->m_nDoorLock = CARLOCK_UNLOCKED;
 	pVehicle->SetStatus(STATUS_ABANDONED);
 	CWorld::Add(pVehicle);
-	if(CGeneral::GetRandomNumberInRange(0, 100) < m_nAlarm)
+	if (CGeneral::GetRandomNumberInRange(0, 100) < m_nAlarm)
 		pVehicle->m_nAlarmState = -1;
-	if(CGeneral::GetRandomNumberInRange(0, 100) < m_nDoorlock)
+	if (CGeneral::GetRandomNumberInRange(0, 100) < m_nDoorlock)
 		pVehicle->m_nDoorLock = CARLOCK_LOCKED;
-	if(m_nColor1 != -1 && m_nColor2 != -1){
+	if (m_nColor1 != -1 && m_nColor2 != -1) {
 		pVehicle->m_currentColour1 = m_nColor1;
 		pVehicle->m_currentColour2 = m_nColor2;
-	}else if(m_nModelIndex < -1){
+	} else if (m_nModelIndex < -1) {
 		m_nColor1 = pVehicle->m_currentColour1;
 		m_nColor2 = pVehicle->m_currentColour2;
 	}
-	CVisibilityComponents::SetElementGroupAlpha((RslElementGroup*)pVehicle->m_rslObject, 0);
+	CVisibilityComponents::SetElementGroupAlpha((RslElementGroup *)pVehicle->m_rslObject, 0);
 	m_nVehicleHandle = CPools::GetVehiclePool()->GetIndex(pVehicle);
-	if(m_nUsesRemaining < ~0)	// never true (bug of the original): the number of uses does not go down
+	if (m_nUsesRemaining < ~0) // never true (bug of the original): the number of uses does not go down
 		--m_nUsesRemaining;
 	m_nTimer = CalcNextGen();
-	if(m_nUsesRemaining == 0)
+	if (m_nUsesRemaining == 0)
 		--CTheCarGenerators::CurrentActiveCount;
 }
 
@@ -187,11 +189,14 @@ bool CCarGenerator::CheckForBlockage(int32 mi)
 	CEntity *pEntities[8];
 	CColModel *pColModel = CModelInfo::GetColModel(mi);
 
-	CWorld::FindObjectsKindaColliding(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), pColModel->boundingSphere.radius, true, &entities, 8, pEntities, false, true, true, false, false);
-	const CVector &min = pColModel->boundingBox.min, &max = pColModel->boundingBox.max;
-	for(int i = 0; i < entities; i++){
-		if(m_vecPos.z + min.z < pEntities[i]->GetPosition().z + pEntities[i]->GetColModel()->boundingBox.max.z + 1.0f &&
-		   m_vecPos.z + max.z > pEntities[i]->GetPosition().z + pEntities[i]->GetColModel()->boundingBox.min.z - 1.0f){
+	float radius = pColModel->boundingSphere.radius;
+	CWorld::FindObjectsKindaColliding(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), radius, true, &entities, 8,
+		pEntities, false, true, true, false, false);
+	for (int i = 0; i < entities; i++) {
+		if (m_vecPos.z + pColModel->boundingBox.GetMin().z <
+				pEntities[i]->GetPosition().z + pEntities[i]->GetColModel()->boundingBox.max.z + 1.0f &&
+			m_vecPos.z + pColModel->boundingBox.GetMax().z >
+				pEntities[i]->GetPosition().z + pEntities[i]->GetColModel()->boundingBox.min.z - 1.0f) {
 			m_bIsBlocking = true;
 			return true;
 		}
