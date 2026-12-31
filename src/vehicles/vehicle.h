@@ -49,6 +49,7 @@ class CVehicle : public CPhysical { public:
 	uint16 m_nRouteSeed;		// 0x1F6 ok
 	CPed *pDriver;			// 0x1F8 ok
 	CPed *pPassengers[8];		// 0x1FC ok
+	CPed *GetPassenger(int32 n) { return pPassengers[n]; }	// Vice City Stories has it as a function
 	uint8 m_nNumPassengers;		// 0x21C ok
 	uint8 m_nNumGettingIn;		// 0x21D ok
 	uint8 m_nGettingInFlags;	// 0x21E ok
@@ -188,6 +189,7 @@ class CVehicle : public CPhysical { public:
 	void SetHandbrake(bool on) { bIsHandbrakeOn = on; }	// name ours
 	bool IsRealPlane() { return (pHandling->Flags & HANDLING_IS_PLANE) != 0; }
 	bool IsBike() { return m_vehType == VEHICLE_TYPE_BIKE; }
+	int8 GetCurrentDirection() { return AutoPilot.m_nCurrentDirection; }	// name ours (CCarCtrl::GenerateOneRandomCar)
 	void FlyingControl(eFlightModel flightModel);
 	bool DoBladeCollision(CVector pos, CMatrix &matrix, int16 rotorType, float radius, float damageMult);
 	bool BladeColSectorList(CPtrList &list, CColModel &rotorColModel, CMatrix &matrix, int16 rotorType, float damageMult);

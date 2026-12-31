@@ -415,7 +415,7 @@ void CCarCtrl::GenerateOneRandomCar()
 	pVehicle->ux = 0.0f;
 	pVehicle->uy = 0.0f;
 	pVehicle->uz = 1.0f;
-	float currentDir = pVehicle->AutoPilot.m_nCurrentDirection / 100.0f;
+	float currentDir = pVehicle->GetCurrentDirection() / 100.0f;
 	float nextDir = pVehicle->AutoPilot.m_nNextDirection / 100.0f;
 	float currentPathLinkForwardX = PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).dirX * currentDir;
 	float currentPathLinkForwardY = PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).dirY * currentDir;
@@ -434,7 +434,7 @@ void CCarCtrl::GenerateOneRandomCar()
 	CVector positionOnNextLinkIncludingLane(
 		PATH_LINK(pVehicle->AutoPilot.m_nNextPathNodeInfo).GetX() + nextPathLinkForwardY * nextLaneOffset,
 		PATH_LINK(pVehicle->AutoPilot.m_nNextPathNodeInfo).GetY() - nextPathLinkForwardX * nextLaneOffset, 0.0f);
-	float directionCurrent = pVehicle->AutoPilot.m_nCurrentDirection / 100.0f;
+	float directionCurrent = pVehicle->GetCurrentDirection() / 100.0f;
 	float directionNext = pVehicle->AutoPilot.m_nNextDirection / 100.0f;
 	float factor = CCurves::CalcSpeedScaleFactor(&positionOnCurrentLinkIncludingLane, &positionOnNextLinkIncludingLane,
 			PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).dirX * directionCurrent,

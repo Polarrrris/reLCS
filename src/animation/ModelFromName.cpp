@@ -20,7 +20,7 @@ GetModelFromName(const char *name)
 		}
 	}
 	key = CKeyGen::GetUppercaseKey(name);
-	for(int32 i = 0; i < CModelInfo::ms_numModelInfos; i++){
+	for(int32 i = 0; i < CModelInfo::GetNumModelInfos(); i++){
 		CBaseModelInfo *mi = CModelInfo::GetModelInfo(i);
 		if(mi && mi->GetRslObject() && RslObjectGetType(mi->GetRslObject()) == RSL_ELEMENTGROUP && mi->m_nameKey == key)
 			return mi;

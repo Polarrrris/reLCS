@@ -3430,7 +3430,7 @@ CPed::LineUpPedWithCar(uint32 phase)
 				correctionMat.SetRotateZ(PI);
 			vehDoorMat *= correctionMat;
 		}
-		GetMatrix() = vehDoorMat;
+		SetMatrix(vehDoorMat);
 	}else{
 		SetPosition(neededPos);
 		SetOrientation(0.0f, 0.0f, m_fRotationCur);

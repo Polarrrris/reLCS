@@ -64,7 +64,7 @@ extern uint8 abLegendShown[4];	// Radar.cpp
 class CRestart { public: static uint8 bFadeInAfterNextDeath; };	// 3d9e0d, class in restart.h of the scripts tree
 #include "genericgamestorage.h"
 #include "statlines.h"
-extern bool gbStartNewGame;	// 3d5054, name ours: read by the main loop
+extern volatile bool gbStartNewGame;	// 3d5054, name ours: read by the main loop
 extern bool gMemoryStickLoadOK;	// 3d5078
 void DefinedState();
 bool DoRslStuffBeginFrame(int16 topRed, int16 topGreen, int16 topBlue, int16 botRed, int16 botGreen, int16 botBlue, int16 alpha);
@@ -2522,11 +2522,23 @@ void CMenuManager::ChangeScreen(int32 screen)
 	ResetFade();
 }
 
-static inline bool IsLoadConfirmed(int32 screen, int32 option)
+//! GUESS: result (nothing uses it) and reference, the original keeps both the 1 and the option of the switch
+static inline bool TryLoadGame(int32 screen, const int32 &option)
 {
-	if(aScreens[screen].m_aEntries[option].m_Action == MENUACTION_YES)
-		return true;
-	return false;
+	bool confirmed = true;
+	if(screen == MENUPAGE_LOAD_SLOT){
+		if(aScreens[screen].m_aEntries[option].m_Action == MENUACTION_YES){
+			FrontEndMenuManager.m_bGameNotLoaded = false;
+			CMenuManager::m_bShutDownFrontEndRequested = true;
+			gMemoryStickLoadOK = confirmed;
+			gbStartNewGame = confirmed;
+		}else{
+			confirmed = false;
+			ClearLoadBuffer();
+		}
+	}else
+		confirmed = false;
+	return confirmed;
 }
 
 // true: leave the memory card menu
@@ -2847,197 +2859,192 @@ bool CMenuManager::ProcessButtonPresses()
 	if(select){
 		if(ENTRY.m_TargetMenu == MENUPAGE_NEW_GAME_RELOAD && unk_147)
 			DoSettingsBeforeStartingAGame();
-		else switch(ENTRY.m_Action){
-		case MENUACTION_LEAVEPAGE:
-			m_fBriefsScrollSpeed = 0.0f;
-			m_fStatsScrollSpeed = 150.0f;
-			m_bAdjustingScreen = false;
-			m_bPageActive = false;
-			m_bOptionActive = false;
-			m_nSlotAction = 0;
-			ResetFrame();
-			unk_5B0 = 0;
-			break;
-		case MENUACTION_MEMCARDSAVECONFIRM:
-			m_bOptionActive = false;
-			m_nMemCardAnswer = 1;
-			break;
-		case MENUACTION_NOMEMCARDSAVECONFIRM:
-		case MENUACTION_NOMEMCARDSAVECONFIRM2:
-			m_bOptionActive = false;
-			m_nMemCardAnswer = 2;
-			break;
-		case MENUACTION_OUTPUT_CHANGE:
-			DMAudio.Service();
-			DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 0);
-			CSprite2d::SetRecipNearClip();
-			CSprite2d::InitPerFrame();
-			CFont::InitPerFrame();
-			FrontEndMenuManager.DrawMessage("FEA_CHD");
-			DefinedState();
-			CFont::DrawFonts();
-			DoRslStuffEndFrame(true);
-			unk_3d8b81 = !unk_3d8b81;
-			DMAudio.SetOutputMode(1);
-			m_nPrevScreen = m_nCurrScreen;
-			ResetFrame();
-			m_nMenuFadeAlpha = 0;
-			m_nCurrScreen = MENUPAGE_SOUND;
-			ResetFade();
-			m_nCurrOption = 2;
-			break;
-		case MENUACTION_YES:
-		case MENUACTION_NO:
-		case MENUACTION_CHANGEMENU:
-			if(m_nCurrScreen == MENUPAGE_LOAD_SLOT){
-				if(IsLoadConfirmed(m_nCurrScreen, m_nCurrOption)){
-					FrontEndMenuManager.m_bGameNotLoaded = false;
-					m_bShutDownFrontEndRequested = true;
-					gMemoryStickLoadOK = true;
-					gbStartNewGame = true;
-				}else
-					ClearLoadBuffer();
-			}
-			if(m_nCurrScreen == MENUPAGE_SAVE && ENTRY.m_Action == MENUACTION_CHANGEMENU)
-				DMAudio.PlayFrontEndSound(196, 0);
-			if(!strcmp(ENTRY.m_EntryName, "FEDS_TB")){
+		else{
+			int32 option = m_nCurrOption;
+			switch(SCREEN.m_aEntries[option].m_Action){
+			case MENUACTION_LEAVEPAGE:
+				m_fBriefsScrollSpeed = 0.0f;
+				m_fStatsScrollSpeed = 150.0f;
+				m_bAdjustingScreen = false;
+				m_bPageActive = false;
+				m_bOptionActive = false;
+				m_nSlotAction = 0;
+				ResetFrame();
+				unk_5B0 = 0;
+				break;
+			case MENUACTION_MEMCARDSAVECONFIRM:
+				m_bOptionActive = false;
+				m_nMemCardAnswer = 1;
+				break;
+			case MENUACTION_NOMEMCARDSAVECONFIRM:
+			case MENUACTION_NOMEMCARDSAVECONFIRM2:
+				m_bOptionActive = false;
+				m_nMemCardAnswer = 2;
+				break;
+			case MENUACTION_OUTPUT_CHANGE:
+				DMAudio.Service();
+				DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 0);
+				CSprite2d::SetRecipNearClip();
+				CSprite2d::InitPerFrame();
+				CFont::InitPerFrame();
+				FrontEndMenuManager.DrawMessage("FEA_CHD");
+				DefinedState();
+				CFont::DrawFonts();
+				DoRslStuffEndFrame(true);
+				unk_3d8b81 = !unk_3d8b81;
+				DMAudio.SetOutputMode(1);
 				m_nPrevScreen = m_nCurrScreen;
 				ResetFrame();
-			}else{
-				m_nPrevScreen = m_nCurrScreen;
-				ResetFrame();
-				m_nCurrScreen = ENTRY.m_TargetMenu;
-				if(m_bGameNotLoaded){
-					if(m_nCurrScreen == MENUPAGE_NEW_GAME_RELOAD){
-						StartNewGame();
-						gbStartNewGame = true;
-					}else if(m_nCurrScreen == MENUPAGE_NEW_GAME && m_nCurrOption == 0){
-						m_nCurrOption = 0;
-						unk_346088();
-					}
-				}
-			}
-			m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
-			m_nCurrOption = 0;
-			m_nMenuFadeAlpha = 0;
-			if(m_nPrevScreen == MENUPAGE_LOAD_FAILED)
-				m_nCurrOption = 9;
-			ResetFade();
-			break;
-		case MENUACTION_MUSIC:
-			m_nPrevScreen = m_nCurrScreen;
-			ResetFrame();
-			m_nCurrOption = 0;
-			m_nCurrScreen = MENUPAGE_SOUND;
-			DMAudio.PlayFrontEndTrack(m_PrefsRadioStation, 1, 0);
-			m_nMenuFadeAlpha = 0;
-			m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
-			break;
-		case MENUACTION_LANG_ENG:
-			m_PrefsLanguage = LANGUAGE_AMERICAN;
-			m_bLanguageChanged = true;
-			InitialiseChangedLanguageSettings();
-			SaveSettings();
-			break;
-		case MENUACTION_LANG_FRE:
-			m_PrefsLanguage = LANGUAGE_FRENCH;
-			m_bLanguageChanged = true;
-			InitialiseChangedLanguageSettings();
-			SaveSettings();
-			break;
-		case MENUACTION_LANG_GER:
-			m_PrefsLanguage = LANGUAGE_GERMAN;
-			m_bLanguageChanged = true;
-			InitialiseChangedLanguageSettings();
-			SaveSettings();
-			break;
-		case MENUACTION_LANG_ITA:
-			m_PrefsLanguage = LANGUAGE_ITALIAN;
-			m_bLanguageChanged = true;
-			InitialiseChangedLanguageSettings();
-			SaveSettings();
-			break;
-		case MENUACTION_LANG_SPA:
-			m_PrefsLanguage = LANGUAGE_SPANISH;
-			m_bLanguageChanged = true;
-			InitialiseChangedLanguageSettings();
-			SaveSettings();
-			break;
-		case MENUACTION_FORMATCARD:
-			m_nMenuFadeAlpha = 0;
-			ResetFade();
-			m_nCurrScreen = MENUPAGE_FORMATTING;
-			break;
-		case MENUACTION_POPUP_LOAD:
-			m_nCurrScreen = ENTRY.m_TargetMenu;
-			ResetFade();
-			m_nCurrOption = m_nFirstSlotRow;
-			ResetFrame();
-			m_nSlotAction = 1;
-			break;
-		case MENUACTION_POPUP_DELETE:
-			m_nCurrScreen = ENTRY.m_TargetMenu;
-			ResetFade();
-			m_nCurrOption = m_nFirstSlotRow;
-			ResetFrame();
-			m_nSlotAction = 2;
-			break;
-		case MENUACTION_SLOT:
-			if(ENTRY.m_SaveSlot >= 2 && ENTRY.m_SaveSlot <= 9){
-				m_nCurrSaveSlot = m_nCurrOption - m_nFirstSlotRow;
-				if(Slots[m_nCurrSaveSlot] != 1 && Slots[m_nCurrSaveSlot] != 2){
+				m_nMenuFadeAlpha = 0;
+				m_nCurrScreen = MENUPAGE_SOUND;
+				ResetFade();
+				m_nCurrOption = 2;
+				break;
+			case MENUACTION_YES:
+			case MENUACTION_NO:
+			case MENUACTION_CHANGEMENU:
+				TryLoadGame(m_nCurrScreen, option);
+				if(m_nCurrScreen == MENUPAGE_SAVE && ENTRY.m_Action == MENUACTION_CHANGEMENU)
+					DMAudio.PlayFrontEndSound(196, 0);
+				if(!strcmp(ENTRY.m_EntryName, "FEDS_TB")){
 					m_nPrevScreen = m_nCurrScreen;
 					ResetFrame();
-					m_nCurrOption = 0;
-					if(m_nSlotAction == 1)
-						m_nCurrScreen = MENUPAGE_LOAD_SLOT_CONFIRM;
-					else
-						m_nCurrScreen = MENUPAGE_DELETE_SLOT_CONFIRM;
-					m_nSlotAction = 0;
-					m_nMenuFadeAlpha = 0;
-					m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
+				}else{
+					m_nPrevScreen = m_nCurrScreen;
+					ResetFrame();
+					m_nCurrScreen = ENTRY.m_TargetMenu;
+					if(m_bGameNotLoaded){
+						if(m_nCurrScreen == MENUPAGE_NEW_GAME_RELOAD){
+							StartNewGame();
+							gbStartNewGame = true;
+						}else if(m_nCurrScreen == MENUPAGE_NEW_GAME && m_nCurrOption == 0){
+							m_nCurrOption = 0;
+							unk_346088();
+						}
+					}
 				}
-			}
-			break;
-		case MENUACTION_SAVESLOT:
-			if(ENTRY.m_SaveSlot >= 2 && ENTRY.m_SaveSlot <= 9){
-				m_nCurrSaveSlot = m_nCurrOption;
+				m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
+				m_nCurrOption = 0;
+				m_nMenuFadeAlpha = 0;
+				if(m_nPrevScreen == MENUPAGE_LOAD_FAILED)
+					m_nCurrOption = 9;
+				ResetFade();
+				break;
+			case MENUACTION_MUSIC:
+				m_nPrevScreen = m_nCurrScreen;
+				ResetFrame();
+				m_nCurrOption = 0;
+				m_nCurrScreen = MENUPAGE_SOUND;
+				DMAudio.PlayFrontEndTrack(m_PrefsRadioStation, 1, 0);
+				m_nMenuFadeAlpha = 0;
+				m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
+				break;
+			case MENUACTION_LANG_ENG:
+				m_PrefsLanguage = LANGUAGE_AMERICAN;
+				m_bLanguageChanged = true;
+				InitialiseChangedLanguageSettings();
+				SaveSettings();
+				break;
+			case MENUACTION_LANG_FRE:
+				m_PrefsLanguage = LANGUAGE_FRENCH;
+				m_bLanguageChanged = true;
+				InitialiseChangedLanguageSettings();
+				SaveSettings();
+				break;
+			case MENUACTION_LANG_GER:
+				m_PrefsLanguage = LANGUAGE_GERMAN;
+				m_bLanguageChanged = true;
+				InitialiseChangedLanguageSettings();
+				SaveSettings();
+				break;
+			case MENUACTION_LANG_ITA:
+				m_PrefsLanguage = LANGUAGE_ITALIAN;
+				m_bLanguageChanged = true;
+				InitialiseChangedLanguageSettings();
+				SaveSettings();
+				break;
+			case MENUACTION_LANG_SPA:
+				m_PrefsLanguage = LANGUAGE_SPANISH;
+				m_bLanguageChanged = true;
+				InitialiseChangedLanguageSettings();
+				SaveSettings();
+				break;
+			case MENUACTION_FORMATCARD:
 				m_nMenuFadeAlpha = 0;
 				ResetFade();
-				m_nCurrOption = 0;
-				m_nCurrScreen = MENUPAGE_SAVE_OVERWRITE_CONFIRM;
+				m_nCurrScreen = MENUPAGE_FORMATTING;
+				break;
+			case MENUACTION_POPUP_LOAD:
+				m_nCurrScreen = ENTRY.m_TargetMenu;
+				ResetFade();
+				m_nCurrOption = m_nFirstSlotRow;
+				ResetFrame();
+				m_nSlotAction = 1;
+				break;
+			case MENUACTION_POPUP_DELETE:
+				m_nCurrScreen = ENTRY.m_TargetMenu;
+				ResetFade();
+				m_nCurrOption = m_nFirstSlotRow;
+				ResetFrame();
+				m_nSlotAction = 2;
+				break;
+			case MENUACTION_SLOT:
+				if(ENTRY.m_SaveSlot >= 2 && ENTRY.m_SaveSlot <= 9){
+					m_nCurrSaveSlot = m_nCurrOption - m_nFirstSlotRow;
+					if(Slots[m_nCurrSaveSlot] != 1 && Slots[m_nCurrSaveSlot] != 2){
+						m_nPrevScreen = m_nCurrScreen;
+						ResetFrame();
+						m_nCurrOption = 0;
+						if(m_nSlotAction == 1)
+							m_nCurrScreen = MENUPAGE_LOAD_SLOT_CONFIRM;
+						else
+							m_nCurrScreen = MENUPAGE_DELETE_SLOT_CONFIRM;
+						m_nSlotAction = 0;
+						m_nMenuFadeAlpha = 0;
+						m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
+					}
+				}
+				break;
+			case MENUACTION_SAVESLOT:
+				if(ENTRY.m_SaveSlot >= 2 && ENTRY.m_SaveSlot <= 9){
+					m_nCurrSaveSlot = m_nCurrOption;
+					m_nMenuFadeAlpha = 0;
+					ResetFade();
+					m_nCurrOption = 0;
+					m_nCurrScreen = MENUPAGE_SAVE_OVERWRITE_CONFIRM;
+				}
+				break;
+			case MENUACTION_NEWGAME:
+				StartNewGame();
+				break;
+			case MENUACTION_RETURN:
+				return true;
+			case MENUACTION_RESUME:
+				RequestFrontEndShutDown();
+				break;
+			case MENUACTION_RESTOREDEF:
+				m_PrefsBrightness = 288;
+				m_PrefsShowHud = true;
+				if(m_PrefsLanguage == LANGUAGE_AMERICAN)
+					m_PrefsShowSubtitles = false;
+				else
+					m_PrefsShowSubtitles = true;
+				m_PrefsMusicVolume = 80;
+				m_PrefsSfxVolume = 96;
+				m_PrefsRadarMode = 0;
+				CMBlur::BlurOn = true;
+				m_PrefsRadioStation = 0;
+				unk_3d8b81 = true;
+				CPad::GetPad(0)->Mode = 0;
+				CPad::m_bSwapNippleAndDPad = false;
+				CPad::bInvertLook4Pad = false;
+				m_nPrevScreen = m_nCurrScreen;
+				m_nCurrScreen = MENUPAGE_NEW_GAME;
+				ResetFade();
+				cUserTracks::Instance()->SetActive(false);
+				m_nCurrOption = 3;
+				break;
 			}
-			break;
-		case MENUACTION_NEWGAME:
-			StartNewGame();
-			break;
-		case MENUACTION_RETURN:
-			return true;
-		case MENUACTION_RESUME:
-			RequestFrontEndShutDown();
-			break;
-		case MENUACTION_RESTOREDEF:
-			m_PrefsBrightness = 288;
-			m_PrefsShowHud = true;
-			if(m_PrefsLanguage == LANGUAGE_AMERICAN)
-				m_PrefsShowSubtitles = false;
-			else
-				m_PrefsShowSubtitles = true;
-			m_PrefsMusicVolume = 80;
-			m_PrefsSfxVolume = 96;
-			m_PrefsRadarMode = 0;
-			CMBlur::BlurOn = true;
-			m_PrefsRadioStation = 0;
-			unk_3d8b81 = true;
-			CPad::GetPad(0)->Mode = 0;
-			CPad::m_bSwapNippleAndDPad = false;
-			CPad::bInvertLook4Pad = false;
-			m_nPrevScreen = m_nCurrScreen;
-			m_nCurrScreen = MENUPAGE_NEW_GAME;
-			ResetFade();
-			cUserTracks::Instance()->SetActive(false);
-			m_nCurrOption = 3;
-			break;
 		}
 	}
 

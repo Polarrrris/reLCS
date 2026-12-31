@@ -225,15 +225,17 @@ CVehicle::CanBeDeleted()
 	}
 
 	for(uint16 i = 0; i < 8; i++){
-		if(pPassengers[i]){
-			if(pPassengers[i]->CharCreatedBy == MISSION_CHAR)
+		CPed *pPassenger = GetPassenger(i);
+		if(pPassenger){
+			if(pPassenger->CharCreatedBy == MISSION_CHAR)
 				return false;
-			if(pPassengers[i]->GetPedState() != PED_DRIVING && pPassengers[i]->GetPedState() != PED_DEAD)
-				return false;
-			// and once more
-			if(pPassengers[i] && pPassengers[i]->GetPedState() != PED_DRIVING && pPassengers[i]->GetPedState() != PED_DEAD)
+			if(pPassenger->GetPedState() != PED_DRIVING && pPassenger->GetPedState() != PED_DEAD)
 				return false;
 		}
+		// and once more
+		CPed *pPassenger2 = GetPassenger(i);
+		if(pPassenger2 && pPassenger2->GetPedState() != PED_DRIVING && pPassenger2->GetPedState() != PED_DEAD)
+			return false;
 	}
 
 	switch(VehicleCreatedBy){

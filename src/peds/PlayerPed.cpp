@@ -1115,7 +1115,7 @@ CPlayerPed::PlayerControlM16(CPad *padUsed)
 void
 CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 {
-	static float fPrevHeadingDiff;	// 0x3D9048, name ours
+	static float fPrevHeadingDiff = 180.0f;	// 0x3D9048, name ours
 	float leftRight = padUsed->SniperModeLookLeftRight();
 	float upDown = padUsed->SniperModeLookUpDown();
 
@@ -1124,7 +1124,9 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 	CVector aimPos;
 	CVector camPos = TheCamera.Cams[TheCamera.ActiveCam].GetFreeAimPositionAbovePlayer(this);
 	CVector camOffset = camPos - TheCamera.Cams[TheCamera.ActiveCam].Source;
-	CMatrix cameraMat = TheCamera.GetMatrix();
+	//! GUESS: a reference, the original has the address of the matrix in a variable of its own
+	CMatrix aimMat = TheCamera.GetMatrix();
+	CMatrix &cameraMat = aimMat;
 	cameraMat.Translate(camOffset);
 	Invert(cameraMat, invCamera);
 

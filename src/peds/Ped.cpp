@@ -3990,15 +3990,14 @@ void
 CPed::RequestDelayedWeapon()
 {
 	if(m_delayedWeapon != WEAPONTYPE_UNIDENTIFIED){
-		int32 modelId1 = CWeaponInfo::GetWeaponInfo(m_delayedWeapon)->m_nModelId;
-		int32 modelId2 = CWeaponInfo::GetWeaponInfo(m_delayedWeapon)->m_nModel2Id;
-		int32 model1 = modelId1, model2 = modelId2;
+		const int32 modelId1 = CWeaponInfo::GetWeaponInfo(m_delayedWeapon)->m_nModelId;
+		const int32 modelId2 = CWeaponInfo::GetWeaponInfo(m_delayedWeapon)->m_nModel2Id;
 		if(modelId1 != -1)
 			CStreaming::RequestModel(modelId1, STREAMFLAGS_DEPENDENCY);
 		if(modelId2 != -1)
 			CStreaming::RequestModel(modelId2, STREAMFLAGS_DEPENDENCY);
-		if((model1 == -1 || CStreaming::HasModelLoaded(model1)) &&
-		   (model2 == -1 || CStreaming::HasModelLoaded(model2))){
+		if((modelId1 == -1 || CStreaming::HasModelLoaded(modelId1)) &&
+		   (modelId2 == -1 || CStreaming::HasModelLoaded(modelId2))){
 			GiveWeapon(m_delayedWeapon, m_delayedWeaponAmmo, true);
 			m_delayedWeapon = WEAPONTYPE_UNIDENTIFIED;
 		}
@@ -6697,7 +6696,7 @@ CPed::SetPedPositionInCar()
 	}else{
 		m_fRotationCur = m_pMyVehicle->GetForward().Heading();
 	}
-	GetMatrix() = newMat;
+	SetMatrix(newMat);
 }
 
 void

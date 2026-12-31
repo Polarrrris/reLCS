@@ -494,7 +494,7 @@ CBoat::ProcessControl()
 	if(green < 0) green = 0; else if(green > 255) green = 255;
 	if(blue < 0) blue = 0; else if(blue > 255) blue = 255;
 	int32 alpha = CGeneral::GetRandomNumberInRange(160, 196);
-	RslRGBA splashColor = { red, green, blue, alpha };
+	const RslRGBA splashColor = { red, green, blue, alpha };
 	scale = 0.9f;
 	float fRed_2 = (pTimeCycle->m_fCurrentAmbientRed + 0.85f*pTimeCycle->m_fCurrentDirectionalRed)*255.0f;
 	float fGreen_2 = (pTimeCycle->m_fCurrentAmbientGreen + 0.85f*pTimeCycle->m_fCurrentDirectionalGreen)*255.0f;

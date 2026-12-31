@@ -535,7 +535,7 @@ int32 CFont::GetNumberLines(float xstart, float ystart, uint16 *s)
 		if(*t == '\0'){
 			x += GetStringWidth(s);
 			s = t;
-			n++;
+			do n++; while(0);	//! GUESS: probably a macro, the original has the limits of a loop here
 		}else{
 			x += GetStringWidth(s);
 			s = t;
@@ -585,8 +585,8 @@ void CFont::GetTextRect(CRect *rect, float xstart, float ystart, uint16 *s)
 		uint16 *t = GetNextSpace(s);
 		if(*t == '\0'){
 			x += GetStringWidth(s);
-			numLines++;
 			s = t;
+			do numLines++; while(0);	//! GUESS: as in GetNumberLines
 		}else{
 			x += GetStringWidth(s);
 			s = t;

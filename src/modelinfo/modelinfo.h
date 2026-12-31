@@ -227,6 +227,7 @@ class CModelInfo { public:
 	static CBaseModelInfo **ms_modelInfoPtrs;
 	static int32 ms_numModelInfos;	// name ours
 	static C2dEffect *ms_2dEffects;	// name ours
+	static int32 GetNumModelInfos() { return ms_numModelInfos; }	// name ours (GetModelFromName)
 	static CBaseModelInfo *GetModelInfo(int id) { return id < ms_numModelInfos ? ms_modelInfoPtrs[id] : nil; }
 	static CColModel *GetColModel(int id) { return ms_modelInfoPtrs[id]->GetColModel(); }
 	static CBaseModelInfo *GetModelInfo(const char *name, int *id);

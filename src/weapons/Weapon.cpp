@@ -452,6 +452,7 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 	for (uint16 i = 0; i < shooterPed->m_numNearPeds; i++) {
 		collided = false;
 		CPed *victimPed = NULL;
+		CPed *netPed = NULL;	//! GUESS: never set; Vice City Stories has the ped of another player here
 		if (i < shooterPed->m_numNearPeds) {
 			victimPed = shooterPed->m_nearPeds[i];
 			nearPed = victimPed;
@@ -485,8 +486,8 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 		bool useLocalPos = false;
 		if (pedState == PED_FALL || (pedState == PED_DIE && (victimPed == NULL || victimPed->bIsPedDieAnimPlaying)) ||
 			(victimPed &&
-				(victimPed->m_nWaitState == WAITSTATE_SUN_BATHE_IDLE ||
-					victimPed->m_nWaitState == WAITSTATE_SIT_IDLE))) {
+				(victimPed->GetWaitState() == WAITSTATE_SUN_BATHE_IDLE ||
+					victimPed->GetWaitState() == WAITSTATE_SIT_IDLE))) {
 			victimPedCol = ((CPedModelInfo *)CModelInfo::GetModelInfo(nearPed->GetModelIndex()))
 							   ->AnimatePedColModelSkinnedWorld((RslElementGroup *)nearPed->m_rslObject);
 			useLocalPos = true;
@@ -509,7 +510,7 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 			}
 		}
 
-		if (victimPed && victimPed->IsPlayer() && pedState == PED_GETUP)
+		if (((victimPed && victimPed->IsPlayer()) || (netPed && netPed->IsPlayer())) && pedState == PED_GETUP)
 			continue;
 		if (!collided)
 			continue;
@@ -534,25 +535,27 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 			shooterPed->m_pDamageEntity = victimPed;
 		damageEntityRegistered = 3;
 
-		if (victimPed && victimPed->bInVehicle) {
-			CVehicle *victimVeh = victimPed->m_pMyVehicle;
-			if (victimVeh && victimVeh->m_vehType == VEHICLE_TYPE_BIKE) {
-				((CBike *)victimVeh)->KnockOffRider(m_eWeaponType, localDir, victimPed, false);
-				if (victimVeh->pDriver)
-					victimVeh->pDriver->ReactToAttack(shooterPed);
-				else if (victimVeh->pPassengers[0])
-					victimVeh->pPassengers[0]->ReactToAttack(shooterPed);
-				continue;
+		if (victimPed) {
+			if (victimPed->bInVehicle) {
+				CVehicle *victimVeh = victimPed->m_pMyVehicle;
+				if (victimVeh && victimVeh->m_vehType == VEHICLE_TYPE_BIKE) {
+					((CBike *)victimVeh)->KnockOffRider(m_eWeaponType, localDir, victimPed, false);
+					if (victimVeh->pDriver)
+						victimVeh->pDriver->ReactToAttack(shooterPed);
+					else if (victimVeh->pPassengers[0])
+						victimVeh->pPassengers[0]->ReactToAttack(shooterPed);
+					continue;
+				}
 			}
+
+			if (victimPed && victimPed->m_nPedState != PED_DIE && victimPed->m_nPedState != PED_DEAD)
+				victimPed->ReactToAttack(shooterPed);
+
+			uint8 hitLevel = HITLEVEL_HIGH;
+			if (isHeavy && (victimPed->GetWaitState() == WAITSTATE_SUN_BATHE_IDLE || victimPed->m_nPedState == PED_FALL || victimPed->m_nPedState == PED_DIE || victimPed->m_nPedState == PED_DEAD))
+				hitLevel = HITLEVEL_GROUND;
+			victimPed->StartFightDefend(shooterPed, localDir, hitLevel, 10);
 		}
-
-		if (victimPed && victimPed->m_nPedState != PED_DIE && victimPed->m_nPedState != PED_DEAD)
-			victimPed->ReactToAttack(shooterPed);
-
-		uint8 hitLevel = HITLEVEL_HIGH;
-		if (isHeavy && (victimPed->m_nWaitState == WAITSTATE_SUN_BATHE_IDLE || victimPed->m_nPedState == PED_FALL || victimPed->m_nPedState == PED_DIE || victimPed->m_nPedState == PED_DEAD))
-			hitLevel = HITLEVEL_GROUND;
-		victimPed->StartFightDefend(shooterPed, localDir % 256, hitLevel, 10);	//! GUESS: "% 256"; without it the value is masked only once for the two calls
 
 		if (!(pedState == PED_DIE || pedState == PED_DEAD)) {
 			int32 damage = 0;
@@ -560,7 +563,7 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 				damage = 100;
 			else if (shooterPed->IsPlayer() && ((CPlayerPed *)shooterPed)->m_bAdrenalineActive)
 				damage = GetBulletDamage(info, quadDamage) * 3.5f;
-			else if (victimPed && victimPed->IsPlayer() && isHeavy)
+			else if (((victimPed && victimPed->IsPlayer()) || (netPed && netPed->IsPlayer())) && isHeavy)
 				damage = GetBulletDamage(info, quadDamage) * 2.0f;
 			else if (shooterPed->IsPlayer() && GetWeaponType() == WEAPONTYPE_KATANA)
 				damage = 100;
@@ -659,6 +662,8 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 				else
 					CEventList::RegisterEvent(EVENT_ASSAULT, EVENT_ENTITY_PED, victimPed, shooterPed, 2000);
 			}
+		} else if (netPed) {
+			CEventList::RegisterEvent(EVENT_ASSAULT, EVENT_ENTITY_PED, netPed, shooterPed, 2000);
 		}
 	}
 

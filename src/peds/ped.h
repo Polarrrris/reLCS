@@ -261,6 +261,7 @@ class CPed : public CPhysical { public:	// size 0x7F0 ok
 	int32 m_nStoredMoveState;	// 0x358
 	int32 m_nPrevMoveState;	// 0x35C ok
 	eWaitState m_nWaitState;	// 0x360
+	eWaitState GetWaitState() { return m_nWaitState; }	// name ours
 	uint32 m_nWaitTimer;	// 0x364
 	CPathNode *m_pathNodesToGo[8];	// 0x368
 	int16 m_nNumPathNodes, m_nCurPathNodeId;	// 0x388

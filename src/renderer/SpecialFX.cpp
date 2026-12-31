@@ -1287,8 +1287,13 @@ C3dMarkers::PlaceMarker(uintptr identifier, uint16 type, CVector pos, float size
 			pos.z += pMarker->m_fStdSize * bob;
 		}else if(type == MARKERTYPE_0){
 			float s = Sin(angle);
-			float f = s * (s > 0.0f ? 0.7f : 0.4f);
-			pMarker->m_Color.a = (float)a * f + (float)a;
+			if(s > 0.0f){
+				float bob = s * 0.7f;
+				pMarker->m_Color.a = a + a * bob;
+			}else{
+				float bob = s * 0.4f;
+				pMarker->m_Color.a = a + a * bob;
+			}
 		}
 		if(pMarker->m_nRotateRate != 0){
 			CVector oldPos = pMarker->m_Matrix.GetPosition();

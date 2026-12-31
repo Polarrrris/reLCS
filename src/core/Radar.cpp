@@ -449,6 +449,7 @@ void CRadar::DrawEntityBlip(int32 blipId)
 		if (ms_RadarTrace[blipId].m_bShortRange && dist > 1.0f && !FrontEndMenuManager.m_bMenuMapActive)
 			return;
 		if (ms_RadarTrace[blipId].m_eRadarSprite == 0) {
+			blipPos = blipPos;	//! FAKE: the position is copied onto itself, as in DrawCoordBlip
 			CVector pos = blipPos;
 			float blipz = pos.z;
 			CVector centre = FindPlayerCentreOfWorld_NoSniperShift();

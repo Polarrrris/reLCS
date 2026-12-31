@@ -6,6 +6,7 @@ class CColModel;
 class CPlaceable : public CMatrix { public:
 	CPlaceable();
 	CMatrix &GetMatrix() { return *this; }
+	void SetMatrix(const CMatrix &m) { GetMatrix() = m; }	// name ours (CPed::LineUpPedWithCar, CPed::SetPedPositionInCar)
 	void SetHeading(float angle);
 	void SetRotation(float x, float y, float z);	// 2748b0, name ours: the same as SetOrientation, a function of its own
 	void SetRotation(const CVector &rotation) { SetRotation(rotation.x, rotation.y, rotation.z); }	// name ours

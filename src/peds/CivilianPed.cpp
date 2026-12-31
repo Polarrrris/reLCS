@@ -566,9 +566,9 @@ CCivilianPed::CivilianAI()
 			break;
 		}
 		default:
-			threatPed = (CPed *)m_threatEntity;
-			if (!threatPed || threatPed->GetType() != ENTITY_TYPE_PED)
+			if (!m_threatEntity || m_threatEntity->GetType() != ENTITY_TYPE_PED)
 				return;
+			threatPed = (CPed *)m_threatEntity;
 			if ((m_pedStats->m_fear > 100 - threatPed->m_pedStats->m_temper || threatPed->m_nPedType == PEDTYPE_COP) &&
 				!bKindaStayInSamePlace && !m_attachedTo) {
 				SetFindPathAndFlee(threatPed, 10000, true);

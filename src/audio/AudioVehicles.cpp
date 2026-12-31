@@ -2279,9 +2279,10 @@ bool cAudioManager::ProcessBoatEngine(cVehicleParams &params)
 	static uint32 LastFreq = 2000;	// 3D4920
 	static uint8 LastVol = 0;	// 3D4924
 	if(params.m_fDistance < 160.0f * 160.0f){
-		CBoat *boat; uint32 modelIndex;
-		if((boat = (CBoat*)params.m_pVehicle)->GetStatus() == STATUS_WRECKED) return true;
-		modelIndex = MODEL(boat);
+		CBoat *boat = (CBoat*)params.m_pVehicle;
+		if(boat->GetStatus() != STATUS_WRECKED){
+		
+		uint32 modelIndex = MODEL(boat);
 		switch(modelIndex){
 		case MI_TROPIC: case -990:
 			freqModificator = 463.0f;
@@ -2377,6 +2378,7 @@ bool cAudioManager::ProcessBoatEngine(cVehicleParams &params)
 		if(isPlayerVeh){
 			LastVol = vol;
 			LastFreq = freq;
+		}
 		}
 		return true;
 	}

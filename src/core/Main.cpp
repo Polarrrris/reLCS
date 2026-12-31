@@ -126,7 +126,7 @@ void PlayIntroMovies();	// 0x1F3728, name ours
 void GameInit(bool onlyRenderer);
 void GameStart();
 
-bool gbStartNewGame = false;	// 3d5054, name ours
+volatile bool gbStartNewGame = false;	// 3d5054, name ours; volatile: GameCoreTick reads it again after every branch
 bool gMemoryStickLoadOK = false;	// 3d5078
 float gNumberOfChunksLoaded = 0.0f;	// 3d5090, name after Vice City
 bool gbMultiplayerSplashScreen = false;	// 3d50c8, name ours
@@ -138,7 +138,7 @@ extern const char *gLevelSplashScreens[];	// 3925b8, name ours
 extern char gSplashName[];	// 427d90
 extern bool gbSlowMode;	// 3d08e4, name ours; never set
 extern int32 gPointLightsUsed PC_NAME("_ZN12CPointLights9NumLightsE");	// 3d9dcc = CPointLights::NumLights
-extern uint8 gColourTop[];	// 3d9870
+extern CRGBA gColourTop;	// 3d9870
 bool requestSplashScreen = false;	// 3d5058
 bool4 gbSplashOnScreen = BOOL4(false);	// 3d505c, Game.cpp reads it as int32
 
@@ -531,12 +531,14 @@ bool DoRslStuffBeginFrame(int16 topRed, int16 topGreen, int16 topBlue, int16 bot
 bool DoRslStuffBeginFrame_Setup(int16 topRed, int16 topGreen, int16 topBlue, int16 bottomRed, int16 bottomGreen, int16 bottomBlue, int16 alpha)
 {
 	float viewWindow = tanf(CDraw::ms_fFOV * 0.008726647f);
+	//! GUESS: three divisions by 3 without a use, only their check for zero is left in the original
+	int32 averageRed = topRed / 3, averageGreen = topGreen / 3, averageBlue = topBlue / 3;
 	CDraw::CalculateAspectRatio();
 	CameraSize(Scene.camera, nil, viewWindow, CDraw::ms_fAspectRatio);
 	CVisibilityComponents::SetRslCamera(Scene.camera);
 	if(!RsCameraBeginUpdate(Scene.camera))
 		return false;
-	RslCameraClear(Scene.camera, gColourTop, 2);
+	RslCameraClear(Scene.camera, &gColourTop, 2);
 	TheCamera.UpdateViewMatrix();
 	REPLAY(ReplayScene();)
 	RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpWaterPixelData);
@@ -1045,7 +1047,7 @@ bool GameCoreTick()
 			CameraSize(Scene.camera, nil, tanf(CDraw::ms_fFOV * 0.008726647f), CDraw::ms_fAspectRatio);
 			CVisibilityComponents::SetRslCamera(Scene.camera);
 			RsCameraBeginUpdate(Scene.camera);
-			RslCameraClear(Scene.camera, gColourTop, 2);
+			RslCameraClear(Scene.camera, &gColourTop, 2);
 		}
 		RenderMenus();
 		DoFade();
@@ -1274,7 +1276,7 @@ bool gbSlowMode;	// 0x3D08E4
 int32 unk_3D8B98;	// 0x3D8B98
 uint8 unk_3D8B9C = 1;	// 0x3D8B9C
 uint8 gbMenuActive;	// 0x3D8BA4
-uint8 gColourTop[4];	// 0x3D9870
+CRGBA gColourTop;	// 0x3D9870
 CSprite2d gSplashSprite;	// 0x3D9880
 char gString[256];	// 0x427790
 uint16 gUString[256];	// 0x427990

@@ -12,7 +12,7 @@ struct CColPoint { CVector point; CVector unk_10; CVector normal; CColSurface su
 struct CompressedVector { int16 x, y, z; CompressedVector() {}
 	uint128 Unpack() const { uint128 q; UNPACK_3_INT16(q, this); return q; }
 	void Get(CVector &v) const { v.x = x * (1.0f / 128); v.y = y * (1.0f / 128); v.z = z * (1.0f / 128); } };
-struct CColTriangle { uint16 a, b, c; uint8 surface; };	// a, b, c: byte offsets into the vertex array
+struct CColTriangle { uint16 a, b, c; uint8 surface; uint16 GetA() const { return a; } uint16 GetB() const { return b; } uint16 GetC() const { return c; } };	// a, b, c: byte offsets into the vertex array; names of the methods ours (CCollision::ProcessColModels)
 inline const CompressedVector &GetVertex(const CompressedVector *verts, uint16 offset) { return *(const CompressedVector*)((const uint8*)verts + offset); }
 struct CColTrianglePlane { struct { int16 x, y, z; } normal; int16 dist; uint8 dir;
 	uint128 Unpack() const { uint128 q; UNPACK_4_INT16(q, this); return q; }
