@@ -1095,6 +1095,7 @@ void cAudioManager::ProcessGarages()
 	uint8 state;
 	uint32 sampleIndex;
 	static uint8 iSound = 32;
+	//! FAKE: both are set again at the door, no reason seen
 	bool8 isStatic = TRUE, reflections = TRUE;
 	for(uint8 i = 0; i < CGarages::NumGarages; i++){
 		CGarage &garage = CGarages::aGarages[i];
@@ -1171,6 +1172,7 @@ void cAudioManager::ProcessGarages()
 						m_sQueueSample.m_nFrequency = 18000;
 					}
 					isStatic = TRUE;
+					//! MAYBE: a variable of its own is needed for the match
 					uint32 priority = 4;
 					m_sQueueSample.m_bStatic = isStatic;
 					m_sQueueSample.m_MaxDistance = 80.0f;

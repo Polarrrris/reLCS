@@ -1055,6 +1055,7 @@ void CCamera::Process()
 	float deltaBeta = 0.0f;
 	bool lookLRBVehicle = false;
 	CVector CamLeft, CamSource, CamFront, CamUp;
+	//! GUESS: unused, inferred from the size of the frame
 	RslMatrix unused; // the frame has 0x40 bytes here that no instruction touches
 	CVector CamRight, Target;
 
@@ -2883,8 +2884,10 @@ void CCamera::CamControl()
 	bool stairs = false;
 	int32 PrevMode = Cams[ActiveCam].Mode;
 	bool switchByJumpCut = false;
+	//! GUESS: unused, inferred from the size of the frame
 	CVector unk1;
 	CVector garageCenter, garageDoorPos1, garageDoorPos2;
+	//! GUESS: unused, inferred from the size of the frame
 	CVector unk2;
 	CVector targetPos;
 	CVector garageCenterToDoor, garageCamPos;
@@ -2913,6 +2916,7 @@ void CCamera::CamControl()
 		m_bCullZoneChecksOn = true;
 	else
 		m_bCullZoneChecksOn = false;
+	//! MAYBE: read before the first test, needed for the match
 	bool restoreByJumpCut = m_bRestoreByJumpCut;
 	if (m_bCullZoneChecksOn == true || restoreByJumpCut) {
 		if (CCullZones::CamCloseInForPlayer())

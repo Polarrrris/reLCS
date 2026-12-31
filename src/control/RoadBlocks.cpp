@@ -100,6 +100,7 @@ void CRoadBlocks::GenerateRoadBlocks()
 
 bool CRoadBlocks::GenerateRoadBlockCopsForCar(CVehicle *pVehicle, int32 roadBlockType)
 {
+	//! GUESS: unused, inferred from the size of the frame
 	CMatrix tmp; // unused
 	const CVector vecRoadBlockOffets[6] = { CVector(-1.5f, 1.8f, 0.0f), CVector(-1.5f, -1.8f, 0.0f),
 		CVector(1.5f, 1.8f, 0.0f), CVector(1.5f, -1.8f, 0.0f), CVector(-1.5f, 0.0f, 0.0f), CVector(1.5f, 0.0f, 0.0f) };

@@ -646,6 +646,7 @@ SetTextureInMemory(int32 context, uint32 format, uint32 bufferWidth, uint32 logW
 	uint64 tex0;
 	gTextureKeys[context] = 0;
 	if(alpha){
+		//! FAKE: calculated in both branches
 		uint32 base = address >> 6;
 		tex0 = (uint64)logHeight << 30 | 1ULL << 34 | (uint64)logWidth << 26 | (uint64)format << 20 | (uint64)bufferWidth << 14 | base;
 	}else{
@@ -1071,6 +1072,7 @@ DrawStreams(const void *const *streams, uint32 numVertices, int32 format)
 	layout.Create(gStageList->m_pVertexProgram, format, 0);
 	while(first != numVertices){
 		uint32 end = first + layout.numVertices;
+		//! MAYBE: a variable of its own is needed for the match
 		bool more = end < numVertices;
 		uint32 next = end - 2;	// a strip: the last two vertices are used again
 		if(!more)

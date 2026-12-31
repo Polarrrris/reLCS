@@ -137,6 +137,7 @@ MakeRectangle(uint32 width, uint32 height, uint32 x, uint32 y, uint32 *(*alloc)(
 	list->data[1].reg = GS_RGBAQ;
 	list->data[1].value = 0x80808080;	// the caller puts the colour here
 	float left = x;
+	//! MAYBE: a variable of its own is needed for the match
 	float step = 32.0f;
 	sGsRegister *p = &list->data[2];
 	for(uint32 i = 0; i < numVertices >> 1; i++){
@@ -232,6 +233,7 @@ DrawLastPicture(CRGBA colour)	// 0x272348
 	uint32 numStrips = width >> 5;
 	uint32 num = (numStrips + 1) * 6;
 	sGsList *list = (sGsList*)gDisplayList.Alloc(num * 16 + 0x20);
+	//! MAYBE: calculated before the list is written, needed for the match
 	uint32 direct = (num + 1) | 0x51000000;	// DIRECTHL
 	list->dma = (num + 1) | 0x10000000;
 	list->vif0 = 0;
@@ -241,6 +243,7 @@ DrawLastPicture(CRGBA colour)	// 0x272348
 	int32 left = 0x800 - (width >> 1);
 	int32 top = 0x800 - (height >> 1);
 	sGsRegister *p = list->data;
+	//! MAYBE: a variable of its own is needed for the match
 	uint32 v1 = 8;
 	uint32 y1 = top << 4;
 	uint32 y2 = (top + height) << 4;
@@ -328,6 +331,7 @@ SoftenPicture(CRGBA colour)	// 0x2BA280
 	uint32 numStrips = width >> 5;
 	uint32 num = (numStrips + 1) * 6;
 	sGsList *list = (sGsList*)gDisplayList.Alloc(num * 16 + 0x20);
+	//! MAYBE: calculated before the list is written, needed for the match
 	uint32 direct = (num + 1) | 0x51000000;
 	list->dma = (num + 1) | 0x10000000;
 	list->vif0 = 0;
@@ -532,6 +536,7 @@ MakeTexturedRectangle(const sDisplayRect *source, const sDisplayRect *dest, uint
 		list = (sGsList*)alloc((num * 16 + 0x30) >> 4);
 	else
 		list = (sGsList*)alloc((num * 16 + 0x20) >> 4);
+	//! MAYBE: calculated before the list is written, needed for the match
 	uint32 direct = (num + 1) | 0x51000000;
 	list->dma = (num + 1) | 0x10000000;
 	list->vif0 = 0;

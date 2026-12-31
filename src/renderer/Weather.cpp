@@ -149,6 +149,7 @@ void CWeather::Update()
 	}
 
 	// Rain
+	//! MAYBE: a variable up to the end of the calculation is needed for the match
 	float newRain;
 	if(NewWeatherType == WEATHER_RAINY || NewWeatherType == WEATHER_HURRICANE){
 		newRain = ((CTimer::m_snTimeInMilliseconds >> 14) & 1) * 0.33f;

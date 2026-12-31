@@ -890,6 +890,7 @@ CPickups::DoPickUpEffects(CEntity *entity)
 
 		if (entity->GetModelIndex() == MI_MINIGUN2) {
 			CMatrix matrix1;
+			//! GUESS: unused, inferred from the size of the frame
 			CMatrix matrix2;
 			entity->px = pickup->m_vecPos.x;
 			entity->py = pickup->m_vecPos.y;
@@ -1453,6 +1454,7 @@ CPickups::GetNewUniquePickupIndex(int32 slot)
 int32
 CPickups::GetActualPickupIndex(int32 index)
 {
+	//! MAYBE: taken before the test for -1, needed for the match
 	uint16 slot = index & 0xFFFF;
 	if(index != -1){
 		if((uint32)index >> 16 == aPickUps[slot].m_nIndex)

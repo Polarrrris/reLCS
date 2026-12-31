@@ -1129,6 +1129,7 @@ void cWorldStream::Render(int32 pass)
 	DeActivateDirectional();
 	SetAmbientColours();
 	CVector currentOffset = -GetSectorPosition(m_currentX, m_currentY);
+	//! GUESS: unused, inferred from the size of the frame
 	cGuList list;	// not used
 	gWorldAmbient = ToByte(pTimeCycle->m_fCurrentAmbientRed) << 16 | ToByte(pTimeCycle->m_fCurrentAmbientGreen) << 8 | ToByte(pTimeCycle->m_fCurrentAmbientBlue);
 	SetAmbient(gWorldAmbient >> 16, gWorldAmbient >> 8, gWorldAmbient, 1, 1);

@@ -1889,6 +1889,7 @@ CHud::DrawTimeAndCashNumbers(char *str, float x, float y, uint8 blue)
 		float w = width;
 		if(c == 22)
 			w = width + 3.0f;
+		//! MAYBE: a variable of its own is needed for the match
 		float height = 10.0f;
 		CRect rect(x, y, x + w, y + height);
 		float u = column * 0.125f;

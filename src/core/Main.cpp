@@ -577,6 +577,7 @@ void DoFade()
 	}else{
 		int32 divisor = sum - brightness;
 		int32 alpha = 255 - (256 - fade) * brightness / 256;
+		//! MAYBE: a variable of its own is needed for the match
 		int32 opacity = 0;
 		if(alpha >= 0)
 			opacity = alpha;

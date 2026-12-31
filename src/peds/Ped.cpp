@@ -2709,6 +2709,7 @@ CPed::PlayFootSteps()
 		}else if(walkRunAssoc->currentTime >= stepStart && walkRunAssoc->currentTime - walkRunAssoc->timeStep < stepStart){
 			DMAudio.PlayOneShot(m_audioEntityId, SOUND_STEP_START, 1.0f);
 			CVector adjustedFootPos;
+			//! MAYBE: two equal branches, needed for the match
 			if(!footPosLok){
 				GetBonePosition(footPosL, PED_FOOTL);
 				footPosLok = true;
@@ -2739,6 +2740,7 @@ CPed::PlayFootSteps()
 		}else if(walkRunAssoc->currentTime >= stepEnd && walkRunAssoc->currentTime - walkRunAssoc->timeStep < stepEnd){
 			DMAudio.PlayOneShot(m_audioEntityId, SOUND_STEP_END, 1.0f);
 			CVector adjustedFootPos;
+			//! MAYBE: two equal branches, needed for the match
 			if(!footPosRok){
 				GetBonePosition(footPosR, PED_FOOTR);
 				footPosRok = true;
@@ -5893,6 +5895,7 @@ CPed::SetEvasiveDive(CPhysical *reason, uint8 onlyRandomJump)
 	float angleToFace = m_fRotationCur;
 	CVehicle *veh = (CVehicle*)reason;
 	if(reason->GetType() == ENTITY_TYPE_VEHICLE && veh->m_vehType == VEHICLE_TYPE_CAR && veh->m_nCarHornTimer != 0){
+		//! MAYBE: a variable of its own is needed for the match
 		bool jump = true;
 		if(!IsPlayer())
 			onlyRandomJump = jump;

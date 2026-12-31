@@ -481,6 +481,7 @@ CPed::SetObjective(eObjective newObj, CVector dest, float safeDist)
 void
 CPed::SetObjective(eObjective newObj, CVector dest)
 {
+	//! MAYBE: a variable of its own is needed for the match
 	float guardRadius = 5.0f;
 	if(DyingOrDead())
 		return;
@@ -3996,7 +3997,9 @@ CPed::SetExitBoat(CVehicle *boat)
 void
 CPed::SetExitCar(CVehicle *veh, uint32 wantedDoorNode)
 {
+	//! GUESS: unused, inferred from the size of the frame
 	CVector unk;	// not used
+	//! GUESS: unused, inferred from the size of the frame
 	CVector exitPos;
 	uint32 optedDoorNode = wantedDoorNode;
 	bool isLow = veh->bLowVehicle;
@@ -5450,6 +5453,7 @@ CPed::GetLocalPositionToOpenCarDoor(CVehicle *veh, uint32 component, float seatP
 	CVector result;
 	CVector doorPos;
 	CVector vehDoorOffset;
+	//! GUESS: unused, inferred from the size of the frame
 	CVector unk;	// not used
 	CVehicleModelInfo *vehModel = (CVehicleModelInfo*)CModelInfo::GetModelInfo(veh->GetModelIndex());
 	if(veh->m_vehType == VEHICLE_TYPE_BIKE){
@@ -5953,6 +5957,7 @@ CPed::PositionAnyPedOutOfCollision()
 	float step = 0.5f;
 	CVector potentialPos;
 	CVector origPos;
+	//! GUESS: unused, inferred from the size of the frame
 	CVector diff;
 	CVector posClose;
 	CVector posNearVeh;
@@ -6280,6 +6285,7 @@ CPed::KillCharOnFootArmed(CVector &ourPos, CVector &targetPos, CVector &distWith
 					if(m_nPedType == PEDTYPE_COP || m_pedInObjective->m_pMyVehicle->bIsBus)
 						GoToNearestDoor(m_pedInObjective->m_pMyVehicle);
 					else{
+						//! GUESS: unused, inferred from the size of the frame
 						CVector doorPos;
 						m_vehDoor = 0;
 						if(m_pedInObjective == m_pedInObjective->m_pMyVehicle->pDriver || m_pedInObjective->m_pMyVehicle->bIsBus)
@@ -6439,6 +6445,7 @@ CPed::KillCharOnFootMelee(CVector &ourPos, CVector &targetPos, CVector &distWith
 			if(m_nPedType == PEDTYPE_COP || m_pedInObjective->m_pMyVehicle->bIsBus)
 				GoToNearestDoor(m_pedInObjective->m_pMyVehicle);
 			else{
+				//! GUESS: unused, inferred from the size of the frame
 				CVector doorPos;
 				m_vehDoor = 0;
 				if(m_pedInObjective == m_pedInObjective->m_pMyVehicle->pDriver || m_pedInObjective->m_pMyVehicle->bIsBus)

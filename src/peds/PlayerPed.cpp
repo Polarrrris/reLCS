@@ -1021,6 +1021,7 @@ CPlayerPed::PlayerControl1stPersonRunAround(CPad *padUsed)
 {
 	float camOrientation = TheCamera.Orientation;
 	float leftRight = padUsed->GetPedWalkLeftRight();
+	//! MAYBE: a variable of its own is needed for the match
 	float moveSpeed = 0.0f;
 	float upDown = padUsed->GetPedWalkUpDown();
 	float padMoveInGameUnit = CVector2D(leftRight, upDown).Magnitude() / PAD_MOVE_TO_GAME_WORLD_MOVE;
@@ -1740,6 +1741,7 @@ CPlayerPed::MovementDisabledBecauseOfTargeting()
 bool
 CPlayerPed::FindNextWeaponLockOnTarget(CEntity *previousTarget, bool lookToLeft)
 {
+	//! GUESS: unused, inferred from the size of the frame
 	CVector distVec;
 	CEntity *nextTarget = nil;
 	float weaponRange = CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_fRange;
@@ -2034,6 +2036,7 @@ CPlayerPed::FindNewAttackPoints()
 {
 	CEntity *entities[6];
 	CVector attackerPos, dirTowardsUs, entAttackPoint;
+	//! GUESS: unused, inferred from the size of the frame
 	CRect rect;	// unused
 	int16 numEnts;
 	int16 i;

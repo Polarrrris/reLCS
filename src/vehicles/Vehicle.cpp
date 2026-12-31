@@ -1026,6 +1026,7 @@ CVehicle::IsUpsideDown()
 bool
 CVehicle::IsOnItsSide()
 {
+	//! GUESS: unused, inferred from the size of the frame
 	CVector up;
 	CVector right = GetRight();
 	if(right.z >= 0.8f || right.z <= -0.8f)
@@ -1645,6 +1646,7 @@ bool
 CVehicle::BladeColSectorList(CPtrList &list, CColModel &rotorColModel, CMatrix &matrix, int16 rotorType, float damageMult)
 {
 	CPtrNode *node = list.first;
+	//! GUESS: unused, inferred from the size of the frame
 	CColPoint point;	// never used; the original frame has room for one here
 	CVector turnSpeed(0.0f, 0.0f, 0.0f);
 	CVector axis;

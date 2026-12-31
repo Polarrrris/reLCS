@@ -385,6 +385,7 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 	if(distToCamera > 30.0f)
 		alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * alpha);
 
+	//! MAYBE: a variable for the table is needed for the match
 	CBaseModelInfo **models = CModelInfo::ms_modelInfoPtrs;
 	CColModel *col = models[object->GetModelIndex()]->GetColModel();
 	if(col->numTriangles >= 2){

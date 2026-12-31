@@ -635,6 +635,7 @@ void cAudioManager::ProcessModelHeliVehicle(cVehicleParams &params)
 
 void cAudioManager::ProcessModelVehicle(cVehicleParams &params)
 {
+	//! GUESS: unused, inferred from the size of the frame
 	CMatrix camMatrix;
 	int16 accelerateState, brakeState;
 	bool isPlayerVeh, vehSlowdown;

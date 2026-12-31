@@ -299,6 +299,7 @@ void CRadar::DrawMap()
 	if(TheCamera.m_WideScreenOn == true || !CHud::m_Wants_To_Draw_Hud)
 		return;
 	int32 minRange = 96;
+	//! MAYBE: a variable of its own is needed for the match
 	int32 maxRange = 280;
 	CalculateCachedSinCos();
 	if(FindPlayerVehicle()){
@@ -803,6 +804,7 @@ void CRadar::Draw3dMarkers()
 				entity = nil;
 			if (ms_RadarTrace[i].m_eBlipDisplay == BLIP_DISPLAY_BOTH ||
 				ms_RadarTrace[i].m_eBlipDisplay == BLIP_DISPLAY_MARKER_ONLY) {
+				//! MAYBE: a variable of its own is needed for the match
 				float size = 1.5f;
 				CVector pos = entity->GetPosition();
 				pos.z += 3.0f;
@@ -1164,6 +1166,7 @@ void CRadar::SetRadarMarkerState(int32 counter, uint8 flag)
 void CRadar::DrawRotatingRadarSprite(CSprite2d *sprite, float x, float y, float angle, uint8 alpha, uint8 red, uint8 green, uint8 blue)
 {
 	uint32 width = AdjustForWideScreen(6.8f);
+	//! MAYBE: a variable of its own is needed for the match
 	uint32 height = 6;
 	CVector2D curPosn[4];
 	CVector2D oldPosn(0.0f, 1.0f);
@@ -1182,6 +1185,7 @@ void CRadar::DrawRotatingRadarSprite(CSprite2d *sprite, float x, float y, float 
 void CRadar::DrawRadarSprite(uint16 sprite, float x, float y, uint8 alpha, uint8 red, uint8 green, uint8 blue)
 {
 	uint32 width = AdjustForWideScreen(6.8f);
+	//! MAYBE: a variable of its own is needed for the match
 	uint32 height = 6;
 	CSprite2d::mbAspectScalingEnabled = false;
 	CSprite2d::SetScaleValues();

@@ -169,12 +169,14 @@ void CStinger::CheckForBurstTyres()
 	firstPos.z += 0.2f;
 	CVector lastPos = pSpikes[NUM_STINGER_SEGMENTS - 1]->GetPosition();
 	lastPos.z += 0.2f;
+	//! GUESS: unused, inferred from the size of the frame
 	CColPoint colPoint;	// unused
 	CVector vecWheelPos;
 	float dist = (lastPos - firstPos).Magnitude();
 	if(dist < 0.1f)
 		return;
 	CVehicle *vehsInRange[16];
+	//! GUESS: unused, inferred from the size of the frame
 	CEntity entity;	// unused
 	int16 numObjects;
 	CWorld::FindObjectsInRange((firstPos +lastPos) * 0.5f, dist, true, &numObjects, 15, (CEntity**)vehsInRange,

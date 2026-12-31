@@ -487,6 +487,7 @@ static void *gBackgroundMemory;
 
 void CMenuManager::LoadAllTextures()
 {
+	//! MAYBE: a variable of its own is needed for the match
 	int32 none = -1;
 	if(m_bTexturesLoaded) return;
 	DebugPrintf("loading front end textures\n");
@@ -3129,9 +3130,11 @@ bool CMenuManager::ProcessButtonPresses()
 }
 int32 CMenuManager::DrawVolumeBar(int32, bool, float x, float y, float w, float h1, float h2, float value)
 {
+	//! GUESS: unused, inferred from the size of the frame
 	CRGBA color;	// not used
 	int32 end = 0;
 	float top = y + 4.0f;
+	//! MAYBE: a variable of its own is needed for the match
 	float num = 8.0f;
 	for(int32 i = 0; i < 8; i++){
 		float left = x + i*10;
@@ -3443,6 +3446,7 @@ void CMenuManager::DrawMessage(const char *key)
 	CFont::SetDropShadowPosition(0);
 	CFont::SetDropColor(CRGBA(0, 0, 0, FadeIn(255)));
 	CFont::SetScale(SCALE_X(TEXT_WIDTH), TEXT_HEIGHT);
+	//! MAYBE: a variable of its own is needed for the match
 	int32 x = 240;
 	int32 y;
 	int32 lines = CFont::GetNumberLines(StretchX(x), StretchY(135.0f), TheText.Get(key));
@@ -3859,6 +3863,7 @@ void CMenuManager::DrawHintsInFrame()
 
 float CMenuManager::DrawBarEntry(MenuBarEntry entry, int32 x, int32 y, bool onlyWidth)
 {
+	//! MAYBE: a variable of its own is needed for the match
 	float offset = 0.0f;
 	if(!onlyWidth){
 		if(m_nMenuBar == entry.id){

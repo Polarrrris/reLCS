@@ -346,6 +346,7 @@ uint8 cAudioManager::ComputeFrontRearMix(float dist, CVector *vec)
 	int32 index = vec->y / (dist / 64.0f);
 	int32 i = MinV<int64>(63, AbsL(index));
 	int32 pan;
+	//! MAYBE: a variable of its own is needed for the match
 	int32 centre = 63;
 	if(vec->y <= 0.0f) pan = Min<int32>(PanTable[i] + centre, 127);
 	else pan = Max<int32>(centre - PanTable[i], 0);
@@ -357,6 +358,7 @@ uint8 cAudioManager::ComputePan(float dist, CVector *vec)
 	int32 index = vec->x / (dist / 64.0f);
 	int32 i = MinV<int64>(63, AbsL(index));
 	int32 pan;
+	//! MAYBE: a variable of its own is needed for the match
 	int32 centre = 63;
 	if(vec->x <= 0.0f) pan = Min<int32>(PanTable[i] + centre, 107);
 	else pan = Max<int32>(centre - PanTable[i], 20);

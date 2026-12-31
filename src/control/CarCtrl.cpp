@@ -697,6 +697,7 @@ int32 CCarCtrl::ChooseModel(CZoneInfo *pZone, int32 *pClass)
 		return -1;
 	CBaseModelInfo *mi = CModelInfo::GetModelInfo(model);
 	if(mi == nil || mi->GetColModel() == nil || mi->GetColModel()->boundingSphere.radius > 20.0f)
+		//! FAKE: `return -1` does not match
 		goto noModel;
 	return model;
 noModel:

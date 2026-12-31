@@ -1007,6 +1007,7 @@ CHeli::TestBulletCollision(CVector *line0, CVector *line1, CVector *bulletPos, i
 
 	for(int32 i = 0; i < NUM_HELIS; i++)
 		if(pHelis[i] && !pHelis[i]->bBulletProof){
+			//! GUESS: unused, inferred from the size of the frame
 			CVector dist;
 			CVector heliPos = pHelis[i]->GetPosition();
 			if(CCollision::DistToLine(line0, line1, &heliPos) < 5.0f){

@@ -99,6 +99,7 @@ CPed::ServiceTalking()
 					+ CGeneral::GetRandomNumberInRange(0, CommentWaitTime[m_speech.m_queuedSound - SOUND_PED_DEATH].m_nOverrideFixedDelayTime);
 				if (m_speech.m_queuedSound == 128 && IsPlayer())
 					m_speech.m_soundStart += 2000;
+				//! MAYBE: two equal branches, needed for the match
 				if (index < ARRAY_SIZE(CommentWaitTime))
 					CommentWaitTime[m_speech.m_queuedSound - SOUND_PED_DEATH].m_nNextTime = CTimer::GetTimeInMilliseconds() + CommentWaitTime[m_speech.m_queuedSound - SOUND_PED_DEATH].m_nRepeatDelay;
 				m_speech.m_lastQueuedSound = m_speech.m_queuedSound;

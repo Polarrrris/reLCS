@@ -602,6 +602,7 @@ CSprite::RenderBufferedOneXLUSprite_Rotate_2Colours(float x, float y, float z, f
 	verts[2].SetY(ys[2]);
 	verts[3].SetY(ys[3]);
 	int32 screenz = CalcScreenZ(z);
+	//! MAYBE: the six copies as float are needed for the match
 	float fr1 = r1;
 	float fr2 = r2;
 	float fg1 = g1;

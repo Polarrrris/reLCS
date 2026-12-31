@@ -1560,6 +1560,7 @@ CWeapon::DoBulletImpact(CEntity *shooter, CEntity *victim, CVector *source, CVec
 		}
 	} else {
 		// computed, but not used
+		//! GUESS: unused, inferred from the size of the frame
 		CVector end;
 		end = *source + (*target - *source) * (Min(30.0f, info->m_fRange) / info->m_fRange);
 		CBulletTraces::AddTrace(source, target, m_eWeaponType, shooter);
@@ -2154,6 +2155,7 @@ CWeapon::FireSniper(CEntity *shooter)
 	GetInfo();	// not used
 
 	CVector dir, source;
+	//! MAYBE: two equal branches, needed for the match
 	if ( isPlayer )	// both cases are the same in the original
 	{
 		source = TheCamera.Cams[TheCamera.ActiveCam].Source;
@@ -2590,6 +2592,7 @@ void
 CWeapon::DoTankDoomAiming(CEntity *shooter, CEntity *driver, CVector *source, CVector *target)
 {
 	CEntity *entities[16];
+	//! GUESS: unused, inferred from the size of the frame
 	CEntity entity;	// not used
 	CVector source2D = *source;
 	source2D.z = 0.0f;
@@ -2652,6 +2655,7 @@ void
 CWeapon::DoDriveByAutoAiming(CEntity *driver, CVehicle *vehicle, CVector *source, CVector *target)
 {
 	CEntity *peds[16];
+	//! GUESS: unused, inferred from the size of the frame
 	CEntity entity;	// not used
 	int16 lastEntity;
 

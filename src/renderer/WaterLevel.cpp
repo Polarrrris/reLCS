@@ -79,6 +79,7 @@ float aAlphaFade[5] = { 0.0f, 0.8f, 0.2f, 0.8f, 0.0f };
 void
 CWaterLevel::CreateWavyElement()
 {
+	//! MAYBE: a variable of its own is needed for the match
 	float step = 2.0f;
 	float uvStep = 1.0f/16.0f;
 	msWavyWaterModel = new WaterBlock(17, 17, 100, true);

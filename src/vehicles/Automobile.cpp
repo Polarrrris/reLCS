@@ -5332,6 +5332,7 @@ CAutomobile::TankControl()
 		CColPoint colpoint;
 		CEntity *entity = 0;
 		CWorld::ProcessLineOfSight(point1, point2, colpoint, entity, true, true, true, true, true, true, false);
+		//! MAYBE: two equal branches, needed for the match
 		if(entity){
 			point2 = colpoint.GetPoint();
 			point2 -= 0.04f*(point2 - point1);

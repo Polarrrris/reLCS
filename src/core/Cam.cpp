@@ -444,6 +444,7 @@ void CCam::LookRight()
 				Source.z = TargetCoors.z + Offset;
 		}else
 			Dist = 9.0f;
+		//! GUESS: unused, inferred from the size of the frame
 		CColPoint colPoint;
 		CVector TargetFwd = CamTargetEntity->GetForward();
 		TargetFwd.Normalise();
@@ -710,6 +711,7 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 {
 	float MaxAlpha = DEGTORAD(60.0f);
 	float MinAlpha = DEGTORAD(89.5f);
+	//! MAYBE: the three as variables are needed for the match
 	float HeadOffset = 0.1f, SeatForward = 0.08f, SeatHeight = 0.62f;
 	float BackOffset = 0.3f;
 	static float DontLookThroughWorldFixer = 0.0f;
@@ -897,10 +899,12 @@ CVector CCam::GetFreeAimPositionAbovePlayer(CPed *ped)
 	pos = ped->GetPosition() + CVector(0.0f, 0.0f, 0.6f);
 	pos.z += data[melee].height;
 	if (FOV < DEFAULT_FOV) {
+		//! MAYBE: a variable of its own is needed for the match
 		float range = 20.0f;
 		pos.z += MinF((DEFAULT_FOV - FOV) / range, 1.0f) * 0.1f;
 	}
 	float dist = 0.55f;
+	//! MAYBE: a variable of its own is needed for the match
 	float range2 = 35.0f;
 	if (FOV < DEFAULT_FOV)
 		dist += MinF((DEFAULT_FOV - FOV) / range2, 1.0f) * 0.1f;
@@ -1155,6 +1159,7 @@ void CCam::Process_M16_1stPerson(const CVector &cameraTarget, float, float, floa
 		if(Mode == MODE_HELICANNON_1STPERSON)
 			MinAlpha = DEGTORAD(30.5f);
 		float BetaInput = 0.0f, AlphaInput = 0.0f;
+		//! MAYBE: a variable of its own is needed for the match
 		float UpOffset = 0.1f;
 		float BackOffset = 0.3f;
 		bool isAttached = ((CPed*)CamTargetEntity)->IsPlayer() && ((CPed*)CamTargetEntity)->m_attachedTo;
@@ -1697,6 +1702,7 @@ bool CCam::ProcessArrestCamOne()
 bool CCam::ProcessArrestCamTwo()
 {
 	CPed *player = CWorld::Players[CWorld::PlayerInFocus].m_pPed;
+	//! MAYBE: a variable of its own is needed for the match
 	float Dist = 11.5f;
 
 	if(ResetStatics){
@@ -2344,6 +2350,7 @@ void CCam::Process_FollowPed_SA(const CVector &cameraTarget, float, float, float
 		if(CGame::currArea == 1){
 			CVector Dir = TargetCoors - Source;
 			Dir.Normalise();
+			//! GUESS: a factor that is 1 here, what it was is not known
 			Dir *= 1.0f;
 			Source += Dir;
 		}else{
@@ -3100,6 +3107,7 @@ bool CCam::GetLookOverShoulderPos(CEntity *target, CPed *cop, CVector &targetCoo
 
 	CVector CopCoors = cop->GetPosition();
 	CVector CopToTarget = targetCoors - CopCoors;
+	//! MAYBE: a variable of its own is needed for the match
 	float horizontal = 0.0f;
 	CVector Side = CrossProduct(CopToTarget, CVector(horizontal, horizontal, 1.0f));
 	Side.Normalise();

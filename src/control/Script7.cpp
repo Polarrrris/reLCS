@@ -717,6 +717,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 		CollectParameters(&m_nIp, 2);
 		pVehicle = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
 		if(pVehicle->m_vehType == VEHICLE_TYPE_BIKE){
+			//! MAYBE: two equal branches, needed for the match
 			if(ScriptParams[1] == 2)
 				ScriptParams[1] = 0;
 			else if(ScriptParams[1] == 3)

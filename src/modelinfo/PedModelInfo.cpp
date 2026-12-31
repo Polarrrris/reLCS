@@ -40,6 +40,7 @@ CPedModelInfo::CreateHitColModelSkinned(RslElementGroup *group)
 	CColModel *colmodel = new CColModel;
 	CColSphere *spheres = (CColSphere*)new uint8[NUM_PED_COL_NODES*sizeof(CColSphere)];
 	CVector center(0.0f, 0.0f, 0.0f);
+	//! GUESS: unused, inferred from the size of the frame
 	CVector pos;
 
 	for(int32 i = 0; i < NUM_PED_COL_NODES; i++){

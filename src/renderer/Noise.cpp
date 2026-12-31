@@ -32,6 +32,7 @@ tNoise CNoise::Get(float x, float y)
 	tNoise values[2];
 	tNoise current[4];
 	tNoise next[4];
+	//! FAKE: a second counter with the value of i
 	uint32 octave = 0;
 	tNoise *p = current, *q = next;
 	for(uint32 i = 0; i < 3; i++, p++, q++)

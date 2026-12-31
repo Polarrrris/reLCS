@@ -416,6 +416,7 @@ CBike::VehicleDamage(float damageImpulse)
 	if(pDriver && pDriver->GetPedState() == PED_DRIVING && colSpeed > 10.0f){
 		float fwd;
 		if(Abs(DotProduct(m_vecDamageNormal, GetForward())) > 0.85f){
+			//! MAYBE: a variable of its own is needed for the match
 			float zero = 0.0f;
 			CVector zAxis(zero, zero, 1.0f);
 			fwd = MaxR(DotProduct(m_vecDamageNormal, zAxis), 0.0f);

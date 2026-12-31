@@ -452,6 +452,7 @@ CCutsceneMgr::DeleteCutsceneData_overlay()
 	for(int32 i = 0; i < ms_iNumHiddenEntities; i++){
 		if(ms_pHiddenEntities[i]){
 			ms_pHiddenEntities[i]->CleanUpOldReference(&ms_pHiddenEntities[i]);
+			//! MAYBE: a variable of its own is needed for the match
 			bool visible = true;
 			ms_pHiddenEntities[i]->bIsVisible = visible;
 		}

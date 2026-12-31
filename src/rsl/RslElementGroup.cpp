@@ -89,6 +89,7 @@ ElementGroupElementDuplicateAndAttach(RslElement *source, void *data)
 {
 	sDuplicateGroup *duplicate = (sDuplicateGroup*)data;
 	RslElement *element = RslElementDuplicate(source);
+	//! MAYBE: one return at the end is needed for the match
 	RslElement *result;
 	if(element == nil){
 		duplicate->ok = false;
