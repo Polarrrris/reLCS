@@ -1262,7 +1262,7 @@ CHud::Draw()
 					CMessages::WideStringCopy(m_HelpMessageToPrint, m_HelpMessage, HELP_MSG_LENGTH);
 					m_HelpMessageDisplayTime = CMessages::GetWideStringLength(m_HelpMessage) * 0.05f + 3.0f;
 					if (TheCamera.m_ScreenReductionPercentage == 0.0f)
-						DMAudio.PlayFrontEndSound(179, 0);
+						DMAudio.PlayFrontEndSound(SOUND_HUD, 0);
 					break;
 				case 1:
 					m_HelpMessageState = 4;
@@ -1949,7 +1949,7 @@ CHud::DrawTime()
 		return;
 	}
 	if (gClockWasHidden == 1)
-		DMAudio.PlayFrontEndSound(167, 0);
+		DMAudio.PlayFrontEndSound(SOUND_CLOCK_TICK, 0);
 	gClockWasHidden = 0;
 	sprintf(str, "%02d:%02d", CClock::ms_nGameClockHours, CClock::ms_nGameClockMinutes);
 	DrawTimeAndCashNumbers(str, WIDESCREEN ? 386.0f : 373.0f, 17.0f, false);

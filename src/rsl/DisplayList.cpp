@@ -1,6 +1,7 @@
 // The display lists and the state of the texture unit (0x2B51B0-0x2B5BE0). Names of the functions mostly ours, see
 // display.h
 #include "display.h"
+#include "pixelformats.h"
 
 extern "C" void *memset(void *, int, unsigned int);
 extern "C" void FlushCache(int32 mode);
@@ -278,9 +279,9 @@ cGSDevice::SetTextureStage(C_Texture *texture, int32 stage, int32 isOpaque)
 			uint32 logWidth = texture->logWidth;
 			uint32 logHeight = texture->logHeight;
 			uint32 size = (texture->depth << logWidth >> 3) << logHeight;
-			uint32 format = 0x14; // 4 bits
+			uint32 format = PSM_T4;
 			if (texture->depth == 8)
-				format = 0x13;
+				format = PSM_T8;
 			uint8 *colours = (uint8 *)texture->data;
 			uint32 i = 0;
 			uint8 *data = colours;

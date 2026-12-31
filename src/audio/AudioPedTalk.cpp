@@ -2510,121 +2510,121 @@ cAudioManager::GetPedCommentSfx(CPed *ped, uint16 sound)
 	int32 model = ped->m_modelIndex;
 	switch ((uint32)model) {
 	case 0: return GetPlayerTalkSfx(ped, sound);
-	case 1: return GetCopTalkSfx(ped, sound);
-	case 2: return GetSwatTalkSfx(ped, sound);
-	case 3: return GetFBITalkSfx(ped, sound);
-	case 4: return GetArmyTalkSfx(ped, sound);
-	case 5: return GetMedicTalkSfx(ped, sound);
-	case 6: return GetFiremanTalkSfx(ped, sound);
-	case 7: return GetDefaultTalkSfx(ped, sound);
-	case 9: return GetHFORITalkSfx(ped, sound);
-	case 10: return GetHFOSTTalkSfx(ped, sound);
-	case 11: return GetHMYSTTalkSfx(ped, sound);
-	case 12: return GetHMOSTTalkSfx(ped, sound);
-	case 13: return GetHFYRITalkSfx(ped, sound);
-	case 14: return GetHFORITalkSfx(ped, sound);
-	case 15: return GetHMORITalkSfx(ped, sound);
-	case 16: return GetHMORITalkSfx(ped, sound);
-	case 17: return GetHFYBETalkSfx(ped, sound);
-	case 18: return GetHFOBETalkSfx(ped, sound);
-	case 19: return GetHMYBETalkSfx(ped, sound);
-	case 20: return GetHMYRITalkSfx(ped, sound);
-	case 21: return GetHFYBUTalkSfx(ped, sound);
-	case 22: return GetHFYMDTalkSfx(ped, sound);
-	case 23: return GetHFYCGTalkSfx(ped, sound);
-	case 24: return GetHFYPRTalkSfx(ped, sound);
-	case 25: return GetHFOTRTalkSfx(ped, sound);
-	case 26: return GetHMOTRTalkSfx(ped, sound);
-	case 27: return GetHMYAPTalkSfx(ped, sound);
-	case 28: return GetHMOCATalkSfx(ped, sound);
-	case 29: return GetBMODKTalkSfx(ped, sound);
-	case 30: return GetBMYCRTalkSfx(ped, sound);
-	case 31: return GetBFYSTTalkSfx(ped, sound);
-	case 32: return GetBFOSTTalkSfx(ped, sound);
-	case 33: return GetBMYSTTalkSfx(ped, sound);
-	case 34: return GetBMOSTTalkSfx(ped, sound);
-	case 35: return GetBFYRITalkSfx(ped, sound);
-	case 36: return GetBFORITalkSfx(ped, sound);
-	case 37: return GetBFORITalkSfx(ped, sound);
-	case 38: return GetBFYBETalkSfx(ped, sound);
-	case 39: return GetBMYBETalkSfx(ped, sound);
-	case 40: return GetBFOBETalkSfx(ped, sound);
-	case 41: return GetBMOBETalkSfx(ped, sound);
-	case 42: return GetBMYBUTalkSfx(ped, sound);
-	case 43: return GetBFYPRTalkSfx(ped, sound);
-	case 44: return GetBFOTRTalkSfx(ped, sound);
-	case 45: return GetBMOTRTalkSfx(ped, sound);
-	case 46: return GetBMYPITalkSfx(ped, sound);
-	case 47: return GetBMYBBTalkSfx(ped, sound);
-	case 48: return GetWMYCRTalkSfx(ped, sound);
-	case 49: return GetWFYSTTalkSfx(ped, sound);
-	case 50: return GetWFOSTTalkSfx(ped, sound);
-	case 51: return GetWMYSTTalkSfx(ped, sound);
-	case 52: return GetWMOSTTalkSfx(ped, sound);
-	case 53: return GetWFYRITalkSfx(ped, sound);
-	case 54: return GetWFORITalkSfx(ped, sound);
-	case 55: return GetWMYRITalkSfx(ped, sound);
-	case 56: return GetWMORITalkSfx(ped, sound);
-	case 57: return GetWFYBETalkSfx(ped, sound);
-	case 58: return GetWMYBETalkSfx(ped, sound);
-	case 59: return GetWFOBETalkSfx(ped, sound);
-	case 60: return GetWMOBETalkSfx(ped, sound);
-	case 61: return GetWMYCWTalkSfx(ped, sound);
-	case 62: return GetWMYGOTalkSfx(ped, sound);
-	case 63: return GetWFOGOTalkSfx(ped, sound);
-	case 64: return GetWMOGOTalkSfx(ped, sound);
-	case 65: return GetWFYLGTalkSfx(ped, sound);
-	case 66: return GetCAMPMANTalkSfx(ped, sound);
-	case 67: return GetCAMPWOMTalkSfx(ped, sound);
+	case MI_COP: return GetCopTalkSfx(ped, sound);
+	case MI_SWAT: return GetSwatTalkSfx(ped, sound);
+	case MI_FBI: return GetFBITalkSfx(ped, sound);
+	case MI_ARMY: return GetArmyTalkSfx(ped, sound);
+	case MI_MEDIC: return GetMedicTalkSfx(ped, sound);
+	case MI_FIREMAN: return GetFiremanTalkSfx(ped, sound);
+	case MI_MALE01: return GetDefaultTalkSfx(ped, sound);
+	case MI_TAXI_D: return GetHFORITalkSfx(ped, sound);
+	case MI_PIMP: return GetHFOSTTalkSfx(ped, sound);
+	case MI_CRIMINAL01: return GetHMYSTTalkSfx(ped, sound);
+	case MI_CRIMINAL02: return GetHMOSTTalkSfx(ped, sound);
+	case MI_MALE02: return GetHFYRITalkSfx(ped, sound);
+	case MI_MALE03: return GetHFORITalkSfx(ped, sound);
+	case MI_FATMALE01: return GetHMORITalkSfx(ped, sound);
+	case MI_FATMALE02: return GetHMORITalkSfx(ped, sound);
+	case MI_FEMALE01: return GetHFYBETalkSfx(ped, sound);
+	case MI_FEMALE02: return GetHFOBETalkSfx(ped, sound);
+	case MI_FEMALE03: return GetHMYBETalkSfx(ped, sound);
+	case MI_FATFEMALE01: return GetHMYRITalkSfx(ped, sound);
+	case MI_FATFEMALE02: return GetHFYBUTalkSfx(ped, sound);
+	case MI_PROSTITUTE: return GetHFYMDTalkSfx(ped, sound);
+	case MI_PROSTITUTE2: return GetHFYCGTalkSfx(ped, sound);
+	case MI_P_MAN1: return GetHFYPRTalkSfx(ped, sound);
+	case MI_P_MAN2: return GetHFOTRTalkSfx(ped, sound);
+	case MI_P_WOM1: return GetHMOTRTalkSfx(ped, sound);
+	case MI_P_WOM2: return GetHMYAPTalkSfx(ped, sound);
+	case MI_CT_MAN1: return GetHMOCATalkSfx(ped, sound);
+	case MI_CT_MAN2: return GetBMODKTalkSfx(ped, sound);
+	case MI_CT_WOM1: return GetBMYCRTalkSfx(ped, sound);
+	case MI_CT_WOM2: return GetBFYSTTalkSfx(ped, sound);
+	case MI_LI_MAN1: return GetBFOSTTalkSfx(ped, sound);
+	case MI_LI_MAN2: return GetBMYSTTalkSfx(ped, sound);
+	case MI_LI_WOM1: return GetBMOSTTalkSfx(ped, sound);
+	case MI_LI_WOM2: return GetBFYRITalkSfx(ped, sound);
+	case MI_DOCKER1: return GetBFORITalkSfx(ped, sound);
+	case MI_DOCKER2: return GetBFORITalkSfx(ped, sound);
+	case MI_SCUM_MAN: return GetBFYBETalkSfx(ped, sound);
+	case MI_SCUM_WOM: return GetBMYBETalkSfx(ped, sound);
+	case MI_WORKER1: return GetBFOBETalkSfx(ped, sound);
+	case MI_WORKER2: return GetBMOBETalkSfx(ped, sound);
+	case MI_B_MAN1: return GetBMYBUTalkSfx(ped, sound);
+	case MI_B_MAN2: return GetBFYPRTalkSfx(ped, sound);
+	case MI_B_MAN3: return GetBFOTRTalkSfx(ped, sound);
+	case MI_B_WOM1: return GetBMOTRTalkSfx(ped, sound);
+	case MI_B_WOM2: return GetBMYPITalkSfx(ped, sound);
+	case MI_B_WOM3: return GetBMYBBTalkSfx(ped, sound);
+	case MI_MOD_MAN: return GetWMYCRTalkSfx(ped, sound);
+	case MI_MOD_WOM: return GetWFYSTTalkSfx(ped, sound);
+	case MI_ST_MAN: return GetWFOSTTalkSfx(ped, sound);
+	case MI_ST_WOM: return GetWMYSTTalkSfx(ped, sound);
+	case MI_FAN_MAN1: return GetWMOSTTalkSfx(ped, sound);
+	case MI_FAN_MAN2: return GetWFYRITalkSfx(ped, sound);
+	case MI_FAN_WOM: return GetWFORITalkSfx(ped, sound);
+	case MI_HOS_MAN: return GetWMYRITalkSfx(ped, sound);
+	case MI_HOS_WOM: return GetWMORITalkSfx(ped, sound);
+	case MI_CONST1: return GetWFYBETalkSfx(ped, sound);
+	case MI_CONST2: return GetWMYBETalkSfx(ped, sound);
+	case MI_SHOPPER1: return GetWFOBETalkSfx(ped, sound);
+	case MI_SHOPPER2: return GetWMOBETalkSfx(ped, sound);
+	case MI_SHOPPER3: return GetWMYCWTalkSfx(ped, sound);
+	case MI_STUD_MAN: return GetWMYGOTalkSfx(ped, sound);
+	case MI_STUD_WOM: return GetWFOGOTalkSfx(ped, sound);
+	case MI_CAS_MAN: return GetWMOGOTalkSfx(ped, sound);
+	case MI_CAS_WOM: return GetWFYLGTalkSfx(ped, sound);
+	case MI_CAMP_MAN: return GetCAMPMANTalkSfx(ped, sound);
+	case MI_CAMP_WOM: return GetCAMPWOMTalkSfx(ped, sound);
 	case 77: return GetJFOTOTalkSfx(ped, sound);
 	case 78: return GetJMOTOTalkSfx(ped, sound);
-	case 79: return GetGangLeoneATalkSfx(ped, sound);
-	case 80: return GetGangLeoneBTalkSfx(ped, sound);
-	case 81: return GetGangTriadATalkSfx(ped, sound);
-	case 82: return GetGangTriadBTalkSfx(ped, sound);
-	case 83: return GetGangDiabloATalkSfx(ped, sound);
-	case 84: return GetGangDiabloBTalkSfx(ped, sound);
-	case 85: return GetGangYakuzaATalkSfx(ped, sound);
-	case 86: return GetGangYakuzaBTalkSfx(ped, sound);
-	case 87: return GetGangYardieATalkSfx(ped, sound);
-	case 88: return GetGangYardieBTalkSfx(ped, sound);
-	case 89: return GetGangColumbianATalkSfx(ped, sound);
-	case 90: return GetGangColumbianBTalkSfx(ped, sound);
-	case 91: return GetGangHoodATalkSfx(ped, sound);
-	case 92: return GetGangHoodBTalkSfx(ped, sound);
-	case 93: return GetGangForelliATalkSfx(ped, sound);
-	case 94: return GetGangForelliBTalkSfx(ped, sound);
-	case 95: return GetGangSindaccosATalkSfx(ped, sound);
-	case 96: return GetGangSindaccosBTalkSfx(ped, sound);
-	case 97:
-	case 98:
-	case 99:
-	case SOUND_EVIDENCE_PICKUP:
-	case SOUND_UNLOAD_GOLD:
-	case SOUND_PED_DEATH:
-	case 104: return GetViceWhiteTalkSfx(ped, sound);
-	case 102: return GetViceBlackTalkSfx(ped, sound);
-	case SOUND_PED_PLAYER_REACTTOCOP:
-	case SOUND_PED_ARREST_COP:
-	case SOUND_PED_MIAMIVICE_EXITING_CAR:
-	case SOUND_PED_COP_HELIPILOTPHRASE:
-	case SOUND_PED_PULLOUTWEAPON:
-	case SOUND_PED_HELI_PLAYER_FOUND:
-	case SOUND_PED_VCPA_PLAYER_FOUND:
-	case SOUND_PED_ON_FIRE:
-	case SOUND_PED_AIMING:
-	case SOUND_PED_HANDS_UP:
-	case SOUND_PED_HANDS_COWER:
-	case SOUND_PED_FLEE_SPRINT:
-	case SOUND_PED_CAR_JACKING:
-	case SOUND_PED_MUGGING:
-	case SOUND_PED_CAR_JACKED:
-	case SOUND_PED_ROBBED:
-	case SOUND_PED_ACCIDENTREACTION1:
-	case SOUND_PED_INNOCENT:
-	case SOUND_PED_PLAYER_AFTERSEX:
-	case SOUND_PED_PLAYER_BEFORESEX:
-	case 129: return GetSpecialCharacterTalkSfx(ped, model, sound);
+	case MI_GANG01: return GetGangLeoneATalkSfx(ped, sound);
+	case MI_GANG02: return GetGangLeoneBTalkSfx(ped, sound);
+	case MI_GANG03: return GetGangTriadATalkSfx(ped, sound);
+	case MI_GANG04: return GetGangTriadBTalkSfx(ped, sound);
+	case MI_GANG05: return GetGangDiabloATalkSfx(ped, sound);
+	case MI_GANG06: return GetGangDiabloBTalkSfx(ped, sound);
+	case MI_GANG07: return GetGangYakuzaATalkSfx(ped, sound);
+	case MI_GANG08: return GetGangYakuzaBTalkSfx(ped, sound);
+	case MI_GANG09: return GetGangYardieATalkSfx(ped, sound);
+	case MI_GANG10: return GetGangYardieBTalkSfx(ped, sound);
+	case MI_GANG11: return GetGangColumbianATalkSfx(ped, sound);
+	case MI_GANG12: return GetGangColumbianBTalkSfx(ped, sound);
+	case MI_PGA: return GetGangHoodATalkSfx(ped, sound);
+	case MI_PGB: return GetGangHoodBTalkSfx(ped, sound);
+	case MI_GANG15: return GetGangForelliATalkSfx(ped, sound);
+	case MI_GANG16: return GetGangForelliBTalkSfx(ped, sound);
+	case MI_GANG17: return GetGangSindaccosATalkSfx(ped, sound);
+	case MI_GANG18: return GetGangSindaccosBTalkSfx(ped, sound);
+	case MI_VICE1:
+	case MI_VICE2:
+	case MI_VICE3:
+	case MI_VICE4:
+	case MI_VICE5:
+	case MI_VICE7:
+	case MI_VICE8: return GetViceWhiteTalkSfx(ped, sound);
+	case MI_VICE6: return GetViceBlackTalkSfx(ped, sound);
+	case MI_SPECIAL01:
+	case MI_SPECIAL02:
+	case MI_SPECIAL03:
+	case MI_SPECIAL04:
+	case MI_SPECIAL05:
+	case MI_SPECIAL06:
+	case MI_SPECIAL07:
+	case MI_SPECIAL08:
+	case MI_SPECIAL09:
+	case MI_SPECIAL10:
+	case MI_SPECIAL11:
+	case MI_CUTOBJ01:
+	case MI_CUTOBJ02:
+	case MI_CUTOBJ03:
+	case MI_CUTOBJ04:
+	case MI_CUTOBJ05:
+	case MI_CUTOBJ06:
+	case MI_CUTOBJ07:
+	case MI_CUTOBJ08:
+	case MI_CUTOBJ09:
+	case MI_CUTOBJ10: return GetSpecialCharacterTalkSfx(ped, model, sound);
 	default: return GetGenericMaleTalkSfx(ped, sound);
 	}
 }

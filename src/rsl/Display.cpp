@@ -3,6 +3,7 @@
 // packets for the GS
 #include "vumath.h"
 #include "display.h"
+#include "pixelformats.h"
 #include "matrix.h"
 #include "rsl.h"
 
@@ -579,15 +580,15 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 		return;
 
 	switch (format) {
-	case 0: bitsPerPixel = 32; break;
-	case 1: bitsPerPixel = 24; break;
-	case 2:
-	case 10: bitsPerPixel = 16; break;
-	case 0x13:
-	case 0x1B: bitsPerPixel = 8; break;
-	case 0x14:
-	case 0x24:
-	case 0x2C: bitsPerPixel = 4; break;
+	case PSM_CT32: bitsPerPixel = 32; break;
+	case PSM_CT24: bitsPerPixel = 24; break;
+	case PSM_CT16:
+	case PSM_CT16S: bitsPerPixel = 16; break;
+	case PSM_T8:
+	case PSM_T8H: bitsPerPixel = 8; break;
+	case PSM_T4:
+	case PSM_T4HL:
+	case PSM_T4HH: bitsPerPixel = 4; break;
 	}
 	uint32 numQuads = sizeof(sRegisterPacket) / 16;
 	uint8 *list = nil, *queue = nil;
@@ -603,13 +604,13 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 		uint32 loadWidth = w, loadHeight = h, loadFormat = format;
 		address[i] = current;
 		if (swizzled & 1) { // stored as a smaller picture with more bits per pixel, which is faster
-			if (loadFormat == 0x13) {
-				loadFormat = 0;
+			if (loadFormat == PSM_T8) {
+				loadFormat = PSM_CT32;
 				loadWidth = w - 1;
 				loadHeight = h - 1;
 			}
-			if (format == 0x14) {
-				loadFormat = 2;
+			if (format == PSM_T4) {
+				loadFormat = PSM_CT16;
 				loadWidth--;
 				loadHeight--;
 			}
@@ -718,9 +719,9 @@ LoadClut(int32 context, const void *data, int32 format, int32 numColours, int32 
 	else
 		queue = gDisplayList.Alloc(0x20);
 	switch (format) {
-	case 0: bitsPerPixel = 32; break;
-	case 2:
-	case 10: bitsPerPixel = 16; break;
+	case PSM_CT32: bitsPerPixel = 32; break;
+	case PSM_CT16:
+	case PSM_CT16S: bitsPerPixel = 16; break;
 	}
 	if (!gQueueTextures) {
 		if (numColours == 256)

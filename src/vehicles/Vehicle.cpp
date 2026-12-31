@@ -19,10 +19,10 @@
 #include "handling.h"
 #include "waterlevel.h"
 #include "timecycle.h"
+#include "radiostations.h"
 #define GAME_SPEED_TO_CARAI_SPEED 60.0f
 #define DAMAGE_FLEE_IN_CAR_PROBABILITY_VALUE 35000
 #define DAMAGE_HEALTH_TO_CATCH_FIRE 250.0f
-enum { NUM_RADIOS = 10, RADIO_OFF = 10, V_ROCK = 4 };
 RslGeometry *RslGeometryForAllMaterials(
 	RslGeometry *geometry, RslMaterial *(*callback)(RslMaterial *, void *), void *data);
 
@@ -146,7 +146,7 @@ CVehicle::CVehicle(uint8 CreatedBy)
 	case MI_ANGEL:
 	case MI_FREEWAY:
 	case MI_AVENGER:
-	case MI_HUNTER: m_nRadioStation = V_ROCK; break;
+	case MI_HUNTER: m_nRadioStation = RADIO_LIPS_106; break;
 	case MI_RCBANDIT:
 	case MI_TOYZ:
 	case MI_RCGOBLIN:

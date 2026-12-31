@@ -1871,7 +1871,7 @@ CWorld::TestSphereAgainstSectorList(CPtrList &list, CVector spherePos, float rad
 						int32 collidedSpheres = CCollision::ProcessColModels(
 							sphereMat, OurColModel, e->GetMatrix(), *eCol, gaTempSphereColPoints, nil, nil);
 						if (collidedSpheres == 0 && e->IsVehicle() && ((CVehicle *)e)->m_vehType == VEHICLE_TYPE_CAR &&
-							e->GetModelIndex() != 164 && radius + eCol->boundingBox.max.x > distance)
+							e->GetModelIndex() != MI_DODO && radius + eCol->boundingBox.max.x > distance)
 							collidedSpheres = 1;
 						if (collidedSpheres != 0)
 							return e;
@@ -1923,7 +1923,7 @@ CWorld::ClearExcitingStuffFromArea(const CVector &pos, float radius, uint8 remov
 		if (vehicle) {
 			entityPos = vehicle->GetPosition();
 			distSqr = SQR(entityPos.x - pos.x) + SQR(entityPos.y - pos.y);
-			if (distSqr < SQR(radius) && (vehicle->bIsLocked == false || vehicle->GetModelIndex() == 157) &&
+			if (distSqr < SQR(radius) && (vehicle->bIsLocked == false || vehicle->GetModelIndex() == MI_POLICE) &&
 				vehicle->CanBeDeleted()) {
 				if (vehicle->pDriver) {
 					CPopulation::RemovePed(vehicle->pDriver);

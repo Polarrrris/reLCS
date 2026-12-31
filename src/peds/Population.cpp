@@ -865,7 +865,7 @@ CPopulation::AddDeadPedInFrontOfCar(const CVector &pos, CVehicle *culprit)
 	int32 model = CGeneral::GetRandomNumberInRange(0, 58) + 7;
 	while (!loaded) {
 		model++;
-		if (model == 66) {
+		if (model == MI_CAMP_MAN) {
 			if (startedAgain == true)
 				return nil;
 			model = MI_MALE01;
@@ -987,10 +987,12 @@ CPopulation::ChooseCivilianCoupleOccupations(int32 group, int32 &man, int32 &wom
 bool
 CPopulation::IsMale(int32 model)
 {
-	if (model >= 9 && model <= 14 || model == 24 || model == 25 || model == 28 || model == 29 || model == 32 ||
-		model == 33 || model == 36 || model == 37 || model == 38 || model == 40 || model == 41 || model == 42 ||
-		model == 43 || model == 44 || model == 48 || model == 50 || model == 52 || model == 53 || model == 55 ||
-		model == 57 || model == 58 || model == 62 || model == 64)
+	if (model >= MI_TAXI_D && model <= MI_MALE03 || model == MI_P_MAN1 || model == MI_P_MAN2 || model == MI_CT_MAN1 ||
+		model == MI_CT_MAN2 || model == MI_LI_MAN1 || model == MI_LI_MAN2 || model == MI_DOCKER1 ||
+		model == MI_DOCKER2 || model == MI_SCUM_MAN || model == MI_WORKER1 || model == MI_WORKER2 ||
+		model == MI_B_MAN1 || model == MI_B_MAN2 || model == MI_B_MAN3 || model == MI_MOD_MAN || model == MI_ST_MAN ||
+		model == MI_FAN_MAN1 || model == MI_FAN_MAN2 || model == MI_HOS_MAN || model == MI_CONST1 ||
+		model == MI_CONST2 || model == MI_STUD_MAN || model == MI_CAS_MAN)
 		return true;
 	return false;
 }
@@ -998,9 +1000,11 @@ CPopulation::IsMale(int32 model)
 bool
 CPopulation::IsFemale(int32 model)
 {
-	if (model >= 17 && model <= 23 || model == 26 || model == 27 || model == 30 || model == 31 || model == 34 ||
-		model == 35 || model == 39 || model == 45 || model == 46 || model == 47 || model == 49 || model == 51 ||
-		model == 54 || model == 56 || model == 59 || model == 60 || model == 61 || model == 63 || model == 65)
+	if (model >= MI_FEMALE01 && model <= MI_PROSTITUTE2 || model == MI_P_WOM1 || model == MI_P_WOM2 ||
+		model == MI_CT_WOM1 || model == MI_CT_WOM2 || model == MI_LI_WOM1 || model == MI_LI_WOM2 ||
+		model == MI_SCUM_WOM || model == MI_B_WOM1 || model == MI_B_WOM2 || model == MI_B_WOM3 || model == MI_MOD_WOM ||
+		model == MI_ST_WOM || model == MI_FAN_WOM || model == MI_HOS_WOM || model == MI_SHOPPER1 ||
+		model == MI_SHOPPER2 || model == MI_SHOPPER3 || model == MI_STUD_WOM || model == MI_CAS_WOM)
 		return true;
 	return false;
 }
@@ -1243,7 +1247,7 @@ CPopulation::IsSunbather(int32)
 bool
 CPopulation::CanSolicitPlayerOnFoot(int32 model)
 {
-	if (model >= 17 && model <= 19 || model == 47)
+	if (model >= MI_FEMALE01 && model <= MI_FEMALE03 || model == MI_B_WOM3)
 		return true;
 	return false;
 }
@@ -1251,7 +1255,7 @@ CPopulation::CanSolicitPlayerOnFoot(int32 model)
 bool
 CPopulation::CanSolicitPlayerInCar(int32 model)
 {
-	return model >= 22 && model <= 23;
+	return model >= MI_PROSTITUTE && model <= MI_PROSTITUTE2;
 }
 
 bool

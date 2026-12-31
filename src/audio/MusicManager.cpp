@@ -670,7 +670,7 @@ cMusicManager::ServiceGameMode()
 								if (unk_1)
 									unk_1 = FALSE;
 								if (CTimer::GetTimeInMilliseconds() > nLastStaticTime + 100) {
-									PlayFrontEnd(194);
+									PlayFrontEnd(SOUND_RADIO_CHANGE);
 									nLastStaticTime = CTimer::GetTimeInMilliseconds();
 								}
 								AudioManager.DoPoliceRadioCrackle();
@@ -680,7 +680,7 @@ cMusicManager::ServiceGameMode()
 					int32 oldTrack = m_nFrontendTrack;
 					m_nFrontendTrack = GetNextCarTuning();
 					if (oldTrack != m_nFrontendTrack && (oldTrack == RADIO_OFF || m_nFrontendTrack == RADIO_OFF))
-						PlayFrontEnd(177);
+						PlayFrontEnd(SOUND_FRONTEND_RADIO_TURN_ON);
 					gRetuneCounter = 0;
 					gNumRetunePresses = 0;
 				}
@@ -967,7 +967,7 @@ cMusicManager::ServiceTrack(CVehicle *veh, CPed *ped)
 					if (m_nPlayingTrack >= STREAMED_SOUND_HAVANA_CITY_AMBIENT &&
 						m_nPlayingTrack <= STREAMED_SOUND_HAVANA_BEACH_AMBIENT &&
 						(uint32)((uint8)m_nNextTrack - STREAMED_SOUND_HAVANA_CITY_AMBIENT) < 3)
-						PlayFrontEnd(178);
+						PlayFrontEnd(SOUND_FRONTEND_HURRICANE);
 				}
 			} else
 				debug("m_nPlayingTrack == NO_TRACK, yet track playing - tidying up\n");
@@ -1217,7 +1217,8 @@ cMusicManager::PlayerInCar()
 		return false;
 	if (ped->bKnockedUpIntoAir || ped->bKnockedOffBike)
 		return false;
-	if (vehicle->GetStatus() == STATUS_WRECKED || vehicle->m_modelIndex == 162 || vehicle->m_modelIndex == 197)
+	if (vehicle->GetStatus() == STATUS_WRECKED || vehicle->m_modelIndex == MI_RHINO ||
+		vehicle->m_modelIndex == MI_TRAIN)
 		return false;
 	return true;
 }
@@ -1269,11 +1270,11 @@ cMusicManager::UsesNoRadio(CVehicle *veh)
 {
 	switch ((uint32)veh->m_modelIndex) {
 	case MI_FIRETRUCK:
-	case 147:
-	case 148:
-	case 157:
-	case 158:
-	case 196:
+	case MI_AMBULAN:
+	case MI_FBICAR:
+	case MI_POLICE:
+	case MI_ENFORCER:
+	case MI_PREDATOR:
 	case MI_FBIRANCH: return true;
 	}
 	return false;
@@ -1283,9 +1284,10 @@ bool
 cMusicManager::UsesPoliceRadio(CVehicle *veh)
 {
 	switch ((uint32)veh->m_modelIndex) {
-	case 151:
-	case 166:
-	case 181: return CTheScripts::bPlayerHasMetDebbieHarry != 0; // 3d9c3c, set by SET_PLAYER_HAS_MET_DEBBIE_HARRY
+	case MI_TAXI:
+	case MI_CABBIE:
+	case MI_BORGNINE:
+		return CTheScripts::bPlayerHasMetDebbieHarry != 0; // 3d9c3c, set by SET_PLAYER_HAS_MET_DEBBIE_HARRY
 	}
 	return false;
 }
@@ -1397,8 +1399,9 @@ cMusicManager::DisplayRadioStationName()
 	if (!(PlayerInCar() &&
 			(!FindPlayerVehicle() ||
 				(!FindPlayerVehicle()->bIsLawEnforcer && FindPlayerVehicle()->m_modelIndex != MI_CHOPPER &&
-					FindPlayerVehicle()->m_modelIndex != 196 && FindPlayerVehicle()->m_modelIndex != 157 &&
-					FindPlayerVehicle()->m_modelIndex != 158)))) {
+					FindPlayerVehicle()->m_modelIndex != MI_PREDATOR &&
+					FindPlayerVehicle()->m_modelIndex != MI_POLICE &&
+					FindPlayerVehicle()->m_modelIndex != MI_ENFORCER)))) {
 		nNumDisplays = 5;
 		return;
 	}

@@ -184,7 +184,8 @@ CTempColModels::Initialise()
 		CVector(0.7f, 0.2f, 0.2f));
 	SET_COLMODEL_SPHERES(ms_colModelBodyPart2, s_aBodyPartSpheres2);
 
-	s_aFerryDockedBoxes[0].Set(CVector(-6.3f, -22.78f, -2.0f), CVector(6.3f, 22.78f, 2.8f), SURFACE_11, 0);
+	s_aFerryDockedBoxes[0].Set(
+		CVector(-6.3f, -22.78f, -2.0f), CVector(6.3f, 22.78f, 2.8f), SURFACE_THICK_METAL_PLATE, 0);
 	SET_BOUNDS(ms_colModelFerryDocked, 35.0f, CVector(0.0f, -0.0f, 0.0f), s_aFerryDockedBoxes[0].min,
 		s_aFerryDockedBoxes[0].max);
 	ms_colModelFerryDocked.numBoxes = 1;

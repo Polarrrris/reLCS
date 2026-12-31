@@ -1229,7 +1229,8 @@ CPed::WillChat(CPed *stranger)
 		return false;
 	if (this == stranger)
 		return false;
-	if ((stranger->m_modelIndex >= 59 && stranger->m_modelIndex <= 61) || stranger->m_modelIndex == 47)
+	if ((stranger->m_modelIndex >= MI_SHOPPER1 && stranger->m_modelIndex <= MI_SHOPPER3) ||
+		stranger->m_modelIndex == MI_B_WOM3)
 		return false;
 	if (m_nPedType == stranger->m_nPedType)
 		return true;
@@ -3543,11 +3544,11 @@ CPed::PedSetOutCarCB(CAnimBlendAssociation *animAssoc, void *arg)
 			ped->m_pNextPathNode = NULL;
 			if (CGeneral::GetRandomNumber() & 1 || ped->m_pedStats->m_fear > 70) {
 				ped->SetMoveState(PEDMOVE_SPRINT);
-				ped->Say(120);
+				ped->Say(SOUND_PED_FLEE_SPRINT);
 				startedToRun = true;
 			} else {
 				ped->SetMoveState(PEDMOVE_RUN);
-				ped->Say(143);
+				ped->Say(SOUND_PED_FLEE_RUN);
 				startedToRun = true;
 			}
 			ped->m_nLastPedState = PED_WANDER_PATH;
@@ -3577,7 +3578,7 @@ CPed::PedSetOutCarCB(CAnimBlendAssociation *animAssoc, void *arg)
 						CVector2D(ped->m_pMyVehicle->GetPosition().x, ped->m_pMyVehicle->GetPosition().y), 14000);
 				ped->bUsePedNodeSeek = true;
 				ped->m_pNextPathNode = NULL;
-				ped->Say(143);
+				ped->Say(SOUND_PED_FLEE_RUN);
 			}
 			int waitTime = 1500;
 			ped->SetWaitState(WAITSTATE_PLAYANIM_COWER, &waitTime);
@@ -6156,7 +6157,7 @@ CPed::PedEvadeCB(CAnimBlendAssociation *animAssoc, void *arg)
 void
 CPed::SetDie(AnimationId animId, float delta, float speed)
 {
-	if (m_attachedTo && m_attachedTo->GetModelIndex() == 214)
+	if (m_attachedTo && m_attachedTo->GetModelIndex() == MI_MAVERICK)
 		m_attachedTo = NULL;
 	if (m_attractor)
 		GetPedAttractorManager()->DeRegisterPed(this, m_attractor);
@@ -6166,9 +6167,9 @@ CPed::SetDie(AnimationId animId, float delta, float speed)
 		if (!FindPlayerPed()->bIsDrowning) {
 			CVehicle *veh = FindPlayerVehicle();
 			if (veh && !veh->bIsDrowning)
-				DMAudio.PlayOneShot(m_audioEntityId, 204, 1.0f);
+				DMAudio.PlayOneShot(m_audioEntityId, SOUND_PED_CRUNCH, 1.0f);
 		}
-		Say(104);
+		Say(SOUND_PED_DAMAGE);
 	}
 	m_threatEntity = NULL;
 	if (m_nPedState == PED_DIE || m_nPedState == PED_DEAD)
@@ -6520,7 +6521,7 @@ CPed::SeekCar()
 			SetMoveState(PEDMOVE_STILL);
 			return;
 		}
-		if (vehToSeek->GetModelIndex() == 165)
+		if (vehToSeek->GetModelIndex() == MI_COACH)
 			GetNearestDoor(vehToSeek, dest);
 		else if (vehToSeek->m_vehType == VEHICLE_TYPE_TRAIN) {
 			if (vehToSeek->GetStatus() != STATUS_TRAIN_NOT_MOVING || !GetNearestTrainDoor(vehToSeek, dest)) {
@@ -6887,7 +6888,7 @@ CPed::LookForSexyPeds()
 			if (sexy) {
 				SetLookFlag(m_nearPeds[i], false);
 				m_lookTimer = CTimer::GetTimeInMilliseconds() + 4000;
-				Say(154);
+				Say(SOUND_PED_CHAT_SEXY_MALE);
 				return;
 			}
 		}
@@ -8815,7 +8816,7 @@ CPed::AdjustFrontSeatPosition(CVector &pos)
 {
 	if (!m_pMyVehicle || m_pMyVehicle->m_vehType != VEHICLE_TYPE_BIKE)
 		return;
-	if (m_nPedType == PEDTYPE_SPECIAL && GetModelIndex() == 26) {
+	if (m_nPedType == PEDTYPE_SPECIAL && GetModelIndex() == MI_P_WOM1) {
 		pos.z += 0.11f;
 		pos.y -= 0.3f;
 		return;

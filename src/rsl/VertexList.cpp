@@ -1,6 +1,7 @@
 // cVertexList (0x17C9E0-0x17CEB4) and cMatrixState (0x2EA220-0x2EA290)
 #include "matrix.h"
 #include "display.h"
+#include "vertexformats.h"
 #include "stages.h"
 #include "vertexlist.h"
 
@@ -71,9 +72,9 @@ CreateVertexList(tVertexStreams *streams, uint32 numVertices, int32 format, cVer
 	int32 numTags = 3;
 	for (; bits; bits >>= 1)
 		numTags += bits & 1;
-	if (format & 1)
+	if (format & VERTEX_POSITIONS)
 		numTags += 3;
-	if (format & 4)
+	if (format & VERTEX_UVS)
 		numTags += 3;
 	sVifTag *p = (sVifTag *)new uint8[numTags * numParts * sizeof(sVifTag)];
 	cVertexList *list = new cVertexList(numParts, p);
@@ -98,7 +99,7 @@ CreateVertexList(tVertexStreams *streams, uint32 numVertices, int32 format, cVer
 		header[2] = num;
 		header[3] = num | 0x8000;
 		p++;
-		if (format & 1) {
+		if (format & VERTEX_POSITIONS) {
 			p->Set(VIF_STMASK, 0x40404040, DMA_REF);
 			p++;
 			p->Set(0, VIF_STROW, DMA_CNT | 1);
@@ -110,13 +111,13 @@ CreateVertexList(tVertexStreams *streams, uint32 numVertices, int32 format, cVer
 			p->Set(0, num << 16 | command, num | DMA_REF, address);
 			p++;
 		}
-		if (format & 2) {
+		if (format & VERTEX_NORMALS) {
 			uint32 address = first * 16 + (uint32)streams->normals;
 			uint32 command = layout->commands[5] | VIF_UNPACK_V4_32;
 			p->Set(0, num << 16 | command, num | DMA_REF, address);
 			p++;
 		}
-		if (format & 4) {
+		if (format & VERTEX_UVS) {
 			p->Set(VIF_STMASK, 0x50505050, DMA_REF);
 			p++;
 			p->Set(0, VIF_STROW, DMA_CNT | 1);
@@ -128,19 +129,19 @@ CreateVertexList(tVertexStreams *streams, uint32 numVertices, int32 format, cVer
 			p->Set(0, num << 16 | command, num | DMA_REF, address);
 			p++;
 		}
-		if (format & 8) {
+		if (format & VERTEX_COLOURS) {
 			uint32 address = first * 16 + (uint32)streams->unk_8;
 			uint32 command = layout->commands[7] | VIF_UNPACK_V4_32;
 			p->Set(0, num << 16 | command, num | DMA_REF, address);
 			p++;
 		}
-		if (format & 0x10) {
+		if (format & VERTEX_WEIGHTS) {
 			uint32 address = first * 16 + (uint32)streams->unk_10;
 			uint32 command = layout->commands[8] | VIF_UNPACK_V4_32;
 			p->Set(0, num << 16 | command, num | DMA_REF, address);
 			p++;
 		}
-		if (format & 0x20) {
+		if (format & VERTEX_UNK_20) {
 			uint32 address = first * 16 + (uint32)streams->unk_14;
 			uint32 command = layout->commands[9] | VIF_UNPACK_V4_32;
 			p->Set(0, num << 16 | command, num | DMA_REF, address);

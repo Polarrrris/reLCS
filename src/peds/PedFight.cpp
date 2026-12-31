@@ -180,7 +180,7 @@ CPed::SetPointGunAt(CEntity *to)
 		aimAssoc->blendDelta = 8.0f;
 	}
 	if (to && !IsPlayer())
-		Say(138);
+		Say(SOUND_PED_ATTACK);
 }
 
 void
@@ -241,7 +241,8 @@ CPed::ClearPointGunAt()
 inline bool
 IsShootThrough(uint8 surf)
 {
-	return surf == SURFACE_TRANSPARENT_CLOTH || surf == SURFACE_16 || surf == SURFACE_31 || surf == SURFACE_12;
+	return surf == SURFACE_TRANSPARENT_CLOTH || surf == SURFACE_METAL_CHAIN_FENCE ||
+		surf == SURFACE_TRANSPARENT_STONE || surf == SURFACE_SCAFFOLD_POLE;
 } // the same in CollisionVu.cpp
 void
 CPed::SetAttack(CEntity *victim)
@@ -771,7 +772,7 @@ CPed::Attack()
 		// The gun on a vehicle or object (model 207): fires every 100 ms, whatever the animation does
 		if (IsPlayer()) {
 			if (GetWeapon()->m_eWeaponType == 24 && TheCamera.PlayerWeaponMode.Mode == 45 && m_attachedTo)
-				mountedGun = m_attachedTo->GetModelIndex() == 207;
+				mountedGun = m_attachedTo->GetModelIndex() == MI_FREEWAY;
 		}
 
 		if (GetWeapon()->m_eWeaponType == WEAPONTYPE_CHAINSAW &&
@@ -1038,7 +1039,7 @@ CPed::StartFightAttack(uint8 buttonPressure)
 		m_fightButtonPressure = buttonPressure;
 		return;
 	}
-	if ((m_modelIndex >= 59 && m_modelIndex <= 61) || m_modelIndex == 47)
+	if ((m_modelIndex >= MI_SHOPPER1 && m_modelIndex <= MI_SHOPPER3) || m_modelIndex == MI_B_WOM3)
 		return;
 
 	if (m_nPedState != PED_AIM_GUN)
@@ -1126,7 +1127,8 @@ RandomBool()
 void
 CPed::StartFightDefend(CPed *attacker, uint8 direction, uint8 hitLevel, uint8 unk)
 {
-	if (m_modelIndex == 59 || m_modelIndex == 60 || m_modelIndex == 61 || m_modelIndex == 47) // story characters?
+	if (m_modelIndex == MI_SHOPPER1 || m_modelIndex == MI_SHOPPER2 || m_modelIndex == MI_SHOPPER3 ||
+		m_modelIndex == MI_B_WOM3) // story characters?
 		return;
 	AnimationId hitAnim = NUM_STD_ANIMS;
 	CAnimBlendAssociation *assoc;
@@ -1416,7 +1418,7 @@ CPed::Fight()
 			currentAssoc->currentTime - currentAssoc->timeStep <= tFightMoves[m_curFightMove].startFireTime + 0.05f) {
 			if ((IsPlayer() || GetWeapon()->m_eWeaponType != WEAPONTYPE_UNARMED) &&
 				(!IsPlayer() || m_curFightMove != FIGHTMOVE_GROUNDKICK))
-				DMAudio.PlayOneShot(m_audioEntityId, 188, GetWeapon()->m_eWeaponType << 8);
+				DMAudio.PlayOneShot(m_audioEntityId, SOUND_MELEE_ATTACK_START, GetWeapon()->m_eWeaponType << 8);
 			CVector strikePos = GetMatrix() * aFightStrikeOffset[tFightMoves[m_curFightMove].hitLevel];
 			FightStrike(strikePos, fightWithWeapon);
 			m_fightButtonPressure = 0;
@@ -1794,11 +1796,13 @@ CPed::PlayHitSound(CPed *hitTo)
 	if ((weaponInfo->GetAnimToPlay() == ASSOCGRP_KNIFE || weaponInfo->GetAnimToPlay() == 8) &&
 		m_curFightMove >= FIGHTMOVE_MELEE1) {
 		if (IsPlayer() && m_curFightMove == FIGHTMOVE_GROUNDKICK)
-			DMAudio.PlayOneShot(m_audioEntityId, 46, (GetWeapon()->m_eWeaponType << 8) | ENTITY_TYPE_PED);
+			DMAudio.PlayOneShot(m_audioEntityId, SOUND_FIGHT_46, (GetWeapon()->m_eWeaponType << 8) | ENTITY_TYPE_PED);
 		else if (m_curFightMove == FIGHTMOVE_MELEE3)
-			DMAudio.PlayOneShot(m_audioEntityId, 50, (GetWeapon()->m_eWeaponType << 8) | ENTITY_TYPE_PED);
+			DMAudio.PlayOneShot(
+				m_audioEntityId, SOUND_WEAPON_BAT_ATTACK, (GetWeapon()->m_eWeaponType << 8) | ENTITY_TYPE_PED);
 		else
-			DMAudio.PlayOneShot(m_audioEntityId, 51, (GetWeapon()->m_eWeaponType << 8) | ENTITY_TYPE_PED);
+			DMAudio.PlayOneShot(
+				m_audioEntityId, SOUND_WEAPON_KNIFE_ATTACK, (GetWeapon()->m_eWeaponType << 8) | ENTITY_TYPE_PED);
 	} else if (m_curFightMove > FIGHTMOVE_NULL && m_curFightMove <= FIGHTMOVE_GROUNDKICK) {
 		uint16 soundId;
 		if (hitTo->m_curFightMove >= FIGHTMOVE_HITFRONT && hitTo->m_curFightMove <= FIGHTMOVE_HITBEHIND)
@@ -1900,7 +1904,7 @@ CPed::FightStrike(CVector &touchedNodePos, bool fightWithWeapon)
 		touchedNodePos, radius, nil, false, true, false, false, false, false);
 	if (!vehicle || vehicle->m_vehType != VEHICLE_TYPE_CAR)
 		return false;
-	DMAudio.PlayOneShot(m_audioEntityId, 45, GetWeapon()->m_eWeaponType << 8);
+	DMAudio.PlayOneShot(m_audioEntityId, SOUND_FIGHT_45, GetWeapon()->m_eWeaponType << 8);
 	uint8 piece = gaTempSphereColPoints[0].surfaceB.piece;
 	float mass = vehicle->pHandling->GetMass();
 	float damage = weaponInfo->m_nDamage * 0.01f;

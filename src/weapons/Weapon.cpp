@@ -254,7 +254,7 @@ CWeapon::Fire(CEntity *shooter, CVector *fireSource)
 					CPed *aimPed = (CPed *)shooterPed->m_pSeekTarget;
 					if (aimPed) {
 						if (aimPed->IsPed())
-							shooterPed->Say(116);
+							shooterPed->Say(SOUND_PED_ON_FIRE);
 					}
 				}
 			}
@@ -579,7 +579,7 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 				CParticle::AddParticle(PARTICLE_DEBRIS2, bloodPos, CVector(0.0f, 0.0f, 0.01f));
 
 				if (shooterPed->IsPed() && unk_18 < 0) {
-					DMAudio.PlayOneShot(shooterPed->m_audioEntityId, 204, 1.0f);
+					DMAudio.PlayOneShot(shooterPed->m_audioEntityId, SOUND_PED_CRUNCH, 1.0f);
 					unk_18 = CGeneral::GetRandomNumberInRange(0, 3);
 				} else
 					unk_18--;
@@ -2419,7 +2419,7 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 			CGlass::WasGlassHitByBullet(victim, point.GetPoint());
 
 		switch (victim->GetType()) {
-		case ENTITY_TYPE_BUILDING: PlayOneShotScriptObject(72, point.point); break;
+		case ENTITY_TYPE_BUILDING: PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_GROUND_1, point.point); break;
 		case ENTITY_TYPE_VEHICLE:
 			if (shooter && shooter->pDriver && shooter->pDriver == FindPlayerPed())
 				CStats::BulletsThatHit++;
@@ -2432,14 +2432,14 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 			if (shooter && shooter->pDriver && shooter->pDriver == FindPlayerPed())
 				CStats::BulletsThatHit++;
 			DMAudio.PlayOneShot(victimPed->m_audioEntityId, SOUND_WEAPON_HIT_PED, 1.0f);
-			((CPed *)victim)->Say(107);
+			((CPed *)victim)->Say(SOUND_PED_BULLET_HIT);
 			break;
 		case ENTITY_TYPE_OBJECT:
 			if (shooter && shooter->pDriver && shooter->pDriver == FindPlayerPed())
 				CStats::BulletsThatHit++;
-			PlayOneShotScriptObject(73, point.point);
+			PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_GROUND_2, point.point);
 			break;
-		case ENTITY_TYPE_DUMMY: PlayOneShotScriptObject(74, point.point); break;
+		case ENTITY_TYPE_DUMMY: PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_GROUND_3, point.point); break;
 		default: break;
 		}
 	} else
@@ -2756,7 +2756,7 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 
 		switch (victim->GetType()) {
 		case ENTITY_TYPE_BUILDING:
-			PlayOneShotScriptObject(72, point.GetPoint());
+			PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_GROUND_1, point.GetPoint());
 			CParticle::AddParticle(PARTICLE_SMOKE, point.point, CVector(0.0f, 0.0f, 0.01f));
 			break;
 		case ENTITY_TYPE_VEHICLE:
@@ -2764,10 +2764,10 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 			break;
 		case ENTITY_TYPE_PED:
 			DMAudio.PlayOneShot(victimPed->m_audioEntityId, SOUND_WEAPON_HIT_PED, 1.0f);
-			((CPed *)victim)->Say(107);
+			((CPed *)victim)->Say(SOUND_PED_BULLET_HIT);
 			break;
-		case ENTITY_TYPE_OBJECT: PlayOneShotScriptObject(73, point.GetPoint()); break;
-		case ENTITY_TYPE_DUMMY: PlayOneShotScriptObject(74, point.GetPoint()); break;
+		case ENTITY_TYPE_OBJECT: PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_GROUND_2, point.GetPoint()); break;
+		case ENTITY_TYPE_DUMMY: PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_GROUND_3, point.GetPoint()); break;
 		default: break;
 		}
 	} else {
@@ -2776,7 +2776,7 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 			CVector splash = *target;
 			splash.z = waterLevel;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, splash, CVector(0.0f, 0.0f, 0.01f));
-			PlayOneShotScriptObject(75, splash);
+			PlayOneShotScriptObject(SCRIPT_SOUND_BULLET_HIT_WATER, splash);
 		}
 	}
 }

@@ -6,13 +6,14 @@
 inline bool
 IsSeeThrough(uint8 surf)
 {
-	return surf == SURFACE_GLASS || surf == SURFACE_TRANSPARENT_CLOTH || surf == SURFACE_16 || surf == SURFACE_31 ||
-		surf == SURFACE_12;
+	return surf == SURFACE_GLASS || surf == SURFACE_TRANSPARENT_CLOTH || surf == SURFACE_METAL_CHAIN_FENCE ||
+		surf == SURFACE_TRANSPARENT_STONE || surf == SURFACE_SCAFFOLD_POLE;
 }
 inline bool
 IsShootThrough(uint8 surf)
 {
-	return surf == SURFACE_TRANSPARENT_CLOTH || surf == SURFACE_16 || surf == SURFACE_31 || surf == SURFACE_12;
+	return surf == SURFACE_TRANSPARENT_CLOTH || surf == SURFACE_METAL_CHAIN_FENCE ||
+		surf == SURFACE_TRANSPARENT_STONE || surf == SURFACE_SCAFFOLD_POLE;
 }
 CVector CrossProduct(const CVector &a, const CVector &b);
 CVector operator*(const CMatrix &m, const CVector &v);

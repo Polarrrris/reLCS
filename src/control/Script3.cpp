@@ -602,7 +602,7 @@ CRunningScript::ProcessCommands500To599(int32 command)
 		else
 			CStreaming::RequestModel(
 				model, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_NOFADE | STREAMFLAGS_AMBIENT_SCRIPT_OWNED);
-		if (model == 290) // MI_PICKUP_BONUS, needs a second model
+		if (model == MI_MINIGUN) // MI_PICKUP_BONUS, needs a second model
 			CStreaming::RequestModel(294, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_NOFADE | STREAMFLAGS_SCRIPTOWNED);
 		return 0;
 	}

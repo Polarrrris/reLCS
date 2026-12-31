@@ -30,11 +30,6 @@
 #include "script.h"
 #include "debug.h"
 
-#define MI_COP 1
-#define MI_FIREMAN 6
-#define MI_GRENADE_ 270
-#define MI_MINIGUN 290
-#define MI_MINIGUN2 294
 #define HALFPI_ 1.57079637f
 #define EFFECT_PI 3.13f // the turning objects use 6.26 for a full circle
 
@@ -574,7 +569,7 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 					break;
 				player->GiveWeapon(weaponType, AmmoForWeapon[weaponType], true);
 				player->m_nSelectedWepSlot = player->GetWeaponSlot(weaponType);
-				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON_BOUGHT, m_pObject->GetModelIndex() - MI_GRENADE_);
+				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON_BOUGHT, m_pObject->GetModelIndex() - MI_GRENADE);
 			}
 			CWorld::Players[playerId].m_nMoney -= CostOfWeapon[weaponType];
 			result = true;
@@ -598,7 +593,7 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 					player->GiveWeapon(weaponType, 0, true);
 				if (player->m_nSelectedWepSlot == player->GetWeaponSlot(WEAPONTYPE_UNARMED))
 					player->m_nSelectedWepSlot = player->GetWeaponSlot(weaponType);
-				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON, m_pObject->GetModelIndex() - MI_GRENADE_);
+				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON, m_pObject->GetModelIndex() - MI_GRENADE);
 			} else if (m_pObject->GetModelIndex() == gpModelIndices->MI_PICKUP_CAMERA && vehicle != nil) {
 				DMAudio.PlayFrontEndSound(SOUND_PICKUP_BONUS, 0);
 				CPickups::bPickUpcamActivated = true;
@@ -640,9 +635,9 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 					player->m_nSelectedWepSlot = player->GetWeaponSlot(weaponType);
 			}
 			if (m_pObject->GetModelIndex() != gpModelIndices->MI_PICKUP_SAVEGAME)
-				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON, m_pObject->GetModelIndex() - MI_GRENADE_);
+				DMAudio.PlayFrontEndSound(SOUND_PICKUP_WEAPON, m_pObject->GetModelIndex() - MI_GRENADE);
 			else
-				DMAudio.PlayFrontEndSound(169, 0);
+				DMAudio.PlayFrontEndSound(SOUND_FRONTEND_MENU_STARTING, 0);
 		}
 		result = true;
 		Remove();
@@ -667,7 +662,7 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 		result = true;
 		Remove();
 		DMAudio.PlayFrontEndSound(SOUND_PICKUP_MONEY, 0);
-		player->Say(122);
+		player->Say(SOUND_PED_MUGGING);
 		break;
 	case PICKUP_ASSET_REVENUE:
 		CWorld::Players[playerId].m_nMoney += m_fRevenue;
@@ -1165,17 +1160,17 @@ CPed::CreateDeadPedMoney()
 
 	int mi = GetModelIndex();
 
-	if (mi == 1)
+	if (mi == MI_COP)
 		return;
-	if (mi == 2)
+	if (mi == MI_SWAT)
 		return;
-	if (mi == 3)
+	if (mi == MI_FBI)
 		return;
-	if (mi == 4)
+	if (mi == MI_ARMY)
 		return;
-	if (mi == 5)
+	if (mi == MI_MEDIC)
 		return;
-	if (mi == 6)
+	if (mi == MI_FIREMAN)
 		return;
 	if ((CharCreatedBy == MISSION_CHAR && !bMoneyHasBeenGivenByScript) || bInVehicle)
 		return;

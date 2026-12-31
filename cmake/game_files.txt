@@ -31,12 +31,13 @@ audio/UserTracks.cpp
 audio/audio_enums.h
 audio/audiocollision.h
 audio/audiomanager.h
-audio/audiosamples.h
 audio/audioscriptobject.h
 audio/dmaudio.h
 audio/musicmanager.h
 audio/polradio.h
+audio/radiostations.h
 audio/sampman.h
+audio/sfxsamples.h
 audio/usertracks.h
 buildings/Building.cpp
 buildings/Treadable.cpp
@@ -231,6 +232,7 @@ modelinfo/VehicleModelInfo.cpp
 modelinfo/WeaponModelInfo.cpp
 modelinfo/XtraCompsModelInfo.cpp
 modelinfo/modelindices.h
+modelinfo/modelids.h
 modelinfo/modelinfo.h
 objects/CutsceneObject.cpp
 objects/DummyObject.cpp
@@ -367,10 +369,13 @@ rsl/VertexList.cpp
 rsl/VertexProgram.cpp
 rsl/VuMath.cpp
 rsl/display.h
+rsl/dmaregisters.h
+rsl/pixelformats.h
 rsl/rsl.h
 rsl/rsllib.h
 rsl/stages.h
 rsl/texturematrix.h
+rsl/vertexformats.h
 rsl/vertexlist.h
 rsl/vumath.h
 rw/Lights.cpp

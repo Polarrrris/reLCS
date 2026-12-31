@@ -25,9 +25,9 @@ GetLevelOfCompleteness()
 bool
 IsCarAllowedInMultiplayer(uint32 model, bool special)
 {
-	if (model < 130)
+	if (model < MI_SPIDER)
 		return false;
-	if (model > 216)
+	if (model > MI_VCNMAV)
 		return false;
 	if (special) {
 		switch (model) {
@@ -85,7 +85,7 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 		if (GetLevelOfCompleteness() >= 1)
 			return true;
 		break;
-	case 130:
+	case MI_SPIDER:
 	case MI_STINGER:
 	case MI_INFERNUS:
 	case MI_CHEETAH:

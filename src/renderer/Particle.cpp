@@ -937,7 +937,7 @@ CParticle::Update()
 									particle->m_vecPosition.x, particle->m_vecPosition.y, 0.05f + particle->m_fZGround),
 								vecVelocity, nil, particle->m_fSize, color, particle->m_nRotationStep, 0, 0, 0);
 
-							PlayOneShotScriptObject(86, particle->m_vecPosition);
+							PlayOneShotScriptObject(SCRIPT_SOUND_GUNSHELL_DROP, particle->m_vecPosition);
 						} break;
 
 						case PARTICLE_GUNSHELL_BUMP1: {
@@ -952,7 +952,7 @@ CParticle::Update()
 									particle->m_vecPosition.x, particle->m_vecPosition.y, 0.05f + particle->m_fZGround),
 								vecVelocity, nil, particle->m_fSize, color, 0, 0, 0, 0);
 
-							PlayOneShotScriptObject(87, particle->m_vecPosition);
+							PlayOneShotScriptObject(SCRIPT_SOUND_GUNSHELL_DROP_SOFT, particle->m_vecPosition);
 						} break;
 
 						case PARTICLE_GUNSHELL_BUMP2: {

@@ -303,28 +303,28 @@ CShadows::StoreShadowForVehicle(CVehicle *vehicle, VEH_SHD_TYPE type)
 				width *= 2.0f;
 				size = 0.2f;
 				break;
-			case 213:
-			case 214:
-			case 215:
-			case 216:
+			case MI_HUNTER:
+			case MI_MAVERICK:
+			case MI_POLMAV:
+			case MI_VCNMAV:
 			case (uint32)-985:
 			case (uint32)-986:
 				width *= 3.0f;
 				length *= 1.4f;
 				size *= 0.5f;
 				break;
-			case 203:
-			case 204:
-			case 205:
-			case 206:
+			case MI_PIZZABOY:
+			case MI_NOODLEBOY:
+			case MI_PCJ600:
+			case MI_FAGGIO:
 				length *= 1.2f;
 				size = 0.05f;
 				break;
-			case 202:
-			case 207:
-			case 208:
-			case 209:
-			case 210:
+			case MI_ANGEL:
+			case MI_FREEWAY:
+			case MI_AVENGER:
+			case MI_MANCHEZ:
+			case MI_SANCHEZ:
 				length *= 1.5f;
 				size = 0.03f;
 				break;

@@ -230,7 +230,7 @@ CBulletInfo::Update()
 					if (pBullet->m_pSource == player)
 						CStats::BulletsThatHit++;
 					DMAudio.PlayOneShot(((CPed *)pHitEntity)->m_audioEntityId, SOUND_WEAPON_HIT_PED, 1.0f);
-					((CPed *)pHitEntity)->Say(107); // SOUND_PED_BULLET_HIT
+					((CPed *)pHitEntity)->Say(SOUND_PED_BULLET_HIT); // SOUND_PED_BULLET_HIT
 					break;
 				case ENTITY_TYPE_OBJECT:
 					if (pBullet->m_pSource == player)

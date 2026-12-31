@@ -311,8 +311,9 @@ CWanted::WorkOutPolicePresence(CVector posn, float radius)
 	while (--i != -1) {
 		CVehicle *vehicle = vehicles->GetSlot(i);
 		if (vehicle &&
-			(vehicle->bIsLawEnforcer || vehicle->GetModelIndex() == 199 || vehicle->GetModelIndex() == 196 ||
-				vehicle->GetModelIndex() == 157 || vehicle->GetModelIndex() == 158) &&
+			(vehicle->bIsLawEnforcer || vehicle->GetModelIndex() == MI_CHOPPER ||
+				vehicle->GetModelIndex() == MI_PREDATOR || vehicle->GetModelIndex() == MI_POLICE ||
+				vehicle->GetModelIndex() == MI_ENFORCER) &&
 			vehicle != FindPlayerVehicle() && vehicle->GetStatus() != STATUS_ABANDONED &&
 			vehicle->GetStatus() != STATUS_WRECKED && (posn - vehicle->GetPosition()).Magnitude() < radius)
 			numPolice++;
@@ -379,25 +380,25 @@ CWanted::ReportCrimeNow(eCrimeType type, const CVector &coors, bool policeDontCa
 	if (policeDontCare)
 		sensitivity *= 0.333f;
 	switch (type) {
-	case CRIME_1: break;
-	case CRIME_2: m_nChaos = (int32)(m_nChaos + sensitivity * 5.0f); break;
-	case CRIME_3: m_nChaos = (int32)(m_nChaos + sensitivity * 45.0f); break;
-	case CRIME_18: m_nChaos = (int32)(m_nChaos + sensitivity * 35.0f); break;
-	case CRIME_19: m_nChaos = (int32)(m_nChaos + sensitivity * 100.0f); break;
-	case CRIME_4: m_nChaos = (int32)(m_nChaos + sensitivity * 30.0f); break;
-	case CRIME_5: m_nChaos = (int32)(m_nChaos + sensitivity * 80.0f); break;
-	case CRIME_6: m_nChaos = (int32)(m_nChaos + sensitivity * 15.0f); break;
-	case CRIME_7: m_nChaos = (int32)(m_nChaos + sensitivity * 10.0f); break;
-	case CRIME_8: m_nChaos = (int32)(m_nChaos + sensitivity * 5.0f); break;
-	case CRIME_9: m_nChaos = (int32)(m_nChaos + sensitivity * 5.0f); break;
-	case CRIME_10: m_nChaos = (int32)(m_nChaos + sensitivity * 18.0f); break;
-	case CRIME_11: m_nChaos = (int32)(m_nChaos + sensitivity * 80.0f); break;
-	case CRIME_12: m_nChaos = (int32)(m_nChaos + sensitivity * 400.0f); break;
-	case CRIME_13: m_nChaos = (int32)(m_nChaos + sensitivity * 20.0f); break;
-	case CRIME_14: m_nChaos = (int32)(m_nChaos + sensitivity * 80.0f); break;
-	case CRIME_15: m_nChaos = (int32)(m_nChaos + sensitivity * 20.0f); break;
-	case CRIME_16: m_nChaos = (int32)(m_nChaos + sensitivity * 500.0f); break;
-	case CRIME_17: m_nChaos = (int32)(m_nChaos + sensitivity * 25.0f); break;
+	case CRIME_POSSESSION_GUN: break;
+	case CRIME_HIT_PED: m_nChaos = (int32)(m_nChaos + sensitivity * 5.0f); break;
+	case CRIME_HIT_COP: m_nChaos = (int32)(m_nChaos + sensitivity * 45.0f); break;
+	case CRIME_HIT_PED_NASTYWEAPON: m_nChaos = (int32)(m_nChaos + sensitivity * 35.0f); break;
+	case CRIME_HIT_COP_NASTYWEAPON: m_nChaos = (int32)(m_nChaos + sensitivity * 100.0f); break;
+	case CRIME_SHOOT_PED: m_nChaos = (int32)(m_nChaos + sensitivity * 30.0f); break;
+	case CRIME_SHOOT_COP: m_nChaos = (int32)(m_nChaos + sensitivity * 80.0f); break;
+	case CRIME_STEAL_CAR: m_nChaos = (int32)(m_nChaos + sensitivity * 15.0f); break;
+	case CRIME_RUN_REDLIGHT: m_nChaos = (int32)(m_nChaos + sensitivity * 10.0f); break;
+	case CRIME_RECKLESS_DRIVING: m_nChaos = (int32)(m_nChaos + sensitivity * 5.0f); break;
+	case CRIME_SPEEDING: m_nChaos = (int32)(m_nChaos + sensitivity * 5.0f); break;
+	case CRIME_RUNOVER_PED: m_nChaos = (int32)(m_nChaos + sensitivity * 18.0f); break;
+	case CRIME_RUNOVER_COP: m_nChaos = (int32)(m_nChaos + sensitivity * 80.0f); break;
+	case CRIME_SHOOT_HELI: m_nChaos = (int32)(m_nChaos + sensitivity * 400.0f); break;
+	case CRIME_PED_BURNED: m_nChaos = (int32)(m_nChaos + sensitivity * 20.0f); break;
+	case CRIME_COP_BURNED: m_nChaos = (int32)(m_nChaos + sensitivity * 80.0f); break;
+	case CRIME_VEHICLE_BURNED: m_nChaos = (int32)(m_nChaos + sensitivity * 20.0f); break;
+	case CRIME_DESTROYED_CESSNA: m_nChaos = (int32)(m_nChaos + sensitivity * 500.0f); break;
+	case CRIME_EXPLOSION: m_nChaos = (int32)(m_nChaos + sensitivity * 25.0f); break;
 	default: Error("Undefined crime type, RegisterCrime, Crime.cpp");
 	}
 	m_nChaos = Max(m_nChaos, m_nMinChaos);

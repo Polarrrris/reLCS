@@ -422,7 +422,7 @@ CRunningScript::ProcessCommands1000To1099(int32 command)
 		CollectParameters(&m_nIp, 2);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		switch (ScriptParams[1]) {
-		case 15: pPed->Say(147); break;
+		case 15: pPed->Say(SOUND_PED_147); break;
 		}
 		return 0;
 	}

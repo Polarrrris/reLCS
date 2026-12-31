@@ -22,7 +22,6 @@ CVector FindPlayerCoors();
 bool Draw3DLine(int v0, int v1);
 #include "audiomanager.h"
 #include "sampman.h"
-enum { SFX_CRANE_PICKUP = 107 }; // name ours
 
 int32 CCranes::NumCranes = 0;
 uint32 CCranes::CarsCollectedMilitaryCrane = 0;
@@ -303,8 +302,8 @@ CCrane::Update()
 							if (distSq < 100 * 100) {
 								int32 volume = audio.ComputeVolume(100, 100.0f * 100.0f, Sqrt(distSq));
 								if (volume > 0)
-									audio.DirectlyEnqueueSample(SFX_CRANE_PICKUP, 0, 0, 1,
-										SampleManager.GetSampleBaseFrequency(SFX_CRANE_PICKUP), volume, 35, 0);
+									audio.DirectlyEnqueueSample(SFX_COL_CAR_5, 0, 0, 1,
+										SampleManager.GetSampleBaseFrequency(SFX_COL_CAR_5), volume, 35, 0);
 							}
 						}
 					}
@@ -517,7 +516,7 @@ CCrane::DoesCranePickUpThisCarType(uint32 mi)
 {
 	if (m_bIsCrusher) {
 		if (mi == MI_FIRETRUCK || mi == MI_TRASH || mi == MI_SECURICA || mi == MI_BUS || mi == MI_DODO ||
-			mi == MI_COACH || mi == MI_ENFORCER || mi == 179 || mi == MI_LINERUN || mi == MI_RHINO)
+			mi == MI_COACH || mi == MI_ENFORCER || mi == MI_FLATBED || mi == MI_LINERUN || mi == MI_RHINO)
 			return false;
 		return true;
 	}

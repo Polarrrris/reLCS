@@ -1119,10 +1119,10 @@ CPlayerPed::PlayerControlSniper(CPad *padUsed)
 		if (GetWeapon()->m_eWeaponType == 29 || GetWeapon()->m_eWeaponType == 28)
 			firstPerson = TheCamera.Cams[TheCamera.ActiveCam].Mode == 15;
 		if (!firstPerson)
-			DMAudio.PlayOneShot(m_audioEntityId, 57, GetWeapon()->m_eWeaponType);
+			DMAudio.PlayOneShot(m_audioEntityId, SOUND_WEAPON_AK47_BULLET_ECHO, GetWeapon()->m_eWeaponType);
 	} else if (padUsed->WeaponJustDown() && CTimer::GetTimeInMilliseconds() > GetWeapon()->m_nTimer &&
 		!GetWeapon()->HasWeaponAmmoToBeUsed())
-		DMAudio.PlayFrontEndSound(59, 0);
+		DMAudio.PlayFrontEndSound(SOUND_WEAPON_SNIPER_SHOT_NO_ZOOM, 0);
 	GetWeapon()->Update(m_audioEntityId, NULL);
 }
 
@@ -1147,7 +1147,7 @@ CPlayerPed::PlayerControlM16(CPad *padUsed)
 
 	if (padUsed->GetWeapon() && CTimer::GetTimeInMilliseconds() > GetWeapon()->m_nTimer) {
 		if (GetWeapon()->m_eWeaponState == WEAPONSTATE_OUT_OF_AMMO) {
-			DMAudio.PlayFrontEndSound(59, 0);
+			DMAudio.PlayFrontEndSound(SOUND_WEAPON_SNIPER_SHOT_NO_ZOOM, 0);
 			GetWeapon()->m_nTimer =
 				CTimer::GetTimeInMilliseconds() + CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_nFiringRate;
 		} else {
@@ -1159,7 +1159,7 @@ CPlayerPed::PlayerControlM16(CPad *padUsed)
 	} else if (CTimer::GetTimeInMilliseconds() > GetWeapon()->m_nTimer &&
 		CTimer::GetTimeInMilliseconds() - fptoui(CTimer::GetTimeStepInMillisecondsF()) < GetWeapon()->m_nTimer &&
 		GetWeapon()->m_eWeaponState != WEAPONSTATE_OUT_OF_AMMO)
-		DMAudio.PlayOneShot(m_audioEntityId, 57, GetWeapon()->m_eWeaponType);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_WEAPON_AK47_BULLET_ECHO, GetWeapon()->m_eWeaponType);
 	GetWeapon()->Update(m_audioEntityId, NULL);
 }
 
@@ -1763,7 +1763,7 @@ CPlayerPed::FindWeaponLockOnTarget()
 		if (nextTarget->IsPed() && ((CPed *)nextTarget)->bNeverEverTargetThisPed)
 			shouldSpeak = false;
 		if (shouldSpeak && CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_eWeaponFire != WEAPON_FIRE_MELEE)
-			Say(117);
+			Say(SOUND_PED_AIMING);
 		return true;
 	}
 	return false;
@@ -2295,7 +2295,7 @@ CPlayerPed::SetNearbyPedsToInteractWithPlayer()
 					nearPed->m_objective == OBJECTIVE_NONE) {
 					nearPed->SetObjective(OBJECTIVE_SOLICIT_FOOT, this);
 					nearPed->m_objectiveTimer = CTimer::GetTimeInMilliseconds() + 10000;
-					nearPed->Say(148);
+					nearPed->Say(SOUND_PED_SOLICIT);
 				}
 			} else if (CPopulation::CanSolicitPlayerInCar(mi)) {
 				if (bInVehicle && m_pMyVehicle && m_pMyVehicle->IsVehicleNormal() &&

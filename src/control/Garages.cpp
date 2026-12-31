@@ -52,8 +52,6 @@
 #define RESPRAY_CENTERING_COEFFICIENT 0.4f
 #define KGS_OF_EXPLOSIVES_IN_BOMB 10
 #define ENGINE_STATUS_ON_FIRE 225
-#define MI_BOMB 291
-#define MI_MRWHOOP 154
 #define AEHANDLE_NONE_GARAGE (-5)
 #define GARAGE_CENTER_X ((m_fInfX + m_fSupX) / 2)
 #define GARAGE_CENTER_Y ((m_fInfY + m_fSupY) / 2)
@@ -1570,16 +1568,16 @@ bool
 CGarages::IsCarSprayable(CAutomobile *pVehicle)
 {
 	switch (pVehicle->GetModelIndex()) { // emergency vehicles, buses and the like
-	case 138:
-	case 147:
-	case 148:
-	case 157:
-	case 158:
-	case 161:
-	case 162:
-	case 163:
-	case 164:
-	case 165: return false;
+	case MI_FIRETRUCK:
+	case MI_AMBULAN:
+	case MI_FBICAR:
+	case MI_POLICE:
+	case MI_ENFORCER:
+	case MI_BUS:
+	case MI_RHINO:
+	case MI_BARRACKS:
+	case MI_DODO:
+	case MI_COACH: return false;
 	default: break;
 	}
 	return true;

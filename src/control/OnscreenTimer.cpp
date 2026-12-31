@@ -63,7 +63,7 @@ COnscreenTimerEntry::Process()
 			m_bHidden = false;
 			if (newSeconds != oldSeconds) {
 				m_bHidden = true;
-				DMAudio.PlayFrontEndSound(167, newSeconds);
+				DMAudio.PlayFrontEndSound(SOUND_CLOCK_TICK, newSeconds);
 			}
 		}
 	} else

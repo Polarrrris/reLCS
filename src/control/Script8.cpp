@@ -553,28 +553,28 @@ CRunningScript::ProcessCommands1400To1499(int32 command)
 	case COMMAND_IS_CAR_A_CAR: {
 		CollectParameters(&m_nIp, 1);
 		CVehicle *pVeh = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		bResult = (uint32)pVeh->GetModelIndex() >= 130 && (uint32)pVeh->GetModelIndex() <= 191;
+		bResult = (uint32)pVeh->GetModelIndex() >= MI_SPIDER && (uint32)pVeh->GetModelIndex() <= MI_FORELLI;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
 	case COMMAND_IS_CAR_A_BIKE: {
 		CollectParameters(&m_nIp, 1);
 		CVehicle *pVeh = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		bResult = (uint32)pVeh->GetModelIndex() >= 202 && (uint32)pVeh->GetModelIndex() <= 210;
+		bResult = (uint32)pVeh->GetModelIndex() >= MI_ANGEL && (uint32)pVeh->GetModelIndex() <= MI_SANCHEZ;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
 	case COMMAND_IS_CAR_A_PLANE: {
 		CollectParameters(&m_nIp, 1);
 		CVehicle *pVeh = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		bResult = (uint32)pVeh->GetModelIndex() >= 200 && (uint32)pVeh->GetModelIndex() <= 201;
+		bResult = (uint32)pVeh->GetModelIndex() >= MI_AIRTRAIN && (uint32)pVeh->GetModelIndex() <= MI_DEADDODO;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
 	case COMMAND_IS_CAR_A_HELI: {
 		CollectParameters(&m_nIp, 1);
 		CVehicle *pVeh = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		bResult = (uint32)pVeh->GetModelIndex() >= 198 && (uint32)pVeh->GetModelIndex() <= 199;
+		bResult = (uint32)pVeh->GetModelIndex() >= MI_ESCAPE && (uint32)pVeh->GetModelIndex() <= MI_CHOPPER;
 		UpdateCompareFlag(bResult);
 		return 0;
 	}
@@ -658,7 +658,7 @@ CRunningScript::ProcessCommands1400To1499(int32 command)
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[1]);
 		pVehicle->ApplyTurnForce(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(-0.8f, -1.2f) * pPed->m_fMass,
 			pPed->GetPosition().x - pVehicle->GetPosition().x, pPed->GetPosition().y - pVehicle->GetPosition().y, 0.0f);
-		DMAudio.PlayOneShot(pVehicle->m_audioEntityId, 23, 0.0f);
+		DMAudio.PlayOneShot(pVehicle->m_audioEntityId, SOUND_CAR_JERK, 0.0f);
 		return 0;
 	}
 	case COMMAND_GET_WEAPON_PICKUP_NEAR_COORDS: {

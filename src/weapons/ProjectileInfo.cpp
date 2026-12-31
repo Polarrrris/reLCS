@@ -117,7 +117,7 @@ CProjectileInfo::AddProjectile(CEntity *entity, eWeaponType weapon, CVector pos,
 	case WEAPONTYPE_ROCKET: {
 		scale = 0.35f;
 		time = CTimer::GetTimeInMilliseconds() + 2000;
-		if (entity->GetModelIndex() == 213) {
+		if (entity->GetModelIndex() == MI_HUNTER) {
 			matrix = entity->GetMatrix();
 			matrix.px = pos.x;
 			matrix.py = pos.y;

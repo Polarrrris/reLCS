@@ -1,28 +1,8 @@
-// Crimes. The numbered names are the ones Wanted.cpp was written with; the others are those of Vice City (values not
-// checked one by one)
+// Crimes. The weights in CWanted::ReportCrimeNow are those of Vice City, one by one
 #pragma once
 enum eCrimeType {
 	CRIME_NONE,
-	CRIME_1,
-	CRIME_2,
-	CRIME_3,
-	CRIME_4,
-	CRIME_5,
-	CRIME_6,
-	CRIME_7,
-	CRIME_8,
-	CRIME_9,
-	CRIME_10,
-	CRIME_11,
-	CRIME_12,
-	CRIME_13,
-	CRIME_14,
-	CRIME_15,
-	CRIME_16,
-	CRIME_17,
-	CRIME_18,
-	CRIME_19,
-	CRIME_POSSESSION_GUN = 1,
+	CRIME_POSSESSION_GUN,
 	CRIME_HIT_PED,
 	CRIME_HIT_COP,
 	CRIME_SHOOT_PED,

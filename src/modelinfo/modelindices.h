@@ -1,30 +1,8 @@
 // Model ids that LCS loads from the level data (gpModelIndices). Names after the Vice City list that is tested in the
 // same order; the tree entries have no known names.
 #pragma once
+#include "modelids.h"
 #include "modelinfo.h"
-// Fixed ids of pedestrians and weapons (vehicles: vehicle.h); weapons in the order of eWeaponType, MI_NIGHTSTICK etc.
-// by the callers
-enum { MI_MALE01 = 7, MI_TAXI_D = 9, MI_SPECIAL01 = 109, MI_NIGHTSTICK = 262, MI_WEAPON_292 = 292 };
-enum { NUM_DEFAULT_MODELS = 300 };
-enum {
-	MI_PLAYER = 0,
-	MI_COP = 1,
-	MI_SWAT = 2,
-	MI_FBI = 3,
-	MI_ARMY = 4,
-	MI_MEDIC = 5,
-	MI_FIREMAN = 6
-}; // fixed ids; ok, tested by CWanted::WorkOutPolicePresence
-enum {
-	MI_VICE1 = 97,
-	MI_VICE2,
-	MI_VICE3,
-	MI_VICE4,
-	MI_VICE5,
-	MI_VICE6,
-	MI_VICE7,
-	MI_VICE8
-}; // ok (CCopPed, CEmergencyPed)
 struct CModelIndices {
 	uint16 MI_TRAFFICLIGHTS; // 0x00
 	uint16
@@ -109,24 +87,6 @@ struct CModelIndices {
 	uint16 MI_GARAGEDOOR39; // 0x232, name ours
 };
 extern CModelIndices *gpModelIndices;
-enum {
-	MI_RCBANDIT = 169,
-	MI_TRAIN = 197,
-	MI_CAR_DOOR = 240,
-	MI_CAR_BUMPER = 241,
-	MI_CAR_PANEL = 242,
-	MI_CAR_BONNET = 243,
-	MI_CAR_BOOT = 244,
-	MI_CAR_WHEEL = 245,
-	MI_BODYPART1 = 246,
-	MI_BODYPART2 = 247,
-	MI_GOLFCLUB = 261,
-	MI_GRENADE = 270,
-	MI_TEARGAS = 271,
-	MI_MOLOTOV = 272,
-	MI_MISSILE = 273,
-	MI_SHOTGUN = 277
-};
 
 inline bool
 IsExplosiveThingModel(int16 id)

@@ -3219,8 +3219,8 @@ CPed::LineUpPedWithCar(uint32 phase)
 					GetMatrix().pz += (autoZPos.z - GetMatrix().pz) * m_pVehicleAnim->GetProgress();
 			} else if (m_pVehicleAnim->GetAnimId() == 196) {
 				float blendTime = 0.35f;
-				if (m_pMyVehicle->GetModelIndex() == 206 || m_pMyVehicle->GetModelIndex() == 207 ||
-					m_pMyVehicle->GetModelIndex() == 202 || m_pMyVehicle->GetModelIndex() == 208)
+				if (m_pMyVehicle->GetModelIndex() == MI_FAGGIO || m_pMyVehicle->GetModelIndex() == MI_FREEWAY ||
+					m_pMyVehicle->GetModelIndex() == MI_ANGEL || m_pMyVehicle->GetModelIndex() == MI_AVENGER)
 					blendTime = 0.55f;
 				if (autoZPos.z > GetPosition().z)
 					GetMatrix().pz += (autoZPos.z - GetMatrix().pz) * (m_pVehicleAnim->currentTime / blendTime);
@@ -3673,22 +3673,22 @@ CPed::DoBumpNoiseWhenPassengerPulledOut()
 	float animTime = anim->currentTime;
 	if (anim->animId == ANIM_STD_JACKEDCAR_RHS && animTime > 0.6f) {
 		unk_7E0 = 1;
-		DMAudio.PlayOneShot(m_audioEntityId, 186, 3.0f);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_186, 3.0f);
 	} else if (m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LO_RHS && m_pVehicleAnim->currentTime > 1.2f) {
 		unk_7E0 = 1;
-		DMAudio.PlayOneShot(m_audioEntityId, 187, 3.0f);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_187, 3.0f);
 	} else if (m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LHS && m_pVehicleAnim->currentTime > 1.8f) {
 		unk_7E0 = 1;
-		DMAudio.PlayOneShot(m_audioEntityId, 187, 3.0f);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_187, 3.0f);
 	} else if (m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LO_LHS && m_pVehicleAnim->currentTime > 1.2f) {
 		unk_7E0 = 1;
-		DMAudio.PlayOneShot(m_audioEntityId, 187, 3.0f);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_187, 3.0f);
 	} else if (m_pVehicleAnim->animId == ANIM_STD_QUICKJACKED && m_pVehicleAnim->currentTime > 1.6f) {
 		unk_7E0 = 1;
-		DMAudio.PlayOneShot(m_audioEntityId, 206, 3.0f);
-		DMAudio.PlayOneShot(m_audioEntityId, 33, 1.0f);
-		DMAudio.PlayOneShot(m_audioEntityId, 34, 1.0f);
-		Say(139);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_GOLF_CLUB_SWING, 3.0f);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_STEP_START, 1.0f);
+		DMAudio.PlayOneShot(m_audioEntityId, SOUND_STEP_END, 1.0f);
+		Say(SOUND_PED_DEFEND);
 	}
 }
 
@@ -4611,7 +4611,7 @@ CPed::GetNearestPassengerDoor(CVehicle *veh, CVector &posToOpen)
 		m_vehDoor = CAR_DOOR_RF;
 		posToOpen = GetPositionToOpenCarDoor(veh, CAR_DOOR_RF, this);
 		return true;
-	case 138: // garbage truck
+	case MI_FIRETRUCK:
 		if (!bNotAllowedToSitInFront && !veh->pPassengers[0] && !(veh->m_nGettingInFlags & CAR_DOOR_FLAG_RF) &&
 			veh->IsRoomForPedToLeaveCar(CAR_DOOR_RF, NULL)) {
 			m_vehDoor = CAR_DOOR_RF;
@@ -4619,7 +4619,7 @@ CPed::GetNearestPassengerDoor(CVehicle *veh, CVector &posToOpen)
 			return true;
 		}
 		return false;
-	case 162: //! GUESS: a third case value above 161 must exist here (shape of the tree), which one is a guess
+	case MI_RHINO: //! GUESS: a third case value above 161 must exist here (shape of the tree), which one is a guess
 	default: break;
 	}
 	rfPosDist = CVector2D(999.0f, 999.0f);
@@ -5142,7 +5142,7 @@ CPed::RegisterThreatWithGangPeds(CEntity *attacker)
 	}
 	if (attackerPed && attackerPed->IsPlayer() &&
 		(attackerPed->m_nPedState == PED_CARJACK || attackerPed->bInVehicle)) {
-		if (attackerPed->m_pMyVehicle && attackerPed->m_pMyVehicle->GetModelIndex() == 182)
+		if (attackerPed->m_pMyVehicle && attackerPed->m_pMyVehicle->GetModelIndex() == MI_TOYZ)
 			return;
 		int16 lastVehicle;
 		CEntity *vehicles[8];
@@ -6264,14 +6264,14 @@ CPed::KillCharOnFootArmed(CVector &ourPos, CVector &targetPos, CVector &distWith
 				if (distWithTargetSc > wepRangeAdjusted) {
 					if (m_nPedState != PED_SEEK_ENTITY && m_nPedState != PED_SEEK_POS && !bStopAndShoot &&
 						!killPlayerInNoPoliceZone && !bKindaStayInSamePlace) {
-						Say(138);
+						Say(SOUND_PED_ATTACK);
 						SetSeek(m_pedInObjective, wepRangeAdjusted);
 						bIsRunning = true;
 						if (m_nPedType == PEDTYPE_COP && FindPlayerPed()->m_Wanted.m_CurrentCops > 1) {
 							if (CGeneral::GetRandomNumber() & 1)
-								Say(133);
+								Say(SOUND_PED_GUNAIMEDAT3);
 							else
-								Say(131);
+								Say(SOUND_PED_GUNAIMEDAT2);
 						}
 					}
 				} else {

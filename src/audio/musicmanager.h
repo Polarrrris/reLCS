@@ -1,6 +1,7 @@
 // cMusicManager: radio stations, ambience, cutscene and front end music
 #pragma once
 #include "audio_enums.h"
+#include "radiostations.h"
 enum eStreamedSounds { // 0 to 9: radio stations
 	STREAMED_SOUND_RADIO_0 = 0,
 	STREAMED_SOUND_CITY_AMBIENT = 10,
@@ -18,7 +19,6 @@ enum eStreamedSounds { // 0 to 9: radio stations
 	TOTAL_STREAMED_SOUNDS = 66,
 	NO_TRACK = 67
 };
-enum { NUM_RADIOS = 10, RADIO_OFF = 10 };
 class tStreamedSample {
 public: // size 0xC
 	uint32 m_nLength; // 0x0

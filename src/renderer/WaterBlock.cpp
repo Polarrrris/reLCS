@@ -8,6 +8,7 @@
 void *operator new[](size_t size);
 
 #include "display.h"
+#include "vertexformats.h"
 #include "vertexlist.h"
 
 extern uint8 StageLitPosition, StagePosition, StageUV, StageLit1, StageLit2, StageLit3, StageLit4;
@@ -52,9 +53,9 @@ WaterBlock::WaterBlock(uint32 numX, uint32 numY, uint32 maxInstances, bool lit)
 	uint32 numPairs = num + numX;
 	cVertexFormat layout;
 	if (m_bLit)
-		layout.Create(m_pStages->m_pVertexProgram, 7, 1);
+		layout.Create(m_pStages->m_pVertexProgram, VERTEXFORMAT_LIT, 1);
 	else
-		layout.Create(m_pStages->m_pVertexProgram, 5, 1);
+		layout.Create(m_pStages->m_pVertexProgram, VERTEX_POSITIONS | VERTEX_UVS, 1);
 	for (uint32 i = 0; i < 2; i++) {
 		tVertexStreams streams;
 		streams.positions = nil;

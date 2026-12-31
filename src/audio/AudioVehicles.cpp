@@ -169,31 +169,31 @@ extern uint32 gBankStartSample[] PC_NAME("aLoopedSamples"); // 0x3EFEE8, first s
 static const struct {
 	int32 m_nIdle, m_nRev;
 } aEngineSamples[] = {
-	// 0x3B3568, index is the sample bank - 4
-	{ 59, 84 },
-	{ 61, 86 },
-	{ 62, 87 },
-	{ 56, 81 },
-	{ 64, 89 },
-	{ 55, 80 },
-	{ 52, 77 },
-	{ 60, 85 },
-	{ 51, 76 },
-	{ 58, 83 },
-	{ 57, 82 },
-	{ 53, 78 },
-	{ 53, 78 },
-	{ 53, 78 },
-	{ 53, 78 },
-	{ 53, 78 },
-	{ 69, 94 },
-	{ 223, 224 },
-	{ 54, 79 },
-	{ 63, 88 },
-	{ 65, 90 },
-	{ 66, 91 },
-	{ 67, 92 },
-	{ 68, 93 },
+	// 0x3B3568, index is the sample bank - CAR_SFX_BANKS_OFFSET
+	{ SFX_CAR_IDLE_PONTIAC, SFX_CAR_REV_PONTIAC },
+	{ SFX_CAR_IDLE_PORSCHE, SFX_CAR_REV_PORSCHE },
+	{ SFX_CAR_IDLE_SPIDER, SFX_CAR_REV_SPIDER },
+	{ SFX_CAR_IDLE_MERC, SFX_CAR_REV_MERC },
+	{ SFX_CAR_IDLE_TRUCK, SFX_CAR_REV_TRUCK },
+	{ SFX_CAR_IDLE_HOTROD, SFX_CAR_REV_HOTROD },
+	{ SFX_CAR_IDLE_COBRA, SFX_CAR_REV_COBRA },
+	{ SFX_CAR_IDLE_PONTIAC_SLOW, SFX_CAR_REV_PONTIAC_SLOW },
+	{ SFX_CAR_IDLE_CADILLAC, SFX_CAR_REV_CADILLAC },
+	{ SFX_CAR_IDLE_PATHFINDER, SFX_CAR_REV_PATHFINDER },
+	{ SFX_CAR_IDLE_PACARD, SFX_CAR_REV_PACARD },
+	{ SFX_CAR_IDLE_GOLF_CART, SFX_CAR_REV_GOLF_CART },
+	{ SFX_CAR_IDLE_GOLF_CART, SFX_CAR_REV_GOLF_CART },
+	{ SFX_CAR_IDLE_GOLF_CART, SFX_CAR_REV_GOLF_CART },
+	{ SFX_CAR_IDLE_GOLF_CART, SFX_CAR_REV_GOLF_CART },
+	{ SFX_CAR_IDLE_GOLF_CART, SFX_CAR_REV_GOLF_CART },
+	{ SFX_CAR_IDLE_VTWIN, SFX_CAR_REV_VTWIN },
+	{ SFX_MOPED_IDLE, SFX_MOPED_REV },
+	{ SFX_CAR_IDLE_HONDA250, SFX_CAR_REV_HONDA250 },
+	{ SFX_CAR_IDLE_SPORTS_BIKE, SFX_CAR_REV_SPORTS_BIKE },
+	{ SFX_CAR_IDLE_UNUSED_1, SFX_CAR_REV_UNUSED_1 },
+	{ SFX_CAR_IDLE_UNUSED_2, SFX_CAR_REV_UNUSED_2 },
+	{ SFX_CAR_IDLE_UNUSED_3, SFX_CAR_REV_UNUSED_3 },
+	{ SFX_CAR_IDLE_UNUSED_4, SFX_CAR_REV_UNUSED_4 },
 };
 extern const bool8 HornPattern[8][44] = {
 	// 0x3B3628
@@ -414,8 +414,8 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = 88;
 				if (plane) {
-					m_sQueueSample.m_nSampleIndex = 5599;
-					m_sQueueSample.m_nBankIndex = 35;
+					m_sQueueSample.m_nSampleIndex = SFX_SEAPLANE_PRO1;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_PLANE_SEAPLANE;
 					if (accelerateState > 0 || brakeState > 0) {
 						m_sQueueSample.m_nFrequency = 4600;
 						float mult = Max(accelerateState, brakeState) / 255 * 563.0f;
@@ -426,9 +426,9 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 						m_sQueueSample.m_nFrequency += MinR<uint32>(949, (uint32)(tilt * 949.0f));
 					}
 				} else {
-					m_sQueueSample.m_nSampleIndex = 199;
+					m_sQueueSample.m_nSampleIndex = SFX_HELI_1;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(199);
+					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_HELI_1);
 				}
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nPriority = 0;
@@ -458,11 +458,11 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 					freq = 1300;
 				if (MODEL(params.m_pVehicle) == MI_HUNTER) {
 					hunter = true;
-					if (SampleManager.IsSampleBankLoaded(30) != true) {
+					if (SampleManager.IsSampleBankLoaded(SFX_BANK_HELI_APACHE) != true) {
 						CPlayerPed *ped = FindPlayerPed();
 						if (ped && ped->m_nPedState != PED_ENTER_CAR && ped->m_nPedState != PED_CARJACK &&
 							!ped->bInVehicle)
-							SampleManager.LoadSampleBank(30);
+							SampleManager.LoadSampleBank(SFX_BANK_HELI_APACHE);
 						return true;
 					}
 				}
@@ -491,8 +491,8 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = 3;
 				if (hunter) {
-					m_sQueueSample.m_nSampleIndex = 5590;
-					m_sQueueSample.m_nBankIndex = 30;
+					m_sQueueSample.m_nSampleIndex = SFX_HELI_APACHE_1;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_HELI_APACHE;
 					{
 						uint32 f = (uint32)(volumeModifier * 16000.0f);
 						f += 16000;
@@ -500,10 +500,10 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 						m_sQueueSample.m_nFrequency = f;
 					}
 				} else if (plane) {
-					m_sQueueSample.m_nSampleIndex = 5600;
-					m_sQueueSample.m_nBankIndex = 35;
+					m_sQueueSample.m_nSampleIndex = SFX_SEAPLANE_PRO2;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_PLANE_SEAPLANE;
 				} else {
-					m_sQueueSample.m_nSampleIndex = 37;
+					m_sQueueSample.m_nSampleIndex = SFX_CAR_HELI_MAI;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					{
 						uint32 f = (uint32)(volumeModifier * 16000.0f) + 16000;
@@ -526,11 +526,11 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 				m_sQueueSample.m_nVolume = ComputeVolume(vol, 30.0f, m_sQueueSample.m_fDistance);
 				if (m_sQueueSample.m_nVolume > 0) {
 					if (hunter) {
-						m_sQueueSample.m_nSampleIndex = 5592;
-						m_sQueueSample.m_nBankIndex = 30;
+						m_sQueueSample.m_nSampleIndex = SFX_HELI_APACHE_3;
+						m_sQueueSample.m_nBankIndex = SFX_BANK_HELI_APACHE;
 						m_sQueueSample.m_nFrequency = (uint32)(propellerSpeed * 3000.0f) + 30000;
 					} else {
-						m_sQueueSample.m_nSampleIndex = 42;
+						m_sQueueSample.m_nSampleIndex = SFX_CAR_HELI_STA;
 						m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 						m_sQueueSample.m_nFrequency = (uint32)(propellerSpeed * 3000.0f) + 6000;
 					}
@@ -570,15 +570,15 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = 1;
 				if (hunter) {
-					m_sQueueSample.m_nSampleIndex = 5591;
-					m_sQueueSample.m_nBankIndex = 30;
+					m_sQueueSample.m_nSampleIndex = SFX_HELI_APACHE_2;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_HELI_APACHE;
 					m_sQueueSample.m_nFrequency = (uint32)(volumeModifier * 16000.0f) + 16000;
 					m_sQueueSample.m_nFrequency += freq;
 				} else if (plane) {
-					m_sQueueSample.m_nSampleIndex = 5602;
-					m_sQueueSample.m_nBankIndex = 35;
+					m_sQueueSample.m_nSampleIndex = SFX_SEAPLANE_PRO4;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_PLANE_SEAPLANE;
 				} else {
-					m_sQueueSample.m_nSampleIndex = 38;
+					m_sQueueSample.m_nSampleIndex = SFX_CAR_HELI_MAI2;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					{
 						uint32 f = (uint32)(volumeModifier * 16000.0f);
@@ -620,8 +620,8 @@ cAudioManager::ProcessCarHeli(cVehicleParams &params)
 						m_sQueueSample.m_nFrequency = Max(m_sQueueSample.m_nFrequency, freqSkimmerPrev - 197);
 					freqSkimmerPrev = m_sQueueSample.m_nFrequency;
 					if (m_sQueueSample.m_nVolume > 0) {
-						m_sQueueSample.m_nSampleIndex = 5601;
-						m_sQueueSample.m_nBankIndex = 35;
+						m_sQueueSample.m_nSampleIndex = SFX_SEAPLANE_PRO3;
+						m_sQueueSample.m_nBankIndex = SFX_BANK_PLANE_SEAPLANE;
 						m_sQueueSample.m_nCounter = 12;
 						m_sQueueSample.m_bIs2D = FALSE;
 						m_sQueueSample.m_nPriority = 3;
@@ -666,7 +666,7 @@ cAudioManager::ProcessRainOnVehicle(cVehicleParams &params)
 				m_sQueueSample.m_nCounter = params.m_pVehicle->m_bRainSamplesCounter++;
 				if (params.m_pVehicle->m_bRainSamplesCounter > 4)
 					params.m_pVehicle->m_bRainSamplesCounter = 68;
-				m_sQueueSample.m_nSampleIndex = (m_anRandomTable[1] & 3) + 72;
+				m_sQueueSample.m_nSampleIndex = (m_anRandomTable[1] & 3) + SFX_CAR_RAIN_1;
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nPriority = 9;
@@ -707,10 +707,10 @@ cAudioManager::ProcessReverseGear(cVehicleParams &params)
 			if (m_sQueueSample.m_nVolume > 0) {
 				if (params.m_pVehicle->m_fGasPedal < 0.0f) {
 					m_sQueueSample.m_nCounter = 61;
-					m_sQueueSample.m_nSampleIndex = 260;
+					m_sQueueSample.m_nSampleIndex = SFX_REVERSE_GEAR;
 				} else {
 					m_sQueueSample.m_nCounter = 62;
-					m_sQueueSample.m_nSampleIndex = 261;
+					m_sQueueSample.m_nSampleIndex = SFX_REVERSE_GEAR_2;
 				}
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
@@ -737,7 +737,7 @@ cAudioManager::ProcessModelHeliVehicle(cVehicleParams &params)
 	uint16 accelerateState, brakeState;
 	uint32 freq;
 	if (params.m_fDistance < 35.0f * 35.0f) {
-		if (SampleManager.IsSampleBankLoaded(18) != LOADING_STATUS_LOADED)
+		if (SampleManager.IsSampleBankLoaded(SFX_BANK_RC_HELI) != LOADING_STATUS_LOADED)
 			return;
 		if (FindPlayerVehicle() == params.m_pVehicle)
 			isPlayerVeh = true;
@@ -767,10 +767,10 @@ cAudioManager::ProcessModelHeliVehicle(cVehicleParams &params)
 		m_sQueueSample.m_nVolume = ComputeVolume(70, 35.0f, m_sQueueSample.m_fDistance);
 		if (m_sQueueSample.m_nVolume > 0) {
 			m_sQueueSample.m_nCounter = 2;
-			m_sQueueSample.m_nSampleIndex = 5565;
+			m_sQueueSample.m_nSampleIndex = SFX_CAR_RC_HELI;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_MaxDistance = 35.0f;
-			m_sQueueSample.m_nBankIndex = 18;
+			m_sQueueSample.m_nBankIndex = SFX_BANK_RC_HELI;
 			m_sQueueSample.m_nPriority = 3;
 			m_sQueueSample.m_nFrequency = freq;
 			m_sQueueSample.m_nLoopCount = 0;
@@ -796,7 +796,7 @@ cAudioManager::ProcessModelVehicle(cVehicleParams &params)
 	uint32 freq;
 	float speed;
 	if (params.m_fDistance < 35.0f * 35.0f) {
-		if (SampleManager.IsSampleBankLoaded(17) != true)
+		if (SampleManager.IsSampleBankLoaded(SFX_BANK_RC) != true)
 			return;
 		uint32 modelIndex = MODEL(params.m_pVehicle);
 		if (FindPlayerVehicle() == params.m_pVehicle)
@@ -805,7 +805,7 @@ cAudioManager::ProcessModelVehicle(cVehicleParams &params)
 			isPlayerVeh = true;
 		else
 			isPlayerVeh = false;
-		if (modelIndex == 169) {
+		if (modelIndex == MI_RCBANDIT) {
 			if (((CAutomobile *)params.m_pVehicle)->m_nDriveWheelsOnGround != 0) {
 				speed = Abs(params.m_fVelocityChange);
 				uint8 v = speed * 381.0f;
@@ -836,8 +836,8 @@ cAudioManager::ProcessModelVehicle(cVehicleParams &params)
 				m_sQueueSample.m_nVolume = ComputeVolume(vol, 35.0f, m_sQueueSample.m_fDistance);
 				if (m_sQueueSample.m_nVolume > 0) {
 					m_sQueueSample.m_nCounter = 2;
-					m_sQueueSample.m_nSampleIndex = 5563;
-					m_sQueueSample.m_nBankIndex = 17;
+					m_sQueueSample.m_nSampleIndex = SFX_CAR_RC_REV;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_RC;
 					m_sQueueSample.m_bIs2D = FALSE;
 					m_sQueueSample.m_nPriority = 3;
 					m_sQueueSample.m_nFrequency = freq;
@@ -901,14 +901,14 @@ cAudioManager::ProcessModelVehicle(cVehicleParams &params)
 				if (m_sQueueSample.m_nVolume > 0) {
 					if (vehSlowdown) {
 						m_sQueueSample.m_nCounter = 0;
-						m_sQueueSample.m_nSampleIndex = 5562;
+						m_sQueueSample.m_nSampleIndex = SFX_CAR_RC_IDLE;
 						m_sQueueSample.m_nFramesToPlay = 6;
 					} else {
 						m_sQueueSample.m_nCounter = 2;
-						m_sQueueSample.m_nSampleIndex = 5563;
+						m_sQueueSample.m_nSampleIndex = SFX_CAR_RC_REV;
 						m_sQueueSample.m_nFramesToPlay = 4;
 					}
-					m_sQueueSample.m_nBankIndex = 17;
+					m_sQueueSample.m_nBankIndex = SFX_BANK_RC;
 					m_sQueueSample.m_bIs2D = FALSE;
 					m_sQueueSample.m_nPriority = 3;
 					m_sQueueSample.m_nFrequency = freq;
@@ -969,7 +969,7 @@ cAudioManager::ProcessVehicleFlatTyre(cVehicleParams &params)
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nCounter = 95;
 				m_sQueueSample.m_nPriority = 5;
-				m_sQueueSample.m_nSampleIndex = 303;
+				m_sQueueSample.m_nSampleIndex = SFX_TYRE_BURST_L;
 				m_sQueueSample.m_nFrequency = (uint32)(modifier * 5500.0f) + 8000;
 				m_sQueueSample.m_MaxDistance = 30.0f;
 				m_sQueueSample.m_fSpeedMultiplier = 2.0f;
@@ -1012,11 +1012,11 @@ cAudioManager::ProcessWetRoadNoise(cVehicleParams &params)
 				if (m_sQueueSample.m_nVolume > 0) {
 					float multiplier = m_sQueueSample.m_fDistance / 25.0f * 0.5f;
 					m_sQueueSample.m_nCounter = 1;
-					m_sQueueSample.m_nSampleIndex = 264;
+					m_sQueueSample.m_nSampleIndex = SFX_ROAD_NOISE;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					m_sQueueSample.m_bIs2D = FALSE;
 					m_sQueueSample.m_nPriority = 3;
-					uint32 freq = SampleManager.GetSampleBaseFrequency(264);
+					uint32 freq = SampleManager.GetSampleBaseFrequency(SFX_ROAD_NOISE);
 					m_sQueueSample.m_nFrequency = freq + (uint32)(multiplier * freq);
 					m_sQueueSample.m_nLoopCount = 0;
 					m_sQueueSample.m_fSpeedMultiplier = 6.0f;
@@ -1187,7 +1187,7 @@ cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 			m_sQueueSample.m_nVolume = ComputeVolume(vol, 37.0f, m_sQueueSample.m_fDistance);
 			if (m_sQueueSample.m_nVolume > 0) {
 				if (!isGolfCart) {
-					uint32 bank = aVehicleSettings[params.m_nIndex].m_nBank - 4;
+					uint32 bank = aVehicleSettings[params.m_nIndex].m_nBank - CAR_SFX_BANKS_OFFSET;
 					if (params.m_pVehicle->GetStatus() == STATUS_SIMPLE) {
 						if (modificator < 0.02f) {
 							m_sQueueSample.m_nSampleIndex = aEngineSamples[bank].m_nIdle;
@@ -1212,11 +1212,11 @@ cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 				}
 				if (isGolfCart) {
 					if (FindVehicleOfPlayer() == params.m_pVehicle) {
-						m_sQueueSample.m_nSampleIndex = 5557;
-						m_sQueueSample.m_nBankIndex = 15;
+						m_sQueueSample.m_nSampleIndex = SFX_CAR_AFTER_ACCEL_12;
+						m_sQueueSample.m_nBankIndex = SFX_BANK_GOLF_CART;
 					} else {
 						m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-						m_sQueueSample.m_nSampleIndex = 78;
+						m_sQueueSample.m_nSampleIndex = SFX_CAR_REV_GOLF_CART;
 					}
 					m_sQueueSample.m_nFrequency = freq + 20 * m_sQueueSample.m_nEntityIndex % 100;
 				} else {
@@ -1225,7 +1225,8 @@ cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 				}
 				m_sQueueSample.m_nPriority = 3;
 				m_sQueueSample.m_bIs2D = FALSE;
-				if (m_sQueueSample.m_nSampleIndex == 64 || m_sQueueSample.m_nSampleIndex == 89)
+				if (m_sQueueSample.m_nSampleIndex == SFX_CAR_IDLE_TRUCK ||
+					m_sQueueSample.m_nSampleIndex == SFX_CAR_REV_TRUCK)
 					m_sQueueSample.m_nFrequency >>= 1;
 				m_sQueueSample.m_fSpeedMultiplier = 6.0f;
 				m_sQueueSample.m_nLoopCount = 0;
@@ -1306,7 +1307,7 @@ cAudioManager::ProcessCesna(cVehicleParams &params)
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_nLoopCount = 0;
-			m_sQueueSample.m_nSampleIndex = 97;
+			m_sQueueSample.m_nSampleIndex = SFX_CESNA_IDLE;
 			m_sQueueSample.m_nPriority = 3;
 			m_sQueueSample.m_nFrequency = 12500;
 			m_sQueueSample.m_nFramesToPlay = 8;
@@ -1319,7 +1320,7 @@ cAudioManager::ProcessCesna(cVehicleParams &params)
 			m_sQueueSample.m_nVolume = ComputeVolume(80, 90.0f, m_sQueueSample.m_fDistance);
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = 2;
-				m_sQueueSample.m_nSampleIndex = 98;
+				m_sQueueSample.m_nSampleIndex = SFX_CESNA_REV;
 				m_sQueueSample.m_nPriority = 3;
 				m_sQueueSample.m_nFrequency = 25000;
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
@@ -1445,9 +1446,9 @@ cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle *veh
 		freqModifier += (int32)(nBikeLeanFreq * Abs(Sin(((CBike *)vehicle)->m_fLeanLRAngle)));
 	}
 	engineSoundType = aVehicleSettings[params.m_nIndex].m_nBank;
-	bank = engineSoundType - 4;
+	bank = engineSoundType - CAR_SFX_BANKS_OFFSET;
 	sprintf(buf, "Vehicle Index = %i\n", params.m_nIndex);
-	baseSample = gBankStartSample[engineSoundType] - gBankStartSample[4];
+	baseSample = gBankStartSample[engineSoundType] - gBankStartSample[CAR_SFX_BANKS_OFFSET];
 	if (accelerateState > 0) {
 		if (nCruising > 0) {
 		PlayCruising:
@@ -1467,7 +1468,7 @@ cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle *veh
 				freq += nCruising * 27;
 				uint32 cruiseFreq = freq;
 				AddPlayerCarSample(127, engineSoundType == SFX_BANK_TRUCK ? cruiseFreq >> 1 : cruiseFreq,
-					baseSample + 5524, engineSoundType, 64, TRUE, params);
+					baseSample + SFX_CAR_AFTER_ACCEL_1, engineSoundType, 64, TRUE, params);
 			}
 		} else {
 			//! MAYBE: how the tests for it are nested is chosen for the match
@@ -1536,7 +1537,7 @@ cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle *veh
 						}
 					}
 					params.m_pVehicle->bAudioChangingGear = TRUE;
-					SampleManager.InitialiseChannel(nChannel, baseSample + 5523, engineSoundType, 0, 0);
+					SampleManager.InitialiseChannel(nChannel, baseSample + SFX_CAR_ACCEL_1, engineSoundType, 0, 0);
 				}
 				vol = ComputeVolume(127, 37.0f, m_sQueueSample.m_fDistance);
 				SampleManager.SetChannelVolume(nChannel, vol, false);
@@ -1594,7 +1595,8 @@ cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle *veh
 					vol >>= 2;
 				if (engineSoundType == SFX_BANK_TRUCK)
 					freq >>= 1;
-				AddPlayerCarSample(vol, freq, baseSample + 5525, engineSoundType, 63, FALSE, params);
+				AddPlayerCarSample(
+					vol, freq, baseSample + SFX_CAR_FINGER_OFF_ACCEL_1, engineSoundType, 63, FALSE, params);
 			}
 		}
 		freq = (uint32)(gasPedalAudio * 10000.0f) + 22050;
@@ -1679,7 +1681,7 @@ cAudioManager::ProcessVehicleSkidding(cVehicleParams &params)
 					switch (params.m_pVehicle->m_nSurfaceTouched) {
 					case 2:
 					case 25:
-						m_sQueueSample.m_nSampleIndex = 258;
+						m_sQueueSample.m_nSampleIndex = SFX_RAIN;
 						m_sQueueSample.m_nFrequency = skidVal * 13000.0f + 35000.0f;
 						m_sQueueSample.m_nVolume >>= 2;
 						if (m_sQueueSample.m_nVolume == 0)
@@ -1690,11 +1692,11 @@ cAudioManager::ProcessVehicleSkidding(cVehicleParams &params)
 					case 18:
 					case SURFACE_WATER:
 					case 33:
-						m_sQueueSample.m_nSampleIndex = 196;
+						m_sQueueSample.m_nSampleIndex = SFX_GRAVEL_SKID;
 						m_sQueueSample.m_nFrequency = skidVal * 2000.0f + 4000.0f;
 						break;
 					default:
-						m_sQueueSample.m_nSampleIndex = 280;
+						m_sQueueSample.m_nSampleIndex = SFX_SKID;
 						m_sQueueSample.m_nFrequency = skidVal * 5000.0f + 11000.0f;
 						if (params.m_VehicleType == VEHICLE_TYPE_BIKE)
 							m_sQueueSample.m_nFrequency += 2000;
@@ -1843,11 +1845,11 @@ cAudioManager::ProcessVehicleSirenOrAlarm(cVehicleParams &params)
 					return true;
 				if (params.m_pVehicle->m_nCarHornTimer > 0 && params.m_nIndex != MI_FIRETRUCK - 130 &&
 					params.m_nIndex != MI_MRWHOOP - 130) {
-					m_sQueueSample.m_nSampleIndex = 277;
+					m_sQueueSample.m_nSampleIndex = SFX_SIREN_FAST;
 					if (params.m_nIndex == MI_FBICAR - 130)
 						m_sQueueSample.m_nFrequency = 12668;
 					else
-						m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(277);
+						m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_SIREN_FAST);
 					m_sQueueSample.m_nCounter = 60;
 				} else {
 					m_sQueueSample.m_nSampleIndex = aVehicleSettings[params.m_nIndex].m_nSirenOrAlarmSample;
@@ -1897,12 +1899,12 @@ cAudioManager::ProcessVehicleReverseWarning(cVehicleParams &params)
 				ComputeVolume(params.m_pVehicle->bIsDrowning ? 15 : 60, 50.0f, m_sQueueSample.m_fDistance);
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = 12;
-				m_sQueueSample.m_nSampleIndex = 262;
+				m_sQueueSample.m_nSampleIndex = SFX_REVERSE_WARNING;
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nPriority = 2;
-				m_sQueueSample.m_nFrequency =
-					SampleManager.GetSampleBaseFrequency(262) + (100 * m_sQueueSample.m_nEntityIndex & 1023);
+				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_REVERSE_WARNING) +
+					(100 * m_sQueueSample.m_nEntityIndex & 1023);
 				m_sQueueSample.m_nLoopCount = 0;
 				m_sQueueSample.m_fSpeedMultiplier = 3.0f;
 				m_sQueueSample.m_MaxDistance = 50.0f;
@@ -1934,7 +1936,7 @@ cAudioManager::ProcessVehicleDoors(cVehicleParams &params)
 						m_sQueueSample.m_nVolume = ComputeVolume(vol, 40.0f, m_sQueueSample.m_fDistance);
 						if (m_sQueueSample.m_nVolume > 0) {
 							m_sQueueSample.m_nCounter = i + 6;
-							m_sQueueSample.m_nSampleIndex = m_anRandomTable[1] % 6 + 108;
+							m_sQueueSample.m_nSampleIndex = m_anRandomTable[1] % 6 + SFX_COL_CAR_PANEL_1;
 							m_sQueueSample.m_nFrequency =
 								SampleManager.GetSampleBaseFrequency(m_sQueueSample.m_nSampleIndex) +
 								RandomDisplacement(1000);
@@ -1970,8 +1972,8 @@ cAudioManager::ProcessAirBrakes(cVehicleParams &params)
 			m_sQueueSample.m_nVolume = ComputeVolume(rand, 30.0f, m_sQueueSample.m_fDistance);
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = 13;
-				m_sQueueSample.m_nSampleIndex = 0;
-				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(0);
+				m_sQueueSample.m_nSampleIndex = SFX_AIR_BRAKES;
+				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_AIR_BRAKES);
 				m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency / 16);
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
@@ -2017,13 +2019,13 @@ cAudioManager::ProcessEngineDamage(cVehicleParams &params)
 		if (health >= 390.0f)
 			return true;
 		if (health < 250.0f) {
-			m_sQueueSample.m_nSampleIndex = 71;
+			m_sQueueSample.m_nSampleIndex = SFX_CAR_ON_FIRE;
 			m_sQueueSample.m_nPriority = 7;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(71);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_CAR_ON_FIRE);
 			vol = 60;
 		} else {
 			vol = 30;
-			m_sQueueSample.m_nSampleIndex = 232;
+			m_sQueueSample.m_nSampleIndex = SFX_PALM_TREE_LO;
 			m_sQueueSample.m_nPriority = 7;
 			m_sQueueSample.m_nFrequency = 27000;
 		}
@@ -2066,11 +2068,11 @@ cAudioManager::ProcessCarBombTick(cVehicleParams &params)
 				m_sQueueSample.m_nVolume = ComputeVolume(60, 40.0f, m_sQueueSample.m_fDistance);
 				if (m_sQueueSample.m_nVolume > 0) {
 					m_sQueueSample.m_nCounter = 35;
-					m_sQueueSample.m_nSampleIndex = 153;
+					m_sQueueSample.m_nSampleIndex = SFX_COUNTDOWN;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					m_sQueueSample.m_bIs2D = FALSE;
 					m_sQueueSample.m_nPriority = 0;
-					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(153);
+					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_COUNTDOWN);
 					m_sQueueSample.m_nLoopCount = 0;
 					m_sQueueSample.m_fSpeedMultiplier = 2.0f;
 					m_sQueueSample.m_MaxDistance = 40.0f;
@@ -2122,7 +2124,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			maxDist = 35.0f * 35.0f;
 			vol = (1.0f - bladeVol) * 70.0f;
-			m_sQueueSample.m_nSampleIndex = 41;
+			m_sQueueSample.m_nSampleIndex = SFX_CAR_HELI_ROT;
 			m_sQueueSample.m_nCounter = HeliIndex + 89;
 			if (HeliIndex == 1)
 				HeliIndex = 0;
@@ -2138,17 +2140,17 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 		case SOUND_CAR_WINDSHIELD_CRACK:
 			vol = m_anRandomTable[1] % 30 + 80;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nSampleIndex = 186;
+			m_sQueueSample.m_nSampleIndex = SFX_GLASS_CRACK;
 			maxDist = 40.0f * 40.0f;
 			m_sQueueSample.m_nCounter = 68;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(186);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_GLASS_CRACK);
 			m_sQueueSample.m_nPriority = 5;
 			m_sQueueSample.m_MaxDistance = 40.0f;
 			m_sQueueSample.m_fSpeedMultiplier = 0.0f;
 			break;
 		case 203:
 			vol = 120;
-			m_sQueueSample.m_nSampleIndex = 50;
+			m_sQueueSample.m_nSampleIndex = SFX_CAR_HORN_TRUCK;
 			maxDist = 120.0f * 120.0f;
 			m_sQueueSample.m_nCounter = 72;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
@@ -2166,10 +2168,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			vol = m_anRandomTable[1] % 10 + 117;
 			maxDist = 50.0f * 50.0f;
 			switch (aVehicleSettings[params.m_nIndex].m_bDoorType) {
-			case 0: m_sQueueSample.m_nSampleIndex = 231; break;
-			case 2: m_sQueueSample.m_nSampleIndex = 299; break;
-			case 3: m_sQueueSample.m_nSampleIndex = 0; break;
-			default: m_sQueueSample.m_nSampleIndex = 228; break;
+			case 0: m_sQueueSample.m_nSampleIndex = SFX_OLD_CAR_DOOR_OPEN; break;
+			case 2: m_sQueueSample.m_nSampleIndex = SFX_TRUCK_DOOR_OPEN; break;
+			case 3: m_sQueueSample.m_nSampleIndex = SFX_AIR_BRAKES; break;
+			default: m_sQueueSample.m_nSampleIndex = SFX_NEW_CAR_DOOR_OPEN; break;
 			}
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nCounter = EVENT + 10;
@@ -2192,10 +2194,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			vol = m_anRandomTable[2] % 5 + 122;
 			maxDist = 50.0f * 50.0f;
 			switch (aVehicleSettings[params.m_nIndex].m_bDoorType) {
-			case 0: m_sQueueSample.m_nSampleIndex = 230; break;
-			case 2: m_sQueueSample.m_nSampleIndex = 298; break;
-			case 3: m_sQueueSample.m_nSampleIndex = 0; break;
-			default: m_sQueueSample.m_nSampleIndex = 227; break;
+			case 0: m_sQueueSample.m_nSampleIndex = SFX_OLD_CAR_DOOR_CLOSE; break;
+			case 2: m_sQueueSample.m_nSampleIndex = SFX_TRUCK_DOOR_CLOSE; break;
+			case 3: m_sQueueSample.m_nSampleIndex = SFX_AIR_BRAKES; break;
+			default: m_sQueueSample.m_nSampleIndex = SFX_NEW_CAR_DOOR_CLOSE; break;
 			}
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nCounter = EVENT + 22;
@@ -2215,10 +2217,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			if (MODEL(params.m_pVehicle) == MI_CADDY)
 				continue;
 			vol = 60;
-			m_sQueueSample.m_nSampleIndex = 95;
+			m_sQueueSample.m_nSampleIndex = SFX_CAR_STARTER;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nCounter = 33;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(95);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_CAR_STARTER);
 			m_sQueueSample.m_fSpeedMultiplier = 2.0f;
 			maxDist = 30.0f * 30.0f;
 			m_sQueueSample.m_nPriority = 1;
@@ -2227,7 +2229,8 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			break;
 		case SOUND_WEAPON_HIT_VEHICLE:
 			m_sQueueSample.m_nSampleIndex =
-				m_anRandomTable[m_sQueueSample.m_nEntityIndex % (int32)ARRAY_SIZE(m_anRandomTable)] % 6 + 23;
+				m_anRandomTable[m_sQueueSample.m_nEntityIndex % (int32)ARRAY_SIZE(m_anRandomTable)] % 6 +
+				SFX_BULLET_CAR_1;
 			m_sQueueSample.m_nCounter = 34;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(m_sQueueSample.m_nSampleIndex);
@@ -2243,10 +2246,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 		case SOUND_BOMB_ONIGNITION_ACTIVATED:
 		case SOUND_BOMB_TICK:
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nSampleIndex = 9;
+			m_sQueueSample.m_nSampleIndex = SFX_ARM_BOMB;
 			maxDist = 50.0f * 50.0f;
 			m_sQueueSample.m_nCounter = 36;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(9);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_ARM_BOMB);
 			m_sQueueSample.m_nPriority = 0;
 			m_sQueueSample.m_MaxDistance = 50.0f;
 			m_sQueueSample.m_bReflections = TRUE;
@@ -2255,9 +2258,9 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			break;
 		case SOUND_CAR_LIGHT_BREAK:
 			m_sQueueSample.m_nCounter = 37;
-			m_sQueueSample.m_nSampleIndex = 187;
+			m_sQueueSample.m_nSampleIndex = SFX_GLASS_SHARD_1;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nFrequency = 9 * SampleManager.GetSampleBaseFrequency(187) / 10;
+			m_sQueueSample.m_nFrequency = 9 * SampleManager.GetSampleBaseFrequency(SFX_GLASS_SHARD_1) / 10;
 			m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency >> 3);
 			m_sQueueSample.m_fSpeedMultiplier = 0.0f;
 			m_sQueueSample.m_nPriority = 5;
@@ -2267,20 +2270,20 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			break;
 		case SOUND_PLANE_ON_GROUND:
 			maxDist = 180.0f * 180.0f;
-			m_sQueueSample.m_nSampleIndex = 209;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_LAND_WHEELS;
 			m_sQueueSample.m_nCounter = 81;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(209);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_JUMBO_LAND_WHEELS);
 			m_sQueueSample.m_nPriority = 2;
 			m_sQueueSample.m_fSpeedMultiplier = 0.0f;
 			m_sQueueSample.m_MaxDistance = 180.0f;
 			vol = m_anRandomTable[4] % 25 + 75;
 			break;
 		case SOUND_CAR_JERK:
-			m_sQueueSample.m_nSampleIndex = 274;
+			m_sQueueSample.m_nSampleIndex = SFX_SHAG_SUSPENSION;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nCounter = 87;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(274);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_SHAG_SUSPENSION);
 			m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency >> 3);
 			maxDist = 35.0f * 35.0f;
 			m_sQueueSample.m_MaxDistance = 35.0f;
@@ -2294,7 +2297,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 				m_sQueueSample.m_nFrequency = 15600;
 			else
 				m_sQueueSample.m_nFrequency = 13118;
-			m_sQueueSample.m_nSampleIndex = 288;
+			m_sQueueSample.m_nSampleIndex = SFX_SUSPENSION_FAST_MOVE;
 			m_sQueueSample.m_nCounter = 51;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			maxDist = 35.0f * 35.0f;
@@ -2307,10 +2310,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 		case SOUND_CAR_HYDRAULIC_3:
 			maxDist = 35.0f * 35.0f;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nSampleIndex = 289;
+			m_sQueueSample.m_nSampleIndex = SFX_SUSPENSION_SLOW_MOVE_LOOP;
 			m_sQueueSample.m_nCounter = 86;
 			bLoop = true;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(288);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_SUSPENSION_FAST_MOVE);
 			m_sQueueSample.m_fSpeedMultiplier = 0.0f;
 			m_sQueueSample.m_nPriority = 5;
 			m_sQueueSample.m_MaxDistance = 35.0f;
@@ -2323,7 +2326,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			maxDist = 40.0f * 40.0f;
 			WaterFallFrame = m_FrameCounter + 6;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nSampleIndex = 287;
+			m_sQueueSample.m_nSampleIndex = SFX_SPLASH_1;
 			m_sQueueSample.m_nCounter = 15;
 			m_sQueueSample.m_nFrequency = RandomDisplacement(1000) + 16000;
 			m_sQueueSample.m_MaxDistance = 40.0f;
@@ -2333,10 +2336,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			m_sQueueSample.m_bReflections = TRUE;
 			break;
 		case SOUND_CAR_BOMB_TICK:
-			m_sQueueSample.m_nSampleIndex = 21;
+			m_sQueueSample.m_nSampleIndex = SFX_BOMB_BEEP;
 			m_sQueueSample.m_nCounter = 80;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(21);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_BOMB_BEEP);
 			m_sQueueSample.m_nPriority = 3;
 			m_sQueueSample.m_MaxDistance = 30.0f;
 			vol = 60;
@@ -2352,7 +2355,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 				EVENTVOL = 800.0f;
 			eventRelVol = (EVENTVOL - 150.0f) / 650.0f;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nSampleIndex = (m_anRandomTable[0] & 1) + 15;
+			m_sQueueSample.m_nSampleIndex = (m_anRandomTable[0] & 1) + SFX_BOAT_SPLASH_1;
 			m_sQueueSample.m_nCounter = WaveIndex++;
 			if (WaveIndex > 46)
 				WaveIndex = 41;
@@ -2367,11 +2370,11 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 		case SOUND_CAR_JUMP_2: {
 			maxDist = 25.0f * 25.0f;
 			if (EVENT == SOUND_CAR_JUMP_2) {
-				m_sQueueSample.m_nSampleIndex = 302;
+				m_sQueueSample.m_nSampleIndex = SFX_TYRE_BURST_B;
 				vol = (int32)(60.0f * EVENTVOL) * 2;
 				vol = LimitVolume(50.0f, vol);
 			} else {
-				m_sQueueSample.m_nSampleIndex = 300;
+				m_sQueueSample.m_nSampleIndex = SFX_TYRE_BUMP;
 				vol = (int32)(100.0f * EVENTVOL) * 4;
 				vol = LimitVolume(40.0f, vol);
 			}
@@ -2379,7 +2382,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			m_sQueueSample.m_nCounter = JumpIndex++;
 			if (JumpIndex > 85)
 				JumpIndex = 82;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(300);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_TYRE_BUMP);
 			m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency >> 4);
 			if (params.m_VehicleType == VEHICLE_TYPE_BIKE)
 				m_sQueueSample.m_nFrequency *= 2;
@@ -2390,11 +2393,11 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 		}
 		case SOUND_CAR_TYRE_POP:
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nSampleIndex = 301;
+			m_sQueueSample.m_nSampleIndex = SFX_TYRE_BURST;
 			m_sQueueSample.m_nCounter = TyreIndex++;
 			if (TyreIndex > 94)
 				TyreIndex = 91;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(301);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_TYRE_BURST);
 			m_sQueueSample.m_nFrequency += RandomDisplacement(2000);
 			m_sQueueSample.m_fSpeedMultiplier = 0.0f;
 			m_sQueueSample.m_MaxDistance = 45.0f;
@@ -2410,10 +2413,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			case MI_VCNMAV: {
 				if (MODEL(params.m_pVehicle) != MI_HUNTER || CPad::GetPad(0)->GetHandBrake() ||
 					FindVehicleOfPlayer() != params.m_pVehicle) {
-					m_sQueueSample.m_nSampleIndex = 216;
+					m_sQueueSample.m_nSampleIndex = SFX_M60_LEFT;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				} else {
-					m_sQueueSample.m_nSampleIndex = 266;
+					m_sQueueSample.m_nSampleIndex = SFX_ROCKET_LEFT;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				}
 				vol = 127;
@@ -2421,7 +2424,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 				m_sQueueSample.m_nCounter = GunIndex++;
 				if (GunIndex > 58)
 					GunIndex = 53;
-				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(216);
+				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_M60_LEFT);
 				m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency >> 4);
 				m_sQueueSample.m_MaxDistance = 120.0f;
 				m_sQueueSample.m_nPriority = 2;
@@ -2433,12 +2436,12 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			default:
 				vol = m_anRandomTable[2] % 15 + 65;
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-				m_sQueueSample.m_nSampleIndex = 305;
+				m_sQueueSample.m_nSampleIndex = SFX_UZI_LEFT;
 				maxDist = 120.0f * 120.0f;
 				m_sQueueSample.m_nCounter = GunIndex++;
 				if (GunIndex > 58)
 					GunIndex = 53;
-				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(305);
+				m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_UZI_LEFT);
 				m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency >> 4);
 				m_sQueueSample.m_nPriority = 3;
 				m_sQueueSample.m_MaxDistance = 120.0f;
@@ -2450,7 +2453,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 		case SOUND_TRAIN_DOOR_CLOSE:
 		case SOUND_TRAIN_DOOR_OPEN:
 			m_sQueueSample.m_nCounter = 59;
-			m_sQueueSample.m_nSampleIndex = 0;
+			m_sQueueSample.m_nSampleIndex = SFX_AIR_BRAKES;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nFrequency = RandomDisplacement(1000) + 11025;
 			maxDist = 35.0f * 35.0f;
@@ -2460,7 +2463,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			vol = m_anRandomTable[1] % 20 + 70;
 			break;
 		case SOUND_SPLATTER:
-			m_sQueueSample.m_nSampleIndex = SplatterIndex + 237;
+			m_sQueueSample.m_nSampleIndex = SplatterIndex + SFX_PED_CRUNCH_1;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nCounter = 48;
 			m_sQueueSample.m_nFrequency = RandomDisplacement(6000) + 16000;
@@ -2480,10 +2483,10 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			if (vol == 0)
 				continue;
 			m_sQueueSample.m_nCounter = 50;
-			m_sQueueSample.m_nSampleIndex = 169;
+			m_sQueueSample.m_nSampleIndex = SFX_FIGHT_1;
 			maxDist = 40.0f * 40.0f;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(169);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_FIGHT_1);
 			m_sQueueSample.m_nFrequency += RandomDisplacement(m_sQueueSample.m_nFrequency >> 4);
 			m_sQueueSample.m_MaxDistance = 40.0f;
 			m_sQueueSample.m_nPriority = 1;
@@ -2504,7 +2507,7 @@ cAudioManager::ProcessVehicleOneShots(cVehicleParams &params)
 			float turretVol = EVENTVOL;
 			if (turretVol > 0.0384f)
 				turretVol = 0.0384f;
-			m_sQueueSample.m_nSampleIndex = 290;
+			m_sQueueSample.m_nSampleIndex = SFX_TANK_TURRET;
 			m_sQueueSample.m_nCounter = 79;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			float relVol = turretVol * 26.041666f;
@@ -2569,11 +2572,11 @@ cAudioManager::ProcessTrainNoise(cVehicleParams &params)
 				m_sQueueSample.m_nVolume = ComputeVolume(vol, 140.0f, m_sQueueSample.m_fDistance);
 				if (m_sQueueSample.m_nVolume > 0) {
 					m_sQueueSample.m_nCounter = 32;
-					m_sQueueSample.m_nSampleIndex = 297;
+					m_sQueueSample.m_nSampleIndex = SFX_TRAIN_LOOP;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					m_sQueueSample.m_bIs2D = FALSE;
 					m_sQueueSample.m_nPriority = 2;
-					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(297);
+					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_TRAIN_LOOP);
 					m_sQueueSample.m_nLoopCount = 0;
 					m_sQueueSample.m_fSpeedMultiplier = 3.0f;
 					m_sQueueSample.m_MaxDistance = 140.0f;
@@ -2603,11 +2606,11 @@ cAudioManager::ProcessFerryNoise(cVehicleParams &params)
 				if (m_sQueueSample.m_nVolume > 0) {
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					m_sQueueSample.m_bIs2D = FALSE;
-					m_sQueueSample.m_nSampleIndex = 18;
+					m_sQueueSample.m_nSampleIndex = SFX_BOAT_WATER_LOOP;
 					m_sQueueSample.m_nCounter = 33;
 					m_sQueueSample.m_nPriority = 5;
-					m_sQueueSample.m_nFrequency =
-						SampleManager.GetSampleBaseFrequency(18) + 100 * m_sQueueSample.m_nEntityIndex % 987;
+					m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_BOAT_WATER_LOOP) +
+						100 * m_sQueueSample.m_nEntityIndex % 987;
 					m_sQueueSample.m_fSpeedMultiplier = 6.0f;
 					m_sQueueSample.m_MaxDistance = 70.0f;
 					m_sQueueSample.m_nLoopCount = 0;
@@ -2623,7 +2626,7 @@ cAudioManager::ProcessFerryNoise(cVehicleParams &params)
 					m_sQueueSample.m_nLoopCount = 0;
 					m_sQueueSample.m_nCounter = 40;
 					m_sQueueSample.m_bStatic = FALSE;
-					m_sQueueSample.m_nSampleIndex = 17;
+					m_sQueueSample.m_nSampleIndex = SFX_BOAT_V12_LOOP;
 					m_sQueueSample.m_fSpeedMultiplier = 2.0f;
 					m_sQueueSample.m_MaxDistance = 160.0f;
 					m_sQueueSample.m_nFramesToPlay = 7;
@@ -2726,9 +2729,9 @@ cAudioManager::ProcessBoatEngine(cVehicleParams &params)
 				m_sQueueSample.m_nFrequency = freq;
 				m_sQueueSample.m_nCounter = 40;
 				if (isV12)
-					m_sQueueSample.m_nSampleIndex = 17;
+					m_sQueueSample.m_nSampleIndex = SFX_BOAT_V12_LOOP;
 				else
-					m_sQueueSample.m_nSampleIndex = 14;
+					m_sQueueSample.m_nSampleIndex = SFX_BOAT_CRUISER_LOOP;
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nLoopCount = 0;
@@ -2747,7 +2750,7 @@ cAudioManager::ProcessBoatEngine(cVehicleParams &params)
 			if (m_sQueueSample.m_nVolume > 0 && (isPlayerVeh || boat->AreThereAnyPassengers() || boat->pDriver)) {
 				m_sQueueSample.m_nFrequency = 6000;
 				m_sQueueSample.m_nCounter = 39;
-				m_sQueueSample.m_nSampleIndex = 173;
+				m_sQueueSample.m_nSampleIndex = SFX_FISHING_BOAT_IDLE;
 				m_sQueueSample.m_nFrequency += (m_sQueueSample.m_nEntityIndex * 65536) % 1000;
 				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_nPriority = 3;
@@ -2784,7 +2787,7 @@ cAudioManager::ProcessBoatMovingOverWater(cVehicleParams &params)
 				m_sQueueSample.m_nVolume = ComputeVolume(vol, 50.0f, m_sQueueSample.m_fDistance);
 				if (m_sQueueSample.m_nVolume > 0) {
 					m_sQueueSample.m_nCounter = 38;
-					m_sQueueSample.m_nSampleIndex = 18;
+					m_sQueueSample.m_nSampleIndex = SFX_BOAT_WATER_LOOP;
 					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 					m_sQueueSample.m_bIs2D = FALSE;
 					m_sQueueSample.m_nPriority = 3;
@@ -2934,7 +2937,7 @@ cAudioManager::SetupJumboTaxiSound(uint8 vol)
 		m_sQueueSample.m_nVolume = ComputeVolume(vol, 180.0f, m_sQueueSample.m_fDistance);
 		if (m_sQueueSample.m_nVolume > 0) {
 			m_sQueueSample.m_nCounter = 1;
-			m_sQueueSample.m_nSampleIndex = 211;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_TAXI;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_nPriority = 1;
@@ -2959,7 +2962,7 @@ cAudioManager::SetupJumboWhineSound(uint8 emittingVol, uint32 freq)
 		m_sQueueSample.m_nVolume = ComputeVolume(emittingVol, 170.0f, m_sQueueSample.m_fDistance);
 		if (m_sQueueSample.m_nVolume > 0) {
 			m_sQueueSample.m_nCounter = 2;
-			m_sQueueSample.m_nSampleIndex = 212;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_WHINE;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_nPriority = 1;
@@ -2985,7 +2988,7 @@ cAudioManager::SetupJumboEngineSound(uint8 vol, uint32 freq)
 		m_sQueueSample.m_nVolume = ComputeVolume(emittingVol, 180.0f, m_sQueueSample.m_fDistance);
 		if (m_sQueueSample.m_nVolume > 0) {
 			m_sQueueSample.m_nCounter = 3;
-			m_sQueueSample.m_nSampleIndex = 208;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_ENGINE;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_nPriority = 1;
@@ -3010,11 +3013,11 @@ cAudioManager::SetupJumboFlySound(uint8 emittingVol)
 		m_sQueueSample.m_nVolume = ComputeVolume(emittingVol, 440.0f, m_sQueueSample.m_fDistance);
 		if (m_sQueueSample.m_nVolume > 0) {
 			m_sQueueSample.m_nCounter = 0;
-			m_sQueueSample.m_nSampleIndex = 207;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_DIST_FLY;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_nPriority = 1;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(207);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_JUMBO_DIST_FLY);
 			m_sQueueSample.m_nLoopCount = 0;
 			m_sQueueSample.m_fSpeedMultiplier = 4.0f;
 			m_sQueueSample.m_MaxDistance = 440.0f;
@@ -3035,11 +3038,11 @@ cAudioManager::SetupJumboRumbleSound(uint8 emittingVol)
 		m_sQueueSample.m_nVolume = ComputeVolume(emittingVol, 240.0f, m_sQueueSample.m_fDistance);
 		if (m_sQueueSample.m_nVolume > 0) {
 			m_sQueueSample.m_nCounter = 5;
-			m_sQueueSample.m_nSampleIndex = 210;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_RUMBLE;
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_bIs2D = TRUE;
 			m_sQueueSample.m_nPriority = 1;
-			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(210);
+			m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(SFX_JUMBO_RUMBLE);
 			m_sQueueSample.m_nLoopCount = 0;
 			m_sQueueSample.m_fSpeedMultiplier = 4.0f;
 			m_sQueueSample.m_MaxDistance = 240.0f;
@@ -3049,7 +3052,7 @@ cAudioManager::SetupJumboRumbleSound(uint8 emittingVol)
 			m_sQueueSample.m_bReflections = FALSE;
 			AudioManager.AddSampleToRequestedQueue();
 			m_sQueueSample.m_nCounter = 6;
-			m_sQueueSample.m_nSampleIndex = 210;
+			m_sQueueSample.m_nSampleIndex = SFX_JUMBO_RUMBLE;
 			m_sQueueSample.m_nFrequency += 200;
 			m_sQueueSample.m_nPan = 127;
 			AudioManager.AddSampleToRequestedQueue();

@@ -19,7 +19,6 @@
 #include "glass.h"
 #include "object.h"
 #include "animation.h"
-enum { RADIO_OFF = 10, V_ROCK = 4 };
 #include "weather.h"
 #include "pad.h"
 #include "explosion.h"
@@ -43,6 +42,7 @@ enum { RADIO_OFF = 10, V_ROCK = 4 };
 #include "playerinfo.h"
 #include "ZoneCull.h"
 #include "sampman.h"
+#include "radiostations.h"
 
 // inline in the original (CCollision::TestSphereBox in Vice City)
 static inline bool
@@ -135,7 +135,7 @@ CAutomobile::CAutomobile(int32 id, uint8 CreatedBy) : CVehicle(CreatedBy)
 	case MI_ANGEL:
 	case MI_FREEWAY:
 	case MI_AVENGER:
-	case MI_HUNTER: m_nRadioStation = V_ROCK; break;
+	case MI_HUNTER: m_nRadioStation = RADIO_LIPS_106; break;
 	case MI_RCBANDIT:
 	case MI_RCRAIDER:
 	case MI_RCGOBLIN:

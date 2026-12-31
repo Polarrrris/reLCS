@@ -656,7 +656,7 @@ CMenuManager::InitMenu()
 		unk_5B0 = 0;
 		ResetFrame();
 		m_PrefsRadioStation = DMAudio.GetRadioInCar();
-		if (m_PrefsRadioStation < 0 || m_PrefsRadioStation >= 10)
+		if (m_PrefsRadioStation < 0 || m_PrefsRadioStation >= NUM_RADIOS)
 			m_PrefsRadioStation = CGeneral::GetRandomNumber() % 10;
 		CFileMgr::SetDir("");
 		CFileMgr::SetDir("");
@@ -1674,61 +1674,61 @@ CMenuManager::Draw()
 						CRGBA other(25, 32, 52, FadeIn(255));
 						if (cUserTracks::Instance()->IsActive())
 							chosen = other;
-						if (m_PrefsRadioStation == 0)
+						if (m_PrefsRadioStation == RADIO_HEAD)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_HEADRADIO].Draw(x, 128.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 1)
+						if (m_PrefsRadioStation == RADIO_DOUBLE_CLEF)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_DOUBLECLEF].Draw(x, 128.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 2)
+						if (m_PrefsRadioStation == RADIO_KJAH)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_KJAH].Draw(x, 128.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 3)
+						if (m_PrefsRadioStation == RADIO_RISE_FM)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_RISE].Draw(x, 128.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 4)
+						if (m_PrefsRadioStation == RADIO_LIPS_106)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_LIPS].Draw(x, 128.0f, 44.0f, 44.0f, color);
 						x = 120.0f;
-						if (m_PrefsRadioStation == 5)
+						if (m_PrefsRadioStation == RADIO_DEL_MUNDO)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_RADIODELMUNDO].Draw(x, 172.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 6)
+						if (m_PrefsRadioStation == RADIO_MSX_98)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_MSX].Draw(x, 172.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 7)
+						if (m_PrefsRadioStation == RADIO_FLASHBACK_FM)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_FLASHBACK].Draw(x, 172.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 8)
+						if (m_PrefsRadioStation == RADIO_LIBERTY_JAM)
 							color = chosen;
 						else
 							color = other;
 						m_aFrontEndSprites[MENUSPRITE_LIBERTYJAM].Draw(x, 172.0f, 44.0f, 44.0f, color);
 						x += 48.0f;
-						if (m_PrefsRadioStation == 9)
+						if (m_PrefsRadioStation == RADIO_LCFR)
 							color = chosen;
 						else
 							color = other;
@@ -2471,7 +2471,7 @@ CMenuManager::Process()
 			if (CPad::GetPad(0)->GetCrossJustDown_())
 				m_PrefsShowLegends = !m_PrefsShowLegends;
 			if (CPad::GetPad(0)->GetSquareJustDown()) {
-				DMAudio.PlayFrontEndSound(169, 0);
+				DMAudio.PlayFrontEndSound(SOUND_FRONTEND_MENU_STARTING, 0);
 				if (m_bMapTargetSet) {
 					m_bMapTargetSet = false;
 					CRadar::ClearBlip(m_nMapTargetBlip);
@@ -2754,7 +2754,7 @@ CMenuManager::Process()
 				m_nSlotAction = 0;
 				ResetFrame();
 				unk_5B0 = 0;
-				DMAudio.PlayFrontEndSound(197, 0);
+				DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
 			}
 		} else
 			ProcessButtonPresses();
@@ -2849,7 +2849,7 @@ CMenuManager::ProcessButtonPresses()
 	}
 	if (!m_bPageActive) {
 		if (CPad::GetPad(0)->GetCrossJustDown_()) {
-			DMAudio.PlayFrontEndSound(195, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_HIGHLIGHT_OPTION, 0);
 			if (m_nCurrScreen != MENUPAGE_CHOOSE_LOAD_SLOT && m_nCurrScreen != MENUPAGE_CHOOSE_DELETE_SLOT)
 				m_bPageActive = true;
 			m_nCurrOption = 0;
@@ -2862,28 +2862,28 @@ CMenuManager::ProcessButtonPresses()
 		if (m_PrefsLanguage == LANGUAGE_SPANISH)
 			entry = MenuBarSpanish[m_nMenuBar - 1];
 		if (GetUp() && !CPad::GetPad(0)->NewState.Cross) {
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 			if (entry.up != -1) {
 				m_nMenuBar = entry.up;
 				changed = true;
 			}
 		}
 		if (GetDown() && !CPad::GetPad(0)->NewState.Cross) {
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 			if (entry.down != -1) {
 				m_nMenuBar = entry.down;
 				changed = true;
 			}
 		}
 		if (GetLeft() && !CPad::GetPad(0)->NewState.Cross) {
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 			if (entry.left != -1) {
 				m_nMenuBar = entry.left;
 				changed = true;
 			}
 		}
 		if (GetRight() && !CPad::GetPad(0)->NewState.Cross) {
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 			if (entry.right != -1) {
 				m_nMenuBar = entry.right;
 				changed = true;
@@ -2917,8 +2917,8 @@ CMenuManager::ProcessButtonPresses()
 	} else {
 		if ((CPad::GetPad(0)->DPadLeftJustUp() || CPad::GetPad(0)->DPadRightJustUp()) && m_bOptionActive) {
 			switch (ENTRY.m_Action) {
-			case MENUACTION_SFXVOLUME: DMAudio.PlayFrontEndSound(199, 0); break;
-			case MENUACTION_BRIGHTNESS: DMAudio.PlayFrontEndSound(196, 0); break;
+			case MENUACTION_SFXVOLUME: DMAudio.PlayFrontEndSound(SOUND_FRONTEND_AUDIO_TEST, 0); break;
+			case MENUACTION_BRIGHTNESS: DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0); break;
 			}
 		}
 		REPLAY(if (ProcessOwnEntries()) return false;)
@@ -2927,29 +2927,29 @@ CMenuManager::ProcessButtonPresses()
 				m_nCurrScreen != MENUPAGE_CHOOSE_LOAD_SLOT && m_nCurrScreen != MENUPAGE_LANGUAGE) {
 				switch (ENTRY.m_Action) {
 				case MENUACTION_LEGEND:
-					DMAudio.PlayFrontEndSound(195, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_HIGHLIGHT_OPTION, 0);
 					ProcessOnOffMenuOptions();
 					ResetFrame();
 					break;
 				case MENUACTION_YES:
 					if (m_nCurrScreen != MENUPAGE_LOAD_SLOT)
-						DMAudio.PlayFrontEndSound(195, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_HIGHLIGHT_OPTION, 0);
 					select = true;
 					break;
 				case MENUACTION_RESUME: select = true; break;
 				case MENUACTION_NO:
-					DMAudio.PlayFrontEndSound(197, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
 					select = true;
 					break;
 				case MENUACTION_SCREENPOSITION:
 					m_bOptionActive = !m_bOptionActive;
 					if (!m_bAdjustingScreen) {
 						select = true;
-						DMAudio.PlayFrontEndSound(196, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 						m_bAdjustingScreen = true;
 					} else {
 						select = false;
-						DMAudio.PlayFrontEndSound(195, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_HIGHLIGHT_OPTION, 0);
 						m_bAdjustingScreen = false;
 					}
 					break;
@@ -2971,13 +2971,13 @@ CMenuManager::ProcessButtonPresses()
 				case MENUACTION_USERTRACKS: break;
 				default:
 					if (m_nCurrScreen == MENUPAGE_NO_CARD)
-						DMAudio.PlayFrontEndSound(197, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
 					if (m_nCurrScreen == MENUPAGE_SAVE_WARNING)
-						DMAudio.PlayFrontEndSound(196, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 					if (m_nCurrScreen == MENUPAGE_FORMAT_SUCCESSFUL)
-						DMAudio.PlayFrontEndSound(196, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 					if (m_nCurrScreen == MENUPAGE_SAVE_FAILED)
-						DMAudio.PlayFrontEndSound(196, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 					select = true;
 					m_bOptionActive = !m_bOptionActive;
 					if (m_nCurrScreen != MENUPAGE_LANGUAGE)
@@ -2988,19 +2988,19 @@ CMenuManager::ProcessButtonPresses()
 				m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT || m_nCurrScreen == MENUPAGE_LANGUAGE) {
 				if (m_nSlotAction > 0) {
 					if (Slots[ENTRY.m_SaveSlot - 2] == 1)
-						DMAudio.PlayFrontEndSound(198, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_FAIL, 0);
 					else {
 						select = true;
-						DMAudio.PlayFrontEndSound(196, 0);
+						DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 						ResetFrame();
 					}
 				} else if (m_nCardMessage != 0 &&
 					(ENTRY.m_Action == MENUACTION_POPUP_LOAD || ENTRY.m_Action == MENUACTION_POPUP_DELETE)) {
-					DMAudio.PlayFrontEndSound(198, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_FAIL, 0);
 					select = true;
 				} else {
 					select = true;
-					DMAudio.PlayFrontEndSound(196, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 					if (m_nCurrScreen != MENUPAGE_LANGUAGE)
 						ResetFrame();
 				}
@@ -3022,7 +3022,7 @@ CMenuManager::ProcessButtonPresses()
 				!(m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT && m_nSlotAction == 0)) {
 				ClearLoadBuffer();
 				if (m_nCurrScreen == MENUPAGE_NEW_GAME && m_nSlotAction > 0) {
-					DMAudio.PlayFrontEndSound(197, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
 					if (m_nSlotAction == 1)
 						m_nCurrOption = 0;
 					else
@@ -3040,7 +3040,7 @@ CMenuManager::ProcessButtonPresses()
 					m_nSlotAction = 0;
 					ResetFrame();
 					unk_5B0 = 0;
-					DMAudio.PlayFrontEndSound(197, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
 					switch (m_nCurrScreen) {
 					case MENUPAGE_STATS:
 					case MENUPAGE_NEW_GAME:
@@ -3094,10 +3094,10 @@ CMenuManager::ProcessButtonPresses()
 			case MENUACTION_BRIGHTNESS:
 			case MENUACTION_MUSICVOLUME:
 			case MENUACTION_SFXVOLUME:
-			case MENUACTION_RADIO: DMAudio.PlayFrontEndSound(169, 0); break;
+			case MENUACTION_RADIO: DMAudio.PlayFrontEndSound(SOUND_FRONTEND_MENU_STARTING, 0); break;
 			default:
 				ResetFrame();
-				DMAudio.PlayFrontEndSound(196, 0);
+				DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 				break;
 			}
 		}
@@ -3106,7 +3106,7 @@ CMenuManager::ProcessButtonPresses()
 	int32 oldOption = m_nCurrOption;
 	if (down) {
 		if (m_nCurrScreen != MENUPAGE_MAP)
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 		m_nCurrOption++;
 		if (m_nSlotAction > 0) {
 			if (m_nCurrOption == NUM_MENUROWS || ENTRY.m_Action == MENUACTION_NOTHING)
@@ -3128,7 +3128,7 @@ CMenuManager::ProcessButtonPresses()
 	}
 	if (up) {
 		if (m_nCurrScreen != MENUPAGE_MAP)
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 		if (m_nCurrOption > (SCREEN.m_aEntries[0].m_Action == MENUACTION_LABEL))
 			m_nCurrOption--;
 		else {
@@ -3192,7 +3192,7 @@ CMenuManager::ProcessButtonPresses()
 			case MENUACTION_CHANGEMENU:
 				TryLoadGame(m_nCurrScreen, option);
 				if (m_nCurrScreen == MENUPAGE_SAVE && ENTRY.m_Action == MENUACTION_CHANGEMENU)
-					DMAudio.PlayFrontEndSound(196, 0);
+					DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 				if (!strcmp(ENTRY.m_EntryName, "FEDS_TB")) {
 					m_nPrevScreen = m_nCurrScreen;
 					ResetFrame();
@@ -3343,10 +3343,10 @@ CMenuManager::ProcessButtonPresses()
 		case MENUACTION_RADIO:
 			cUserTracks::Instance()->SetActive(false);
 			m_PrefsRadioStation += change;
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 			if (m_PrefsRadioStation < 0)
-				m_PrefsRadioStation = 9;
-			if (m_PrefsRadioStation >= 10)
+				m_PrefsRadioStation = NUM_RADIOS - 1;
+			if (m_PrefsRadioStation >= NUM_RADIOS)
 				m_PrefsRadioStation = 0;
 			DMAudio.SetRadioInCar(m_PrefsRadioStation);
 			DMAudio.PlayFrontEndTrack(m_PrefsRadioStation, 1, 0);
@@ -3482,7 +3482,7 @@ CMenuManager::SwitchMenuOnAndOff()
 			m_bShutDownFrontEndRequested || unk_3d8bae) {
 			unk_3d8be0 = 0;
 			if (!m_bSaveMenuActive)
-				DMAudio.PlayFrontEndSound(169, 0);
+				DMAudio.PlayFrontEndSound(SOUND_FRONTEND_MENU_STARTING, 0);
 			if (!m_bMenuActive)
 				DMAudio.ChangeMusicMode(0);
 			DMAudio.Service();
@@ -3632,7 +3632,7 @@ CMenuManager::ProcessOnOffMenuOptions()
 			cUserTracks::Instance()->SetActive(!cUserTracks::Instance()->IsActive());
 			if (cUserTracks::Instance()->IsActive()) {
 				cMusicStreamer::StopPlayFile(false);
-				DMAudio.SetRadioInCar(65);
+				DMAudio.SetRadioInCar(STREAMED_SOUND_CUSTOM_TRACK);
 				DMAudio.PlayFrontEndTrack(65, 1, 0);
 			} else {
 				cMusicStreamer::StopPlayFile(false);
@@ -4315,7 +4315,7 @@ CMenuManager::PlayMapSound(int32 moved)
 	if (moved) {
 		if (m_bMapNotMoved) {
 			m_bMapNotMoved = false;
-			DMAudio.PlayFrontEndSound(196, 0);
+			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 		}
 	} else
 		m_bMapNotMoved = true;

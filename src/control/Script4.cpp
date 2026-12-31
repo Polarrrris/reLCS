@@ -1531,7 +1531,7 @@ CRunningScript::ProcessCommands900To999(int32 command)
 					case MI_BARRACKS:
 					case MI_COACH:
 					case MI_CABBIE:
-					case 169:
+					case MI_RCBANDIT:
 					case MI_MAFIA:
 					case MI_FLATBED:
 					case MI_YANKEE:

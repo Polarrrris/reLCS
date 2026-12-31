@@ -574,10 +574,10 @@ CRunningScript::ProcessCommands300To399(int32 command)
 			DMAudio.PlayFrontEndSound(SOUND_GARAGE_NO_MONEY, 0);
 		else if (ScriptParams[3] == SCRIPT_SOUND_IMRAN_ARM_BOMB)
 			DMAudio.PlayFrontEndSound(SOUND_AMMUNATION_IMRAN_ARM_BOMB, 0);
-		else if (ScriptParams[3] == 70)
+		else if (ScriptParams[3] == SCRIPT_SOUND_FRONTEND_ENTER)
 			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
-		else if (ScriptParams[3] == 71)
-			DMAudio.PlayFrontEndSound(205, 0);
+		else if (ScriptParams[3] == SCRIPT_SOUND_BEEP)
+			DMAudio.PlayFrontEndSound(SOUND_BEEP, 0);
 		else {
 			obj = new cAudioScriptObject();
 			obj->Posn.x = GET_FLOAT_PARAM(0);

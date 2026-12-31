@@ -2,6 +2,7 @@
 // remark at the declaration are ours
 #include "vumath.h"
 #include "display.h"
+#include "vertexformats.h"
 #include "rsl.h"
 #include "render.h"
 #include "lights.h"
@@ -376,7 +377,7 @@ Draw3DBegin(cVertex3D *vertices, uint32 numVertices, RslMatrix *matrix, uint32 f
 	SetWorldMatrix2((CMatrix &)world);
 	SetShader(gShader3D);
 	SetClipping(true);
-	SetVertexFormat(0xD);
+	SetVertexFormat(VERTEXFORMAT_PRELIT);
 	SetBatchMode(1);
 	return true;
 }
@@ -496,7 +497,7 @@ Draw3DIndexedPrimitive(uint32 type, uint16 *indices, int32 numIndices)
 		AllocStreams(&streams, num);
 		for (i = 0; i < num; i++)
 			CopyVertex(&gVertices3D[*indices++], &streams, i);
-		DrawStreams((void **)&streams, num, 0xD);
+		DrawStreams((void **)&streams, num, VERTEXFORMAT_PRELIT);
 		return true;
 	}
 	if (type == 3) {
@@ -510,7 +511,7 @@ Draw3DIndexedPrimitive(uint32 type, uint16 *indices, int32 numIndices)
 			CopyVertex(&gVertices3D[*indices], &streams, n++);
 			CopyVertex(&gVertices3D[*indices++], &streams, n++);
 		}
-		DrawStreams((void **)&streams, num * 5, 0xD);
+		DrawStreams((void **)&streams, num * 5, VERTEXFORMAT_PRELIT);
 		return true;
 	}
 	if (type == 2) {
@@ -565,7 +566,7 @@ Draw3DPrimitive(uint32 type)
 		AllocStreams(&streams, gNumVertices3D);
 		for (uint32 i = 0; i < gNumVertices3D; i++)
 			CopyVertex(&gVertices3D[i], &streams, i);
-		DrawStreams((void **)&streams, gNumVertices3D, 0xD);
+		DrawStreams((void **)&streams, gNumVertices3D, VERTEXFORMAT_PRELIT);
 		return true;
 	}
 	if (type == 3) {
@@ -580,7 +581,7 @@ Draw3DPrimitive(uint32 type)
 			CopyVertex(&gVertices3D[k], &streams, n++);
 			CopyVertex(&gVertices3D[k++], &streams, n++);
 		}
-		DrawStreams((void **)&streams, num * 5, 0xD);
+		DrawStreams((void **)&streams, num * 5, VERTEXFORMAT_PRELIT);
 		return true;
 	}
 	return false;

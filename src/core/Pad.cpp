@@ -32,31 +32,6 @@
 	CPad::bHasPlayerCheated = true; \
 	CStats::CheatedCount += 1000
 
-enum {
-	MI_BRASS_KNUCKLES = 259,
-	MI_KNIFE = 263,
-	MI_KATANA = 268,
-	MI_CHAINSAW,
-	MI_COLT45 = 274,
-	MI_PYTHON,
-	MI_RUGER,
-	MI_SPAS12_SHOTGUN = 278,
-	MI_STUBBY_SHOTGUN,
-	MI_M4,
-	MI_TEC9,
-	MI_UZI,
-	MI_SILENCEDINGRAM,
-	MI_MP5,
-	MI_SNIPERRIFLE,
-	MI_LASERSCOPE,
-	MI_ROCKETLAUNCHER,
-	MI_FLAMETHROWER,
-	MI_M60,
-	MI_MINIGUN,
-	MI_BOMB,
-	MI_MINIGUN2 = 294
-}; // order of Vice City
-
 extern bool gMultiplayerCheat1, gMultiplayerCheat2, gMultiplayerCheat3, gMultiplayerCheat4; // 3d02dc..3d02e8
 extern bool gGlassCarsCheat, gTopsyTurvyCheat;
 extern bool gbFastTime, gbBlackCars, gbPinkCars;
@@ -206,7 +181,7 @@ BikeWheelsCheat()
 	CVehiclePool *pool = CPools::GetVehiclePool();
 	for (int32 i = 0; i < pool->GetSize(); i++) {
 		CVehicle *veh = pool->GetAt(i);
-		if (veh && (uint32)veh->GetModelIndex() >= 202 && (uint32)veh->GetModelIndex() < 211)
+		if (veh && (uint32)veh->GetModelIndex() >= MI_ANGEL && (uint32)veh->GetModelIndex() <= MI_SANCHEZ)
 			((CBike *)veh)->SetupSuspensionLines();
 	}
 	gBikeWheelCheat = scale;
@@ -302,7 +277,7 @@ ChangePlayerCheat()
 				modelId = CGeneral::GetRandomNumberInRange(1, 96);
 				anotherModelId = modelId;
 			} while (CModelInfo::GetModelInfo(modelId) == nil);
-		} while ((modelId >= MI_SPECIAL01 && modelId <= 112) || modelId == MI_TAXI_D);
+		} while ((modelId >= MI_SPECIAL01 && modelId <= MI_SPECIAL04) || modelId == MI_TAXI_D);
 		uint8 flags = CStreaming::mspInst->ms_aInfoForModel[anotherModelId].m_flags;
 		ped->DeleteRslObject();
 		CStreaming::RequestModel(modelId, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_DONT_REMOVE);

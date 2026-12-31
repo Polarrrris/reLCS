@@ -9,6 +9,7 @@
 #include "visibility.h"
 #include "waterlevel.h"
 #include "display.h"
+#include "vertexformats.h"
 
 // The geometry as the converter wrote it, from the bounding sphere on. Names ours
 struct sGeometryMesh { // size 0x30
@@ -277,14 +278,14 @@ ElementDefaultRenderCallBack(RslElement *element)
 	uint32 format = data->vertexFormat;
 	cShader *shader;
 	switch (format) {
-	case 0x0D: shader = state->shader; break;
-	case 0x07: shader = state->litShader; break;
-	case 0x17: shader = state->skinShader; break;
-	case 0x27:
-		format = 7;
+	case VERTEXFORMAT_PRELIT: shader = state->shader; break;
+	case VERTEXFORMAT_LIT: shader = state->litShader; break;
+	case VERTEXFORMAT_SKINNED: shader = state->skinShader; break;
+	case VERTEXFORMAT_LIT_27:
+		format = VERTEXFORMAT_LIT;
 		shader = state->litShader;
 		break;
-	case 0x47: return ElementRenderEnvironmentGeometry(element);
+	case VERTEXFORMAT_ENVIRONMENT: return ElementRenderEnvironmentGeometry(element);
 	default: return element;
 	}
 	PSPLightsForElement(element, shader == state->litShader);

@@ -140,8 +140,13 @@ cAudioManager::ServiceCollisions()
 	m_sCollisionManager.Reset();
 }
 
-static const uint32 gOneShotCol[35] = { 133, 133, 117, 118, 125, 133, 103, 117, 132, 115, 108, 138, 132, 120, 119, 119,
-	121, 129, 131, 287, 148, 144, 152, 117, 117, 139, 133, 114, 126, 300, 101, 133, 116, 131, 133 };
+static const uint32 gOneShotCol[35] = { SFX_COL_TARMAC_1, SFX_COL_TARMAC_1, SFX_COL_GRASS_1, SFX_COL_GRAVEL_1,
+	SFX_COL_MUD_1, SFX_COL_TARMAC_1, SFX_COL_CAR_1, SFX_COL_GRASS_1, SFX_COL_SCAFFOLD_POLE_1, SFX_COL_GARAGE_DOOR_1,
+	SFX_COL_CAR_PANEL_1, SFX_COL_THICK_METAL_PLATE_1, SFX_COL_SCAFFOLD_POLE_1, SFX_COL_LAMP_POST_1, SFX_COL_HYDRANT_1,
+	SFX_COL_HYDRANT_1, SFX_COL_METAL_CHAIN_FENCE_1, SFX_COL_PED_1, SFX_COL_SAND_1, SFX_SPLASH_1, SFX_COL_WOOD_CRATES_1,
+	SFX_COL_WOOD_BENCH_1, SFX_COL_WOOD_SOLID_1, SFX_COL_GRASS_1, SFX_COL_GRASS_1, SFX_COL_VEG_1, SFX_COL_TARMAC_1,
+	SFX_COL_CONTAINER_1, SFX_COL_NEWS_VENDOR_1, SFX_TYRE_BUMP, SFX_COL_CARDBOARD_1, SFX_COL_TARMAC_1, SFX_COL_GATE,
+	SFX_COL_SAND_1, SFX_COL_TARMAC_1 };
 
 void
 cAudioManager::SetUpOneShotCollisionSound(const cAudioCollision &col)
@@ -181,56 +186,56 @@ cAudioManager::SetUpOneShotCollisionSound(const cAudioCollision &col)
 				uint32 offset = 0, base = 0;
 				m_sQueueSample.m_nSampleIndex = gOneShotCol[s1];
 				switch (m_sQueueSample.m_nSampleIndex) {
-				case 108:
+				case SFX_COL_CAR_PANEL_1:
 					base = 0;
 					offset = (m_anRandomTable[0] + i) % 6;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 103:
+				case SFX_COL_CAR_1:
 					base = 6;
 					offset = (m_anRandomTable[1] + i) % 5;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 126:
+				case SFX_COL_NEWS_VENDOR_1:
 					base = 11;
 					offset = (m_anRandomTable[2] + i) % 3;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 133:
+				case SFX_COL_TARMAC_1:
 					base = 14;
 					offset = (m_anRandomTable[3] + i) % 5;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 129:
+				case SFX_COL_PED_1:
 					base = 19;
 					offset = (m_anRandomTable[4] + i) % 2;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 121:
+				case SFX_COL_METAL_CHAIN_FENCE_1:
 					base = 21;
 					offset = (m_anRandomTable[3] + i) % 4;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 139:
+				case SFX_COL_VEG_1:
 					base = 25;
 					offset = (m_anRandomTable[2] + i) % 5;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 144:
+				case SFX_COL_WOOD_BENCH_1:
 					base = 30;
 					offset = (m_anRandomTable[1] + i) % 4;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 120:
+				case SFX_COL_LAMP_POST_1:
 					base = 34;
 					offset = 0;
 					break;
-				case 101:
+				case SFX_COL_CARDBOARD_1:
 					base = 35;
 					offset = (m_anRandomTable[3] + i) % 2;
 					m_sQueueSample.m_nSampleIndex += offset;
 					break;
-				case 148:
+				case SFX_COL_WOOD_CRATES_1:
 					base = 37;
 					offset = (m_anRandomTable[4] + i) % 4;
 					m_sQueueSample.m_nSampleIndex += offset;
@@ -255,7 +260,7 @@ cAudioManager::SetUpOneShotCollisionSound(const cAudioCollision &col)
 				if (counter >= 255)
 					counter = 44;
 				m_sQueueSample.m_vecPos = col.m_vecPosition;
-				m_sQueueSample.m_nBankIndex = 0;
+				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nPriority = 3;
 				m_sQueueSample.m_nLoopCount = 1;
@@ -283,7 +288,7 @@ cAudioManager::SetUpLoopingCollisionSound(const cAudioCollision &col, uint8 coun
 			if (m_sQueueSample.m_nVolume > 0) {
 				m_sQueueSample.m_nCounter = counter;
 				m_sQueueSample.m_vecPos = col.m_vecPosition;
-				m_sQueueSample.m_nBankIndex = 0;
+				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 				m_sQueueSample.m_bIs2D = FALSE;
 				m_sQueueSample.m_nPriority = 7;
 				m_sQueueSample.m_nLoopCount = 0;
@@ -306,13 +311,13 @@ cAudioManager::SetLoopingCollisionRequestedSfxFreqAndGetVol(const cAudioCollisio
 	if (audioCollision.m_bSurface1 == SURFACE_GRASS || audioCollision.m_bSurface2 == SURFACE_GRASS ||
 		audioCollision.m_bSurface1 == SURFACE_HEDGE || audioCollision.m_bSurface2 == SURFACE_HEDGE) {
 		ratio = GetCollisionRatio(audioCollision.m_fIntensity2, 0.0001f, 0.09f, 0.0899f);
-		m_sQueueSample.m_nSampleIndex = 258;
+		m_sQueueSample.m_nSampleIndex = SFX_RAIN;
 		m_sQueueSample.m_nFrequency = 13000.0f * ratio;
 		m_sQueueSample.m_nFrequency += 35000;
 		vol = 55.0f * ratio;
 	} else if (audioCollision.m_bSurface1 == SURFACE_WATER || audioCollision.m_bSurface2 == SURFACE_WATER) {
 		ratio = GetCollisionRatio(audioCollision.m_fIntensity2, 0.0001f, 0.09f, 0.0899f);
-		m_sQueueSample.m_nSampleIndex = 18;
+		m_sQueueSample.m_nSampleIndex = SFX_BOAT_WATER_LOOP;
 		m_sQueueSample.m_nFrequency = 6050.0f * ratio;
 		m_sQueueSample.m_nFrequency += 16000;
 		vol = 30.0f * ratio;
@@ -321,7 +326,7 @@ cAudioManager::SetLoopingCollisionRequestedSfxFreqAndGetVol(const cAudioCollisio
 		audioCollision.m_bSurface1 == SURFACE_SAND || audioCollision.m_bSurface2 == SURFACE_SAND ||
 		audioCollision.m_bSurface1 == SURFACE_SAND_BEACH || audioCollision.m_bSurface2 == SURFACE_SAND_BEACH) {
 		ratio = GetCollisionRatio(audioCollision.m_fIntensity2, 0.0001f, 0.09f, 0.0899f);
-		m_sQueueSample.m_nSampleIndex = 196;
+		m_sQueueSample.m_nSampleIndex = SFX_GRAVEL_SKID;
 		m_sQueueSample.m_nFrequency = 2000.0f * ratio;
 		m_sQueueSample.m_nFrequency += 4000;
 		vol = 55.0f * ratio;
@@ -329,7 +334,7 @@ cAudioManager::SetLoopingCollisionRequestedSfxFreqAndGetVol(const cAudioCollisio
 		return 0;
 	} else {
 		ratio = GetCollisionRatio(audioCollision.m_fIntensity2, 0.0001f, 0.09f, 0.0899f);
-		m_sQueueSample.m_nSampleIndex = 273;
+		m_sQueueSample.m_nSampleIndex = SFX_SCRAPE_CAR_1;
 		m_sQueueSample.m_nFrequency = 3000.0f * ratio;
 		m_sQueueSample.m_nFrequency += 10000;
 		vol = 30.0f * ratio;
@@ -347,7 +352,7 @@ cAudioManager::GetCollisionOneShotRatio(uint32 a, float b)
 	case SURFACE_TARMAC:
 	case SURFACE_PAVEMENT:
 	case SURFACE_STEEP_CLIFF:
-	case SURFACE_31:
+	case SURFACE_TRANSPARENT_STONE:
 	case SURFACE_CONCRETE_BEACH: return GetCollisionRatio(b, 10.0f, 60.0f, 50.0f);
 	case SURFACE_GRASS:
 	case SURFACE_CARDBOARDBOX: return GetCollisionRatio(b, 0.0f, 2.0f, 2.0f);

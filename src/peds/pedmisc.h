@@ -37,7 +37,6 @@ void RemoveAnimsFromAnimationBlock(RslElementGroup *group, const char *block);
 bool IsEntityPointerValid(CEntity *entity);
 bool IsPedPointerValid(CPed *ped);
 bool IsPedPointerValid_NotInWorld(CPed *ped);
-enum { MI_PGA = 91, MI_PGB = 92, MI_MOBILE = 258, MI_MINIGUN = 290, MI_MINIGUN2 = 294 }; // ok
 void PlayRandomAnimationsFromAnimBlock(CPed *ped, AssocGroupId group, uint32 firstAnim, int32 numAnims);
 #define MYRAND_MAX 0x7FFFFFFF
 #ifndef SQR
@@ -128,7 +127,6 @@ extern const uint16 aHitSounds[][10]; // 0x3B3E80, name ours: sound of a fight m
 #define NUMPEDROUTES 200
 #define ENTER_CAR_MAX_DIST 30.0f
 extern uint16 nPlayerInComboMove;
-enum { MI_FIRST_VEHICLE = 130, MI_LAST_VEHICLE = 217 }; // 87 vehicle models (CCivilianPed::CCivilianPed)
 #define FLT_MAX 3.402823466e+38f
 #define AEHANDLE_IS_OK(h) ((h) >= 0)
 #define SCREEN_WIDTH 640

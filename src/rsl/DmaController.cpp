@@ -1,5 +1,6 @@
 // DMA controller (0x212680-0x212930) and the channel to vector unit 0 (0x18A100-0x18A210). All names ours
 #include "types.h"
+#include "dmaregisters.h"
 
 #define REG(address) (*(volatile uint32 *)IOREG(address))
 #define D_CTRL REG(0x1000E000)
@@ -8,7 +9,6 @@
 #define D_SQWC REG(0x1000E030)
 #define D_ENABLER REG(0x1000F520)
 #define D_ENABLEW REG(0x1000F590)
-enum { CHCR_MODE = 0xC, CHCR_CHAIN = 4, CHCR_ASP = 0x30, CHCR_TTE = 0x40, CHCR_TIE = 0x80, CHCR_STR = 0x100 };
 #define DMA_CALL 0x20 // identifier "next" in the highest byte of the tag
 
 struct sDmaTag {
