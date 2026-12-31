@@ -1342,6 +1342,8 @@ CMenuManager::Draw()
 			}
 			if (ENTRY.m_Action != MENUACTION_LABEL && ENTRY.m_EntryName[0] != '\0') {
 				uint16 *rightText = nil;
+				//! GUESS: name ours, nothing sets it; the colour that belongs to it has a place in the frame
+				bool dark = false;
 				if (IS_SLOT(ENTRY.m_SaveSlot)) {
 					if (ENTRY.m_SaveSlot == 2)
 						m_nFirstSlotRow = i;
@@ -1542,12 +1544,20 @@ CMenuManager::Draw()
 					case MENUACTION_LEGEND:
 					case MENUACTION_RADARMODE:
 					case MENUACTION_HUD:
-					case MENUACTION_SWAPNIPPLE:
+					case MENUACTION_SWAPNIPPLE: {
+						float width = CFont::GetStringWidth(rightText, true);
+						fLeft = left;
+						fRight = right + width + 10.0f;
+						fTop = top;
+						fBottom = bottom;
+						break;
+					}
+					//! GUESS: that the same is written twice follows from the choice of registers, for which of the
+					//! entries is not known
 					case MENUACTION_USERTRACKS: {
 						float width = CFont::GetStringWidth(rightText, true);
 						fLeft = left;
-						fRight = right + width;
-						fRight += 10.0f;
+						fRight = right + width + 10.0f;
 						fTop = top;
 						fBottom = bottom;
 						break;
@@ -1599,7 +1609,9 @@ CMenuManager::Draw()
 							  m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT) &&
 							m_nCardMessage != 0 && IS_SLOT(ENTRY.m_SaveSlot)) &&
 						m_nCurrScreen != MENUPAGE_LOADING_IN_PROGRESS) {
-						if (i == m_nCurrOption && m_bPageActive)
+						if (dark)
+							CFont::SetColor(CRGBA(39, 59, 73, 255));
+						else if (i == m_nCurrOption && m_bPageActive)
 							CFont::SetColor(CRGBA(255, 255, 255, 255));
 						else
 							CFont::SetColor(CRGBA(118, 176, 220, 255));
