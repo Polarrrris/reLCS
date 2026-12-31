@@ -1,15 +1,74 @@
-# Where the names of the functions come from
+# Comparing the source with the original program
 
-The executable contains no list of its functions. `names.csv` says for each of the 4,677 functions where the name in this source comes from:
+`compare.py` compiles the files of the game with the PS2 compiler of that time, built from source, and compares every function with the executable of the disc. You need Linux on x86-64, Python 3.8 or newer, and `SLUS_214.23` from your own copy of the American version. Building the compiler needs Git, Make, Bison and a GCC for C and C++ that can also build 32-bit programs: `sudo apt install git make bison g++ gcc-multilib` on Debian and Ubuntu.
+
+```sh
+tools/setup.py                               # once: builds compiler and assembler in tools/local, 1 to 5 minutes
+tools/compare.py path/to/SLUS_214.23         # everything, well under a minute
+tools/compare.py path/to/SLUS_214.23 Ped -v  # one file, with the instructions that differ
+tools/compare.py                             # without the game: with checksums
+```
+
+With the Python package `capstone`, `-v` shows the instructions as text and not only as numbers. The exit code is 0 only if nothing differs.
+
+## What is compared
+
+- **Instructions** of the 4,708 functions in `functions.csv`; 47 of them are functions that the compiler makes to set up global variables.
+- **Addresses.** A call has to go to the right function, and a name has to stand for the same address in all files.
+- **Data that these functions use**: constants, strings, tables of `switch`, first values of variables.
+
+| Output | Meaning |
+|---|---|
+| `DIFFERENT` | the instructions of a function are not the same |
+| `MISSING` | a function of the table is not in its file (renamed, moved, or its parameters changed: the names in the table contain them) |
+| `NOT COMPILED` | the file has an error for this compiler |
+| `ADDRESS/DATA` | the instructions are the same, but a call, a variable or a value is another one |
+| `PADDING` | only with `-v`: only the `nop`s that the assembler adds are at other places. They show where a line of the source ends and which small functions are inline. 4,506 of the 4,708 functions have them at the same places so far, and the others don't count as an error yet |
+
+`functions.csv` holds address, number of instructions, file and name (as GCC 2.95 writes it) of each function, and its checksum.
+
+### What is not compared yet
+
+**About 5 % of the code of the game has no source here yet**: some 30,000 of 588,000 instructions in about 500 places. Most of it is called by nothing that we know of, or only by other missing code. It also holds the functions that set up the global variables of about 50 more files; our source has these variables, but not yet in a form that gives the same function. The division into files and the order of the variables haven't been compared with the original either. Sony's libraries and the C library, behind the code of the game, are not part of this source.
+
+### Without the game
+
+`compare.py` without a program compares each function with its checksum in `functions.csv`. The checksum covers the instructions, the functions that are called, and constants that are read directly; not names of variables, their first values or tables of `switch`. It says which function differs and not how. GitHub does this after every change of the source ([`matching.yml`](../.github/workflows/matching.yml)). `compare.py path/to/SLUS_214.23 --record` writes the checksums again; it does so only if nothing differs.
+
+## The compiler
+
+The game was built with a build of GCC 2.95.3 for the PS2 that we don't have. SN Systems' build 1.36 is the nearest one we know of. Joseph DiGiovanni has reconstructed its source ([ps2-gcc](https://github.com/Joseph-DiGiovanni/ps2-gcc)) and written an assembler that follows SN's ([ps2eeas](https://github.com/Joseph-DiGiovanni/ps2eeas)). `setup.py` downloads one fixed commit of each, applies `compiler.patch` to the compiler and builds both as Linux programs.
+
+The patch is that of [reVCS](https://github.com/Polarrrris/reVCS): the two games show the same differences between build 1.36 and their compiler.
+
+| Difference | Where |
+|---|---|
+| One rule about which memory accesses may touch the same variable (a plain variable and a structure whose address changes) is not used | `alias.c` |
+| Functions with arguments on the stack save registers with 16 bytes each and not 8 | `mips.c` |
+| Constants are moved out of loops a little less often, as if one register fewer were free. The files in `register_count_64.txt` are compiled without this change (`-floop-registers-64`); why the game has both is not known | `loop.c` |
+| A structure of 8 bytes that is only aligned to 4 is loaded in two halves | `mips.md` |
+| Two equal constants of different width (a byte and a word, for example) are not moved out of a loop as one | `loop.c` |
+
+These changes are what the code of the game shows, not SN's own source, which we don't have. The patch also corrects one place in `mips.c` that used a value of the function before.
+
+Unlike Vice City Stories, this game keeps variables of up to 8 bytes in the area around `$gp` (`-G8`) and has one copy of an inline function in each file that needs it. It was compiled with `-g` too, which only moves `nop`s.
+
+`tools/setup.py --binaries` takes SN's own Windows programs instead and gives the same result. It downloads them and `wibo`, which runs them on Linux, and makes the same changes in a few bytes of the programs, except for the saved registers: `stackframe.py` changes those in the assembly text. `tools/setup.py` without the option goes back to the programs built from source.
+
+The repository contains none of the game, and of the compiler only the patch, which is under the GPL like GCC itself.
+
+## Where the names of the functions come from
+
+The executable contains no list of its functions. `names.csv` says for each of the 4,708 functions where the name in this source comes from:
 
 | `source` | Functions | Meaning |
 |---|---|---|
-| `Android` | 3,908 | The Android version of Liberty City Stories still has the names of its functions with class and parameters, and one of them has this class and name. For 3,420 of them a comparison of the code of both versions also gives this function. `by name only`: no such proof, because the function is too short, or the versions differ too much |
+| `Android` | 3,912 | The Android version of Liberty City Stories still has the names of its functions with class and parameters, and one of them has this class and name. For 3,423 of them a comparison of the code of both versions also gives this function. `by name only`: no such proof, because the function is too short, or the versions differ too much |
 | `Android, other class` | 10 | The same, but there the function belongs to another class (`note`) |
-| `reVC` | 106 | From re3/reVC |
+| `reVC` | 107 | From re3/reVC |
 | `library` | 27 | STLport, from its public source |
-| `compiler` | 36 | Made or named by the compiler |
-| `ours` | 552 | Named by us after what the function does. The original name is not known |
+| `compiler` | 59 | Made or named by the compiler |
+| `ours` | 555 | Named by us after what the function does. The original name is not known |
 | `none` | 38 | No name yet, only the address |
 
 `address` is that in the American version (SLUS-21423), `function` the name as GCC 2.95 writes it. `class` says the same for the name of the class; constructors and destructors are named after it. "other parameters there" marks where the parameters are not those of the Android version. Names of variables and members are not listed.

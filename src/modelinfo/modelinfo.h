@@ -275,6 +275,7 @@ struct ColNodeInfo {
 class CPedModelInfo : public CElementGroupModelInfo {
 public: // from the ped code
 	CPedModelInfo() : CElementGroupModelInfo(MITYPE_PED) { m_hitColModel = nil; }
+	virtual ~CPedModelInfo() { delete m_hitColModel; } // 0x1D0960
 	int32 m_animGroup; // 0x2C ok
 	int32 m_pedType; // 0x30
 	int32 m_pedStatType; // 0x34 ok

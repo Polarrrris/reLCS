@@ -1,0 +1,32 @@
+name: matching
+
+# Compiles the files of the game with the compiler of the original and compares every function with its checksum
+# (tools/functions.csv). Without the game: tools/README.md
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "tools/**", "cmake/game_files.txt", ".github/workflows/matching.yml"]
+  pull_request:
+    paths: ["src/**", "tools/**", "cmake/game_files.txt", ".github/workflows/matching.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - id: compiler
+        uses: actions/cache@v4
+        with:
+          path: tools/local
+          key: compiler-${{ hashFiles('tools/setup.py', 'tools/compiler.patch') }}
+      - if: steps.compiler.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy bison gcc-multilib
+          python3 tools/setup.py
+      - run: python3 tools/compare.py

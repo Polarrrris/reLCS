@@ -45,8 +45,6 @@ void SetAmbientColoursForPedsCarsAndObjects();
 void SetAmbientAndDirectionalColours(float mult);
 void ReSetAmbientAndDirectionalColours();
 void WorldReplaceNormalLightsWithScorched(float level);
-CVector *RslV3TransformPoints(CVector *out, const CVector *in, int num,
-	const RslMatrix *matrix); // another function than the one for RslV3 (stride 16)
 void PS2VehicleAlphaFunc(); // 0x2C9700, name from the table; draws the environment map of the vehicles
 
 extern bool4 gbLighting;

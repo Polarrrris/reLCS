@@ -138,7 +138,6 @@ extern "C" const char *GetNodeNodeName(RslNode *node); // no mangled name in the
 RslMatrix *RslMatrixInvert(RslMatrix *dst, const RslMatrix *src); // 0x32FA90
 RslMatrix *RslMatrixMultiply(RslMatrix *dst, const RslMatrix *a, const RslMatrix *b);
 RslV3 *RslV3TransformPoints(RslV3 *out, const RslV3 *in, int32 num, const RslMatrix *matrix);
-CVector *RslV3TransformPoints(CVector *out, const CVector *in, int32 num, const RslMatrix *matrix);
 RslElement *RslSkinElementSetTAnimTree(RslElement *element, RslTAnimTree *tree); // 0x333850
 RslMatrix *RslSkinGetSkinToBoneMatrices(RslSkin *skin);
 int32 RslTAnimTreeSetCurrentAnim(RslTAnimTree *tree, RslTAnimAnimation *anim);

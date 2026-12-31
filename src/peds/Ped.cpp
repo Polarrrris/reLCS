@@ -4338,7 +4338,7 @@ CPed::PreRender()
 		RslTAnimTree *hier = GetAnimTreeFromSkinElementGroup((RslElementGroup *)m_rslObject);
 		int32 idx = RslTAnimIDGetIndex(hier, m_pFrames[m_bodyPartBleeding]->nodeID);
 		RslMatrix *mats = RslTAnimTreeGetMatrixArray(hier);
-		RslV3TransformPoints((RslV3 *)&bloodPos, (RslV3 *)&bloodPos, 1, &mats[idx]);
+		RslV3TransformPoints(&bloodPos, &bloodPos, 1, &mats[idx]);
 		switch (m_bodyPartBleeding) {
 		case PED_HEAD: bloodDir = GetUp() * 0.1f; break;
 		case PED_UPPERARML: bloodDir = GetRight() * -0.04f + GetUp() * 0.04f; break;

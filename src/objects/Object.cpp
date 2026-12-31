@@ -170,12 +170,12 @@ bool
 CObject::CanBeDeleted()
 {
 	switch (ObjectCreatedBy) {
-	case UNKNOWN_OBJECT: return true;
 	case GAME_OBJECT: return true;
 	case MISSION_OBJECT: return false;
 	case TEMP_OBJECT: return true;
 	case CUTSCENE_OBJECT: return false;
-	case 5: return false;
+	case CONTROLLED_SUB_OBJECT: return false;
+	case UNKNOWN_OBJECT:
 	default: return true;
 	}
 }

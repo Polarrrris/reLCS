@@ -58,7 +58,7 @@
 #include "render.h"
 #include "bulletinfo.h"
 #include "glass.h"
-void RemoveAnimBlockReference(int32 block); // 18a0f8, empty in the original; name ours
+void AnimBlockRemoved(int32 block); // 18a0f8, empty in the original; name ours
 class CRopes {
 public:
 	static bool CreateRopeWithSwatComingDown(CVector pos);
@@ -550,7 +550,7 @@ CRunningScript::ProcessCommands1200To1299(int32 command)
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
 		block = CAnimManager::GetAnimationBlockIndex(key);
 		CStreaming::RemoveAnim(block);
-		RemoveAnimBlockReference(block);
+		AnimBlockRemoved(block);
 		return 0;
 	}
 	case COMMAND_IS_CHAR_WAITING_FOR_WORLD_COLLISION: {

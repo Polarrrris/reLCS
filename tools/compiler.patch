@@ -1,0 +1,140 @@
+diff --git a/gcc/alias.c b/gcc/alias.c
+index e8bf04e..87780c3 100644
+--- a/gcc/alias.c
++++ b/gcc/alias.c
+@@ -1178,7 +1178,10 @@ fixed_scalar_and_varying_struct_p (mem1, mem2, varies_p)
+ {
+   rtx mem1_addr = XEXP (mem1, 0);
+   rtx mem2_addr = XEXP (mem2, 0);
+-  
++
++  /* Not used in the later build: a scalar and a structure may alias.  */
++  return NULL_RTX;
++
+   if (MEM_SCALAR_P (mem1) && MEM_IN_STRUCT_P (mem2) 
+       && !varies_p (mem1_addr) && varies_p (mem2_addr))
+     /* MEM1 is a scalar at a fixed address; MEM2 is a struct at a
+diff --git a/gcc/config/mips/mips.c b/gcc/config/mips/mips.c
+index 0d8baab..b49e2d9 100644
+--- a/gcc/config/mips/mips.c
++++ b/gcc/config/mips/mips.c
+@@ -5774,7 +5774,8 @@ mips_wide_gpr_mask ()
+   rtx insn;
+   int i;
+ 
+-  if (current_function_has_nonlocal_label)
++  /* The later build does so in functions with arguments on the stack too.  */
++  if (current_function_has_nonlocal_label || current_function_args_size != 0)
+     return ~(1L << 31);
+ 
+   push_topmost_sequence ();
+@@ -5841,7 +5842,9 @@ compute_frame_size (size)
+   long fp_bits;			/* bitmask to use for each fp register */
+ 
+   if (OPT_STACK_P)
+-    wide_mask = (current_frame_info.initialized
++    /* Before reload_completed this may still be the frame of the function
++       before.  */
++    wide_mask = (current_frame_info.initialized && reload_completed
+ 		 ? current_frame_info.wide_mask : mips_wide_gpr_mask ());
+ 
+   gp_reg_size = 0;
+diff --git a/gcc/config/mips/mips.md b/gcc/config/mips/mips.md
+index 8433c8e..9fffe4c 100644
+--- a/gcc/config/mips/mips.md
++++ b/gcc/config/mips/mips.md
+@@ -4893,6 +4893,10 @@ move\\t%0,%z4\\n\\
+   "!TARGET_MIPS16"
+   "
+ {
++  /* The later build loads 64 bits that may not be aligned in two halves.  */
++  if (INTVAL (operands[2]) == 64)
++    FAIL;
++
+   /* If the field does not start on a byte boundary, then fail.  */
+   if (INTVAL (operands[3]) % 8 != 0) 
+     FAIL;
+diff --git a/gcc/flags.h b/gcc/flags.h
+index 37e8a58..afcf84a 100644
+--- a/gcc/flags.h
++++ b/gcc/flags.h
+@@ -344,6 +344,11 @@ extern int flag_force_link_once;
+ 
+ extern int flag_opt_stack;
+ 
++/* -floop-registers-64: count one register more when loop.c decides
++   whether to move an insn out of a loop, as SN BUILD 1.36 does.  */
++
++extern int flag_loop_registers_64;
++
+ /* -fstatic-dtors (C++ only): static objects get destructors.  */
+ 
+ extern int flag_static_dtors;
+diff --git a/gcc/loop.c b/gcc/loop.c
+index d4d18a5..a84078b 100644
+--- a/gcc/loop.c
++++ b/gcc/loop.c
+@@ -699,7 +699,7 @@ scan_loop (loop_start, end, loop_cont, unroll_p, bct_p)
+ 
+   /* Set up variables describing this loop.  */
+   prescan_loop (loop_start, end);
+-  threshold = (loop_has_call ? 1 : 2) * (1 + n_non_fixed_regs);
++  threshold = (loop_has_call ? 1 : 2) * (flag_loop_registers_64 + n_non_fixed_regs);
+ 
+   /* If loop has a jump before the first label,
+      the true entry is the target of that jump.
+@@ -1475,18 +1475,9 @@ combine_movables (movables, nregs)
+ 	      && (matched_regs[m1->regno]
+ 		  ||
+ 		  (
+-		   /* Can combine regs with different modes loaded from the
+-		      same constant only if the modes are the same or
+-		      if both are integer modes with M wider or the same
+-		      width as M1.  The check for integer is redundant, but
+-		      safe, since the only case of differing destination
+-		      modes with equal sources is when both sources are
+-		      VOIDmode, i.e., CONST_INT.  */
+-		   (GET_MODE (m->set_dest) == GET_MODE (m1->set_dest)
+-		    || (GET_MODE_CLASS (GET_MODE (m->set_dest)) == MODE_INT
+-			&& GET_MODE_CLASS (GET_MODE (m1->set_dest)) == MODE_INT
+-			&& (GET_MODE_BITSIZE (GET_MODE (m->set_dest))
+-			    >= GET_MODE_BITSIZE (GET_MODE (m1->set_dest)))))
++		   /* Regs loaded from the same constant with different modes
++		      are not combined in the later build.  */
++		   GET_MODE (m->set_dest) == GET_MODE (m1->set_dest)
+ 		   /* See if the source of M1 says it matches M.  */
+ 		   && ((GET_CODE (m1->set_src) == REG
+ 			&& matched_regs[REGNO (m1->set_src)])
+@@ -3743,7 +3734,7 @@ strength_reduce (scan_start, end, loop_top, insn_count,
+      since in that case saving an insn makes more difference
+      and more registers are available.  */
+   /* ??? could set this to last value of threshold in move_movables */
+-  int threshold = (loop_has_call ? 1 : 2) * (3 + n_non_fixed_regs);
++  int threshold = (loop_has_call ? 1 : 2) * (2 + flag_loop_registers_64 + n_non_fixed_regs);
+   /* Map of pseudo-register replacements.  */
+   rtx *reg_map;
+   int reg_map_size;
+diff --git a/gcc/toplev.c b/gcc/toplev.c
+index 011e7c1..bfbf1f7 100644
+--- a/gcc/toplev.c
++++ b/gcc/toplev.c
+@@ -640,6 +640,10 @@ int flag_force_link_once;
+ 
+ int flag_opt_stack;
+ 
++/* -floop-registers-64: the threshold of SN BUILD 1.36 in loop.c.  */
++
++int flag_loop_registers_64;
++
+ /* Nonzero means C++ static objects get destructors (-fstatic-dtors, on
+    by default; an option of C++ only).  */
+ 
+@@ -1000,6 +1004,8 @@ lang_independent_options f_options[] =
+    "Generate debugging information for inlined functions" },
+   {"force-link-once", &flag_force_link_once, 1,
+    "Force generation of link_once sections" },
++  {"loop-registers-64", &flag_loop_registers_64, 1,
++   "Move insns out of loops as readily as SN BUILD 1.36" },
+   {"opt-stack", &flag_opt_stack, 1,
+    "Optimise stack frame" },
+   {"static-dtors", &flag_static_dtors, 1,

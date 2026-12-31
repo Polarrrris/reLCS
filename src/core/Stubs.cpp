@@ -86,13 +86,8 @@ unk_325C98()
 	uint8 unused[0x20];
 }
 
-// 0x18A0F8, one function in the original; two names are in use here
 void
-AnimBlockRemoved(int32 animBlock)
-{
-}
-void
-RemoveAnimBlockReference(int32 animBlock)
+AnimBlockRemoved(int32 animBlock) // 0x18A0F8, name ours
 {
 }
 

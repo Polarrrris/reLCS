@@ -146,7 +146,7 @@ ToFixed4(float x) // 0x2E7E00: four bits behind the point
 }
 
 static uint32
-RectangleToFixed4(float x) // 0x20D130: four bits behind the point; the same function as ToFixed4 below, each of the two
+RectangleToFixed4(float x) // 0x20D130: four bits behind the point; the same function as ToFixed4, each of the two
 						   // original files has its own
 {
 	return x * 16.0f;

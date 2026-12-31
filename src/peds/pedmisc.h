@@ -113,7 +113,7 @@ CPed::TransformToNode(CVector &pos, int32 node)
 	RslTAnimTree *tree = GetAnimTreeFromSkinElementGroup(GetClump());
 	int32 idx = RslTAnimIDGetIndex(tree, m_pFrames[node]->nodeID);
 	RslMatrix *mats = RslTAnimTreeGetMatrixArray(tree);
-	RslV3TransformPoints((RslV3 *)&pos, (RslV3 *)&pos, 1, &mats[idx]);
+	RslV3TransformPoints(&pos, &pos, 1, &mats[idx]);
 }
 inline CVector
 CPed::GetNodePosition(int32 node)

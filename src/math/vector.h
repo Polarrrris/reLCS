@@ -234,6 +234,7 @@ public:
 	bool operator==(const CVector2D &b) const { return x == b.x && y == b.y; }
 	bool operator!=(const CVector2D &b) const { return !(*this == b); } // CPed::ProcessControl
 };
+CVector *RslV3TransformPoints(CVector *out, const CVector *in, int32 num, const RslMatrix *matrix); // 0x144CF0
 inline CVector2D
 CVector::To2D() const
 {

@@ -490,6 +490,8 @@ address,function,source,class,note
 1459d8,HalfToFloat__FUs,ours,,
 145a28,FloatToHalf__Ff,ours,,
 145ac0,SubtractHalf__FUsUs,ours,,
+145be0,NodeFindByStringCBskin__FP17AnimBlendNodeDataPv,ours,,
+145cb8,NodeFindByStringCBnonskin__FP17AnimBlendNodeDataPv,ours,,
 145d88,RslAnimBlendElementGroupFindNodeByName__FP15RslElementGroupPCc,ours,,
 145df8,NodeFindByNameCBskin__FP17AnimBlendNodeDataPv,ours,,
 145e48,NodeFindByNameCBnonskin__FP17AnimBlendNodeDataPv,ours,,
@@ -536,6 +538,7 @@ address,function,source,class,note
 147440,Update__5CRope,Android,Android,
 1476c8,Render__5CRope,Android,Android,
 1477c0,CreateRopeWithSwatComingDown__6CRopesG7CVector,Android,Android,
+1478a8,__static_initialization_and_destruction_0,compiler,,
 147950,DoPathSearch__9CPathFindUcG7CVectoriT2PP9CPathNodePssP8CVehiclePffi,Android,Android,
 147ff8,RemoveBadStartNode__9CPathFindG7CVectorPP9CPathNodePs,Android,Android,
 1480f8,FindNextNodeWandering__9CPathFindUcG7CVectorPP9CPathNodeT3UcPUc,Android,Android,
@@ -597,6 +600,7 @@ address,function,source,class,note
 14ea18,Initialise__9CShotInfo,Android,Android,
 14eaf8,AddShot__9CShotInfoP7CEntity11eWeaponTypeG7CVectorT3,Android,Android,
 14eea8,Update__9CShotInfo,Android,Android,
+14f258,__static_initialization_and_destruction_0,compiler,,
 14f2b8,Instance__18cMainMemoryManager,ours,ours,
 14f2f8,__18cMainMemoryManager,ours,ours,named after its class
 14f358,Init__18cMainMemoryManagerPvUi,ours,ours,
@@ -654,6 +658,7 @@ address,function,source,class,note
 151828,SetTarget__9cNavArrowfff,Android,Android,
 151890,ClearTarget__9cNavArrow,Android,Android,
 151898,AddToScene__9cNavArrow,Android,Android,
+1519d0,__static_initialization_and_destruction_0,compiler,,
 1519f8,Initialise__15CProjectileInfo,Android,Android,
 151a70,GetProjectileInfo__15CProjectileInfoi,Android,Android,
 151a88,AddProjectile__15CProjectileInfoP7CEntity11eWeaponTypeG7CVectorfb,Android,Android,
@@ -664,6 +669,7 @@ address,function,source,class,note
 152898,Update__15CProjectileInfo,Android,Android,
 152f48,RemoveAllProjectiles__15CProjectileInfo,Android,Android,
 152fd8,RemoveIfThisIsAProjectile__15CProjectileInfoP7CObject,Android,Android,
+153068,__static_initialization_and_destruction_0,compiler,,
 1530b0,Error__FPCce,reVC,,
 153af0,__10WaterBlockUiUiUib,Android,Android,named after its class
 153f20,Open__10WaterBlock,Android,Android,by name only
@@ -1063,6 +1069,7 @@ address,function,source,class,note
 17bde8,IsWanderPathClear__6CWorldRC7CVectorT1fi,Android,Android,
 17c208,StopAllLawEnforcersInTheirTracks__6CWorld,Android,Android,
 17c2b8,CameraToIgnoreThisObject__6CWorldP7CEntity,Android,Android,
+17c3e0,__tcf_0,compiler,,
 17c408,DefinedState__Fv,Android,,
 17c528,GetFirstElementCallback__FP10RslElementPv,Android,,
 17c538,GetFirstElement__FP15RslElementGroup,Android,,
@@ -1685,6 +1692,8 @@ address,function,source,class,note
 1d0548,AnimatePedColModelSkinned__13CPedModelInfoP15RslElementGroup,Android,Android,
 1d0718,AnimatePedColModelSkinnedWorld__13CPedModelInfoP15RslElementGroup,Android,Android,
 1d0890,LoadModel__13CPedModelInfoPvPCv,Android,Android,
+1d08f0,__static_initialization_and_destruction_0,compiler,,
+1d0960,_$_13CPedModelInfo,Android,Android,named after its class; by name only
 1d1398,UpdateValue__Q24base20cParametricEvaluatorf,Android,Android,by name only
 1d17d8,DrawGlow__FiiiG5CRGBAff,ours,,
 1d1df0,__4CPedUi,Android,Android,named after its class
@@ -2000,6 +2009,7 @@ address,function,source,class,note
 1fbca0,UpdateFar__15CParticleObject,Android,Android,
 1fbd70,RemoveAllExpireableParticleObjects__15CParticleObject,Android,Android,
 1fbe18,MoveToList__15CParticleObjectPP15CParticleObjectT1P15CParticleObject,Android,Android,
+1fbe78,__static_initialization_and_destruction_0,compiler,,
 1fbf28,__12cVolatileRam,Android,Android,named after its class; by name only
 1fbf68,Lock__12cVolatileRamb,Android,Android,
 1fc030,Unlock__12cVolatileRamb,Android,Android,
@@ -2136,6 +2146,7 @@ address,function,source,class,note
 20c560,GetAt__t5CPool2Z18cAudioScriptObjectZ18cAudioScriptObjecti,reVC,Android,
 20c598,__13sDisplayState,ours,ours,named after its class
 20c890,_$_13sDisplayState,ours,ours,named after its class
+20c980,__tcf_0,compiler,,
 20c9a8,GetDisplayState__Fv,ours,,
 20cc38,UploadTexture__FPUcUiUiUiUiPCvUi,ours,,
 20cd68,ClearRectangle__FUiUiUiUiUiUiUiUi,ours,,
@@ -2144,7 +2155,7 @@ address,function,source,class,note
 20ce98,AllocFromDisplayList__FUi,ours,,
 20ceb8,AllocFromHeap__FUi,ours,,
 20ced8,MakeRectangle__FUiUiUiUiPFUi_PUii,ours,,
-20d130,ToFixed4__Ff,ours,,
+20d130,RectangleToFixed4__Ff,ours,,
 20d168,SetWaterLevel__FiP11CWaterLevel,ours,,
 20d188,WaterLevelInitialise2__Fv,Android,,
 20d518,CreateWavyElement__11CWaterLevel,Android,Android,
@@ -2583,6 +2594,7 @@ address,function,source,class,note
 25aa70,Render__9CAntennas,Android,Android,
 25ac18,RegisterOne__9CAntennasUiG7CVectorT2f,Android,Android,
 25ae30,Update__8CAntennaG7CVectorT1,Android,Android,
+25b058,__static_initialization_and_destruction_0,compiler,,
 25b0f8,Set__7CSpherefRC7CVector,Android,Android,
 25b118,Set__10CColSpherefRC7CVectorUcUc,Android,Android,
 25b140,IntersectRay__C10CColSphereRC7CVectorT1R7CVectorT3,Android,Android,
@@ -2603,10 +2615,12 @@ address,function,source,class,note
 261d10,UpdatePlanes__6CPlane,Android,Android,
 261f10,ProcessControl__6CPlane,Android,Android,
 263e28,TestRocketCollision__6CPlaneP7CVector,Android,Android,
+263fa0,FlagToDestroyWhenNextProcessed__6CPlane,Android,Android,
 263fd8,ClearDepthBuffer__FiUib,ours,,
 2640e8,DrawFullScreenAlpha__FUi,ours,,
 264158,RegisterOne__14CWindModifiersG7CVectori,Android,Android,
 264220,FindWindModifier__14CWindModifiersG7CVectorPfT2,Android,Android,
+264460,__static_initialization_and_destruction_0,compiler,,
 2644e0,Set__17CColTrianglePlanePC16CompressedVectorR12CColTriangle,Android,Android,
 264898,RsCameraShowPixelData__FP9RslCamera,Android,,
 2648b8,RsCameraBeginUpdate__FP9RslCamera,Android,,
@@ -2744,6 +2758,7 @@ address,function,source,class,note
 276c58,IsEntityOccluded__7CEntity,Android,Android,
 276fc8,IsPositionOccluded__10COcclusionG7CVectorf,Android,Android,
 2770f0,IsAABoxOccluded__10COcclusionRC7CVectorfff,Android,Android,other parameters there
+277428,__static_initialization_and_destruction_0,compiler,,
 2774b0,EntityPos__FP7CEntity,Android,,
 2774b8,FindSplinePathPositionVector__FP7CVectorPfUiRUi,Android,,
 2779b8,FindSplinePathPositionFloat__FPfT0UiRUi,Android,,
@@ -2895,7 +2910,7 @@ address,function,source,class,note
 29ce90,CreateInstance__19CXtraCompsModelInfoP9RslMatrix,Android,Android,other parameters there; by name only
 29ceb0,Shutdown__19CXtraCompsModelInfo,Android,Android,by name only
 29ceb8,__static_initialization_and_destruction_0,compiler,,
-29cf28,_$_13CPedModelInfo,Android,Android,named after its class; by name only
+29cf28,_$_19CXtraCompsModelInfo,Android,Android,named after its class; by name only
 29cf58,CreateInstance__19CXtraCompsModelInfo,Android,Android,by name only
 29cf80,InitDisplay__Fv,ours,,
 29d360,SetDrawBuffers__FPCiN30,ours,,
@@ -3016,6 +3031,7 @@ address,function,source,class,note
 2a24f0,SetPedTalkingStatus__8cDMAudioP4CPedUc,Android,Android,
 2a2518,SetPlayersMood__8cDMAudioUcUi,Android,Android,
 2a2540,ShutUpPlayerTalking__8cDMAudioUc,Android,Android,
+2a2550,__static_initialization_and_destruction_0,compiler,,
 2a2578,__7CWeapon11eWeaponTypei,Android,Android,named after its class
 2a25d0,InitialiseWeapons__7CWeapon,Android,Android,
 2a2618,UpdateWeapons__7CWeapon,Android,Android,
@@ -3088,6 +3104,7 @@ address,function,source,class,note
 2b2a40,RemoveLightsAffectingObject__12CPointLights,Android,Android,
 2b2a60,RenderFogEffect__12CPointLights,Android,Android,
 2b3530,ProcessVerticalLineUsingCache__12CPointLightsG7CVectorPf,Android,Android,
+2b36b8,__static_initialization_and_destruction_0,compiler,,
 2b3740,ReportCollision__13cAudioManagerP7CEntityT1UcUcff,Android,Android,
 2b3a40,FixWrongCollisionSound__22cAudioCollisionManagerUcG7CVector,Android,Android,
 2b3ae8,AddCollisionToRequestedQueue__22cAudioCollisionManager,Android,Android,
@@ -3130,6 +3147,7 @@ address,function,source,class,note
 2b56f0,SetGSRegister__FP12sDisplayListiUl,ours,,
 2b5720,__9cGSDevice,ours,ours,named after its class
 2b5748,Flush__9cGSDevice,ours,ours,
+2b5780,__tcf_0,compiler,,
 2b57a8,SetTextureScale__9cGSDeviceff,ours,ours,
 2b5858,GetWrap__9cGSDeviceRiT1,ours,ours,
 2b5878,SetWrap__9cGSDeviceii,ours,ours,
@@ -3202,6 +3220,7 @@ address,function,source,class,note
 2b99e0,RemoveWheelCB__FP9RslObjectPv,Android,,
 2b9a70,RemoveWheels__17CVehicleModelInfo,Android,Android,
 2b9b70,SetVehicleModelInfoData__FPv,ours,,
+2b9b78,__static_initialization_and_destruction_0,compiler,,
 2b9bd0,_$_17CVehicleModelInfo,Android,Android,named after its class; by name only
 2b9c00,GetAnimFileIndex__17CVehicleModelInfo,Android,Android,by name only
 2b9c28,__static_initialization_and_destruction_0,compiler,,
@@ -3524,6 +3543,7 @@ address,function,source,class,note
 2da388,FindClosestPoliceRestartPoint__8CRestartRC7CVectorP7CVectorPf,Android,Android,
 2da730,OverrideNextRestart__8CRestartRC7CVectorf,Android,Android,
 2da770,CancelOverrideRestart__8CRestart,Android,Android,
+2da780,__static_initialization_and_destruction_0,compiler,,
 2da808,__13cBatchProgramPvN51,ours,ours,named after its class
 2da938,RslfOpen__FPCcT0,Android,,other parameters there
 2daa48,RslfClose__FPv,Android,,
@@ -3543,6 +3563,7 @@ address,function,source,class,note
 2db268,RestoreShadowRenderStates__Fv,ours,,
 2db2b0,SetShadowViewOffset__FRC7CVector,ours,,
 2db2b8,PrepareStaticShadow__FP7CVectorPP11sVertexLongUi,ours,,
+2db2c0,__tcf_0,compiler,,
 2db2e8,RenderShadow__FP7CVectorP11sVertexLongUiUiRC7CSpherefbT6f,Android,,
 2db6a0,Init__8CShadows,Android,Android,
 2db828,AddPermanentShadow__8CShadowsUcP10RslTextureP7CVectorffffsUcUcUcfUif,Android,Android,
@@ -3645,6 +3666,7 @@ address,function,source,class,note
 2e7608,AllocFromDisplayList2__FUi,ours,,
 2e7628,AllocFromHeap2__FUi,ours,,
 2e7648,MakeTexturedRectangle__FPC12sDisplayRectT0UiUiUlPFUi_PUiiG5CRGBA,ours,,
+2e7e00,ToFixed4__Ff,ours,,
 2e7e28,Truncate__Ff,ours,,
 2e7e78,NextStrip__FUiPif,ours,,
 2e7f50,GetMapping__FPC12sDisplayRectT0P7sLinear,ours,,
@@ -3725,6 +3747,7 @@ address,function,source,class,note
 2ebfd8,IsDummyPointerValid_NotInWorld__FP6CDummy,Android,,by name only
 2ec028,New__t5CPool2Z6CDummyZ6CDummy,reVC,Android,
 2ec0c0,Delete__t5CPool2Z6CDummyZ6CDummyP6CDummy,reVC,Android,
+2ec108,GetJustIndex_NoFreeAssert__t5CPool2Z6CDummyZ6CDummyP6CDummy,reVC,Android,
 2ec128,__static_initialization_and_destruction_0,compiler,,
 2ec1a0,Initialise__11CPopulation,Android,Android,
 2ec290,Update__11CPopulationb,Android,Android,
@@ -3795,6 +3818,7 @@ address,function,source,class,note
 2f5940,GetRouteStart__10CRouteNodes,Android,Android,
 2f5990,GetPointPosition__10CRouteNodes,Android,Android,
 2f59d0,GetRouteThisPointIsOn__10CRouteNodes,Android,Android,
+2f59f0,__static_initialization_and_destruction_0,compiler,,
 2f5a50,__10cFadeStage,ours,ours,named after its class
 2f5ae0,SetColour__10cFadeStageScScSc,ours,ours,
 2f5b48,SetRange__10cFadeStageffff,ours,ours,
@@ -3944,6 +3968,7 @@ address,function,source,class,note
 303030,AddBullet__11CBulletInfoP7CEntity11eWeaponTypeG7CVectorT3b,Android,Android,
 303190,Update__11CBulletInfo,Android,Android,
 303e80,TestForSniperBullet__11CBulletInfoffffff,Android,Android,
+304008,__static_initialization_and_destruction_0,compiler,,
 304068,__7CEntity,Android,Android,named after its class; by name only
 304420,_$_7CEntity,Android,Android,named after its class
 3044a8,SetModelIndex__7CEntityUi,Android,Android,
@@ -3994,6 +4019,7 @@ address,function,source,class,note
 307f70,IsScriptFireExtinguished__12CFireManagers,Android,Android,
 307f88,RemoveScriptFire__12CFireManagers,Android,Android,
 307fd0,RemoveAllScriptFires__12CFireManager,Android,Android,
+308038,__static_initialization_and_destruction_0,compiler,,
 308098,SetObjectiveTimer__4CPedUi,Android,Android,
 3080c8,SetStoredObjective__4CPed,Android,Android,by name only
 308110,ForceStoredObjective__4CPed10eObjective,Android,Android,
@@ -4113,6 +4139,7 @@ address,function,source,class,note
 3206c0,CreateCarGenerator__17CTheCarGeneratorsffffissUcUcUcUsUs,Android,Android,
 320760,Init__17CTheCarGenerators,Android,Android,
 320798,IsCarAllowedInMultiplayer__FUib,Android,,by name only
+320938,__8RslLighti,Android,Android,
 320990,SetRadius__8RslLightf,Android,Android,
 320a00,__9CSprite2d,Android,Android,named after its class
 320a10,_$_9CSprite2d,Android,Android,named after its class
@@ -4178,6 +4205,7 @@ address,function,source,class,note
 327088,Init__19CRecordDataForChase,Android,Android,
 327090,SaveOrRetrieveDataForThisFrame__19CRecordDataForChase,Android,Android,
 327098,SaveOrRetrieveCarPositions__19CRecordDataForChase,Android,Android,
+3270a0,ProcessControlCars__19CRecordDataForChase,Android,Android,
 3270a8,ShouldThisPadBeLeftAlone__19CRecordDataForChaseUc,Android,Android,by name only
 3270b0,__8CVehicleUc,Android,Android,named after its class
 3277b8,_$_8CVehicle,Android,Android,named after its class
@@ -4241,6 +4269,7 @@ address,function,source,class,note
 32f150,New__t5CPool2Z8CVehicleZ11CAutomobile,reVC,Android,
 32f1f0,Delete__t5CPool2Z8CVehicleZ11CAutomobileP8CVehicle,reVC,Android,
 32f238,GetJustIndex_NoFreeAssert__t5CPool2Z8CVehicleZ11CAutomobileP8CVehicle,reVC,Android,
+32f258,__static_initialization_and_destruction_0,compiler,,
 32f288,ProcessControlInputs__8CVehicleUc,Android,Android,by name only
 32f290,GetComponentWorldPosition__8CVehicleiR7CVector,Android,Android,by name only
 32f298,IsComponentPresent__8CVehiclei,Android,Android,by name only
@@ -4292,6 +4321,7 @@ address,function,source,class,note
 331d48,__10cSmallHeap,Android,Android,named after its class; by name only
 331d78,Initialise__10cSmallHeap,ours,Android,
 331e10,EnsureSpaceForBigFile__FUi,ours,,
+331ed8,__static_initialization_and_destruction_0,compiler,,
 331f30,Load__9CKeyArrayUiUiPUi,Android,Android,
 331fe0,Unload__9CKeyArray,Android,Android,
 332020,Update__9CKeyArrayPUs,Android,Android,
@@ -4602,6 +4632,7 @@ address,function,source,class,note
 351540,CreateRoadBlockBetween2Points__11CRoadBlocksG7CVectorT1,Android,Android,
 352020,RegisterScriptRoadBlock__11CRoadBlocksG7CVectorT1,Android,Android,by name only
 3520d0,ClearScriptRoadBlocks__11CRoadBlocks,Android,Android,
+352100,__static_initialization_and_destruction_0,compiler,,
 352380,Init__10CCullZonesiP14CAttributeZone,Android,Android,
 3523b0,Update__10CCullZones,Android,Android,
 352560,ForceCullZoneCoors__10CCullZonesG7CVector,Android,Android,
