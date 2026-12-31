@@ -472,7 +472,7 @@ address,function,source,class,note
 1418c0,GetGsBits,ours,,
 141940,disassembleRegister,executable,,error message
 143ca0,GetGsRegister,ours,,
-143d20,DisassemblePacked,ours,,
+143d28,DisassemblePacked,ours,,
 143f40,ConvertDataToWorldUnits__16cHandlingDataMgrP13tHandlingData,Android,Android,
 144010,ConvertDataToGameUnits__16cHandlingDataMgrP13tHandlingData,Android,Android,
 144268,GetFlyingPointer__16cHandlingDataMgrUc,Android,Android,
@@ -1615,7 +1615,7 @@ address,function,source,class,note
 1b5c48,__as__Q24base6cImageRCQ24base6cImage,Android,Android,operator
 1b5e78,Clear__Q24base6cImage,Android,Android,other parameters there
 1b5ed8,GetFilterRadius__Q24base6cImageQ34base6cImage12eFilterTypes,ours,Android,
-1b5f48,Filter__Q24base6cImagedQ34base6cImage12eFilterTypes,ours,Android,
+1b5f50,Filter__Q24base6cImagedQ34base6cImage12eFilterTypes,ours,Android,
 1b64f0,Create__Q24base6cImageUiUiQ34base6cImage7eFormatUib,Android,Android,
 1b6610,Unpack__Q24base6cImageUiQ34base6cImage7eFormat,ours,Android,
 1b6738,GetPixel__CQ24base6cImageUiUi,ours,Android,

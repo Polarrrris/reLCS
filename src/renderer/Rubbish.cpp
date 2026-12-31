@@ -401,7 +401,8 @@ CRubbish::StirUp(CVehicle *veh)
 								sheet->m_xDist = veh->GetMoveSpeed().x;
 								sheet->m_yDist = veh->GetMoveSpeed().y;
 								sheet->m_animHeight = 3.0f * speed;
-								float f = 25.0f * speed / Sqrt(SQR(sheet->m_xDist) + SQR(sheet->m_yDist));
+								float dist = Sqrt(SQR(sheet->m_xDist) + SQR(sheet->m_yDist));
+								float f = 25.0f * speed / dist;
 								sheet->m_xDist *= f;
 								sheet->m_yDist *= f;
 								sheet->m_moveStart = CTimer::GetTimeInMilliseconds();

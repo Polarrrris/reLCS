@@ -3216,14 +3216,15 @@ CPed::LineUpPedWithCar(uint32 phase)
 		if (m_pVehicleAnim) {
 			if (m_pVehicleAnim->GetAnimId() == 193) {
 				if (autoZPos.z > GetPosition().z)
-					GetMatrix().pz += (autoZPos.z - GetMatrix().pz) * m_pVehicleAnim->GetProgress();
+					GetMatrix().pz += (autoZPos.z - GetMatrix().pz) *
+						(m_pVehicleAnim->GetCurrentTime() / m_pVehicleAnim->GetTotalLength());
 			} else if (m_pVehicleAnim->GetAnimId() == 196) {
 				float blendTime = 0.35f;
 				if (m_pMyVehicle->GetModelIndex() == MI_FAGGIO || m_pMyVehicle->GetModelIndex() == MI_FREEWAY ||
 					m_pMyVehicle->GetModelIndex() == MI_ANGEL || m_pMyVehicle->GetModelIndex() == MI_AVENGER)
 					blendTime = 0.55f;
 				if (autoZPos.z > GetPosition().z)
-					GetMatrix().pz += (autoZPos.z - GetMatrix().pz) * (m_pVehicleAnim->currentTime / blendTime);
+					GetMatrix().pz += (autoZPos.z - GetMatrix().pz) * (m_pVehicleAnim->GetCurrentTime() / blendTime);
 			}
 		}
 		return;
@@ -3295,7 +3296,8 @@ CPed::LineUpPedWithCar(uint32 phase)
 		case 65:
 		case 66:
 			multExtractedFromAnim = true;
-			zBlend = Max(0.0f, m_pVehicleAnim->GetProgress() - fJackedBlendTime) / (1.0f - fJackedBlendTime);
+			zBlend = Max(0.0f, m_pVehicleAnim->GetCurrentTime() / m_pVehicleAnim->GetTotalLength() - fJackedBlendTime) /
+				(1.0f - fJackedBlendTime);
 			// fall through
 		case 68:
 		case 82:
@@ -3304,7 +3306,9 @@ CPed::LineUpPedWithCar(uint32 phase)
 		case 123:
 			if (!multExtractedFromAnim) {
 				multExtractedFromAnim = true;
-				zBlend = Max(0.0f, m_pVehicleAnim->GetProgress() - fGetInBlendTime) / (1.0f - fGetInBlendTime);
+				zBlend =
+					Max(0.0f, m_pVehicleAnim->GetCurrentTime() / m_pVehicleAnim->GetTotalLength() - fGetInBlendTime) /
+					(1.0f - fGetInBlendTime);
 			}
 			// fall through
 		case 128:
@@ -3372,9 +3376,9 @@ CPed::LineUpPedWithCar(uint32 phase)
 			if (m_pVehicleAnim->GetAnimId() == 194 || m_pVehicleAnim->GetAnimId() == 195)
 				bikeBlend = 1.0f - seatPosMult;
 			else if (m_pVehicleAnim->GetAnimId() == 190 || m_pVehicleAnim->GetAnimId() == 191)
-				bikeBlend = Min(1.0f, 2.0f * m_pVehicleAnim->currentTime / m_pVehicleAnim->hierarchy->totalLength);
+				bikeBlend = Min(1.0f, 2.0f * m_pVehicleAnim->GetCurrentTime() / m_pVehicleAnim->GetTotalLength());
 			else if (m_pVehicleAnim->GetAnimId() == 192)
-				bikeBlend = m_pVehicleAnim->GetProgress();
+				bikeBlend = m_pVehicleAnim->GetCurrentTime() / m_pVehicleAnim->GetTotalLength();
 			else if (m_pVehicleAnim->GetAnimId() == 183)
 				bikeBlend = 1.0f;
 			else

@@ -1055,11 +1055,11 @@ CRunningScript::ProcessCommands600To699(int32 command)
 		return 0;
 	case COMMAND_CREATE_OBJECT_NO_OFFSET: {
 		CollectParameters(&m_nIp, 4);
-		int32 model = ScriptParams[0] >= 0 ? ScriptParams[0] : CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
-		//! GUESS: an empty macro (debug output of another build?): the original has a barrier for the first cse pass
-		//! here
-		do {
-		} while (0);
+		int32 model = ScriptParams[0];
+		if (ScriptParams[0] >= 0)
+			model = ScriptParams[0];
+		else
+			model = CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
 		CObject *pObject = new CObject(model, false);
 		pObject->ObjectCreatedBy = MISSION_OBJECT;
 		x = GET_FLOAT_PARAM(1);

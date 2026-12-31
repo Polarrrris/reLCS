@@ -2593,11 +2593,11 @@ CRunningScript::ProcessCommands200To299(int32 command)
 	case COMMAND_LOCATE_CHAR_IN_CAR_CHAR_3D: LocateCharCharCommand(command, &m_nIp); return 0;
 	case COMMAND_CREATE_OBJECT: {
 		CollectParameters(&m_nIp, 4);
-		int32 mi = ScriptParams[0] >= 0 ? ScriptParams[0] : CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
-		//! GUESS: an empty macro (debug output of another build?): the original has a barrier for the first cse pass
-		//! here
-		do {
-		} while (0);
+		int32 mi = ScriptParams[0];
+		if (ScriptParams[0] >= 0)
+			mi = ScriptParams[0];
+		else
+			mi = CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
 		CObject *pObject = new CObject(mi, false);
 		pObject->ObjectCreatedBy = MISSION_OBJECT;
 		x = GET_FLOAT_PARAM(1);

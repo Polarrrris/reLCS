@@ -105,7 +105,7 @@ CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, CVect
 	CVector vDist = TargetPos - Source;
 	m_vecClearGeometryVec = CVector(0.0f, 0.0f, 0.0f);
 	float fDistOnGround = vDist.Magnitude2D();
-	float fDist = vDist.Magnitude();
+	float fDist = Sqrt(vDist.MagnitudeSqr());
 
 	if (vDist.x != 0.0f || vDist.y != 0.0f)
 		Beta = CGeneral::GetATanOfXY(vDist.x, vDist.y);

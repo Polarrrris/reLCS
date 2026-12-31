@@ -902,7 +902,7 @@ CPickups::DoPickUpEffects(CEntity *entity)
 		if (maxDimension <= 0.0f)
 			return;
 
-		float scale = FMax(1.2f / maxDimension, 1.0f);
+		float scale = Max(1.0f, 1.2f / maxDimension);
 		scale = (scale - 1.0f) * 0.6f + 1.0f;
 		if (model == MI_MINIGUN || model == MI_MINIGUN2)
 			scale = 1.2f;

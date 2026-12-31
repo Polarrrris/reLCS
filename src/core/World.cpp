@@ -724,8 +724,11 @@ CWorld::TriggerExplosionSectorList(CPtrList &list, const CVector &position, floa
 				}
 				if (!e->GetIsStatic()) {
 					damageMultiplier = Min((radius - distance) * 2.0f / radius, 1.0f);
-					float impulse = damageMultiplier / 1400.0f;
-					CVector forceDir = diff * (power * e->m_fMass * impulse / Max(0.01f, distance));
+					// Both in one line, as the padding of the original shows
+					// clang-format off
+					float impulse = damageMultiplier / 1400.0f, force = power * e->m_fMass * impulse / Max(0.01f, distance);
+					// clang-format on
+					CVector forceDir = diff * force;
 					if (forceDir.z < 0.0f)
 						forceDir.z = 0.0f;
 					if (e == FindPlayerPed())
@@ -915,6 +918,8 @@ CWorld::Process()
 					}
 				}
 			}
+			do { //! GUESS: an empty macro, shown by the padding behind the loop
+			} while (0);
 		}
 		node = ms_listMovingEntityPtrs.first;
 		while (node) {

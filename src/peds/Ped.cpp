@@ -2546,7 +2546,7 @@ CPed::ProcessEntityCollision(CEntity *collidingEnt, CColPoint *collidingPoints)
 					CAnimBlendAssociation *fallAnim =
 						RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, ANIM_STD_FALL);
 					if (!bWasStanding &&
-						(((damage = speed = m_vecMoveSpeed.Magnitude2D()) > 0.66f && !bPushedAlongByCar) ||
+						(((damage = speed = Sqrt(m_vecMoveSpeed.MagnitudeSqr2D())) > 0.66f && !bPushedAlongByCar) ||
 							(m_vecMoveSpeed.z < -0.25f)) &&
 						m_pCollidingEntity != collidingEnt) {
 						float damage2 = 100.0f * Max(0.0f, speed - 0.25f);
@@ -2605,7 +2605,7 @@ CPed::ProcessEntityCollision(CEntity *collidingEnt, CColPoint *collidingPoints)
 					if (sphereNormal.z < 0.0f && sphereNormal.z > -1.0f)
 						sphereNormal.z = 0.0f;
 				} else {
-					normalLength = sphereNormal.Magnitude2D();
+					normalLength = Sqrt(sphereNormal.x * sphereNormal.x + sphereNormal.y * sphereNormal.y);
 					if (normalLength != 0.0f) {
 						sphereNormal.x = sphereNormal.x / normalLength;
 						sphereNormal.y = sphereNormal.y / normalLength;
@@ -5703,7 +5703,7 @@ CPed::SetFollowPathDynamic()
 
 	//! GUESS: not used, as width above; that so much code stood here is certain, what it was is not
 	float distToEntity = (m_followPathWalkAroundEnt->GetPosition() - GetPosition()).Magnitude();
-	float distToDest = (m_followPathDestPos - GetPosition()).Magnitude();
+	float distToDestSq = (m_followPathDestPos - GetPosition()).MagnitudeSqr();
 	int32 planeInFront = -1; // the last plane that the line enters
 	int32 planeBehind = -1;  // the last plane that it leaves
 	CVector lineStart = startPos;

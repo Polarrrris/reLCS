@@ -89,6 +89,14 @@ public:
 		z *= f;
 		return *this;
 	}
+	CVector &operator/=(float f)
+	{
+		float r = 1.0f / f;
+		x *= r;
+		y *= r;
+		z *= r;
+		return *this;
+	}
 	void Normalise()
 	{
 		float sqmag = MagnitudeSqr();
@@ -131,7 +139,7 @@ inline CVector
 operator/(const CVector &a, float f)
 {
 	float r = 1.0f / f;
-	return CVector(a.x * r, a.y * r, a.z * r);
+	return CVector(r * a.x, r * a.y, r * a.z);
 }
 inline float
 DotProduct(const CVector &a, const CVector &b)

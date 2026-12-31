@@ -23,7 +23,7 @@ With the Python package `capstone`, `-v` shows the instructions as text and not 
 | `MISSING` | a function of the table is not in its file (renamed, moved, or its parameters changed: the names in the table contain them) |
 | `NOT COMPILED` | the file has an error for this compiler |
 | `ADDRESS/DATA` | the instructions are the same, but a call, a variable or a value is another one |
-| `PADDING` | only with `-v`: only the `nop`s that the assembler adds are at other places. They show where a line of the source ends and which small functions are inline. 4,788 of the 4,992 functions have them at the same places so far, and the others don't count as an error yet |
+| `PADDING` | only with `-v`: only the `nop`s that the assembler adds are at other places. They show where a line of the source ends and which small functions are inline. 4,989 of the 4,992 functions have them at the same places so far, and the others don't count as an error yet |
 
 `functions.csv` holds address, number of instructions, file and name (as GCC 2.95 writes it) of each function, and its checksum.
 

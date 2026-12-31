@@ -1137,7 +1137,7 @@ CAutomobile::VehicleDamage(float impulse, uint16 damagedPiece)
 		}
 
 		if (GetStatus() == STATUS_PLAYER && impulse > 50.0f) {
-			uint8 freq = MinF(impulse * 800.0f / m_fMass + 100.0f, 250.0f);
+			uint8 freq = Min(250.0f, impulse * 800.0f / m_fMass + 100.0f);
 			uint16 dur = 40000 / freq;
 			CPad::GetPad(0)->StartShake(dur, freq);
 		}
@@ -2044,7 +2044,7 @@ CAutomobile::ProcessControl()
 			if (m_nWheelsOnGround == 0 && GetVehicleAppearance() != VEHICLE_APPEARANCE_PLANE &&
 				GetVehicleAppearance() != VEHICLE_APPEARANCE_HELI) {
 				float force = fAirControlForce;
-				force *= m_fTurnMass * Min(1.0f, 3000.0f / m_fTurnMass);
+				force *= m_fTurnMass * MinF(3000.0f / m_fTurnMass, 1.0f);
 				if (CPad::GetPad(0)->GetHandBrake()) {
 					float turnSpeed = DotProduct(m_vecTurnSpeed, GetUp());
 					if (turnSpeed < fAirControlMaxTurnSpeed && CPad::GetPad(0)->GetSteeringLeftRight() < 0.0f ||
@@ -2560,7 +2560,8 @@ CAutomobile::ProcessControl()
 				point.surfaceB.type = SURFACE_TARMAC;
 				float adhesion = CSurfaceTable::GetAdhesiveLimit(point);
 				float wheelTraction = traction * 4.0f;
-				f = Min(1.0f, fSteerLimitMult * wheelTraction * adhesion / SQR(fwdSpeed));
+				float sideForce = fSteerLimitMult * wheelTraction * adhesion;
+				f = Min(1.0f, sideForce / SQR(fwdSpeed));
 				f = Asin(f) / DEGTORAD(pHandling->fSteeringLock);
 				if (m_fSteerAngle < 0.0f && sideSpeed > 0.05f || m_fSteerAngle > 0.0f && sideSpeed < -0.05f ||
 					bIsHandbrakeOn)
@@ -3339,7 +3340,10 @@ CAutomobile::PreRender()
 			if (fumes > fumesLimit) {
 				CParticle::AddParticle(PARTICLE_EXHAUST_FUMES, pos1, dir1);
 				if (pHandling->Flags & HANDLING_DBL_EXHAUST)
-					CParticle::AddParticle(PARTICLE_EXHAUST_FUMES, pos2, dir2);
+					//! GUESS: a macro, shown by the padding behind the call
+					do {
+						CParticle::AddParticle(PARTICLE_EXHAUST_FUMES, pos2, dir2);
+					} while (0);
 
 				static float extraFumesLimit = 0.5f;
 				if (m_fGasPedal > extraFumesLimit && m_nCurrentGear < 3) {

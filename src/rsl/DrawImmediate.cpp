@@ -174,7 +174,8 @@ ClipPolygon(const cVertex2D *vertices, const uint16 *indices, int32 *num) // 0x2
 				*out++ = *in;
 				Interpolate(in, next, out++, distance1 / (distance1 - distance2));
 			} else if (outside1 && !outside2) {
-				Interpolate(in, next, out++, distance1 / (distance1 - distance2));
+				Interpolate(in, next, out, distance1 / (distance1 - distance2));
+				out++;
 			} else if (!outside1 && !outside2)
 				*out++ = *in;
 		}

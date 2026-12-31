@@ -749,10 +749,8 @@ CWaterLevel::CalcWaves()
 	float camX = camMat->at.x, camY = camMat->at.y;
 	float dirA = fNormMult + fNormalDirectionScalar1 * Abs(camX + camY);
 	float dirB = fNormMultB + fNormalDirectionScalar2 * Abs(camY - camX);
-	float windA = CWeather::WindClipped * 0.4f + 0.2f;
-	float windB = CWeather::WindClipped * 0.2f + 0.1f;
-	float normA = dirA * windA * (WATER_TWOPI / 16.0f);
-	float normB = dirB * windB * (WATER_TWOPI / (fEnvScale * 16.0f));
+	float normA = dirA * (CWeather::WindClipped * 0.4f + 0.2f) * (WATER_TWOPI / 16.0f);
+	float normB = dirB * (CWeather::WindClipped * 0.2f + 0.1f) * (WATER_TWOPI / (fEnvScale * 16.0f));
 
 	msWavyWaterModel->Open();
 	float fx = 0.0f;
@@ -867,9 +865,9 @@ CWaterLevel::RenderBoatWakes()
 		for (int16 wake = 1; wake < pBoat->m_nNumWakePoints; wake++) {
 			bool bRender = true;
 
-			fSizeB = (fSize + wake * 0.19f -
-						 fWakeLifeTimeMult * MaxF(CBoat::WAKE_LIFETIME - pBoat->m_afWakePointLifeTime[wake], 0.0f)) /
-				CBoat::MIN_WAKE_INTERVAL;
+			fSizeB = fSize + wake * 0.19f -
+				fWakeLifeTimeMult * MaxF(CBoat::WAKE_LIFETIME - pBoat->m_afWakePointLifeTime[wake], 0.0f);
+			fSizeB /= CBoat::MIN_WAKE_INTERVAL;
 			if (fSizeB < 0.0f)
 				fSizeB = 1.0f;
 

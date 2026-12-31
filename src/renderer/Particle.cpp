@@ -404,7 +404,7 @@ CParticle::AddParticlesAlongLine(tParticleType type, const CVector &vecStart, co
 {
 	CVector vecStep = vecEnd - vecStart;
 	int32 numParticles = Max(1.0f, vecStep.Magnitude() / fPower);
-	vecStep *= 1.0f / (float)numParticles;
+	vecStep /= numParticles;
 
 	for (int32 i = 0; i < numParticles; i++) {
 		CVector vecPos;

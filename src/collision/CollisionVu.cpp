@@ -343,7 +343,8 @@ CCollision::IsStoredPolyStillValidVerticalLine(const CVector &pos, float z, CCol
 	p1.z = z;
 	CVuVector plane, pnt;
 	plane = CrossProduct(poly->vert2 - poly->vert0, poly->vert1 - poly->vert0);
-	plane.Normalise();
+	float scale = 1.0f / Sqrt(plane.MagnitudeSqr());
+	plane *= scale;
 	plane.w = DotProduct(plane, poly->vert0);
 	LineToTriangleCollision(
 		p0, p1, *(CVuVector *)&poly->vert0, *(CVuVector *)&poly->vert1, *(CVuVector *)&poly->vert2, plane);

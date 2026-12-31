@@ -26,13 +26,15 @@ CCurves::CalcCurvePoint(const CVector *p1, const CVector *p2, const CVector *dir
 	float t2 = __builtin_fabsf(dir2->x * (p1->x - p2->x) + dir2->y * (p1->y - p2->y));
 	float sum = t1 + t2;
 	if (t1 > t2) {
-		float coef = (sum - 2.0f * t2) / sum;
+		float dist = sum - 2.0f * t2;
+		float coef = dist / sum;
 		if (between < coef)
 			curveCoef = 0.0f;
 		else
 			curveCoef = 0.5f - 0.5f * cosf((between - coef) * (sum / (2.0f * t2)) * 3.1415f);
 	} else {
-		float coef = 2.0f * t1 / sum;
+		float dist = 2.0f * t1;
+		float coef = dist / sum;
 		if (coef < between)
 			curveCoef = 1.0f;
 		else

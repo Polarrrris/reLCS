@@ -2812,7 +2812,7 @@ CCarCtrl::SteerAIBoatWithPhysicsAttackingPlayer(
 	float projection = Min(distanceToPlayer / 20.0f, 2.0f);
 	float forwardX = pVehicle->GetForward().x;
 	float forwardY = pVehicle->GetForward().y;
-	float length = Sqrt(forwardX * forwardX + forwardY * forwardY);
+	float length = sqrtf(forwardX * forwardX + forwardY * forwardY);
 	if (length != 0.0f) {
 		forwardX /= length;
 		forwardY /= length;
@@ -3480,9 +3480,9 @@ CCarCtrl::WeaveForOtherCar(
 	float widthProjection = Abs(Cos(angleDiff) * maxA.x);
 	CVector &maxB = pOtherCar->GetColModel()->boundingBox.max;
 	float lenProjection = Abs(Sin(angleDiff) * maxB.y);
-	float lengthToEvade =
-		(2.0f * (widthProjection + lenProjection) + 1.2f * 2.0f * pVehicle->GetColModel()->boundingBox.max.x) /
-		distance;
+	float widthToEvade =
+		2.0f * (widthProjection + lenProjection) + 1.2f * 2.0f * pVehicle->GetColModel()->boundingBox.max.x;
+	float lengthToEvade = widthToEvade / distance;
 	float diffToLeftAngle = CGeneral::LimitRadianAngle(angleBetweenVehicles - *pAngleToWeaveLeft);
 	diffToLeftAngle = Abs(diffToLeftAngle);
 	lengthToEvade /= 2.0f;

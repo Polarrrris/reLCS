@@ -1136,12 +1136,11 @@ cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 					if (params.m_pTransmission->fMaxVelocity > 0.0f) {
 						if (isMoped || isGolfCart)
 							modificator =
-								MinF(Abs(params.m_fVelocityChange / params.m_pTransmission->fMaxVelocity), 1.0f);
+								Min(1.0f, Abs(params.m_fVelocityChange / params.m_pTransmission->fMaxVelocity));
 						else if (currentGear != 0) {
-							modificator = MinF((params.m_fVelocityChange -
-												   params.m_pTransmission->Gears[currentGear].fShiftDownVelocity) /
-									params.m_pTransmission->fMaxVelocity * 2.5f,
-								1.0f);
+							float shift = params.m_pTransmission->Gears[currentGear].fShiftDownVelocity;
+							modificator = MinF(
+								(params.m_fVelocityChange - shift) / params.m_pTransmission->fMaxVelocity * 2.5f, 1.0f);
 							if (traction == 0.0f && params.m_pVehicle->GetStatus() != STATUS_SIMPLE &&
 								params.m_fVelocityChange < params.m_pTransmission->Gears[1].fShiftUpVelocity)
 								traction = 0.7f;
@@ -1567,7 +1566,7 @@ cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle *veh
 			else if (params.m_VehicleType == VEHICLE_TYPE_BIKE)
 				gasPedalAudio = 0.0f;
 			else
-				gasPedalAudio = MinF(params.m_fVelocityChange / params.m_pTransmission->fMaxReverseVelocity, 1.0f);
+				gasPedalAudio = Min(1.0f, params.m_fVelocityChange / params.m_pTransmission->fMaxReverseVelocity);
 			if (gasPedalAudio < 0.0f)
 				gasPedalAudio = 0.0f;
 			*gasPedalAudioPtr = gasPedalAudio;

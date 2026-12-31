@@ -47,7 +47,15 @@ float asinf(float);
 float acosf(float);
 float atan2f(float y, float x);
 float atanf(float);
+#ifdef LCS_PC
 float sqrtf(float);
+#else
+inline float
+sqrtf(float x)
+{
+	return __builtin_sqrtf(x);
+}
+#endif
 float fmodf(float, float);
 float floorf(float);
 float ceilf(float);
@@ -178,17 +186,17 @@ Tan(float x)
 inline float
 Sqrt(float x)
 {
-	return sqrtf(x);
+	return __builtin_sqrtf(x);
 }
 inline float
 RecipSqrt(float x)
 {
-	return 1.0f / sqrtf(x);
+	return 1.0f / __builtin_sqrtf(x);
 }
 inline float
 RecipSqrt(float x, float y)
 {
-	return x / sqrtf(y);
+	return x / __builtin_sqrtf(y);
 }
 template<class T> inline T
 MinR(const T &a, const T &b)

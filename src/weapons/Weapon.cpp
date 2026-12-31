@@ -552,7 +552,7 @@ CWeapon::FireMelee(CEntity *shooter, CVector &fireSource)
 		}
 
 		if (nearPed->GetIsOnScreen()) {
-			CVector dir = (1.0f / (collisionDist.Magnitude() * 10.0f)) * collisionDist;
+			CVector dir = collisionDist / (collisionDist.Magnitude() * 10.0f);
 
 			CParticle::AddParticle(PARTICLE_BLOOD, bloodPos, dir);
 			CParticle::AddParticle(PARTICLE_BLOOD, bloodPos, dir);
@@ -1286,8 +1286,8 @@ CWeapon::DoBulletImpact(
 				float distWithAim = aimDir.Magnitude();
 				float distWithBullet = bulletDir.Magnitude();
 				if (distWithAim > 0.1f && distWithBullet > 0.1f) {
-					aimDir *= 1.0f / distWithAim;
-					bulletDir *= 1.0f / distWithBullet;
+					aimDir /= distWithAim;
+					bulletDir /= distWithBullet;
 					float aimAndBulletAngle = DotProduct(aimDir, bulletDir);
 					if (aimAndBulletAngle > 0.35f)
 						aimAndBulletAngle = Acos(aimAndBulletAngle);
@@ -1484,7 +1484,7 @@ CWeapon::DoBulletImpact(
 
 				CVector dist = point->point - *source;
 				float distMagnitude = dist.Magnitude();
-				CVector smokePos = point->point - 1.0f / distMagnitude * (Max(0.2f, distMagnitude * 0.1f) * dist);
+				CVector smokePos = point->point - Max(0.2f, distMagnitude * 0.1f) * dist / distMagnitude;
 
 				smokePos.x += CGeneral::GetRandomNumberInRange(-0.2f, 0.2f);
 				smokePos.y += CGeneral::GetRandomNumberInRange(-0.2f, 0.2f);
@@ -1668,8 +1668,8 @@ CWeapon::DoShotgunFire(eWeaponType weaponType, float shooterAngle, CEntity *shoo
 					float distWithAim = aimDir.Magnitude();
 					float distWithBullet = bulletDir.Magnitude();
 					if (distWithAim > 0.1f && distWithBullet > 0.1f) {
-						aimDir *= 1.0f / distWithAim;
-						bulletDir *= 1.0f / distWithBullet;
+						aimDir /= distWithAim;
+						bulletDir /= distWithBullet;
 						float aimAndBulletAngle = DotProduct(aimDir, bulletDir);
 						if (aimAndBulletAngle > 0.35f)
 							aimAndBulletAngle = Acos(aimAndBulletAngle);
@@ -2044,7 +2044,7 @@ CWeapon::FireAreaEffect(CEntity *shooter, CVector *fireSource)
 		CVector camSource;
 		TheCamera.Find3rdPersonCamTargetVector(info->m_fRange, source, camSource, target);
 		dir = target - camSource;
-		dir = dir * (1.0f / info->m_fRange);
+		dir = dir / info->m_fRange;
 	} else {
 		float angle = heading * 0.017453216f;
 		dir.x = -Sin(angle) * 0.5f;
@@ -2588,9 +2588,10 @@ CWeapon::DoDriveByAutoAiming(CEntity *driver, CVehicle *vehicle, CVector *source
 		if (driver != victim && state != PED_DIE && state != PED_DEAD &&
 			(!victim->IsPed() || victim->m_attachedTo != vehicle)) {
 			float pedDist = CCollision::DistToLine(source, target, &victim->GetPosition());
-			if (vehicle->GetModelIndex() == MI_HUNTER || (uint32)vehicle->GetModelIndex() == (uint32)-986)
-				pedDist /= MaxOp(Distance(peds[i]->GetPosition(), vehicle->GetPosition()), 5.0f);
-			else
+			if (vehicle->GetModelIndex() == MI_HUNTER || (uint32)vehicle->GetModelIndex() == (uint32)-986) {
+				float vehicleDist = MaxOp(Distance(peds[i]->GetPosition(), vehicle->GetPosition()), 5.0f);
+				pedDist /= vehicleDist;
+			} else
 				pedDist += Distance(peds[i]->GetPosition(), driver->GetPosition()) * 0.15f;
 
 			CVector aim = *target - *source;
@@ -2679,12 +2680,13 @@ CWeapon::Update(int32 audioEntity, CPed *pedToAdjustSound)
 				case ASSOCGRP_M60: soundStart = fReloadAnimSampleFraction[4]; break;
 				default: break;
 				}
-				if (reloadAssoc->GetProgress() >= soundStart &&
-					(reloadAssoc->currentTime - reloadAssoc->timeStep) / reloadAssoc->hierarchy->totalLength <
+				if (reloadAssoc->GetCurrentTime() / reloadAssoc->GetTotalLength() >= soundStart &&
+					(reloadAssoc->GetCurrentTime() - reloadAssoc->GetTimeStep()) / reloadAssoc->GetTotalLength() <
 						soundStart)
 					DMAudio.PlayOneShot(audioEntity, SOUND_WEAPON_RELOAD, (uint32)m_eWeaponType);
 
-				if (CTimer::GetTimeInMilliseconds() > m_nTimer && reloadAssoc->GetProgress() < 0.9f)
+				if (CTimer::GetTimeInMilliseconds() > m_nTimer &&
+					reloadAssoc->currentTime / reloadAssoc->hierarchy->totalLength < 0.9f)
 					m_nTimer = CTimer::GetTimeInMilliseconds();
 			} else {
 				uint32 timePassed = m_nTimer - CWeaponInfo::ms_aReloadSampleTime[m_eWeaponType];

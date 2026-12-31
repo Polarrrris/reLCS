@@ -282,7 +282,8 @@ CShadows::StoreShadowForVehicle(CVehicle *vehicle, VEH_SHD_TYPE type)
 			if (dist < drawDist * 0.75f)
 				strength = pTimeCycle->GetShadowStrength();
 			else
-				strength = pTimeCycle->GetShadowStrength() * (1.0f - (dist - drawDist * 0.75f) / (drawDist * 0.25f));
+				strength =
+					pTimeCycle->m_nCurrentShadowStrength * (1.0f - (dist - drawDist * 0.75f) / (drawDist * 0.25f));
 
 			uint32 model = vehicle->GetModelIndex();
 			CColModel *colModel = CModelInfo::GetColModel(model);

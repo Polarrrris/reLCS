@@ -41,8 +41,7 @@ cHandlingDataMgr::ConvertDataToGameUnits(tHandlingData *handling)
 		velocity -= 0.01f;
 		a = handling->Transmission.fEngineAcceleration * 0.16666669f;
 		if (handling->fDragMult < 0.01f) {
-			float drag = handling->fDragMult * velocity * velocity;
-			b = -velocity * (1.0f / (drag + 1.0f) - 1.0f);
+			b = -velocity * (1.0f / (handling->fDragMult * velocity * velocity + 1.0f) - 1.0f);
 		} else {
 			float drag = velocity * velocity * 0.0005f;
 			b = drag * handling->fDragMult;

@@ -13,8 +13,8 @@ CalcScreenCoors(const CVector &in, CVector *out, float *outw, float *outh)
 		out->y *= 448.0f * recip;
 		*outw = 640.0f * recip;
 		*outh = 448.0f * recip;
-		*outw *= 70.0f / CDraw::ms_fFOV;
-		*outh *= 70.0f / CDraw::ms_fFOV;
+		*outw *= 70.0f / CDraw::GetFOV();
+		*outh *= 70.0f / CDraw::GetFOV();
 		return true;
 	}
 	return false;

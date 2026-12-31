@@ -1978,7 +1978,7 @@ CPed::FightHitPed(CPhysical *entity, CVector &touchPoint, CVector &dir, int16 pi
 	}
 
 	if (weaponInfo->m_AnimToPlay == ASSOCGRP_KNIFE && m_curFightMove >= FIGHTMOVE_MELEE1 && victim->GetIsOnScreen()) {
-		dir *= 1.0f / (20.0f * dir.Magnitude());
+		dir /= 20.0f * dir.Magnitude();
 		if (m_curFightMove == FIGHTMOVE_MELEE1)
 			dir += -particleRightLen * GetRight() + particleUpLen * GetUp();
 		else if (m_curFightMove == FIGHTMOVE_MELEE2)
@@ -1994,7 +1994,7 @@ CPed::FightHitPed(CPhysical *entity, CVector &touchPoint, CVector &dir, int16 pi
 			CParticle::AddParticle((tParticleType)74, bloodPos, CVector(0.0f, 0.0f, 0.0f), NULL, 0.0f, 0, 0, 0, 0);
 	} else if ((tFightMoves[m_curFightMove].hitLevel > HITLEVEL_MEDIUM || fightingWithWeapon) &&
 		victim->GetIsOnScreen()) {
-		dir *= 1.0f / (10.0f * dir.Magnitude());
+		dir /= 10.0f * dir.Magnitude();
 		for (int16 i = 0; i < 4; i++)
 			CParticle::AddParticle(PARTICLE_BLOOD, bloodPos, dir, NULL, 0.0f, 0, 0, 0, 0);
 	}
@@ -3122,7 +3122,8 @@ CPed::KillPedWithCar(CPhysical *entity, float impulse)
 					carHighestZ = highest.z;
 					carLength = CModelInfo::ms_modelInfoPtrs[car->GetModelIndex()]->GetColModel()->boundingBox.max.y;
 				}
-				float jumpSpeed = (carHighestZ - GetPosition().z) / (carLength / car->m_vecMoveSpeed.Magnitude());
+				float time = carLength / car->m_vecMoveSpeed.Magnitude();
+				float jumpSpeed = (carHighestZ - GetPosition().z) / time;
 				jumpSpeed *= (CGeneral::GetRandomNumber() & 0xFF) * 0.002f + 1.5f;
 				distVec = car->m_vecMoveSpeed;
 				distVec.Normalise();

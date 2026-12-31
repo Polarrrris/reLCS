@@ -688,7 +688,7 @@ CPlayerPed::SetRealMoveAnim()
 						curRunAssoc->blendDelta = 8.0f;
 					}
 				} else if (m_fMoveSpeed < 0.4f) {
-					if (curSprintAssoc->GetProgress() < 0.5f) {
+					if (curSprintAssoc->currentTime / curSprintAssoc->hierarchy->totalLength < 0.5f) {
 						curRunStopAssoc = CAnimManager::AddAnimation(GetClump(), ASSOCGRP_STD, ANIM_STD_RUNSTOP1);
 						curRunStopAssoc->blendAmount = 1.0f;
 						curRunStopAssoc->SetDeleteCallback(RestoreHeadingRateCB, this);

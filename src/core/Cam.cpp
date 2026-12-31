@@ -2354,7 +2354,8 @@ CCam::Process_FollowPed_SA(const CVector &cameraTarget, float, float, float)
 	else if (TargetBeta < Beta - PI)
 		TargetBeta += TWOPI;
 	Change = 0.0f;
-	float BetaInput = (TargetBeta - Beta) / MaxOp(CTimer::GetTimeStep(), 1.0f);
+	float TimeStep = MaxOp(CTimer::GetTimeStep(), 1.0f);
+	float BetaInput = (TargetBeta - Beta) / TimeStep;
 
 	if (StandMult != 0.0f || (gFollowPedGoBehind && player->bIsStanding)) {
 		BetaRate = MinA(1.0f, BetaRate);

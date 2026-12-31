@@ -153,7 +153,8 @@ CSprite::RenderBufferedOneXLUSprite(
 			ys[i] = 0.0f;
 		}
 		if (ys[i] > SCREEN_HEIGHT) {
-			vs[i] = 1.0f - (ys[i] - SCREEN_HEIGHT) * 0.5f / h;
+			float below = ys[i] - SCREEN_HEIGHT;
+			vs[i] = 1.0f - below * 0.5f / h;
 			ys[i] = SCREEN_HEIGHT;
 		}
 	}
@@ -237,7 +238,8 @@ CSprite::RenderOneXLUSprite(
 			ys[i] = 0.0f;
 		}
 		if (ys[i] > SCREEN_HEIGHT) {
-			vs[i] = 1.0f - (ys[i] - SCREEN_HEIGHT) * 0.5f / h;
+			float below = ys[i] - SCREEN_HEIGHT;
+			vs[i] = 1.0f - below * 0.5f / h;
 			ys[i] = SCREEN_HEIGHT;
 		}
 	}
