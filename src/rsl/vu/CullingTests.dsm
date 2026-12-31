@@ -1,0 +1,161 @@
+; The program of vector unit 0 that tests whether spheres and boxes can be seen. cDisplay's gCullingProgram loads it to
+; 0x180, VuTest.cpp starts it with vcallmsr. Names ours
+; vi15 is the address of the data: three times 12 planes, relative to the camera, in the world and in the space of the
+; model. Four planes are kept together: x, y, z of the normals and the distances
+
+	.global vu0TestSphere, vu0TestSphere2, vu0TestBox, vu0TestBox2, vu0SetPlanes, vu0SetView, vu0SetWorld, vu0End
+
+	.vudata
+vu0Planes:
+	.space 576
+
+	.text
+; vf01 centre and radius. vi01: planes with the whole sphere on their positive side, vi02: on their negative side
+; one bit for each plane, 16 is the lowest
+; planes in the world
+vu0TestSphere:
+	nop								b sphere_begin
+	nop								iaddiu vi04, vi15, 0xc
+
+; planes in the space of the model
+vu0TestSphere2:
+	nop								iaddiu vi04, vi15, 0x18
+sphere_begin:
+	mulx.xyzw vf31, vf00, vf00x		iadd vi01, vi00, vi00
+	addw.xyzw vf31, vf31, vf00w		iadd vi02, vi00, vi00
+	nop								iaddiu vi03, vi00, 3
+	nop								iaddiu vi05, vi00, 0xf0
+sphere_loop:
+	nop								lqi.xyzw vf02, (vi04++)
+	nop								lqi.xyzw vf03, (vi04++)
+	nop								lqi.xyzw vf04, (vi04++)
+	nop								lqi.xyzw vf05, (vi04++)
+	mulax.xyzw acc, vf02, vf01x		iadd vi01, vi01, vi01
+	madday.xyzw acc, vf03, vf01y	iadd vi01, vi01, vi01
+	maddaz.xyzw acc, vf04, vf01z	iadd vi01, vi01, vi01
+	; vf06 distances of the centre from four planes
+	maddw.xyzw vf06, vf05, vf00w	iadd vi01, vi01, vi01
+	mulaw.xyzw acc, vf31, vf01w		iadd vi02, vi02, vi02
+	; radius - distance, distance + radius
+	msubw.xyzw vf07, vf06, vf00w	iadd vi02, vi02, vi02
+	nop								iadd vi02, vi02, vi02
+	nop								iadd vi02, vi02, vi02
+	mulaw.xyzw acc, vf06, vf00w		nop
+	; the MAC flags hold the signs of the last result but three
+	maddw.xyzw vf08, vf31, vf01w	fmand vi06, vi05
+	nop								ior vi01, vi01, vi06
+	nop								isubiu vi03, vi03, 1
+	nop								nop
+	nop								fmand vi06, vi05
+	nop								ibne vi03, vi00, sphere_loop
+	nop								ior vi02, vi02, vi06
+	nop[e]							nop
+	nop								nop
+
+; vf01 smallest corner, vf02 largest. vi01: planes with a corner on their negative side, vi02: with all corners there
+vu0TestBox:
+	nop								b box_begin
+	nop								iaddiu vi04, vi15, 0xc
+vu0TestBox2:
+	nop								iaddiu vi04, vi15, 0x18
+box_begin:
+	mulx.xyzw vf31, vf00, vf00x		iadd vi01, vi00, vi00
+	sub.xyz vf02, vf02, vf01		iadd vi02, vi00, vi00
+	nop								iaddiu vi03, vi00, 3
+	nop								iaddiu vi05, vi00, 0xf0
+	nop								lqi.xyzw vf03, (vi04++)
+	nop								lqi.xyzw vf04, (vi04++)
+	nop								lqi.xyzw vf05, (vi04++)
+	nop								lqi.xyzw vf06, (vi04++)
+box_loop:
+	mulax.xyzw acc, vf03, vf01x		iadd vi01, vi01, vi01
+	madday.xyzw acc, vf04, vf01y	iadd vi01, vi01, vi01
+	maddaz.xyzw acc, vf05, vf01z	iadd vi01, vi01, vi01
+	maddw.xyzw vf07, vf06, vf00w	iadd vi01, vi01, vi01
+	; how far the distances change along each edge
+	mulx.xyzw vf08, vf03, vf02x		iadd vi02, vi02, vi02
+	muly.xyzw vf09, vf04, vf02y		iadd vi02, vi02, vi02
+	mulz.xyzw vf10, vf05, vf02z		iadd vi02, vi02, vi02
+	nop								iadd vi02, vi02, vi02
+	; the nearest corner takes the negative changes, the farthest one the positive changes
+	mini.xyzw vf11, vf08, vf31		nop
+	mini.xyzw vf12, vf09, vf31		nop
+	mini.xyzw vf13, vf10, vf31		nop
+	max.xyzw vf14, vf08, vf31		nop
+	max.xyzw vf15, vf09, vf31		nop
+	max.xyzw vf16, vf10, vf31		nop
+	mulaw.xyzw acc, vf07, vf00w		lqi.xyzw vf03, (vi04++)
+	maddaw.xyzw acc, vf11, vf00w	lqi.xyzw vf04, (vi04++)
+	maddaw.xyzw acc, vf12, vf00w	lqi.xyzw vf05, (vi04++)
+	maddw.xyzw vf17, vf13, vf00w	lqi.xyzw vf06, (vi04++)
+	mulaw.xyzw acc, vf07, vf00w		nop
+	maddaw.xyzw acc, vf14, vf00w	nop
+	maddaw.xyzw acc, vf15, vf00w	nop
+	maddw.xyzw vf18, vf16, vf00w	fmand vi06, vi05
+	nop								ior vi01, vi01, vi06
+	nop								isubiu vi03, vi03, 1
+	nop								nop
+	nop								fmand vi07, vi05
+	nop								ibne vi03, vi00, box_loop
+	nop								ior vi02, vi02, vi07
+	nop[e]							nop
+	nop								nop
+
+; vf01 ... vf12: the planes relative to the camera
+vu0SetPlanes:
+	nop								sq.xyzw vf01, 0(vi15)
+	nop								sq.xyzw vf02, 1(vi15)
+	nop								sq.xyzw vf03, 2(vi15)
+	nop								sq.xyzw vf04, 3(vi15)
+	nop								sq.xyzw vf05, 4(vi15)
+	nop								sq.xyzw vf06, 5(vi15)
+	nop								sq.xyzw vf07, 6(vi15)
+	nop								sq.xyzw vf08, 7(vi15)
+	nop								sq.xyzw vf09, 8(vi15)
+	nop								sq.xyzw vf10, 9(vi15)
+	nop								sq.xyzw vf11, 10(vi15)
+	nop[e]							nop
+	nop								sq.xyzw vf12, 11(vi15)
+
+; brings the planes from the camera into the world. vf01 ... vf04: the matrix
+vu0SetView:
+	nop								iaddiu vi01, vi15, 0
+	nop								iaddiu vi02, vi15, 0xc
+	nop								b planes_loop
+	nop								iaddiu vi03, vi00, 3
+
+; brings the planes from the world into the space of the model
+vu0SetWorld:
+	nop								iaddiu vi01, vi15, 0xc
+	nop								iaddiu vi02, vi15, 0x18
+	nop								iaddiu vi03, vi00, 3
+planes_loop:
+	nop								lqi.xyzw vf05, (vi01++)
+	nop								lqi.xyzw vf06, (vi01++)
+	nop								lqi.xyzw vf07, (vi01++)
+	nop								lqi.xyzw vf08, (vi01++)
+	mulax.xyzw acc, vf05, vf01x		nop
+	madday.xyzw acc, vf06, vf01y	nop
+	maddaz.xyzw acc, vf07, vf01z	nop
+	maddw.xyzw vf13, vf08, vf01w	nop
+	mulax.xyzw acc, vf05, vf02x		nop
+	madday.xyzw acc, vf06, vf02y	nop
+	maddaz.xyzw acc, vf07, vf02z	nop
+	maddw.xyzw vf14, vf08, vf02w	nop
+	mulax.xyzw acc, vf05, vf03x		nop
+	madday.xyzw acc, vf06, vf03y	nop
+	maddaz.xyzw acc, vf07, vf03z	nop
+	maddw.xyzw vf15, vf08, vf03w	nop
+	mulax.xyzw acc, vf05, vf04x		nop
+	madday.xyzw acc, vf06, vf04y	nop
+	maddaz.xyzw acc, vf07, vf04z	nop
+	maddw.xyzw vf16, vf08, vf04w	isubiu vi03, vi03, 1
+	nop								sqi.xyzw vf13, (vi02++)
+	nop								sqi.xyzw vf14, (vi02++)
+	nop								sqi.xyzw vf15, (vi02++)
+	nop								ibne vi03, vi00, planes_loop
+	nop								sqi.xyzw vf16, (vi02++)
+	nop[e]							nop
+	nop								nop
+	.align 4
+vu0End:

@@ -1,4 +1,4 @@
-// Film player: the decoded pictures on their way to the screen (0x288c80-0x288e50). Names ours
+// Film player: the decoded pictures on their way to the screen (0x22ece0-0x22eeb0). Names ours
 #include "movie.h"
 
 void

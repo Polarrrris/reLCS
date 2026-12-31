@@ -542,9 +542,9 @@ public:
 		__copy_trivial(first, last, result);
 		return result;
 	}
-	void reserve(uint32 n); // a function in the original (0x472520 for pointers)
+	void reserve(uint32 n); // a function in the original (0x1925D0 for pointers)
 	void insert(iterator position, uint32 n, const T &x) { _M_fill_insert(position, n, x); }
-	// a function in the original (0x47A4F0 for pointers)
+	// a function in the original (0x192738 for pointers)
 	void _M_fill_insert(iterator position, uint32 n, const T &x);
 	void _M_insert_overflow(T *position, const T &x, const __false_type &, uint32 fill_len, bool atend)
 	{
@@ -757,7 +757,7 @@ __lower_bound(T *first, T *last, const V &val, Compare comp, Distance *)
 template<class T> struct _Stl_prime {
 	static const uint32 _M_list[28];
 }; // sizes of a hash table
-template<class T> const uint32 _Stl_prime<T>::_M_list[28] = { // 0x4CD038
+template<class T> const uint32 _Stl_prime<T>::_M_list[28] = { // 0x3ADF38
 	53, 97, 193, 389, 769, 1543, 3079, 6151, 12289, 24593, 49157, 98317, 196613, 393241, 786433, 1572869, 3145739,
 	6291469, 12582917, 25165843, 50331653, 100663319, 201326611, 402653189, 805306457, 1610612741, 3221225473u,
 	4294967291u

@@ -1,0 +1,56 @@
+; Stage of the vertex programs for the water: one colour, more or less transparent with the distance (cFadeStage)
+; Names ours. Data: 0 colour, 1 slope, offset, smallest and largest alpha
+
+	.global gFadeFunctions
+	.global vuFadeCode, StageFade, vuFadeCodeEnd
+
+	.vudata
+	.global vuFadeData, vuFadeDataEnd
+vuFadeData:
+	.space 32
+vuFadeDataEnd:
+	.include "vudata.inc"
+
+	.data
+	.align 3
+gFadeFunctions:
+	.word StageFade, -1
+
+	.text
+; vi02 output, vi03 number of vertices, then the last output
+vuFadeCode:
+StageFade:
+	nop								xtop vi02
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi04, vi02
+	nop								ilw.x vi03, vuDataVertexFormat(vi00)
+	nop								iadd vi03, vi03, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								iaddiu vi02, vi02, 1
+	nop								ilw.z vi03, -1(vi03)
+	nop								isubiu vi03, vi03, 1
+	nop								iadd vi04, vi03, vi03
+	nop								iadd vi04, vi02, vi04
+	nop								iadd vi03, vi04, vi03
+	nop								lq.xyzw vf31, 0(vi01)
+	nop								lq.xyzw vf30, 1(vi01)
+	mulx.w vf27, vf00, vf30x		nop
+	muly.w vf28, vf00, vf30y		nop
+	mulz.w vf29, vf00, vf30z		nop
+
+; alpha = depth * slope + offset between the two limits
+fade_loop:
+	nop								lq.w vf01, 0(vi02)
+	mulaw.w acc, vf27, vf01w		nop
+	maddw.w vf02, vf28, vf00w		nop
+	max.w vf03, vf02, vf29			nop
+	mini.w vf04, vf03, vf30			nop
+	ftoi0.w vf05, vf04				nop
+	nop								move.xyz vf05, vf31
+	nop								sq.xyzw vf05, 1(vi02)
+	nop								ibne vi03, vi02, fade_loop
+	nop								iaddiu vi02, vi02, 3
+	nop								jr vi15
+	nop								nop
+vuFadeCodeEnd:

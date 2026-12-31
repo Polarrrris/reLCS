@@ -74,6 +74,10 @@ union sMpegCallbackData {
 	int type;
 	struct {
 		int type;
+		char *message;
+	} m_error;
+	struct {
+		int type;
 		uint8 *header, *data;
 		uint32 length;
 		int64 pts, dts;
@@ -85,98 +89,98 @@ union sMpegCallbackData {
 };
 typedef int (*tMpegCallback)(sMpeg *, sMpegCallbackData *, void *);
 extern "C" {
-// 46a530, 46cb70, 46cbf8, 46cce0
+// 3804c8, 382b08, 382b90, 382c78
 void sceSifInitRpc(int mode);
 int sceSifInitIopHeap();
 void *sceSifAllocIopHeap(int size);
 int sceSifFreeIopHeap(void *p);
 unsigned int sceSifSetDma(sSifDma *dma, int num);
-int sceSifDmaStat(unsigned int id); // 467a60, 467a40
-	// 46bd30, 46bfc0, 46c378, 46c138
+int sceSifDmaStat(unsigned int id); // 37da20, 37da00
+	// 381cc8, 381f58, 382310, 3820d0
 int sceOpen(const char *name, int mode, ...);
 int sceClose(int fd);
 int sceRead(int fd, void *buffer, int size);
 int sceLseek(int fd, int offset, int whence);
-// 44ed60, 44f068, 44f040, 44e480
+// 366038, 366340, 366318, 365758
 int sceCdDiskReady(int mode);
 int sceCdStatus();
 int sceCdGetDiskType();
 void *sceCdSearchFile(sCdFile *file, const char *name);
-// 44f2c0, 44f2f0, 44f338, 44f370
+// 366598, 3665c8, 366610, 366648
 int sceCdStInit(uint32 num, uint32 banks, uint32 iopBuffer);
 int sceCdStStart(uint32 lsn, sCdMode *mode);
 int sceCdStStop();
 int sceCdStRead(uint32 num, uint32 *buffer, uint32 mode, uint32 *error);
 int sceSdRemoteInit();
-int sceSdRemote(int wait, int function, ...); // 45c1d8, 45c298
-	// 447548, 447670, 447dd8, 4475e8
+int sceSdRemote(int wait, int function, ...); // 3734a8, 373568
+	// 35e820, 35e948, 35f0b0, 35e8c0
 void sceGsResetPath();
 void sceGsResetGraph(short mode, short interlace, short out, short ffmode);
 int sceGsSyncV(int mode);
 int sceGsSyncPath(int mode, unsigned short timeout);
-// 447ae0, 447d78
+// 35edb8, 35f050
 void sceGsSetDefDBuff(sGsDoubleBuffer *db, short psm, short w, short h, short ztest, short zpsm, short clear);
 int sceGsSwapDBuff(sGsDoubleBuffer *db, int id);
-// 447810, 4479f8, 447e70
+// 35eae8, 35ecd0, 35f148
 int sceGsSetDefDrawEnv(sGsDrawEnv *env, short psm, short w, short h, short ztest, short zpsm);
 int sceGsPutDrawEnv(sGifTag *tag);
 int sceGsSetHalfOffset(sGsDrawEnv *env, short x, short y, short half);
-// 4486b0, 448688, 448970
+// 35f988, 35f960, 35fc48
 int sceDmaReset(int mode);
 sDmaChannel *sceDmaGetChan(int id);
 void sceDmaSend(sDmaChannel *channel, void *tag);
-// 448a98, 448aa8, 448ab8, 448b10, 448c20
+// 35fd70, 35fd80, 35fd90, 35fde8, 35fef8
 void sceGifPkInit(sGifPacket *p, void *buffer);
 void sceGifPkReset(sGifPacket *p);
 void sceGifPkTerminate(sGifPacket *p);
 void sceGifPkCnt(sGifPacket *p, unsigned int, unsigned int, unsigned int);
 void sceGifPkEnd(sGifPacket *p, unsigned int, unsigned int, unsigned int);
-// 448b88, 448c98
+// 35fe60, 35ff70
 void sceGifPkRef(sGifPacket *p, void *data, unsigned int size, unsigned int, unsigned int, unsigned int);
 void *sceGifPkReserve(sGifPacket *p, int numWords);
-// 448cb0, 448cc8, 448d70
+// 35ff88, 35ffa0, 360048
 void sceGifPkOpenGifTag(sGifPacket *p, uint128 tag);
 void sceGifPkCloseGifTag(sGifPacket *p);
 void sceGifPkAddGsAD(sGifPacket *p, unsigned int reg, uint64 value);
-// 452dc8, 452320, 452e78, 452ed8
+// 36a0a0, 3695f8, 36a150, 36a1b0
 int sceMpegInit();
 int sceMpegCreate(sMpeg *mp, uint8 *work, int size);
 int sceMpegDelete(sMpeg *mp);
 void sceMpegReset(sMpeg *mp);
-// 452f80, 4570c8
+// 36a258, 36e3a0
 tMpegCallback sceMpegAddCallback(sMpeg *mp, int type, tMpegCallback func, void *data);
 tMpegCallback sceMpegAddStrCallback(sMpeg *mp, int type, int channel, tMpegCallback func, void *data);
-// 452e88, 452f58, 452f68, 456ce8
+// 36a160, 36a230, 36a240, 36dfc0
 int sceMpegGetPicture(sMpeg *mp, void *image, int numBlocks);
 int sceMpegIsEnd(sMpeg *mp);
 int sceMpegIsRefBuffEmpty(sMpeg *mp);
 int sceMpegDemuxPssRing(sMpeg *mp, uint8 *data, int size, uint8 *ring, int ringSize);
-// 4674a0, 4674b0, 4683e0, 4674f0, 467550, 468318
+// 37d460, 37d470, 37e378, 37d4b0, 37d510, 37e2b0
 int CreateThread(sThreadParam *param);
 int DeleteThread(int id);
 int StartThread(int id, void *arg);
 int TerminateThread(int id);
 int RotateThreadReadyQueue(int priority);
 int DelayThread(uint32 usec);
-// 4676a0, 4676b0, 4676c0, 4676e0
+// 37d660, 37d670, 37d680, 37d6a0
 int CreateSema(sSemaParam *param);
 int DeleteSema(int id);
 int SignalSema(int id);
 int WaitSema(int id);
-// 467380, 4673a0, 467f78, 467f10
+// 37d340, 37d360, 37df10, 37dea8
 int AddIntcHandler(int cause, int (*handler)(int), int next);
 int RemoveIntcHandler(int cause, int id);
 int EnableIntc(int cause);
 int DisableIntc(int cause);
-// 4673b0, 4673d0, 468048, 467fe0
+// 37d370, 37d390, 37dfe0, 37df78
 int AddDmacHandler(int channel, int (*handler)(int), int next);
 int RemoveDmacHandler(int channel, int id);
 int EnableDmac(int channel);
 int DisableDmac(int channel);
 int DIntr();
 int EIntr();
-void FlushCache(int mode); // 46d4a8, 46d4f8, 467920
-extern char _gp; // 4d50f0
+void FlushCache(int mode); // 383440, 383490, 37d8e0
+extern char _gp; // 3d6ef0
 }
 inline void
 ExitHandler()
@@ -196,9 +200,9 @@ struct sStrFile { // 0x34
 	void *m_iopBuffer; // 0x2C
 	int32 m_handle; // 0x30
 };
-int32 StrFileOpen(sStrFile *file, char *name); // 1e78f0
-int32 StrFileClose(sStrFile *file); // 1e7b70
-int32 StrFileRead(sStrFile *file, void *buffer, int32 size); // 1e7bc0
+int32 StrFileOpen(sStrFile *file, char *name); // 145268
+int32 StrFileClose(sStrFile *file); // 145560
+int32 StrFileRead(sStrFile *file, void *buffer, int32 size); // 1455b0
 
 // ---- ReadBuffer.cpp: ring buffer for the file
 #define READ_BUFFER_SIZE 0x50000
@@ -206,12 +210,12 @@ struct sReadBuffer {
 	uint8 m_data[READ_BUFFER_SIZE];
 	int32 m_put, m_count, m_size;
 };
-void ReadBufferCreate(sReadBuffer *b); // 365bd0
-void ReadBufferDelete(sReadBuffer *b); // 365be8
-int32 ReadBufferBeginPut(sReadBuffer *b, uint8 **data); // 365bf0
-int32 ReadBufferEndPut(sReadBuffer *b, int32 size); // 365c20
-int32 ReadBufferBeginGet(sReadBuffer *b, uint8 **data); // 365c68
-int32 ReadBufferEndGet(sReadBuffer *b, int32 size); // 365cb0
+void ReadBufferCreate(sReadBuffer *b); // 23e650
+void ReadBufferDelete(sReadBuffer *b); // 23e668
+int32 ReadBufferBeginPut(sReadBuffer *b, uint8 **data); // 23e670
+int32 ReadBufferEndPut(sReadBuffer *b, int32 size); // 23e6a0
+int32 ReadBufferBeginGet(sReadBuffer *b, uint8 **data); // 23e6e8
+int32 ReadBufferEndGet(sReadBuffer *b, int32 size); // 23e730
 
 // ---- ViBuffer.cpp: the video stream on its way to the IPU, a ring of pieces with a DMA tag for each
 #define VI_PIECE_SIZE 2048
@@ -240,20 +244,20 @@ struct sViBuffer { // 0x60
 	sTimeStamp *m_timeStamps; // 0x50
 	int32 m_numTimeStamps, m_countTimeStamps, m_putTimeStamp;
 };
-// 2738c0
+// 224358
 int32 ViBufferCreate(sViBuffer *f, uint8 *data, sDmaTag *tags, int32 num, sTimeStamp *timeStamps, int32 numTimeStamps);
-int32 ViBufferReset(sViBuffer *f); // 273938
-void ViBufferBeginPut(sViBuffer *f, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2); // 273a98
-void ViBufferEndPut(sViBuffer *f, int32 size); // 273b90
-int32 ViBufferAddDma(sViBuffer *f); // 273be8
-int32 ViBufferStopDma(sViBuffer *f); // 273de8
-int32 ViBufferRestartDma(sViBuffer *f); // 273ef8
-int32 ViBufferDelete(sViBuffer *f); // 274228
-int32 ViBufferCount(sViBuffer *f); // 274280
-void ViBufferFlush(sViBuffer *f); // 2742d0
-int32 ViBufferModifyTimeStamps(sViBuffer *f, sTimeStamp *ts); // 274328
-int32 ViBufferPutTimeStamp(sViBuffer *f, sTimeStamp *ts); // 274488
-int32 ViBufferGetTimeStamp(sViBuffer *f, sTimeStamp *ts); // 274598
+int32 ViBufferReset(sViBuffer *f); // 2243d0
+void ViBufferBeginPut(sViBuffer *f, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2); // 224530
+void ViBufferEndPut(sViBuffer *f, int32 size); // 224628
+int32 ViBufferAddDma(sViBuffer *f); // 224680
+int32 ViBufferStopDma(sViBuffer *f); // 224880
+int32 ViBufferRestartDma(sViBuffer *f); // 224990
+int32 ViBufferDelete(sViBuffer *f); // 224cc0
+int32 ViBufferCount(sViBuffer *f); // 224d18
+void ViBufferFlush(sViBuffer *f); // 224d68
+int32 ViBufferModifyTimeStamps(sViBuffer *f, sTimeStamp *ts); // 224dc0
+int32 ViBufferPutTimeStamp(sViBuffer *f, sTimeStamp *ts); // 224f20
+int32 ViBufferGetTimeStamp(sViBuffer *f, sTimeStamp *ts); // 225030
 
 // ---- VideoDecoder.cpp
 enum { VD_STATE_NORMAL, VD_STATE_ABORT, VD_STATE_FLUSH, VD_STATE_END };
@@ -262,26 +266,26 @@ struct sVideoDecoder { // 0xB0
 	sViBuffer m_buffer; // 0x48
 	uint32 m_state;  // 0xA8
 };
-// 31a398
+// 2b68e8
 int32 VideoDecoderCreate(sVideoDecoder *vd, uint8 *work, int32 workSize, uint8 *data, sDmaTag *tags, int32 num,
 	sTimeStamp *timeStamps, int32 numTimeStamps);
-int32 VideoDecoderSetStream(sVideoDecoder *vd, int32 type, int32 channel, tMpegCallback func, void *data); // 31a4a0
-void VideoDecoderBeginPut(sVideoDecoder *vd, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2); // 31a4c0
-void VideoDecoderEndPut(sVideoDecoder *vd, int32 size); // 31a4e0
-void VideoDecoderReset(sVideoDecoder *vd); // 31a500
-int32 VideoDecoderDelete(sVideoDecoder *vd); // 31a508
-uint32 VideoDecoderGetState(sVideoDecoder *vd); // 31a548
-uint32 VideoDecoderSetState(sVideoDecoder *vd, uint32 state); // 31a550, returns the old one
-int32 VideoDecoderPutTimeStamp(sVideoDecoder *vd, int64 pts, int64 dts, uint8 *data, int32 size); // 31a560
-int32 VideoDecoderInputCount(sVideoDecoder *vd); // 31a5a8
-int32 VideoDecoderFlush(sVideoDecoder *vd); // 31a5d0
-int32 VideoDecoderIsFlushed(sVideoDecoder *vd); // 31a6a8
-void VideoDecoderMain(void *vd); // 31a6f0, the thread
-int32 DecodeVideo(sVideoDecoder *vd); // 31a780
-int32 MpegNoData(sMpeg *mp, sMpegCallbackData *data, void *arg); // 31a988
-int32 MpegStopDma(sMpeg *mp, sMpegCallbackData *data, void *arg); // 31a9c0
-int32 MpegRestartDma(sMpeg *mp, sMpegCallbackData *data, void *arg); // 31a9f0
-int32 MpegTimeStamp(sMpeg *mp, sMpegCallbackData *data, void *arg); // 31aa20
+int32 VideoDecoderSetStream(sVideoDecoder *vd, int32 type, int32 channel, tMpegCallback func, void *data); // 2b69f0
+void VideoDecoderBeginPut(sVideoDecoder *vd, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2); // 2b6a10
+void VideoDecoderEndPut(sVideoDecoder *vd, int32 size); // 2b6a30
+void VideoDecoderReset(sVideoDecoder *vd); // 2b6a50
+int32 VideoDecoderDelete(sVideoDecoder *vd); // 2b6a58
+uint32 VideoDecoderGetState(sVideoDecoder *vd); // 2b6a98
+uint32 VideoDecoderSetState(sVideoDecoder *vd, uint32 state); // 2b6aa0, returns the old one
+int32 VideoDecoderPutTimeStamp(sVideoDecoder *vd, int64 pts, int64 dts, uint8 *data, int32 size); // 2b6ab0
+int32 VideoDecoderInputCount(sVideoDecoder *vd); // 2b6af8
+int32 VideoDecoderFlush(sVideoDecoder *vd); // 2b6b20
+int32 VideoDecoderIsFlushed(sVideoDecoder *vd); // 2b6bf8
+void VideoDecoderMain(void *vd); // 2b6c40, the thread
+int32 DecodeVideo(sVideoDecoder *vd); // 2b6cd0
+int32 MpegNoData(sMpeg *mp, sMpegCallbackData *data, void *arg); // 2b6ef0
+int32 MpegStopDma(sMpeg *mp, sMpegCallbackData *data, void *arg); // 2b6f28
+int32 MpegRestartDma(sMpeg *mp, sMpegCallbackData *data, void *arg); // 2b6f58
+int32 MpegTimeStamp(sMpeg *mp, sMpegCallbackData *data, void *arg); // 2b6f88
 
 // ---- VoBuffer.cpp: the decoded pictures
 #define MAX_PICTURE_WIDTH 720
@@ -304,15 +308,15 @@ struct sVoBuffer { // 0x14
 	volatile int32 m_put, m_count; // 0x8
 	int32 m_num;
 };
-void VoBufferCreate(sVoBuffer *f, sPicture *pictures, sPictureTags *tags, int32 num); // 288c80
-void VoBufferDelete(sVoBuffer *f); // 288cc8
-void VoBufferReset(sVoBuffer *f); // 288cd0
-bool VoBufferIsFull(sVoBuffer *f); // 288ce0
-void VoBufferIncCount(sVoBuffer *f); // 288cf8
-sPicture *VoBufferGetPicture(sVoBuffer *f); // 288d70
-bool VoBufferIsEmpty(sVoBuffer *f); // 288db8
-sPictureTags *VoBufferGetTags(sVoBuffer *f); // 288dc8
-void VoBufferDecCount(sVoBuffer *f); // 288e30
+void VoBufferCreate(sVoBuffer *f, sPicture *pictures, sPictureTags *tags, int32 num); // 22ece0
+void VoBufferDelete(sVoBuffer *f); // 22ed28
+void VoBufferReset(sVoBuffer *f); // 22ed30
+bool VoBufferIsFull(sVoBuffer *f); // 22ed40
+void VoBufferIncCount(sVoBuffer *f); // 22ed58
+sPicture *VoBufferGetPicture(sVoBuffer *f); // 22edd0
+bool VoBufferIsEmpty(sVoBuffer *f); // 22ee18
+sPictureTags *VoBufferGetTags(sVoBuffer *f); // 22ee28
+void VoBufferDecCount(sVoBuffer *f); // 22ee90
 
 // ---- AudioDecoder.cpp: the sound is not compressed; it goes through a ring to the IOP
 enum { AD_STATE_INIT, AD_STATE_PRESET, AD_STATE_PLAY, AD_STATE_PAUSE };
@@ -336,30 +340,30 @@ struct sAudioDecoder { // 0x5C
 	int32 m_iopLastPos, m_iopPausePos, m_totalBytesSent; // 0x4C
 	int32 m_iopZero; // 0x58
 };
-int32 AudioDecoderCreate(sAudioDecoder *ad, uint8 *data, int32 size, int32 iopSize); // 1ec578
-int32 AudioDecoderDelete(sAudioDecoder *ad); // 1ec628
-void AudioDecoderPause(sAudioDecoder *ad); // 1ec668
-void AudioDecoderResume(sAudioDecoder *ad); // 1ec6f0
-void AudioDecoderStart(sAudioDecoder *ad); // 1ec760
-void AudioDecoderReset(sAudioDecoder *ad); // 1ec780
-void AudioDecoderBeginPut(sAudioDecoder *ad, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2); // 1ec7c8
-void AudioDecoderEndPut(sAudioDecoder *ad, int32 size); // 1ec878
-bool AudioDecoderIsPreset(sAudioDecoder *ad); // 1ec8f8
-int32 AudioDecoderSendToIop(sAudioDecoder *ad); // 1ec910
-void SetInputVolume(uint32 volume); // 1ecd30
-void SetMasterVolume(uint32 volume); // 1ecd98
+int32 AudioDecoderCreate(sAudioDecoder *ad, uint8 *data, int32 size, int32 iopSize); // 1d0a40
+int32 AudioDecoderDelete(sAudioDecoder *ad); // 1d0b30
+void AudioDecoderPause(sAudioDecoder *ad); // 1d0b70
+void AudioDecoderResume(sAudioDecoder *ad); // 1d0bf8
+void AudioDecoderStart(sAudioDecoder *ad); // 1d0c68
+void AudioDecoderReset(sAudioDecoder *ad); // 1d0c88
+void AudioDecoderBeginPut(sAudioDecoder *ad, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2); // 1d0cd0
+void AudioDecoderEndPut(sAudioDecoder *ad, int32 size); // 1d0d80
+bool AudioDecoderIsPreset(sAudioDecoder *ad); // 1d0ea0
+int32 AudioDecoderSendToIop(sAudioDecoder *ad); // 1d0eb8
+void SetInputVolume(uint32 volume); // 1d12d8
+void SetMasterVolume(uint32 volume); // 1d1340
 
 // ---- MovieCallbacks.cpp: the library gives the parts of the stream
-int32 VideoCallback(sMpeg *mp, sMpegCallbackData *data, void *arg); // 174c88
-int32 AudioCallback(sMpeg *mp, sMpegCallbackData *data, void *arg); // 174dc8
+int32 VideoCallback(sMpeg *mp, sMpegCallbackData *data, void *arg); // 207168
+int32 AudioCallback(sMpeg *mp, sMpegCallbackData *data, void *arg); // 2072a0
 
 // ---- MovieDisplay.cpp
-void ClearScreen(int32 r, int32 g, int32 b, int32 width, int32 height); // 3e2ce8
-void MakePictureTags(uint8 *tags, uint8 *pixels, int32 field, int32 width, int32 height); // 3e2f98
-int32 MovieVBlankHandler(int32 cause); // 3e3318
-int32 PictureSentHandler(int32 channel); // 3e3518
-void StartDisplay(int32 field); // 3e3570
-void EndDisplay(); // 3e35d8
+void ClearScreen(int32 r, int32 g, int32 b, int32 width, int32 height); // 1fc2c0
+void MakePictureTags(uint8 *tags, uint8 *pixels, int32 field, int32 width, int32 height); // 1fc588
+int32 MovieVBlankHandler(int32 cause); // 1fc908
+int32 PictureSentHandler(int32 channel); // 1fcb18
+void StartDisplay(int32 field); // 1fcb68
+void EndDisplay(); // 1fcbc8
 
 // ---- MovieMemory.cpp: everything the player needs, allocated for the time of the film
 struct sMovie { // 0x673300
@@ -393,20 +397,20 @@ struct sMovie { // 0x673300
 	int32 m_bDiscReady; // 0x6732F0
 } __attribute__((aligned(64)));
 extern sMovie *gMovie; // 0x3D4CD0
-void CreateMovieMemory(); // 1e37c0
-void DeleteMovieMemory(); // 1e3860
+void CreateMovieMemory(); // 1cc410
+void DeleteMovieMemory(); // 1cc4a0
 
 // ---- MoviePlayer.cpp
-void MoviePlayerOpen(); // 40d7d8
-void MoviePlayerClose(); // 40d898
-void PlayMovie(const char *name, int32 bCanSkip, int32 skipAfter); // 40d8b8
+void MoviePlayerOpen(); // 359f40
+void MoviePlayerClose(); // 35a000
+void PlayMovie(const char *name, int32 bCanSkip, int32 skipAfter); // 35a020
 void unk_35A0C0(); // empty
-int32 PlayStream(sVideoDecoder *vd, sReadBuffer *buffer, sStrFile *file, int32 bCanSkip, int32 skipAfter); // 40d930
-void SwitchThread(); // 40dc30
-bool IsAudioReady(); // 40dc50
-void WaitForDisc(); // 40dc98
-void InitMovie(char *name); // 40dd30
-void ShutdownMovie(); // 40e008
-void IdleThread(void *); // 40e110
-void MovieError(const char *text); // 40e130, does nothing
-void FeedAudio(); // 40e138
+int32 PlayStream(sVideoDecoder *vd, sReadBuffer *buffer, sStrFile *file, int32 bCanSkip, int32 skipAfter); // 35a0c8
+void SwitchThread(); // 35a3d8
+bool IsAudioReady(); // 35a3f8
+void WaitForDisc(); // 35a440
+void InitMovie(char *name); // 35a4d8
+void ShutdownMovie(); // 35a7e8
+void IdleThread(void *); // 35a910
+void MovieError(const char *text); // 35a930, does nothing
+void FeedAudio(); // 35a958

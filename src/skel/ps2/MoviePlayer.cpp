@@ -1,4 +1,4 @@
-// Film player: start, main loop and end (0x40d7d8-0x40e168). Names ours
+// Film player: start, main loop and end (0x359f40-0x35a988). Names ours
 #include "movie.h"
 #include "pad.h"
 
@@ -9,7 +9,7 @@
 static int32 gNumMovies = 0; // 0x3D93C0
 
 void
-MoviePlayerOpen() // 0x40d7d8
+MoviePlayerOpen() // 0x359f40
 {
 	CreateMovieMemory();
 	sceSifInitRpc(0);
@@ -26,13 +26,13 @@ MoviePlayerOpen() // 0x40d7d8
 }
 
 void
-MoviePlayerClose() // 0x40d898
+MoviePlayerClose() // 0x35a000
 {
 	DeleteMovieMemory();
 }
 
 void
-PlayMovie(const char *name, int32 bCanSkip, int32 skipAfter) // 0x40d8b8
+PlayMovie(const char *name, int32 bCanSkip, int32 skipAfter) // 0x35a020
 {
 	DebugPrintf("========================== decode MPEG2 ============= %d ===========\n", gNumMovies++);
 	InitMovie((char *)name);
@@ -43,10 +43,10 @@ PlayMovie(const char *name, int32 bCanSkip, int32 skipAfter) // 0x40d8b8
 void
 unk_35A0C0()
 {
-} // 0x40d928
+} // 0x35A0C0
 
 int32
-PlayStream(sVideoDecoder *vd, sReadBuffer *buffer, sStrFile *file, int32 bCanSkip, int32 skipAfter) // 0x40d930
+PlayStream(sVideoDecoder *vd, sReadBuffer *buffer, sStrFile *file, int32 bCanSkip, int32 skipAfter) // 0x35a0c8
 {
 	bool bStarted = false;
 	int32 toPlay = file->m_size;
@@ -108,20 +108,20 @@ PlayStream(sVideoDecoder *vd, sReadBuffer *buffer, sStrFile *file, int32 bCanSki
 }
 
 void
-SwitchThread() // 0x40dc30
+SwitchThread() // 0x35a3d8
 {
 	RotateThreadReadyQueue(1);
 }
 
 bool
-IsAudioReady() // 0x40dc50
+IsAudioReady() // 0x35a3f8
 {
 	return gMovie->m_bSound ? AudioDecoderIsPreset(&gMovie->m_audio) : true;
 }
 
 // Until there is a DVD in the drive again
 void
-WaitForDisc() // 0x40dc98
+WaitForDisc() // 0x35a440
 {
 	for (;;) {
 		int32 status = sceCdStatus();
@@ -138,7 +138,7 @@ WaitForDisc() // 0x40dc98
 }
 
 void
-InitMovie(char *name) // 0x40dd30
+InitMovie(char *name) // 0x35a4d8
 {
 	sThreadParam param;
 	D_CTRL |= 3;
@@ -181,7 +181,7 @@ InitMovie(char *name) // 0x40dd30
 }
 
 void
-ShutdownMovie() // 0x40e008
+ShutdownMovie() // 0x35a7e8
 {
 	ReadBufferDelete(&gMovie->m_readBuffer);
 	VoBufferDelete(&gMovie->m_voBuffer);
@@ -199,7 +199,7 @@ ShutdownMovie() // 0x40e008
 }
 
 void
-IdleThread(void *) // 0x40e110
+IdleThread(void *) // 0x35a910
 {
 	for (;;)
 		SwitchThread();
@@ -209,10 +209,10 @@ void
 MovieError(const char *text)
 {
 	DebugPrintf("[ Error ] %s\n", text);
-} // 0x40e130
+} // 0x35a930
 
 void
-FeedAudio() // 0x40e138
+FeedAudio() // 0x35a958
 {
 	AudioDecoderSendToIop(&gMovie->m_audio);
 }

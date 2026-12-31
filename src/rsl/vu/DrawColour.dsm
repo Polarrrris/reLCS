@@ -1,0 +1,82 @@
+; Stage of the vertex programs: colours of the vertices (cDisplay's material: scale and offset). Names ours
+; Data: 0 scale, 1 offset, 2 largest value
+
+	.global gColourFunctions
+	.global vuColourCode, StageColour, vuColourCodeEnd
+
+	.vudata
+	.global vuColourData, vuColourDataEnd
+vuColourData:
+	.space 48
+vuColourDataEnd:
+	.include "vudata.inc"
+
+	.data
+	.align 3
+gColourFunctions:
+	.word StageColour, -1
+
+	.text
+; output colour = min(colour * scale + offset, largest value)
+vuColourCode:
+StageColour:
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								lq.xyzw vf31, 2(vi01)
+	; vi02 positions, vi03 colours, vi04 output, vi01 number of vertices (in the word before the positions)
+	nop								xtop vi01
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi01, vi04
+	nop								ilw.x vi02, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								ilw.w vi03, vuDataVertexFormat(vi00)
+	nop								iadd vi03, vi03, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	nop								ilw.z vi01, -1(vi02)
+	; the loop works on 6 vertices at once: a batch is never shorter than that
+	nop								isubiu vi08, vi01, 6
+	nop								nop
+	nop								ibgtz vi08, colour_begin
+	nop								lqi.xyzw vf03, (vi03++)
+	nop								iaddiu vi01, vi01, 6
+colour_begin:
+	nop								iadd vi01, vi01, vi03
+	nop								isubiu vi01, vi01, 1
+	itof0.xyzw vf04, vf03			lqi.xyzw vf03, (vi03++)
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		nop
+	itof0.xyzw vf04, vf03			lqi.xyzw vf03, (vi03++)
+	mini.xyzw vf06, vf05, vf31		nop
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		nop
+	itof0.xyzw vf04, vf03			lqi.xyzw vf03, (vi03++)
+	ftoi0.xyzw vf07, vf06			nop
+	mini.xyzw vf06, vf05, vf31		nop
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		nop
+	itof0.xyzw vf04, vf03			lqi.xyzw vf03, (vi03++)
+colour_loop:
+	ftoi0.xyzw vf07, vf06			sq.xyzw vf07, 1(vi04)
+	mini.xyzw vf06, vf05, vf31		iaddiu vi04, vi04, 3
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		ibne vi01, vi03, colour_loop
+	itof0.xyzw vf04, vf03			lqi.xyzw vf03, (vi03++)
+	; the last 5
+	ftoi0.xyzw vf07, vf06			sq.xyzw vf07, 1(vi04)
+	mini.xyzw vf06, vf05, vf31		iaddiu vi04, vi04, 3
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		nop
+	itof0.xyzw vf04, vf03			nop
+	ftoi0.xyzw vf07, vf06			sq.xyzw vf07, 1(vi04)
+	mini.xyzw vf06, vf05, vf31		iaddiu vi04, vi04, 3
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		nop
+	ftoi0.xyzw vf07, vf06			sq.xyzw vf07, 1(vi04)
+	mini.xyzw vf06, vf05, vf31		iaddiu vi04, vi04, 3
+	ftoi0.xyzw vf07, vf06			sq.xyzw vf07, 1(vi04)
+	nop								jr vi15
+	nop								sq.xyzw vf07, 4(vi04)
+	.align 4
+vuColourCodeEnd:

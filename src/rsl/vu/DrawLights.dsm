@@ -1,0 +1,344 @@
+; Stage of the vertex programs: colours of the vertices from their normals and four lights (cLightState). Names ours
+; There are two programs: normals of three bytes, and normals as floats (after DrawSkin.dsm).
+; Data: 0-2 x, y and z of the directions of the four lights, 3-6 their colours, 7 ambient light, 8 largest value,
+; 9-11 the directions in the space of the model (made here after each new model)
+
+	.global gLightFunctions, gLightFloatFunctions
+	.global vuLightCode, vuLightStart, StageLights, vuLightCodeEnd, vuLightFloatCode, vuLightFloatStart
+	.global StageLightsFloat, vuLightFloatCodeEnd
+
+	.vudata
+	.global vuLightData, vuLightDataEnd
+vuLightData:
+	.space 192
+vuLightDataEnd:
+	.include "vudata.inc"
+
+	.data
+	.align 3
+gLightFunctions:
+	.word vuLightStart, StageLights, -1
+	.align 3
+gLightFloatFunctions:
+	.word vuLightFloatStart, StageLightsFloat, -1
+
+	.text
+; after a new model: its three axes without their length ...
+vuLightCode:
+vuLightStart:
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								lq.xyzw vf03, 2(vi01)
+	nop								lq.xyzw vf04, vuDataWorld(vi00)
+	nop								lq.xyzw vf05, vuDataWorld + 1(vi00)
+	nop								lq.xyzw vf06, vuDataWorld + 2(vi00)
+	nop								erleng p, vf04
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf04, vf04, vf31		nop
+	nop								erleng p, vf05
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf05, vf05, vf31		nop
+	nop								erleng p, vf06
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf06, vf06, vf31		nop
+	; ... and the directions of the lights in the space of the model
+	mulax.xyzw acc, vf01, vf04x		nop
+	madday.xyzw acc, vf02, vf04y	nop
+	maddz.xyzw vf04, vf03, vf04z	nop
+	mulax.xyzw acc, vf01, vf05x		nop
+	madday.xyzw acc, vf02, vf05y	nop
+	maddz.xyzw vf05, vf03, vf05z	nop
+	mulax.xyzw acc, vf01, vf06x		nop
+	madday.xyzw acc, vf02, vf06y	nop
+	maddz.xyzw vf06, vf03, vf06z	nop
+	nop								sq.xyzw vf04, 9(vi01)
+	nop								sq.xyzw vf05, 10(vi01)
+	nop								jr vi15
+	nop								sq.xyzw vf06, 11(vi01)
+
+; colour = (ambient + sum of max(-direction * normal, 0) * colour of the light) * material
+StageLights:
+	nop								xtop vi05
+	; 1 / 510: the material is 0 ... 255, the result 0 ... 128
+	nop								loi 0.0019607844
+	nop								lq.xyzw vf22, vuDataConstants + 2(vi00)
+	nop								lq.xyzw vf29, 9(vi01)
+	nop								lq.xyzw vf30, 10(vi01)
+	nop								lq.xyzw vf31, 11(vi01)
+	itof0.xyzw vf22, vf22			lq.xyzw vf24, 7(vi01)
+	muli.xyzw vf22, vf22, i			lq.xyzw vf25, 3(vi01)
+	nop								lq.xyzw vf26, 4(vi01)
+	nop								lq.xyzw vf27, 5(vi01)
+	nop								lq.xyzw vf28, 6(vi01)
+	nop								lq.xyzw vf23, 8(vi01)
+	; vi03 positions, vi01 normals, vi02 output, vi04 number of vertices
+	mul.xyzw vf24, vf24, vf22		ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	mul.xyzw vf25, vf25, vf22		iand vi04, vi05, vi04
+	mul.xyzw vf26, vf26, vf22		ilw.x vi03, vuDataVertexFormat(vi00)
+	mul.xyzw vf27, vf27, vf22		iadd vi03, vi03, vi04
+	mul.xyzw vf28, vf28, vf22		ilw.y vi01, vuDataVertexFormat(vi00)
+	nop								iadd vi01, vi01, vi04
+	; 1 / 128: bytes to -1 ... 1
+	nop								loi 0.0078125
+	nop								ilw.w vi02, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi02, vi02, vi05
+	nop								ilw.z vi04, -1(vi03)
+	; the loop works on 8 vertices at once: a batch is never shorter than that
+	muli.xyzw vf29, vf29, i			isubiu vi08, vi04, 8
+	muli.xyzw vf30, vf30, i			iaddiu vi02, vi02, 1
+	muli.xyzw vf31, vf31, i			ibgtz vi08, lights_begin
+	nop								lqi.xyzw vf01, (vi01++)
+	nop								iaddiu vi04, vi00, 8
+lights_begin:
+	nop								iadd vi03, vi01, vi04
+	mulx.xyzw vf22, vf00, vf00x		isubiu vi03, vi03, 2
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	mini.xyzw vf06, vf23, vf05		nop
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	ftoi0.xyzw vf07, vf06			iaddiu vi02, vi02, 3
+	mini.xyzw vf06, vf23, vf05		nop
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+lights_loop:
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, -2(vi02)
+	mini.xyzw vf06, vf23, vf05		iaddiu vi02, vi02, 3
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	ibne vi03, vi01, lights_loop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	; the last 7
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, -2(vi02)
+	mini.xyzw vf06, vf23, vf05		nop
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	itof0.xyz vf02, vf01			nop
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, 1(vi02)
+	mini.xyzw vf06, vf23, vf05		nop
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	mulax.xyzw acc, vf29, vf02x		nop
+	madday.xyzw acc, vf30, vf02y	nop
+	maddz.xyzw vf03, vf31, vf02z	nop
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, 4(vi02)
+	mini.xyzw vf06, vf23, vf05		nop
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	max.xyzw vf04, vf22, vf03		nop
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, 7(vi02)
+	mini.xyzw vf06, vf23, vf05		nop
+	mulax.xyzw acc, vf25, vf04x		nop
+	madday.xyzw acc, vf26, vf04y	nop
+	maddaz.xyzw acc, vf27, vf04z	nop
+	maddaw.xyzw acc, vf28, vf04w	nop
+	maddw.xyzw vf05, vf24, vf00w	nop
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, 10(vi02)
+	mini.xyzw vf06, vf23, vf05		nop
+	ftoi0.xyzw vf07, vf06			sq.xyz vf07, 13(vi02)
+	nop								jr vi15
+	nop								sq.xyz vf07, 16(vi02)
+; the same for normals as floats
+vuLightCodeEnd:
+vuLightFloatCode:
+vuLightFloatStart:
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								lq.xyzw vf03, 2(vi01)
+	nop								lq.xyzw vf04, vuDataWorld(vi00)
+	nop								lq.xyzw vf05, vuDataWorld + 1(vi00)
+	nop								lq.xyzw vf06, vuDataWorld + 2(vi00)
+	nop								erleng p, vf04
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf04, vf04, vf31		nop
+	nop								erleng p, vf05
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf05, vf05, vf31		nop
+	nop								erleng p, vf06
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf06, vf06, vf31		nop
+	mulax.xyzw acc, vf01, vf04x		nop
+	madday.xyzw acc, vf02, vf04y	nop
+	maddz.xyzw vf04, vf03, vf04z	nop
+	mulax.xyzw acc, vf01, vf05x		nop
+	madday.xyzw acc, vf02, vf05y	nop
+	maddz.xyzw vf05, vf03, vf05z	nop
+	mulax.xyzw acc, vf01, vf06x		nop
+	madday.xyzw acc, vf02, vf06y	nop
+	maddz.xyzw vf06, vf03, vf06z	nop
+	nop								sq.xyzw vf04, 9(vi01)
+	nop								sq.xyzw vf05, 10(vi01)
+	nop								jr vi15
+	nop								sq.xyzw vf06, 11(vi01)
+StageLightsFloat:
+	nop								loi 0.0019607844
+	nop								xtop vi05
+	nop								lq.xyzw vf22, vuDataConstants + 2(vi00)
+	nop								lq.xyzw vf29, 9(vi01)
+	nop								lq.xyzw vf30, 10(vi01)
+	nop								lq.xyzw vf31, 11(vi01)
+	nop								lq.xyzw vf25, 3(vi01)
+	nop								lq.xyzw vf26, 4(vi01)
+	nop								lq.xyzw vf27, 5(vi01)
+	nop								lq.xyzw vf28, 6(vi01)
+	itof0.xyzw vf22, vf22			lq.xyzw vf24, 7(vi01)
+	muli.xyzw vf22, vf22, i			lq.xyzw vf23, 8(vi01)
+	mul.xyzw vf24, vf24, vf22		ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	mul.xyzw vf25, vf25, vf22		iand vi04, vi05, vi04
+	mul.xyzw vf26, vf26, vf22		ilw.x vi03, vuDataVertexFormat(vi00)
+	mul.xyzw vf27, vf27, vf22		iadd vi03, vi03, vi04
+	mul.xyzw vf28, vf28, vf22		ilw.y vi01, vuDataVertexFormat(vi00)
+	nop								iadd vi01, vi01, vi04
+	nop								ilw.w vi02, vuDataVertexFormat + 1(vi00)
+	nop								ilw.z vi04, -1(vi03)
+	nop								isubiu vi08, vi04, 7
+	nop								iadd vi02, vi02, vi05
+	nop								ibgtz vi08, lights_float_begin
+	nop								iaddiu vi02, vi02, 1
+	nop								iaddiu vi04, vi00, 7
+lights_float_begin:
+	nop								iadd vi03, vi01, vi04
+	mulx.xyzw vf22, vf00, vf00x		isubiu vi03, vi03, 1
+	nop								lqi.xyzw vf01, (vi01++)
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	nop
+	maddz.xyzw vf02, vf31, vf01z	lqi.xyzw vf01, (vi01++)
+	max.xyzw vf03, vf22, vf02		nop
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	nop
+	maddz.xyzw vf02, vf31, vf01z	lqi.xyzw vf01, (vi01++)
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	max.xyzw vf03, vf22, vf02		nop
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	nop
+	maddz.xyzw vf02, vf31, vf01z	lqi.xyzw vf01, (vi01++)
+	mini.xyzw vf05, vf23, vf04		nop
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	max.xyzw vf03, vf22, vf02		nop
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	nop
+	maddz.xyzw vf02, vf31, vf01z	lqi.xyzw vf01, (vi01++)
+	ftoi0.xyzw vf06, vf05			nop
+	mini.xyzw vf05, vf23, vf04		nop
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	max.xyzw vf03, vf22, vf02		nop
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	nop
+	maddz.xyzw vf02, vf31, vf01z	lqi.xyzw vf01, (vi01++)
+lights_float_loop:
+	ftoi0.xyzw vf06, vf05			sq.xyz vf06, 1(vi02)
+	mini.xyzw vf05, vf23, vf04		iaddiu vi02, vi02, 3
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	max.xyzw vf03, vf22, vf02		nop
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	ibne vi03, vi01, lights_float_loop
+	maddz.xyzw vf02, vf31, vf01z	lqi.xyzw vf01, (vi01++)
+	; the last 6
+	ftoi0.xyzw vf06, vf05			sq.xyz vf06, 1(vi02)
+	mini.xyzw vf05, vf23, vf04		nop
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	max.xyzw vf03, vf22, vf02		nop
+	mulax.xyzw acc, vf29, vf01x		nop
+	madday.xyzw acc, vf30, vf01y	nop
+	maddz.xyzw vf02, vf31, vf01z	nop
+	ftoi0.xyzw vf06, vf05			sq.xyz vf06, 4(vi02)
+	mini.xyzw vf05, vf23, vf04		nop
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	max.xyzw vf03, vf22, vf02		nop
+	ftoi0.xyzw vf06, vf05			sq.xyz vf06, 7(vi02)
+	mini.xyzw vf05, vf23, vf04		nop
+	mulax.xyzw acc, vf25, vf03x		nop
+	madday.xyzw acc, vf26, vf03y	nop
+	maddaz.xyzw acc, vf27, vf03z	nop
+	maddaw.xyzw acc, vf28, vf03w	nop
+	maddw.xyzw vf04, vf24, vf00w	nop
+	ftoi0.xyzw vf06, vf05			sq.xyz vf06, 10(vi02)
+	mini.xyzw vf05, vf23, vf04		sq.xyz vf06, 13(vi02)
+	ftoi0.xyzw vf06, vf05			jr vi15
+	nop								sq.xyz vf06, 16(vi02)
+	.align 4
+vuLightFloatCodeEnd:

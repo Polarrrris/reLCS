@@ -22,7 +22,7 @@ extern uint8 vuSetWorld, vuLightsAfterWorld, vuLightsAfterView, vuSetView,
 	vuSetProjection; // 24B780, 24B7F0, 24B948, 24B9B8, 24BA18
 extern uint8 vuNoClipping, vuClipping; // 24BC90, 24BCE8
 extern uint8 vuData; // 0x3A1F40
-extern uint8 vuDataView, vuDataProjection, vuDataViewport, vuDataCamera, vuDataTextureMatrix, vuDataFormat,
+extern uint8 vuDataView, vuDataProjection, vuDataViewport, vuDataCamera, vuDataTextureMatrix, vuDataVertexFormat,
 	vuDataConstants, vuDataPlanes,
 	vuDataGuardBand; // 3A1F80, 3A1FC0, 3A2000, 3A2140, 3A2200, 3A2230, 3A2250, 3A22F0, 3A2350
 extern uint8 vu0TestSphere, vu0TestSphere2, vu0TestBox, vu0TestBox2, vu0SetPlanes, vu0SetView, vu0SetWorld,

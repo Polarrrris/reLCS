@@ -1,12 +1,12 @@
 // Film player: the demultiplexer hands over the parts of the stream, they are copied out of the ring for the file
-// (0x174c88-0x174fe0). Names ours
+// (0x207168-0x2074b8). Names ours
 #include "movie.h"
 
 static int32 CopyRingToRing(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 destSize2, uint8 *source1,
 	int32 sourceSize1, uint8 *source2, int32 sourceSize2);
 
 int32
-VideoCallback(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x174c88
+VideoCallback(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x207168
 {
 	sReadBuffer *buffer = (sReadBuffer *)arg;
 	uint8 *source = data->str.data;
@@ -27,7 +27,7 @@ VideoCallback(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x174c88
 }
 
 int32
-AudioCallback(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x174dc8
+AudioCallback(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x2072a0
 {
 	sReadBuffer *buffer = (sReadBuffer *)arg;
 	uint8 *dest1, *dest2;
@@ -45,7 +45,7 @@ AudioCallback(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x174dc8
 }
 
 // Copies all or nothing; both sides can consist of two pieces
-// 0x174eb0
+// 0x207388
 static int32
 CopyRingToRing(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 destSize2, uint8 *source1, int32 sourceSize1,
 	uint8 *source2, int32 sourceSize2)

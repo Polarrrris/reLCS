@@ -1,0 +1,39 @@
+; An older version of DrawColour.dsm, one vertex at a time; nothing uses it.
+
+	.vudata
+	.space 48
+	.include "vudata.inc"
+	; nothing uses these 80 bytes; here and in Vice City Stories the linker put the files in another order, and only
+	; behind the data of this file they fit both
+	.space 80
+
+	.text
+	; output colour = min(colour * scale + offset, largest value)
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								lq.xyzw vf31, 2(vi01)
+	; vi02 positions, vi03 colours, vi04 output, vi01 end of the colours
+	nop								xtop vi01
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi01, vi04
+	nop								ilw.x vi02, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								ilw.w vi03, vuDataVertexFormat(vi00)
+	nop								iadd vi03, vi03, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	nop								ilw.z vi01, -1(vi02)
+	nop								iadd vi01, vi01, vi03
+	nop								isubiu vi04, vi04, 3
+old_colour_loop:
+	nop								lqi.xyzw vf03, (vi03++)
+	itof0.xyzw vf04, vf03			nop
+	mulaw.xyzw acc, vf02, vf00w		nop
+	madd.xyzw vf05, vf01, vf04		nop
+	mini.xyzw vf06, vf05, vf31		nop
+	ftoi0.xyzw vf07, vf06			iaddiu vi04, vi04, 3
+	nop								ibne vi01, vi03, old_colour_loop
+	nop								sq.xyzw vf07, 1(vi04)
+	nop								jr vi15
+	nop								nop

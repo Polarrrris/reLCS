@@ -1,0 +1,1454 @@
+; The vertex program that is always loaded (cStageList, cDisplay): the matrices, the calls of the other stages for each
+; batch, transformation and clipping. The other Draw*.dsm files are stages that are loaded behind it. Names ours
+; How a batch is drawn: cVertexList sends the streams and the scale and offset of the positions and starts the program
+; of cShader at one of vuShader0 ... vuShader7; it calls the routines in vuDataShader one after the other.
+; Loops are unrolled: the results of several vertices are on their way at the same time.
+
+	.global gShaderRoutines, gBasicFunctions
+	.global vuProgram, vuStart, vuDefaultRoutine, vuSetWorld, vuLightsAfterWorld, VuMatrixProgram
+	.global vuLightsAfterView, vuSetView, vuSetProjection, vuTransform, StagePosition, vuNoClipping, vuClipping
+	.global vuPart1, vuPart2, vuPart3, StageDraw2, StageDraw, vuProgramEnd
+
+	.vudata
+	.global vuData, vuDataEnd, vuDataView, vuDataProjection, vuDataViewport, vuDataCamera, vuDataStages, vuDataShader
+	.global vuDataTextureMatrix, vuDataVertexFormat, vuDataConstants, vuDataPlanes, vuDataGuardBand
+	.include "vudata.inc"
+
+	.data
+	.align 3
+gShaderRoutines:				; the program that calls 0, 1, 2 ... routines
+	.word vuShader0, vuShader1, vuShader2, vuShader3, vuShader4, vuShader5, vuShader6, vuShader7
+	.align 3
+gBasicFunctions:
+	.word StagePosition, StageDraw, StageDraw2, vuTransform, vuKickEmptyTag, -1
+
+	.text
+; takes scale and offset of the positions of the next batch
+vuProgram:
+	nop								xtop vi01
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								sq.xyzw vf01, vuDataScale(vi00)
+	nop								b vuEnd
+	nop								sq.xyzw vf02, vuDataOffset(vi00)
+
+; the first word of vuDataShader is the address of one of vuShader0 ... vuShader7, behind it are the routines for them
+vuRunShader:
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								ilw.x vi01, vuDataShader(vi00)
+	nop								jr vi01
+	nop								iaddiu vi14, vi00, vuDataReturns
+vuShader7:
+	nop								ilw.z vi02, vuDataShader(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.w vi01, vuDataShader(vi00)
+vuShader6:
+	nop								ilw.x vi02, vuDataShader + 1(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataShader + 1(vi00)
+vuShader5:
+	nop								ilw.z vi02, vuDataShader + 1(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.w vi01, vuDataShader + 1(vi00)
+vuShader4:
+	nop								ilw.x vi02, vuDataShader + 2(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataShader + 2(vi00)
+vuShader3:
+	nop								ilw.z vi02, vuDataShader + 2(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.w vi01, vuDataShader + 2(vi00)
+vuShader2:
+	nop								ilw.x vi02, vuDataShader + 3(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataShader + 3(vi00)
+vuShader1:
+	nop								ilw.z vi02, vuDataShader + 3(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.w vi01, vuDataShader + 3(vi00)
+vuShader0:
+	nop[e]							nop
+	nop								nop
+	nop								nop
+	nop								nop
+	; not known what for: the last place that clipping could use
+	nop								sq.xyzw vf00, vuDataPolygon2 + 44(vi00)
+	nop[e]							nop
+	nop								nop
+
+; after the programs were loaded: makes the empty GIF tag
+vuStart:
+	mulx.xyzw vf01, vf00, vf00x		nop
+	nop								iaddiu vi02, vi00, 0x7fff
+	nop								iaddiu vi02, vi02, 1
+	nop								sq.xyzw vf01, vuDataEmptyTag(vi00)
+	nop[e]							isw.x vi02, vuDataEmptyTag(vi00)
+	nop								nop
+
+; sends the empty tag. XGKICK waits for the one before, so the output of the batch is not overwritten
+vuEnd:
+	nop								iaddiu vi01, vi00, vuDataEmptyTag
+	nop								nop
+	nop								nop
+	nop								xgkick vi01
+	nop								nop
+	nop[e]							nop
+	nop								nop
+vuKickEmptyTag:
+	nop								iaddiu vi01, vi00, vuDataEmptyTag
+	nop								xgkick vi01
+	nop								jr vi15
+	nop								nop
+
+; for the entries of vuDataStages that are not used
+vuDefaultRoutine:
+	nop								jr vi15
+	nop								nop
+
+; new matrix of the model, in the buffer
+vuSetWorld:
+	nop								xtop vi06
+	nop								lq.xyzw vf01, 0(vi06)
+	nop								lq.xyzw vf02, 1(vi06)
+	nop								lq.xyzw vf03, 2(vi06)
+	nop								lq.xyzw vf04, 3(vi06)
+	nop								sq.xyzw vf01, vuDataWorld(vi00)
+	nop								sq.xyzw vf02, vuDataWorld + 1(vi00)
+	nop								sq.xyzw vf03, vuDataWorld + 2(vi00)
+	nop								sq.xyzw vf04, vuDataWorld + 3(vi00)
+	; world * (view * projection) and that * viewport
+	nop								iaddiu vi01, vi00, 0
+	nop								iaddiu vi02, vi00, vuDataViewToClip
+	nop								iaddiu vi03, vi00, vuDataViewport
+	nop								bal vi15, vuMultiply
+	nop								iaddiu vi04, vi00, vuDataWorldToClip
+
+; the first routine of the four stages
+vuLightsAfterWorld:
+	nop								ilw.x vi02, vuDataStages(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages(vi00)
+	nop								ilw.x vi02, vuDataStages + 1(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 1(vi00)
+	nop								ilw.x vi02, vuDataStages + 2(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 2(vi00)
+	nop								ilw.x vi02, vuDataStages + 3(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 3(vi00)
+	nop								b vuEnd
+	nop								nop
+
+; the same with a batch behind it (cMatrixState)
+VuMatrixProgram:
+	nop								nop
+	nop								xtop vi06
+	nop								lq.xyzw vf01, 0(vi06)
+	nop								lq.xyzw vf02, 1(vi06)
+	nop								lq.xyzw vf03, 2(vi06)
+	nop								lq.xyzw vf04, 3(vi06)
+	nop								sq.xyzw vf01, vuDataWorld(vi00)
+	nop								sq.xyzw vf02, vuDataWorld + 1(vi00)
+	nop								sq.xyzw vf03, vuDataWorld + 2(vi00)
+	nop								sq.xyzw vf04, vuDataWorld + 3(vi00)
+	nop								iaddiu vi01, vi00, 0
+	nop								iaddiu vi02, vi00, vuDataViewToClip
+	nop								iaddiu vi03, vi00, vuDataViewport
+	nop								bal vi15, vuMultiply
+	nop								iaddiu vi04, vi00, vuDataWorldToClip
+	nop								ilw.x vi02, vuDataStages(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages(vi00)
+	nop								ilw.x vi02, vuDataStages + 1(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 1(vi00)
+	nop								ilw.x vi02, vuDataStages + 2(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 2(vi00)
+	nop								ilw.x vi02, vuDataStages + 3(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 3(vi00)
+	nop								b vuRunShader
+	nop								nop
+
+; the third routine of the four stages, without new matrices
+vuLightsAfterView:
+	nop								ilw.w vi02, vuDataStages(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages(vi00)
+	nop								ilw.w vi02, vuDataStages + 1(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 1(vi00)
+	nop								ilw.w vi02, vuDataStages + 2(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 2(vi00)
+	nop								ilw.w vi02, vuDataStages + 3(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 3(vi00)
+	nop								b vuEnd
+	nop								nop
+
+; new matrix of the camera, in vuDataView
+vuSetView:
+	nop								ilw.w vi02, vuDataStages(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages(vi00)
+	nop								ilw.w vi02, vuDataStages + 1(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 1(vi00)
+	nop								ilw.w vi02, vuDataStages + 2(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 2(vi00)
+	nop								ilw.w vi02, vuDataStages + 3(vi00)
+	nop								jalr vi15, vi02
+	nop								ilw.y vi01, vuDataStages + 3(vi00)
+
+; new matrix of the projection or of the viewport
+vuSetProjection:
+	nop								iaddiu vi01, vi00, vuDataView
+	nop								iaddiu vi02, vi00, vuDataProjection
+	nop								iaddiu vi03, vi00, vuDataViewport
+	nop								bal vi15, vuMultiply
+	nop								iaddiu vi04, vi00, vuDataViewToClip
+	nop								iaddiu vi01, vi00, 0
+	nop								iaddiu vi02, vi00, vuDataViewToClip
+	nop								iaddiu vi03, vi00, vuDataViewport
+	nop								bal vi15, vuMultiply
+	nop								iaddiu vi04, vi00, vuDataWorldToClip
+	nop[e]							nop
+	nop								nop
+
+; 4 matrices from vi04 on: vi01 * vi02, then that * vi03
+vuMultiply:
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								lq.xyzw vf03, 2(vi01)
+	nop								lq.xyzw vf04, 3(vi01)
+	nop								lq.xyzw vf05, 0(vi02)
+	nop								lq.xyzw vf06, 1(vi02)
+	nop								lq.xyzw vf07, 2(vi02)
+	nop								lq.xyzw vf08, 3(vi02)
+	mulax.xyzw acc, vf05, vf01x		nop
+	madday.xyzw acc, vf06, vf01y	nop
+	maddaz.xyzw acc, vf07, vf01z	nop
+	maddw.xyzw vf09, vf08, vf01w	nop
+	mulax.xyzw acc, vf05, vf02x		nop
+	madday.xyzw acc, vf06, vf02y	nop
+	maddaz.xyzw acc, vf07, vf02z	nop
+	maddw.xyzw vf10, vf08, vf02w	nop
+	mulax.xyzw acc, vf05, vf03x		nop
+	madday.xyzw acc, vf06, vf03y	nop
+	maddaz.xyzw acc, vf07, vf03z	nop
+	maddw.xyzw vf11, vf08, vf03w	nop
+	; second product
+	mulax.xyzw acc, vf05, vf04x		lq.xyzw vf13, 0(vi03)
+	madday.xyzw acc, vf06, vf04y	lq.xyzw vf14, 1(vi03)
+	maddaz.xyzw acc, vf07, vf04z	lq.xyzw vf15, 2(vi03)
+	maddw.xyzw vf12, vf08, vf04w	lq.xyzw vf16, 3(vi03)
+	mulax.xyzw acc, vf13, vf09x		sq.xyzw vf09, 0(vi04)
+	madday.xyzw acc, vf14, vf09y	sq.xyzw vf10, 1(vi04)
+	maddaz.xyzw acc, vf15, vf09z	sq.xyzw vf11, 2(vi04)
+	maddw.xyzw vf17, vf16, vf09w	sq.xyzw vf12, 3(vi04)
+	mulax.xyzw acc, vf13, vf10x		iaddiu vi04, vi04, 4
+	madday.xyzw acc, vf14, vf10y	nop
+	maddaz.xyzw acc, vf15, vf10z	nop
+	maddw.xyzw vf18, vf16, vf10w	nop
+	mulax.xyzw acc, vf13, vf11x		nop
+	madday.xyzw acc, vf14, vf11y	nop
+	maddaz.xyzw acc, vf15, vf11z	nop
+	maddw.xyzw vf19, vf16, vf11w	nop
+	mulax.xyzw acc, vf13, vf12x		nop
+	madday.xyzw acc, vf14, vf12y	nop
+	maddaz.xyzw acc, vf15, vf12z	nop
+	maddw.xyzw vf20, vf16, vf12w	nop
+	nop								sq.xyzw vf17, 0(vi04)
+	nop								sq.xyzw vf18, 1(vi04)
+	nop								sq.xyzw vf19, 2(vi04)
+	nop								jr vi15
+	nop								sq.xyzw vf20, 3(vi04)
+
+; place of the camera in the space of the model: (camera - position) * transposed matrix
+vuTransform:
+	nop								lq.xyzw vf01, vuDataWorld(vi00)
+	nop								lq.xyzw vf02, vuDataWorld + 1(vi00)
+	nop								lq.xyzw vf03, vuDataWorld + 2(vi00)
+	addx.x vf05, vf00, vf01x		lq.xyzw vf04, vuDataWorld + 3(vi00)
+	addx.y vf05, vf00, vf02x		nop
+	addx.z vf05, vf00, vf03x		nop
+	addy.x vf06, vf00, vf01y		nop
+	addy.y vf06, vf00, vf02y		nop
+	addy.z vf06, vf00, vf03y		nop
+	addz.x vf07, vf00, vf01z		lq.xyzw vf08, vuDataCamera(vi00)
+	addz.y vf07, vf00, vf02z		nop
+	addz.z vf07, vf00, vf03z		nop
+	sub.xyz vf08, vf08, vf04		nop
+	mulax.xyz acc, vf05, vf08x		nop
+	madday.xyz acc, vf06, vf08y		nop
+	maddz.xyz vf08, vf07, vf08z		nop
+	nop								jr vi15
+	nop								sq.xyz vf08, vuDataLocalCamera(vi00)
+
+; calls vuNoClipping or vuClipping; it keeps the return address, because both call others
+StagePosition:
+	nop								ilw.x vi01, vuDataConstants + 3(vi00)
+	nop								isw.x vi15, 0(vi14)
+	nop								jr vi01
+	nop								iaddiu vi14, vi14, 1
+
+; everything is inside the area that the GS can draw
+vuNoClipping:
+	nop								bal vi15, vuPart1
+	nop								nop
+	nop								bal vi15, vuFog
+	nop								nop
+	nop								bal vi15, vuCullFaces
+	nop								nop
+	nop								ilw.x vi15, -1(vi14)
+	nop								isubiu vi14, vi14, 1
+	nop								iaddiu vi08, vi00, vuKickOutput
+	nop								jr vi15
+	nop								isw.z vi08, vuDataConstants + 3(vi00)
+vuClipping:
+	nop								bal vi15, vuPart2
+	nop								nop
+	; vi06: planes that have all vertices outside. Then the batch is not visible
+	nop								ibne vi06, vi00, batch_invisible
+	nop								iaddiu vi07, vi00, 0xfc0
+	nop								iand vi05, vi05, vi07
+	nop								nop
+	; vi05: planes of the guard band that have any vertex outside. If none, only finish the output
+	nop								ibne vi05, vi00, clipping_needed
+	nop								nop
+	nop								b vuNoClipping
+	nop								nop
+clipping_needed:
+	nop								bal vi15, vuFogClipped
+	nop								nop
+	nop								bal vi15, vuCullFacesClipped
+	nop								nop
+	nop								ilw.x vi15, -1(vi14)
+	nop								isubiu vi14, vi14, 1
+	nop								iaddiu vi08, vi00, vuClipAndKick
+	nop								jr vi15
+	nop								isw.z vi08, vuDataConstants + 3(vi00)
+
+; leaves the shader without its other routines
+batch_invisible:
+	nop								b vuEnd
+	nop								isubiu vi14, vi14, 1
+
+; positions, colour of the material and texture coordinates for the GS. cBatchProgram replaces this part, vuPart2 and
+; vuPart3 for other formats; here: positions of three shorts, texture coordinates of two bytes
+vuPart1:
+	nop								xtop vi01
+	nop								lq.xyzw vf26, vuDataScale(vi00)
+	mulx.xyzw vf09, vf09, vf00x		lq.xyzw vf27, vuDataOffset(vi00)
+	nop								lq.xyzw vf28, vuDataWorldToScreen(vi00)
+	nop								lq.xyzw vf29, vuDataWorldToScreen + 1(vi00)
+	nop								lq.xyzw vf30, vuDataWorldToScreen + 2(vi00)
+	nop								lq.xyzw vf31, vuDataWorldToScreen + 3(vi00)
+	nop								lq.xyzw vf23, vuDataTextureMatrix(vi00)
+	nop								lq.xyzw vf24, vuDataTextureMatrix + 1(vi00)
+	nop								lq.xyzw vf25, vuDataTextureMatrix + 2(vi00)
+	; vi02 positions, vi03 texture coordinates, vi04 output, vi01 number of vertices
+	; the scale and offset of the positions go into the matrix
+	mulax.xyzw acc, vf28, vf27x		ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	madday.xyzw acc, vf29, vf27y	iand vi04, vi01, vi04
+	maddaz.xyzw acc, vf30, vf27z	ilw.x vi02, vuDataVertexFormat(vi00)
+	maddw.xyzw vf31, vf31, vf27w	iadd vi02, vi02, vi04
+	mulx.xyzw vf28, vf28, vf26x		ilw.z vi03, vuDataVertexFormat(vi00)
+	muly.xyzw vf29, vf29, vf26y		iadd vi03, vi03, vi04
+	mulz.xyzw vf30, vf30, vf26z		ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	nop								ilw.z vi01, -1(vi02)
+	; the loop works on 7 vertices at once: a batch is never shorter than that
+	nop								isubiu vi05, vi01, 7
+	; 1 / 255
+	nop								loi 0.003921569
+	nop								ibgtz vi05, part1_begin
+	nop								lq.xyzw vf22, vuDataConstants + 2(vi00)
+	nop								iaddiu vi01, vi00, 7
+part1_begin:
+	muli.xyz vf23, vf23, i			iadd vi01, vi02, vi01
+	muli.xyz vf24, vf24, i			isubiu vi01, vi01, 1
+	muli.xyz vf25, vf25, i			lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulq.xyz vf10, vf08, q			nop
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf22, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulq.xyz vf10, vf08, q			nop
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+
+; output: s, t, 1 * 1 / w and w; colour; x, y, z in 1 / 16
+part1_loop:
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	itof0.xyzw vf03, vf01			nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		lqi.xyzw vf01, (vi02++)
+	maddz.xyz vf06, vf25, vf04z		ibne vi01, vi02, part1_loop
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	; the last 6
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			nop
+	itof0.xyzw vf04, vf02			nop
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	nop								sqi.xyzw vf11, (vi04++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf22, (vi04++)
+	nop								waitq
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf11, (vi04++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf22, (vi04++)
+	nop								jr vi15
+	nop								sqi.xyzw vf11, (vi04++)
+	nop								nop
+	nop								nop
+	nop								nop
+
+; the same for vuClipping: positions stay in clip space, the clipping flags are kept in w of the source
+vuPart2:
+	nop								xtop vi01
+	nop								lq.xyzw vf28, vuDataWorldToClip(vi00)
+	nop								lq.xyzw vf29, vuDataWorldToClip + 1(vi00)
+	nop								lq.xyzw vf30, vuDataWorldToClip + 2(vi00)
+	nop								lq.xyzw vf31, vuDataWorldToClip + 3(vi00)
+	nop								lq.xyzw vf26, vuDataScale(vi00)
+	mulx.xyzw vf05, vf05, vf00x		lq.xyzw vf27, vuDataOffset(vi00)
+	nop								lq.xyzw vf21, vuDataTextureMatrix(vi00)
+	nop								lq.xyzw vf22, vuDataTextureMatrix + 1(vi00)
+	nop								lq.xyzw vf23, vuDataTextureMatrix + 2(vi00)
+	; 1 / 255
+	nop								loi 0.003921569
+	mulax.xyzw acc, vf28, vf27x		ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	madday.xyzw acc, vf29, vf27y	iand vi04, vi01, vi04
+	maddaz.xyzw acc, vf30, vf27z	ilw.x vi02, vuDataVertexFormat(vi00)
+	maddw.xyzw vf31, vf31, vf27w	iadd vi02, vi02, vi04
+	mulx.xyzw vf28, vf28, vf26x		ilw.z vi03, vuDataVertexFormat(vi00)
+	muly.xyzw vf29, vf29, vf26y		iadd vi03, vi03, vi04
+	mulz.xyzw vf30, vf30, vf26z		ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	muli.xyzw vf21, vf21, i			iadd vi04, vi04, vi01
+	muli.xyzw vf22, vf22, i			iaddiu vi04, vi04, 1
+	muli.xyzw vf23, vf23, i			ilw.z vi01, -1(vi02)
+	nop								isubiu vi08, vi01, 6
+	nop								lq.xyzw vf24, vuDataGuardBand(vi00)
+	nop								ibgtz vi08, part2_begin
+	nop								lq.xyzw vf25, vuDataConstants + 2(vi00)
+	nop								iaddiu vi01, vi00, 6
+part2_begin:
+	nop								iadd vi01, vi03, vi01
+	nop								isubiu vi01, vi01, 1
+	; vi05 all flags that any vertex has, vi06 all flags that every vertex has
+	nop								iadd vi05, vi00, vi00
+	nop								iaddiu vi06, vi00, 0xfff
+	nop								lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mul.xyzw vf08, vf05, vf24		move.xyzw vf07, vf05
+	mulw.xyz vf09, vf06, vf00w		nop
+	mulw.w vf09, vf05, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	; first against the guard band, then against the picture: 6 bits each
+	clipw.xyz vf08, vf07w			sqi.xyzw vf09, (vi04++)
+	clipw.xyz vf07, vf07w			sqi.xyzw vf25, (vi04++)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf07, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		move.xyzw vf07, vf05
+	mulw.w vf09, vf05, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+part2_loop:
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -5(vi02)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf09, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		sqi.xyzw vf25, (vi04++)
+	mulw.w vf09, vf05, vf00w		sqi.xyzw vf07, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		ior vi05, vi05, vi07
+	madday.xyzw acc, vf29, vf03y	iand vi06, vi06, vi07
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	move.xyzw vf07, vf05
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		ibne vi01, vi03, part2_loop
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	; the last 5
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -5(vi02)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf09, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		sqi.xyzw vf25, (vi04++)
+	mulw.w vf09, vf05, vf00w		sqi.xyzw vf07, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		ior vi05, vi05, vi07
+	madday.xyzw acc, vf29, vf03y	iand vi06, vi06, vi07
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	move.xyzw vf07, vf05
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			nop
+	itof0.xyz vf04, vf02			nop
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -4(vi02)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf09, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		sqi.xyzw vf25, (vi04++)
+	mulw.w vf09, vf05, vf00w		sqi.xyzw vf07, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		ior vi05, vi05, vi07
+	madday.xyzw acc, vf29, vf03y	iand vi06, vi06, vi07
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	move.xyzw vf07, vf05
+	mulax.xyz acc, vf21, vf04x		sqi.xyzw vf09, (vi04++)
+	madday.xyz acc, vf22, vf04y		sqi.xyzw vf25, (vi04++)
+	maddz.xyz vf06, vf23, vf04z		sqi.xyzw vf07, (vi04++)
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -3(vi02)
+	mul.xyzw vf08, vf05, vf24		move.xyzw vf07, vf05
+	mulw.xyz vf09, vf06, vf00w		ior vi05, vi05, vi07
+	mulw.w vf09, vf05, vf00w		iand vi06, vi06, vi07
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -2(vi02)
+	nop								ior vi05, vi05, vi07
+	nop								iand vi06, vi06, vi07
+	nop								sqi.xyzw vf09, (vi04++)
+	nop								sqi.xyzw vf25, (vi04++)
+	nop								sqi.xyzw vf07, (vi04++)
+	nop								fcget vi07
+	nop								isw.w vi07, -1(vi02)
+	nop								ior vi05, vi05, vi07
+	nop								iand vi06, vi06, vi07
+	nop								jr vi15
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								nop
+
+; alpha of the last word = fog, from w of the vertex; only if flag 2 is set
+vuFog:
+	nop								ilw.y vi01, vuDataConstants + 3(vi00)
+	nop								iaddiu vi02, vi00, 2
+	nop								iand vi02, vi02, vi01
+	nop								nop
+	nop								ibeq vi02, vi00, fog_end
+	nop								nop
+	nop								xtop vi01
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi01, vi04
+	nop								ilw.x vi02, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	mulx.w vf30, vf00, vf00x		ilw.z vi01, -1(vi02)
+	nop								isubiu vi08, vi01, 6
+	nop								loi 255.0
+	nop								ibgtz vi08, fog_begin
+	muli.w vf29, vf00, i			lq.xyzw vf31, vuDataConstants + 4(vi00)
+	nop								iaddiu vi01, vi00, 6
+fog_begin:
+	nop								lq.w vf01, 0(vi04)
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+	mini.w vf03, vf02, vf29			nop
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+	max.w vf04, vf03, vf30			isubiu vi01, vi01, 5
+	mini.w vf03, vf02, vf29			nop
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+	ftoi4.w vf05, vf04				nop
+	max.w vf04, vf03, vf30			nop
+	mini.w vf03, vf02, vf29			nop
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+fog_loop:
+	ftoi4.w vf05, vf04				sq.w vf05, -10(vi04)
+	max.w vf04, vf03, vf30			isubiu vi01, vi01, 1
+	mini.w vf03, vf02, vf29			iaddiu vi04, vi04, 3
+	mulaw.w acc, vf31, vf01w		ibne vi01, vi00, fog_loop
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+	; the last 4
+	ftoi4.w vf05, vf04				sq.w vf05, -10(vi04)
+	max.w vf04, vf03, vf30			nop
+	mini.w vf03, vf02, vf29			nop
+	mulaw.w acc, vf31, vf01w		nop
+	maddz.w vf02, vf00, vf31z		nop
+	ftoi4.w vf05, vf04				sq.w vf05, -7(vi04)
+	max.w vf04, vf03, vf30			nop
+	mini.w vf03, vf02, vf29			nop
+	ftoi4.w vf05, vf04				sq.w vf05, -4(vi04)
+	max.w vf04, vf03, vf30			nop
+	ftoi4.w vf05, vf04				sq.w vf05, -1(vi04)
+	nop								sq.w vf05, 2(vi04)
+fog_end:
+	nop								jr vi15
+	nop								nop
+
+; the same before clipping: as a float, it goes to the fourth component of the position
+vuFogClipped:
+	nop								ilw.y vi01, vuDataConstants + 3(vi00)
+	nop								iaddiu vi02, vi00, 2
+	nop								iand vi02, vi02, vi01
+	nop								nop
+	nop								ibeq vi02, vi00, fog_clipped_end
+	nop								nop
+	nop								xtop vi01
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi01, vi04
+	nop								ilw.x vi02, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	nop								ilw.z vi01, -1(vi02)
+	nop								isubiu vi08, vi01, 5
+	mulx.w vf30, vf00, vf00x		loi 255.0
+	nop								ibgtz vi08, fog_clipped_begin
+	muli.w vf29, vf00, i			lq.xyzw vf31, vuDataConstants + 4(vi00)
+	nop								iaddiu vi01, vi00, 5
+fog_clipped_begin:
+	nop								lq.w vf01, 0(vi04)
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+	mini.w vf03, vf02, vf29			isubiu vi01, vi01, 4
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+	max.w vf04, vf03, vf30			nop
+	mini.w vf03, vf02, vf29			nop
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		lq.w vf01, 0(vi04)
+fog_clipped_loop:
+	max.w vf04, vf03, vf30			sq.w vf04, -7(vi04)
+	mini.w vf03, vf02, vf29			isubiu vi01, vi01, 1
+	mulaw.w acc, vf31, vf01w		iaddiu vi04, vi04, 3
+	maddz.w vf02, vf00, vf31z		ibne vi01, vi00, fog_clipped_loop
+	nop								lq.w vf01, 0(vi04)
+	; the last 3
+	max.w vf04, vf03, vf30			sq.w vf04, -7(vi04)
+	mini.w vf03, vf02, vf29			nop
+	mulaw.w acc, vf31, vf01w		nop
+	maddz.w vf02, vf00, vf31z		sq.w vf04, -4(vi04)
+	max.w vf04, vf03, vf30			nop
+	mini.w vf03, vf02, vf29			nop
+	max.w vf04, vf03, vf30			sq.w vf04, -1(vi04)
+	nop								sq.w vf04, 2(vi04)
+fog_clipped_end:
+	nop								jr vi15
+	nop								nop
+
+; if flag 1 is set: triangles that show their back get the bit that keeps the GS from drawing, in w of the output
+vuCullFaces:
+	nop								xtop vi04
+	nop								ilw.w vi02, vuDataVertexFormat + 1(vi00)
+	nop								ilw.z vi03, vuDataVertexFormat + 1(vi00)
+	nop								ilw.x vi01, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								iand vi03, vi03, vi04
+	nop								iadd vi01, vi01, vi03
+	nop								ilw.y vi05, vuDataConstants + 3(vi00)
+	nop								iaddiu vi06, vi00, 1
+	nop								iand vi05, vi05, vi06
+	nop								iaddiu vi02, vi02, 3
+	nop								ibne vi05, vi00, vuPart3
+	nop								iaddiu vi03, vi00, 3
+	nop								jr vi15
+	nop								nop
+
+; the same before clipping: the bit goes to w of the source
+vuCullFacesClipped:
+	nop								xtop vi04
+	nop								ilw.z vi02, vuDataVertexFormat + 1(vi00)
+	nop								ilw.x vi01, vuDataVertexFormat(vi00)
+	nop								iand vi02, vi02, vi04
+	nop								iadd vi01, vi01, vi02
+	nop								ilw.y vi05, vuDataConstants + 3(vi00)
+	nop								iaddiu vi06, vi00, 1
+	nop								iand vi05, vi05, vi06
+	nop								iadd vi02, vi00, vi01
+	nop								ibne vi05, vi00, vuPart3
+	nop								iaddiu vi03, vi00, 1
+	nop								jr vi15
+	nop								nop
+
+; vf31 camera, vf30 facing: it changes its sign with each triangle of a strip
+vuPart3:
+	nop								lq.xyz vf31, vuDataLocalCamera(vi00)
+	nop								lq.w vf30, vuDataConstants + 3(vi00)
+	nop								ilw.z vi04, -1(vi01)
+	nop								iadd vi04, vi04, vi01
+	nop								lq.xyzw vf25, vuDataScale(vi00)
+	nop								lq.xyzw vf26, vuDataOffset(vi00)
+	; the first two corners
+	nop								lqi.xyzw vf28, (vi01++)
+	nop								lqi.xyzw vf29, (vi01++)
+	itof0.xyz vf28, vf28			loi -1.0
+	itof0.xyz vf29, vf29			nop
+	mula.xyz acc, vf25, vf28		iaddiu vi13, vi00, 0x7ff0
+	maddw.xyz vf28, vf26, vf00w		iaddiu vi11, vi00, 0x7fff
+	mula.xyz acc, vf25, vf29		iaddiu vi11, vi11, 1
+	maddw.xyz vf29, vf26, vf00w		iaddiu vi12, vi00, 0x10
+	nop								iadd vi02, vi02, vi03
+	nop								iadd vi02, vi02, vi03
+part3_loop:
+	nop								lqi.xyz vf01, (vi01++)
+	itof0.xyzw vf02, vf01			nop
+	mula.xyz acc, vf25, vf02		move.xyzw vf27, vf28
+	maddw.xyz vf29, vf26, vf00w		move.xyzw vf28, vf29
+	sub.xyz vf03, vf27, vf28		nop
+	sub.xyz vf04, vf29, vf28		nop
+	sub.xyz vf05, vf31, vf28		nop
+	; normal of the triangle * direction to the camera
+	opmula.xyz acc, vf03, vf04		nop
+	opmsub.xyz vf06, vf04, vf03		nop
+	mulw.xyz vf07, vf05, vf30w		nop
+	mul.xyz vf08, vf07, vf06		nop
+	mulax.w acc, vf00, vf08x		ilw.w vi05, 0(vi02)
+	madday.w acc, vf00, vf08y		nop
+	maddz.w vf09, vf00, vf08z		nop
+	nop								nop
+	nop								nop
+	nop								nop
+	; 0x10: sign of the result. Added to 0x7FF0 it becomes bit 15
+	muli.w vf30, vf30, i			fmand vi06, vi12
+	nop								iadd vi06, vi06, vi13
+	nop								iand vi06, vi06, vi11
+	nop								ior vi07, vi05, vi06
+	nop								isw.w vi07, 0(vi02)
+	nop								ibne vi04, vi01, part3_loop
+	nop								iadd vi02, vi02, vi03
+	nop								jr vi15
+	nop								nop
+
+; sends the output with the GIF tag of the second context
+StageDraw2:
+	nop								ilw.z vi01, vuDataConstants + 3(vi00)
+	nop								lq.xyzw vf01, vuDataConstants + 1(vi00)
+	nop								jr vi01
+	nop								xtop vi01
+
+; the same for the first context. The output routine was set by StagePosition
+StageDraw:
+	nop								ilw.z vi01, vuDataConstants + 3(vi00)
+	nop								lq.xyzw vf01, vuDataConstants(vi00)
+	nop								jr vi01
+	nop								xtop vi01
+
+; the word in front of the positions holds the number of vertices for the GIF tag
+vuKickOutput:
+	nop								ilw.z vi02, vuDataVertexFormat + 1(vi00)
+	nop								ilw.x vi03, vuDataVertexFormat(vi00)
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi02, vi01, vi02
+	nop								iadd vi02, vi02, vi03
+	nop								iadd vi04, vi04, vi01
+	nop								ilw.w vi02, -1(vi02)
+	nop								mfir.x vf01, vi02
+	nop								sq.xyzw vf01, 0(vi04)
+	nop								nop
+	nop								nop
+	nop								jr vi15
+	nop								xgkick vi04
+
+; draws the triangles one by one and cuts them at the planes
+vuClipAndKick:
+	nop								nop
+	nop								isw.x vi15, 0(vi14)
+	nop								iaddiu vi14, vi14, 1
+	; the tag for both buffers, two registers more than in vf01 (y and w change places)
+	nop								mr32.xyzw vf02, vf01
+	nop								mr32.xyzw vf02, vf02
+	nop								sq.xzw vf01, vuDataPolygon(vi00)
+	nop								sq.xzw vf01, vuDataPolygon2(vi00)
+	nop								sq.y vf02, vuDataPolygon(vi00)
+	nop								sq.y vf02, vuDataPolygon2(vi00)
+	nop								lq.xyzw vf28, vuDataViewport(vi00)
+	nop								lq.xyzw vf29, vuDataViewport + 1(vi00)
+	nop								lq.xyzw vf30, vuDataViewport + 2(vi00)
+	nop								lq.xyzw vf31, vuDataViewport + 3(vi00)
+	nop								lq.xyzw vf27, vuDataGuardBand(vi00)
+	nop								xtop vi01
+	nop								ilw.z vi02, vuDataVertexFormat + 1(vi00)
+	nop								iand vi02, vi01, vi02
+	nop								ilw.x vi03, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi03
+	nop								ilw.w vi03, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi01, vi01, vi03
+	nop								iaddiu vi01, vi01, 1
+	nop								ilw.z vi04, -1(vi02)
+	nop								isubiu vi04, vi04, 3
+	nop								iadd vi03, vi01, vi04
+	nop								iadd vi03, vi03, vi04
+	nop								iadd vi03, vi03, vi04
+	nop								iaddiu vi12, vi00, vuDataPolygon
+	nop								iaddiu vi12, vi12, 1
+	nop								iaddiu vi13, vi00, vuDataPolygon2
+	nop								iaddiu vi13, vi13, 1
+
+; flags of the three corners; bit 15: not to be drawn
+triangle_loop:
+	nop								ilw.w vi04, 0(vi02)
+	nop								ilw.w vi05, 1(vi02)
+	nop								ilw.w vi06, 2(vi02)
+	nop								iaddiu vi07, vi00, 0x7fff
+	nop								iaddiu vi07, vi07, 1
+	nop								iand vi07, vi06, vi07
+	nop								nop
+	; all outside of one plane of the picture
+	nop								ibne vi07, vi00, triangle_done
+	nop								iaddiu vi07, vi00, 0x3f
+	nop								iand vi07, vi07, vi04
+	nop								iand vi07, vi07, vi05
+	nop								iand vi07, vi07, vi06
+	; any outside of the guard band
+	nop								nop
+	nop								ibne vi07, vi00, triangle_done
+	nop								iaddiu vi09, vi00, vuDataEmptyTag
+	nop								ior vi07, vi04, vi05
+	nop								ior vi07, vi07, vi06
+	nop								iaddiu vi08, vi00, 0xfc0
+	nop								iand vi08, vi07, vi08
+	nop								nop
+	nop								ibeq vi08, vi00, triangle_inside
+	nop								xgkick vi09
+	; corners as 4 * 16 bytes: texture, colour as float, position in clip space, flags; the first one again at the end
+	nop								lq.xyzw vf01, 0(vi01)
+	nop								lq.xyzw vf02, 1(vi01)
+	nop								lq.xyzw vf03, 2(vi01)
+	itof0.xyzw vf02, vf02			nop
+	nop								sq.xyzw vf01, 0(vi12)
+	nop								sq.xyzw vf02, 1(vi12)
+	nop								sq.xyzw vf03, 2(vi12)
+	nop								isw.w vi04, 3(vi12)
+	nop								sq.xyzw vf01, 12(vi12)
+	nop								sq.xyzw vf02, 13(vi12)
+	nop								sq.xyzw vf03, 14(vi12)
+	nop								isw.w vi04, 15(vi12)
+	nop								lq.xyzw vf01, 3(vi01)
+	nop								lq.xyzw vf02, 4(vi01)
+	nop								lq.xyzw vf03, 5(vi01)
+	itof0.xyzw vf02, vf02			nop
+	nop								sq.xyzw vf01, 4(vi12)
+	nop								sq.xyzw vf02, 5(vi12)
+	nop								sq.xyzw vf03, 6(vi12)
+	nop								isw.w vi05, 7(vi12)
+	nop								lq.xyzw vf01, 6(vi01)
+	nop								lq.xyzw vf02, 7(vi01)
+	nop								lq.xyzw vf03, 8(vi01)
+	itof0.xyzw vf02, vf02			nop
+	nop								sq.xyzw vf01, 8(vi12)
+	nop								sq.xyzw vf02, 9(vi12)
+	nop								sq.xyzw vf03, 10(vi12)
+	nop								isw.w vi06, 11(vi12)
+	; vi04 flags of all, vi05 number of corners. vi07: the flags that still matter after each plane
+	nop								iadd vi04, vi00, vi07
+	nop								iaddiu vi05, vi00, 3
+	nop								iaddiu vi06, vi00, 1
+	nop								iaddiu vi07, vi00, vuDataEmptyTag + 1
+	nop								iaddiu vi06, vi00, 0x20
+	nop								iand vi08, vi04, vi06
+	nop								iaddiu vi07, vi00, 0x7c0
+	nop								ibeq vi08, vi00, near_done
+	nop								lq.xyzw vf26, vuDataPlanes + 5(vi00)
+	; near plane
+	nop								bal vi15, vuCutNear
+	nop								nop
+near_done:
+	nop								lq.xyzw vf01, 0(vi12)
+	nop								lq.xyzw vf02, 1(vi12)
+	nop								lq.xyzw vf03, 4(vi12)
+	nop								lq.xyzw vf04, 5(vi12)
+	nop								lq.xyzw vf05, 8(vi12)
+	nop								lq.xyzw vf06, 9(vi12)
+	nop								lq.xyzw vf07, 12(vi12)
+	nop								lq.xyzw vf08, 13(vi12)
+	nop								lq.xyzw vf09, 16(vi12)
+	nop								lq.xyzw vf10, 17(vi12)
+	; colours * w: from here on they are cut in the space of the picture
+	mulw.xyzw vf02, vf02, vf01w		nop
+	mulw.xyzw vf04, vf04, vf03w		nop
+	mulw.xyzw vf06, vf06, vf05w		nop
+	mulw.xyzw vf08, vf08, vf07w		nop
+	mulw.xyzw vf10, vf10, vf09w		nop
+	nop								sq.xyzw vf02, 1(vi12)
+	nop								sq.xyzw vf04, 5(vi12)
+	nop								sq.xyzw vf06, 9(vi12)
+	nop								sq.xyzw vf08, 13(vi12)
+	nop								sq.xyzw vf10, 17(vi12)
+	nop								iaddiu vi06, vi00, 0x10
+	nop								iand vi08, vi04, vi06
+	nop								iaddiu vi07, vi00, 0x3c0
+	nop								ibeq vi08, vi00, far_done
+	nop								lq.xyzw vf26, vuDataPlanes + 4(vi00)
+	nop								bal vi15, vuCut
+	nop								nop
+far_done:
+	nop								iaddiu vi06, vi00, 8
+	nop								iand vi08, vi04, vi06
+	nop								iaddiu vi07, vi00, 0x1c0
+	nop								ibeq vi08, vi00, bottom_done
+	nop								lq.xyzw vf26, vuDataPlanes + 3(vi00)
+	nop								bal vi15, vuCut
+	nop								nop
+bottom_done:
+	nop								iaddiu vi06, vi00, 4
+	nop								iand vi08, vi04, vi06
+	nop								iaddiu vi07, vi00, 0xc0
+	nop								ibeq vi08, vi00, top_done
+	nop								lq.xyzw vf26, vuDataPlanes + 2(vi00)
+	nop								bal vi15, vuCut
+	nop								nop
+top_done:
+	nop								iaddiu vi06, vi00, 2
+	nop								iand vi08, vi04, vi06
+	nop								iaddiu vi07, vi00, 0x40
+	nop								ibeq vi08, vi00, left_done
+	nop								lq.xyzw vf26, vuDataPlanes + 1(vi00)
+	nop								bal vi15, vuCut
+	nop								nop
+left_done:
+	nop								iaddiu vi06, vi00, 1
+	nop								iand vi08, vi04, vi06
+	nop								iaddiu vi07, vi00, 0
+	nop								ibeq vi08, vi00, triangle_done
+	nop								lq.xyzw vf26, vuDataPlanes(vi00)
+	nop								bal vi15, vuCut
+	nop								nop
+triangle_done:
+	nop								iaddiu vi02, vi02, 1
+	nop								ibne vi03, vi01, triangle_loop
+	nop								iaddiu vi01, vi01, 3
+	nop								isubiu vi14, vi14, 1
+	nop								ilw.x vi15, 0(vi14)
+	nop								iaddiu vi01, vi00, vuDataEmptyTag
+	nop								jr vi15
+	nop								xgkick vi01
+
+; cuts a polygon at the plane vf26: from the buffer vi12 to vi13, which change places. vi06 bit of the plane
+vuCutNear:
+	nop								isw.x vi01, 0(vi14)
+	nop								isw.y vi02, 0(vi14)
+	nop								isw.z vi03, 0(vi14)
+	nop								isw.w vi15, 0(vi14)
+	addw.x vf22, vf00, vf00w		nop
+	subw.y vf22, vf00, vf00w		nop
+	mulx.xyzw vf21, vf00, vf00x		nop
+	addw.y vf21, vf00, vf00w		nop
+	nop								iadd vi08, vi00, vi12
+	nop								iadd vi09, vi00, vi13
+	mulx.xyzw vf01, vf00, vf00x		nop
+	addx.w vf23, vf01, vf26x		lq.xyzw vf05, 0(vi08)
+	addy.w vf24, vf01, vf26y		lq.xyzw vf06, 1(vi08)
+	addz.w vf25, vf01, vf26z		lq.xyzw vf07, 2(vi08)
+	nop								ilw.w vi11, 3(vi08)
+	nop								iaddiu vi08, vi08, 4
+	nop								iadd vi04, vi00, vi00
+	nop								iaddiu vi01, vi00, 0xfff
+	mulax.w acc, vf23, vf07x		iand vi15, vi11, vi06
+	madday.w acc, vf24, vf07y		iadd vi02, vi00, vi05
+	maddaw.w acc, vf25, vf05w		ibne vi15, vi00, near_outside
+	maddw.w vf08, vf26, vf00w		iadd vi05, vi00, vi00
+
+; this corner is inside
+near_inside:
+	nop								iadd vi10, vi11, vi00
+	mulw.xyzw vf01, vf05, vf00w		lq.xyzw vf05, 0(vi08)
+	mulw.xyzw vf02, vf06, vf00w		lq.xyzw vf06, 1(vi08)
+	mulw.xyzw vf03, vf07, vf00w		lq.xyzw vf07, 2(vi08)
+	mulw.xyzw vf04, vf08, vf00w		ilw.w vi11, 3(vi08)
+	nop								iaddiu vi08, vi08, 4
+	mulax.w acc, vf23, vf07x		iand vi15, vi11, vi06
+	madday.w acc, vf24, vf07y		nop
+	maddaw.w acc, vf25, vf05w		ibne vi15, vi00, near_leaves
+	maddw.w vf08, vf26, vf00w		nop
+	; the next one too: copy
+	nop								sq.xyzw vf01, 0(vi09)
+	nop								sq.xyzw vf02, 1(vi09)
+	nop								sq.xyzw vf03, 2(vi09)
+	nop								isw.w vi10, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	nop								isubiu vi02, vi02, 1
+	nop								iand vi01, vi01, vi10
+	nop								ibne vi02, vi00, near_inside
+	nop								ior vi04, vi04, vi10
+	nop								b near_finish
+	nop								nop
+
+; the next one is outside: copy this one and add the point on the plane
+near_leaves:
+	nop								sq.xyzw vf01, 0(vi09)
+	nop								sq.xyzw vf02, 1(vi09)
+	nop								sq.xyzw vf03, 2(vi09)
+	nop								isw.w vi10, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	sub.w vf09, vf04, vf08			iand vi01, vi01, vi10
+	nop								div q, vf04w, vf09w
+	nop								waitq
+	mulaq.xy acc, vf22, q			ior vi04, vi04, vi10
+	maddw.xy vf20, vf21, vf00w		nop
+	mulay.xyzw acc, vf01, vf20y		nop
+	maddx.xyzw vf09, vf05, vf20x	nop
+	mulay.xyzw acc, vf02, vf20y		nop
+	maddx.xyzw vf10, vf06, vf20x	nop
+	mulay.xyzw acc, vf03, vf20y		nop
+	maddx.xyzw vf11, vf07, vf20x	nop
+	mul.xyzw vf12, vf11, vf27		nop
+	clipw.xyz vf12, vf09w			nop
+	clipw.xyz vf11, vf09w			nop
+	nop								sq.xyzw vf09, 0(vi09)
+	nop								sq.xyzw vf10, 1(vi09)
+	nop								sq.xyzw vf11, 2(vi09)
+	nop								fcget vi15
+	nop								isw.w vi15, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	nop								isubiu vi02, vi02, 1
+	nop								iand vi01, vi01, vi15
+	nop								ibne vi02, vi00, near_outside
+	nop								ior vi04, vi04, vi15
+	nop								b near_finish
+	nop								nop
+
+; this corner is outside
+near_outside:
+	nop								iadd vi10, vi11, vi00
+	mulw.xyzw vf01, vf05, vf00w		lq.xyzw vf05, 0(vi08)
+	mulw.xyzw vf02, vf06, vf00w		lq.xyzw vf06, 1(vi08)
+	mulw.xyzw vf03, vf07, vf00w		lq.xyzw vf07, 2(vi08)
+	mulw.xyzw vf04, vf08, vf00w		ilw.w vi11, 3(vi08)
+	nop								iaddiu vi08, vi08, 4
+	mulax.w acc, vf23, vf07x		iand vi15, vi11, vi06
+	madday.w acc, vf24, vf07y		nop
+	maddaw.w acc, vf25, vf05w		ibne vi15, vi00, near_next
+	maddw.w vf08, vf26, vf00w		nop
+	; the next one is inside: add the point on the plane
+	sub.w vf09, vf08, vf04			nop
+	nop								div q, vf08w, vf09w
+	nop								waitq
+	mulaq.xy acc, vf22, q			nop
+	maddw.xy vf20, vf21, vf00w		nop
+	mulay.xyzw acc, vf05, vf20y		nop
+	maddx.xyzw vf09, vf01, vf20x	nop
+	mulay.xyzw acc, vf06, vf20y		nop
+	maddx.xyzw vf10, vf02, vf20x	nop
+	mulay.xyzw acc, vf07, vf20y		nop
+	maddx.xyzw vf11, vf03, vf20x	nop
+	mul.xyzw vf12, vf11, vf27		nop
+	clipw.xyz vf12, vf09w			nop
+	clipw.xyz vf11, vf09w			nop
+	nop								sq.xyzw vf09, 0(vi09)
+	nop								sq.xyzw vf10, 1(vi09)
+	nop								sq.xyzw vf11, 2(vi09)
+	nop								fcget vi15
+	nop								isw.w vi15, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	nop								isubiu vi02, vi02, 1
+	nop								iand vi01, vi01, vi15
+	nop								ibne vi02, vi00, near_inside
+	nop								ior vi04, vi04, vi15
+	nop								b near_finish
+	nop								nop
+near_next:
+	nop								isubiu vi02, vi02, 1
+	nop								nop
+	nop								ibne vi02, vi00, near_outside
+	nop								nop
+
+; nothing left if all corners are outside of one plane
+near_finish:
+	nop								iadd vi11, vi00, vi01
+	nop								ilw.x vi01, 0(vi14)
+	nop								ilw.y vi02, 0(vi14)
+	nop								ilw.z vi03, 0(vi14)
+	nop								ilw.w vi15, 0(vi14)
+	nop								ibne vi11, vi00, triangle_done
+	nop								nop
+	nop								iadd vi10, vi00, vi12
+	nop								iadd vi12, vi00, vi13
+	nop								iadd vi13, vi00, vi10
+	; if nothing is left to cut: draw; else copy the first corner to the end
+	nop								iand vi10, vi04, vi07
+	nop								lq.xyzw vf01, 0(vi12)
+	nop								ibeq vi10, vi00, near_draw
+	nop								lq.xyzw vf02, 1(vi12)
+	nop								lq.xyzw vf03, 2(vi12)
+	nop								lq.xyzw vf04, 3(vi12)
+	nop								sq.xyzw vf01, 0(vi09)
+	nop								sq.xyzw vf02, 1(vi09)
+	nop								sq.xyzw vf03, 2(vi09)
+	nop								jr vi15
+	nop								sq.xyzw vf04, 3(vi09)
+
+; the same for the other planes. The two differ only in how the result is drawn
+vuCut:
+	nop								isw.x vi01, 0(vi14)
+	nop								isw.y vi02, 0(vi14)
+	nop								isw.z vi03, 0(vi14)
+	nop								isw.w vi15, 0(vi14)
+	addw.x vf22, vf00, vf00w		nop
+	subw.y vf22, vf00, vf00w		nop
+	mulx.xyzw vf21, vf00, vf00x		nop
+	addw.y vf21, vf00, vf00w		nop
+	nop								iadd vi08, vi00, vi12
+	nop								iadd vi09, vi00, vi13
+	mulx.xyzw vf01, vf00, vf00x		nop
+	addx.w vf23, vf01, vf26x		lq.xyzw vf05, 0(vi08)
+	addy.w vf24, vf01, vf26y		lq.xyzw vf06, 1(vi08)
+	addz.w vf25, vf01, vf26z		lq.xyzw vf07, 2(vi08)
+	nop								ilw.w vi11, 3(vi08)
+	nop								iaddiu vi08, vi08, 4
+	nop								iadd vi04, vi00, vi00
+	nop								iaddiu vi01, vi00, 0xfff
+	mulax.w acc, vf23, vf07x		iand vi15, vi11, vi06
+	madday.w acc, vf24, vf07y		iadd vi02, vi00, vi05
+	maddaw.w acc, vf25, vf05w		ibne vi15, vi00, cut_outside
+	maddw.w vf08, vf26, vf00w		iadd vi05, vi00, vi00
+cut_inside:
+	nop								iadd vi10, vi11, vi00
+	mulw.xyzw vf01, vf05, vf00w		lq.xyzw vf05, 0(vi08)
+	mulw.xyzw vf02, vf06, vf00w		lq.xyzw vf06, 1(vi08)
+	mulw.xyzw vf03, vf07, vf00w		lq.xyzw vf07, 2(vi08)
+	mulw.xyzw vf04, vf08, vf00w		ilw.w vi11, 3(vi08)
+	nop								iaddiu vi08, vi08, 4
+	mulax.w acc, vf23, vf07x		iand vi15, vi11, vi06
+	madday.w acc, vf24, vf07y		nop
+	maddaw.w acc, vf25, vf05w		ibne vi15, vi00, cut_leaves
+	maddw.w vf08, vf26, vf00w		nop
+	nop								sq.xyzw vf01, 0(vi09)
+	nop								sq.xyzw vf02, 1(vi09)
+	nop								sq.xyzw vf03, 2(vi09)
+	nop								isw.w vi10, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	nop								isubiu vi02, vi02, 1
+	nop								iand vi01, vi01, vi10
+	nop								ibne vi02, vi00, cut_inside
+	nop								ior vi04, vi04, vi10
+	nop								b cut_finish
+	nop								nop
+cut_leaves:
+	nop								sq.xyzw vf01, 0(vi09)
+	nop								sq.xyzw vf02, 1(vi09)
+	nop								sq.xyzw vf03, 2(vi09)
+	nop								isw.w vi10, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	sub.w vf09, vf04, vf08			iand vi01, vi01, vi10
+	nop								div q, vf04w, vf09w
+	nop								waitq
+	mulaq.xy acc, vf22, q			ior vi04, vi04, vi10
+	maddw.xy vf20, vf21, vf00w		nop
+	mulay.xyzw acc, vf01, vf20y		nop
+	maddx.xyzw vf09, vf05, vf20x	nop
+	mulay.xyzw acc, vf02, vf20y		nop
+	maddx.xyzw vf10, vf06, vf20x	nop
+	mulay.xyzw acc, vf03, vf20y		nop
+	maddx.xyzw vf11, vf07, vf20x	nop
+	mul.xyzw vf12, vf11, vf27		nop
+	clipw.xyz vf12, vf09w			nop
+	clipw.xyz vf11, vf09w			nop
+	nop								sq.xyzw vf09, 0(vi09)
+	nop								sq.xyzw vf10, 1(vi09)
+	nop								sq.xyzw vf11, 2(vi09)
+	nop								fcget vi15
+	nop								isw.w vi15, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	nop								isubiu vi02, vi02, 1
+	nop								iand vi01, vi01, vi15
+	nop								ibne vi02, vi00, cut_outside
+	nop								ior vi04, vi04, vi15
+	nop								b cut_finish
+	nop								nop
+cut_outside:
+	nop								iadd vi10, vi11, vi00
+	mulw.xyzw vf01, vf05, vf00w		lq.xyzw vf05, 0(vi08)
+	mulw.xyzw vf02, vf06, vf00w		lq.xyzw vf06, 1(vi08)
+	mulw.xyzw vf03, vf07, vf00w		lq.xyzw vf07, 2(vi08)
+	mulw.xyzw vf04, vf08, vf00w		ilw.w vi11, 3(vi08)
+	nop								iaddiu vi08, vi08, 4
+	mulax.w acc, vf23, vf07x		iand vi15, vi11, vi06
+	madday.w acc, vf24, vf07y		nop
+	maddaw.w acc, vf25, vf05w		ibne vi15, vi00, cut_next
+	maddw.w vf08, vf26, vf00w		nop
+	sub.w vf09, vf08, vf04			nop
+	nop								div q, vf08w, vf09w
+	nop								waitq
+	mulaq.xy acc, vf22, q			nop
+	maddw.xy vf20, vf21, vf00w		nop
+	mulay.xyzw acc, vf05, vf20y		nop
+	maddx.xyzw vf09, vf01, vf20x	nop
+	mulay.xyzw acc, vf06, vf20y		nop
+	maddx.xyzw vf10, vf02, vf20x	nop
+	mulay.xyzw acc, vf07, vf20y		nop
+	maddx.xyzw vf11, vf03, vf20x	nop
+	mul.xyzw vf12, vf11, vf27		nop
+	clipw.xyz vf12, vf09w			nop
+	clipw.xyz vf11, vf09w			nop
+	nop								sq.xyzw vf09, 0(vi09)
+	nop								sq.xyzw vf10, 1(vi09)
+	nop								sq.xyzw vf11, 2(vi09)
+	nop								fcget vi15
+	nop								isw.w vi15, 3(vi09)
+	nop								iaddiu vi09, vi09, 4
+	nop								iaddiu vi05, vi05, 1
+	nop								isubiu vi02, vi02, 1
+	nop								iand vi01, vi01, vi15
+	nop								ibne vi02, vi00, cut_inside
+	nop								ior vi04, vi04, vi15
+	nop								b cut_finish
+	nop								nop
+cut_next:
+	nop								isubiu vi02, vi02, 1
+	nop								nop
+	nop								ibne vi02, vi00, cut_outside
+	nop								nop
+cut_finish:
+	nop								iadd vi11, vi00, vi01
+	nop								ilw.x vi01, 0(vi14)
+	nop								ilw.y vi02, 0(vi14)
+	nop								ilw.z vi03, 0(vi14)
+	nop								ilw.w vi15, 0(vi14)
+	nop								ibne vi11, vi00, triangle_done
+	nop								nop
+	nop								iadd vi10, vi00, vi12
+	nop								iadd vi12, vi00, vi13
+	nop								iadd vi13, vi00, vi10
+	nop								iand vi10, vi04, vi07
+	nop								lq.xyzw vf01, 0(vi12)
+	nop								ibeq vi10, vi00, cut_draw
+	nop								lq.xyzw vf02, 1(vi12)
+	nop								lq.xyzw vf03, 2(vi12)
+	nop								lq.xyzw vf04, 3(vi12)
+	nop								sq.xyzw vf01, 0(vi09)
+	nop								sq.xyzw vf02, 1(vi09)
+	nop								sq.xyzw vf03, 2(vi09)
+	nop								jr vi15
+	nop								sq.xyzw vf04, 3(vi09)
+
+; the triangle lies inside of all planes: only divide
+triangle_inside:
+	nop								lq.xyzw vf01, 2(vi01)
+	nop								lq.xyzw vf02, 0(vi01)
+	mulax.xyzw acc, vf28, vf01x		div q, vf00w, vf02w
+	madday.xyzw acc, vf29, vf01y	move.xyzw vf04, vf02
+	maddaz.xyzw acc, vf30, vf01z	lq.xyzw vf05, 1(vi01)
+	maddw.xyzw vf03, vf31, vf02w	move.w vf07, vf01
+	nop								waitq
+	mulq.xyz vf08, vf03, q			sq.xyzw vf05, 1(vi12)
+	mulq.xyz vf09, vf04, q			move.w vf08, vf07
+	ftoi4.xyzw vf11, vf08			sq.xyzw vf09, 0(vi12)
+	nop								sq.xyzw vf11, 2(vi12)
+	nop								lq.xyzw vf01, 5(vi01)
+	nop								lq.xyzw vf02, 3(vi01)
+	mulax.xyzw acc, vf28, vf01x		div q, vf00w, vf02w
+	madday.xyzw acc, vf29, vf01y	move.xyzw vf04, vf02
+	maddaz.xyzw acc, vf30, vf01z	lq.xyzw vf05, 4(vi01)
+	maddw.xyzw vf03, vf31, vf02w	move.w vf07, vf01
+	nop								waitq
+	mulq.xyz vf08, vf03, q			sq.xyzw vf05, 4(vi12)
+	mulq.xyz vf09, vf04, q			move.w vf08, vf07
+	ftoi4.xyzw vf11, vf08			sq.xyzw vf09, 3(vi12)
+	nop								sq.xyzw vf11, 5(vi12)
+	nop								lq.xyzw vf01, 8(vi01)
+	nop								lq.xyzw vf02, 6(vi01)
+	mulax.xyzw acc, vf28, vf01x		div q, vf00w, vf02w
+	madday.xyzw acc, vf29, vf01y	move.xyzw vf04, vf02
+	maddaz.xyzw acc, vf30, vf01z	lq.xyzw vf05, 7(vi01)
+	maddw.xyzw vf03, vf31, vf02w	move.w vf07, vf01
+	nop								waitq
+	mulq.xyz vf08, vf03, q			sq.xyzw vf05, 7(vi12)
+	mulq.xyz vf09, vf04, q			move.w vf08, vf07
+	ftoi4.xyzw vf11, vf08			sq.xyzw vf09, 6(vi12)
+	nop								sq.xyzw vf11, 8(vi12)
+	; 0x8003: end of the packet, 3 vertices
+	nop								iaddiu vi05, vi00, 0x7fff
+	nop								iaddiu vi05, vi05, 1
+	nop								iaddiu vi05, vi05, 3
+	nop								isw.x vi05, -1(vi12)
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								isubiu vi05, vi12, 1
+	nop								b triangle_done
+	nop								xgkick vi05
+
+; divides the corners of a polygon and sends them as a fan
+near_draw:
+	nop								nop
+	nop								iadd vi08, vi00, vi12
+	nop								iadd vi09, vi00, vi13
+	nop								iaddiu vi10, vi00, 0x7fff
+	nop								iaddiu vi10, vi10, 1
+	nop								iadd vi10, vi10, vi05
+	nop								isw.x vi10, -1(vi13)
+	; 0.001 against rounding
+	nop								loi 0.001
+near_draw_loop:
+	nop								lq.xyzw vf01, 2(vi08)
+	nop								lq.xyzw vf02, 0(vi08)
+	mulax.xyzw acc, vf28, vf01x		div q, vf00w, vf02w
+	madday.xyzw acc, vf29, vf01y	move.xyzw vf04, vf02
+	maddaz.xyzw acc, vf30, vf01z	lq.xyzw vf05, 1(vi08)
+	maddw.xyzw vf03, vf31, vf02w	move.w vf07, vf01
+	addi.xyzw vf05, vf05, i			nop
+	ftoi0.xyzw vf10, vf05			waitq
+	mulq.xyz vf08, vf03, q			isubiu vi05, vi05, 1
+	mulq.xyz vf09, vf04, q			move.w vf08, vf07
+	nop								iaddiu vi08, vi08, 4
+	ftoi4.xyzw vf11, vf08			sqi.xyzw vf09, (vi09++)
+	nop								sqi.xyzw vf10, (vi09++)
+	nop								ibne vi05, vi00, near_draw_loop
+	nop								sqi.xyzw vf11, (vi09++)
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								isubiu vi10, vi13, 1
+	nop								b triangle_done
+	nop								xgkick vi10
+
+; the same, with colours that were multiplied by w
+cut_draw:
+	nop								nop
+	nop								iadd vi08, vi00, vi12
+	nop								iadd vi09, vi00, vi13
+	nop								iaddiu vi10, vi00, 0x7fff
+	nop								iaddiu vi10, vi10, 1
+	nop								iadd vi10, vi10, vi05
+	nop								isw.x vi10, -1(vi13)
+	nop								loi 0.001
+cut_draw_loop:
+	nop								lq.xyzw vf01, 2(vi08)
+	nop								lq.xyzw vf02, 0(vi08)
+	mulax.xyzw acc, vf28, vf01x		div q, vf00w, vf02w
+	madday.xyzw acc, vf29, vf01y	move.xyzw vf04, vf02
+	maddaz.xyzw acc, vf30, vf01z	lq.xyzw vf05, 1(vi08)
+	maddw.xyzw vf03, vf31, vf02w	move.w vf07, vf01
+	nop								waitq
+	mulq.xyzw vf10, vf05, q			move.w vf08, vf07
+	mulq.xyz vf08, vf03, q			isubiu vi05, vi05, 1
+	mulq.xyz vf09, vf04, q			iaddiu vi08, vi08, 4
+	addi.xyzw vf10, vf10, i			nop
+	ftoi4.xyzw vf13, vf08			move.xyzw vf11, vf09
+	ftoi0.xyzw vf12, vf10			nop
+	nop								sqi.xyzw vf11, (vi09++)
+	nop								sqi.xyzw vf12, (vi09++)
+	nop								ibne vi05, vi00, cut_draw_loop
+	nop								sqi.xyzw vf13, (vi09++)
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								isubiu vi10, vi13, 1
+	nop								b triangle_done
+	nop								xgkick vi10
+vuProgramEnd:

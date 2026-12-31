@@ -29,7 +29,7 @@ GetPiece(sViBuffer *f, uint32 address) // 0x224208
 
 // The control register of a channel may be written only while all DMA is held
 static void
-SetD3Chcr(uint32 value) // 0x2737b8
+SetD3Chcr(uint32 value) // 0x224250
 {
 	DIntr();
 	D_ENABLEW = D_ENABLER | 0x10000;
@@ -54,7 +54,7 @@ SetTag(sDmaTag *tag, uint32 address, uint32 id, uint32 qwc) // 0x224330
 	tag->value = (uint64)address << 32 | (uint64)id << 28 | qwc;
 }
 
-// 0x2738c0
+// 0x224358
 int32
 ViBufferCreate(sViBuffer *f, uint8 *data, sDmaTag *tags, int32 num, sTimeStamp *timeStamps, int32 numTimeStamps)
 {
@@ -100,7 +100,7 @@ ViBufferReset(sViBuffer *f) // 0x2243D0
 }
 
 void
-ViBufferBeginPut(sViBuffer *f, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2) // 0x273a98
+ViBufferBeginPut(sViBuffer *f, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2) // 0x224530
 {
 	WaitSema(f->m_semaphore);
 	int32 used = f->m_dmaNum + 2; // two pieces stay free
@@ -121,7 +121,7 @@ ViBufferBeginPut(sViBuffer *f, uint8 **data1, int32 *size1, uint8 **data2, int32
 }
 
 void
-ViBufferEndPut(sViBuffer *f, int32 size) // 0x273b90
+ViBufferEndPut(sViBuffer *f, int32 size) // 0x224628
 {
 	WaitSema(f->m_semaphore);
 	f->m_readBytes += size;
@@ -131,7 +131,7 @@ ViBufferEndPut(sViBuffer *f, int32 size) // 0x273b90
 
 // The pieces that are complete now go to the end of the chain
 int32
-ViBufferAddDma(sViBuffer *f) // 0x273be8
+ViBufferAddDma(sViBuffer *f) // 0x224680
 {
 	bool bNewData = false;
 	WaitSema(f->m_semaphore);
@@ -171,7 +171,7 @@ ViBufferAddDma(sViBuffer *f) // 0x273be8
 }
 
 int32
-ViBufferStopDma(sViBuffer *f) // 0x273de8
+ViBufferStopDma(sViBuffer *f) // 0x224880
 {
 	WaitSema(f->m_semaphore);
 	f->m_bActive = false;
@@ -198,7 +198,7 @@ ViBufferStopDma(sViBuffer *f) // 0x273de8
 
 // What the IPU had read already but not used has to be sent again
 int32
-ViBufferRestartDma(sViBuffer *f) // 0x273ef8
+ViBufferRestartDma(sViBuffer *f) // 0x224990
 {
 	uint32 bp = f->m_state.ipubp;
 	uint32 bit = bp & 0x7F;
@@ -282,7 +282,7 @@ ViBufferCount(sViBuffer *f) // 0x224D18
 }
 
 void
-ViBufferFlush(sViBuffer *f) // 0x2742d0
+ViBufferFlush(sViBuffer *f) // 0x224d68
 {
 	WaitSema(f->m_semaphore);
 	f->m_readBytes = (f->m_readBytes + VI_PIECE_SIZE - 1) / VI_PIECE_SIZE * VI_PIECE_SIZE;

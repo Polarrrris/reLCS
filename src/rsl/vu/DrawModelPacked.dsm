@@ -1,0 +1,323 @@
+; Vertices with positions of three shorts, texture coordinates of two bytes: three parts that cBatchProgram loads
+; over vuPart1, vuPart2 and vuPart3 of DrawModel.dsm, which explains them. Names ours
+
+	.global vuPackedPart1, vuPackedPart1End, vuPackedPart2, vuPackedPart2End, vuPackedPart3, vuPackedPart3End
+
+	.include "vudata.inc"
+
+	.text
+vuPackedPart1:
+	nop								xtop vi01
+	nop								lq.xyzw vf26, vuDataScale(vi00)
+	mulx.xyzw vf09, vf09, vf00x		lq.xyzw vf27, vuDataOffset(vi00)
+	nop								lq.xyzw vf28, vuDataWorldToScreen(vi00)
+	nop								lq.xyzw vf29, vuDataWorldToScreen + 1(vi00)
+	nop								lq.xyzw vf30, vuDataWorldToScreen + 2(vi00)
+	nop								lq.xyzw vf31, vuDataWorldToScreen + 3(vi00)
+	nop								lq.xyzw vf23, vuDataTextureMatrix(vi00)
+	nop								lq.xyzw vf24, vuDataTextureMatrix + 1(vi00)
+	nop								lq.xyzw vf25, vuDataTextureMatrix + 2(vi00)
+	mulax.xyzw acc, vf28, vf27x		ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	madday.xyzw acc, vf29, vf27y	iand vi04, vi01, vi04
+	maddaz.xyzw acc, vf30, vf27z	ilw.x vi02, vuDataVertexFormat(vi00)
+	maddw.xyzw vf31, vf31, vf27w	iadd vi02, vi02, vi04
+	mulx.xyzw vf28, vf28, vf26x		ilw.z vi03, vuDataVertexFormat(vi00)
+	muly.xyzw vf29, vf29, vf26y		iadd vi03, vi03, vi04
+	mulz.xyzw vf30, vf30, vf26z		ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	nop								ilw.z vi01, -1(vi02)
+	nop								isubiu vi05, vi01, 7
+	nop								loi 0.003921569
+	nop								ibgtz vi05, packed_part1_begin
+	nop								lq.xyzw vf22, vuDataConstants + 2(vi00)
+	nop								iaddiu vi01, vi00, 7
+packed_part1_begin:
+	muli.xyz vf23, vf23, i			iadd vi01, vi02, vi01
+	muli.xyz vf24, vf24, i			isubiu vi01, vi01, 1
+	muli.xyz vf25, vf25, i			lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulq.xyz vf10, vf08, q			nop
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf22, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulq.xyz vf10, vf08, q			nop
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+packed_part1_loop:
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	itof0.xyzw vf03, vf01			nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		lqi.xyzw vf01, (vi02++)
+	maddz.xyz vf06, vf25, vf04z		ibne vi01, vi02, packed_part1_loop
+	itof0.xyzw vf04, vf02			lqi.xyzw vf02, (vi03++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	itof0.xyzw vf03, vf01			nop
+	itof0.xyzw vf04, vf02			nop
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf23, vf04x		nop
+	madday.xyz acc, vf24, vf04y		nop
+	maddz.xyz vf06, vf25, vf04z		nop
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf11, (vi04++)
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf10, (vi04++)
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulw.xyzw vf07, vf05, vf00w		div q, vf00w, vf05w
+	mulw.xyz vf08, vf06, vf00w		sqi.xyzw vf22, (vi04++)
+	nop								sqi.xyzw vf11, (vi04++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf22, (vi04++)
+	nop								waitq
+	mulq.xyz vf09, vf07, q			move.w vf10, vf07
+	mulq.xyz vf10, vf08, q			sqi.xyzw vf11, (vi04++)
+	ftoi4.xyzw vf11, vf09			sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf22, (vi04++)
+	nop								jr vi15
+	nop								sqi.xyzw vf11, (vi04++)
+vuPackedPart1End:
+vuPackedPart2:
+	nop								xtop vi01
+	nop								lq.xyzw vf28, vuDataWorldToClip(vi00)
+	nop								lq.xyzw vf29, vuDataWorldToClip + 1(vi00)
+	nop								lq.xyzw vf30, vuDataWorldToClip + 2(vi00)
+	nop								lq.xyzw vf31, vuDataWorldToClip + 3(vi00)
+	nop								lq.xyzw vf26, vuDataScale(vi00)
+	mulx.xyzw vf05, vf05, vf00x		lq.xyzw vf27, vuDataOffset(vi00)
+	nop								lq.xyzw vf21, vuDataTextureMatrix(vi00)
+	nop								lq.xyzw vf22, vuDataTextureMatrix + 1(vi00)
+	nop								lq.xyzw vf23, vuDataTextureMatrix + 2(vi00)
+	nop								loi 0.003921569
+	mulax.xyzw acc, vf28, vf27x		ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	madday.xyzw acc, vf29, vf27y	iand vi04, vi01, vi04
+	maddaz.xyzw acc, vf30, vf27z	ilw.x vi02, vuDataVertexFormat(vi00)
+	maddw.xyzw vf31, vf31, vf27w	iadd vi02, vi02, vi04
+	mulx.xyzw vf28, vf28, vf26x		ilw.z vi03, vuDataVertexFormat(vi00)
+	muly.xyzw vf29, vf29, vf26y		iadd vi03, vi03, vi04
+	mulz.xyzw vf30, vf30, vf26z		ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	muli.xyzw vf21, vf21, i			iadd vi04, vi04, vi01
+	muli.xyzw vf22, vf22, i			iaddiu vi04, vi04, 1
+	muli.xyzw vf23, vf23, i			ilw.z vi01, -1(vi02)
+	nop								isubiu vi08, vi01, 6
+	nop								lq.xyzw vf24, vuDataGuardBand(vi00)
+	nop								ibgtz vi08, packed_part2_begin
+	nop								lq.xyzw vf25, vuDataConstants + 2(vi00)
+	nop								iaddiu vi01, vi00, 6
+packed_part2_begin:
+	nop								iadd vi01, vi03, vi01
+	nop								isubiu vi01, vi01, 1
+	nop								iadd vi05, vi00, vi00
+	nop								iaddiu vi06, vi00, 0xfff
+	nop								lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	mul.xyzw vf08, vf05, vf24		move.xyzw vf07, vf05
+	mulw.xyz vf09, vf06, vf00w		nop
+	mulw.w vf09, vf05, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	clipw.xyz vf08, vf07w			sqi.xyzw vf09, (vi04++)
+	clipw.xyz vf07, vf07w			sqi.xyzw vf25, (vi04++)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf07, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		move.xyzw vf07, vf05
+	mulw.w vf09, vf05, vf00w		nop
+	mulax.xyzw acc, vf28, vf03x		nop
+	madday.xyzw acc, vf29, vf03y	nop
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	nop
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+packed_part2_loop:
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -5(vi02)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf09, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		sqi.xyzw vf25, (vi04++)
+	mulw.w vf09, vf05, vf00w		sqi.xyzw vf07, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		ior vi05, vi05, vi07
+	madday.xyzw acc, vf29, vf03y	iand vi06, vi06, vi07
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	move.xyzw vf07, vf05
+	itof0.xyzw vf03, vf01			lqi.xyzw vf01, (vi02++)
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		ibne vi01, vi03, packed_part2_loop
+	itof0.xyz vf04, vf02			lqi.xyzw vf02, (vi03++)
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -5(vi02)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf09, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		sqi.xyzw vf25, (vi04++)
+	mulw.w vf09, vf05, vf00w		sqi.xyzw vf07, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		ior vi05, vi05, vi07
+	madday.xyzw acc, vf29, vf03y	iand vi06, vi06, vi07
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	move.xyzw vf07, vf05
+	mulax.xyz acc, vf21, vf04x		nop
+	madday.xyz acc, vf22, vf04y		nop
+	maddz.xyz vf06, vf23, vf04z		nop
+	itof0.xyzw vf03, vf01			nop
+	itof0.xyz vf04, vf02			nop
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -4(vi02)
+	mul.xyzw vf08, vf05, vf24		sqi.xyzw vf09, (vi04++)
+	mulw.xyz vf09, vf06, vf00w		sqi.xyzw vf25, (vi04++)
+	mulw.w vf09, vf05, vf00w		sqi.xyzw vf07, (vi04++)
+	mulax.xyzw acc, vf28, vf03x		ior vi05, vi05, vi07
+	madday.xyzw acc, vf29, vf03y	iand vi06, vi06, vi07
+	maddaz.xyzw acc, vf30, vf03z	nop
+	maddw.xyzw vf05, vf31, vf00w	move.xyzw vf07, vf05
+	mulax.xyz acc, vf21, vf04x		sqi.xyzw vf09, (vi04++)
+	madday.xyz acc, vf22, vf04y		sqi.xyzw vf25, (vi04++)
+	maddz.xyz vf06, vf23, vf04z		sqi.xyzw vf07, (vi04++)
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -3(vi02)
+	mul.xyzw vf08, vf05, vf24		move.xyzw vf07, vf05
+	mulw.xyz vf09, vf06, vf00w		ior vi05, vi05, vi07
+	mulw.w vf09, vf05, vf00w		iand vi06, vi06, vi07
+	clipw.xyz vf08, vf07w			fcget vi07
+	clipw.xyz vf07, vf07w			isw.w vi07, -2(vi02)
+	nop								ior vi05, vi05, vi07
+	nop								iand vi06, vi06, vi07
+	nop								sqi.xyzw vf09, (vi04++)
+	nop								sqi.xyzw vf25, (vi04++)
+	nop								sqi.xyzw vf07, (vi04++)
+	nop								fcget vi07
+	nop								isw.w vi07, -1(vi02)
+	nop								ior vi05, vi05, vi07
+	nop								iand vi06, vi06, vi07
+	nop								jr vi15
+	nop								nop
+	.align 4
+vuPackedPart2End:
+vuPackedPart3:
+	nop								lq.xyz vf31, vuDataLocalCamera(vi00)
+	nop								lq.w vf30, vuDataConstants + 3(vi00)
+	nop								ilw.z vi04, -1(vi01)
+	nop								iadd vi04, vi04, vi01
+	nop								lq.xyzw vf25, vuDataScale(vi00)
+	nop								lq.xyzw vf26, vuDataOffset(vi00)
+	nop								lqi.xyzw vf28, (vi01++)
+	nop								lqi.xyzw vf29, (vi01++)
+	itof0.xyz vf28, vf28			loi -1.0
+	itof0.xyz vf29, vf29			nop
+	mula.xyz acc, vf25, vf28		iaddiu vi13, vi00, 0x7ff0
+	maddw.xyz vf28, vf26, vf00w		iaddiu vi11, vi00, 0x7fff
+	mula.xyz acc, vf25, vf29		iaddiu vi11, vi11, 1
+	maddw.xyz vf29, vf26, vf00w		iaddiu vi12, vi00, 0x10
+	nop								iadd vi02, vi02, vi03
+	nop								iadd vi02, vi02, vi03
+packed_part3_loop:
+	nop								lqi.xyz vf01, (vi01++)
+	itof0.xyzw vf02, vf01			nop
+	mula.xyz acc, vf25, vf02		move.xyzw vf27, vf28
+	maddw.xyz vf29, vf26, vf00w		move.xyzw vf28, vf29
+	sub.xyz vf03, vf27, vf28		nop
+	sub.xyz vf04, vf29, vf28		nop
+	sub.xyz vf05, vf31, vf28		nop
+	opmula.xyz acc, vf03, vf04		nop
+	opmsub.xyz vf06, vf04, vf03		nop
+	mulw.xyz vf07, vf05, vf30w		nop
+	mul.xyz vf08, vf07, vf06		nop
+	mulax.w acc, vf00, vf08x		ilw.w vi05, 0(vi02)
+	madday.w acc, vf00, vf08y		nop
+	maddz.w vf09, vf00, vf08z		nop
+	nop								nop
+	nop								nop
+	nop								nop
+	muli.w vf30, vf30, i			fmand vi06, vi12
+	nop								iadd vi06, vi06, vi13
+	nop								iand vi06, vi06, vi11
+	nop								ior vi07, vi05, vi06
+	nop								isw.w vi07, 0(vi02)
+	nop								ibne vi04, vi01, packed_part3_loop
+	nop								iadd vi02, vi02, vi03
+	nop								jr vi15
+	nop								nop
+vuPackedPart3End:

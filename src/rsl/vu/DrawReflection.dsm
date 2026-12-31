@@ -1,0 +1,270 @@
+; Stage of the vertex programs: a second picture on the model whose texture coordinates come from the normals, a
+; reflection (cLightingStage). Names ours. Two programs as in DrawLights.dsm: normals of three bytes and of floats
+; Data: 0 GIF tag for one register of the GS, 1 the register to send, 2-4 right (x) and up (y) of the camera for the
+; three axes of the world, with the textures of the two contexts in z and w of 2 and 3; 5-7 the same axes for the model
+
+	.global gReflectionFunctions, gReflectionFloatFunctions
+	.global vuReflectionCode, vuReflectionStart, StageReflectionTexture, StageReflectionTexture2, StageReflection
+	.global vuReflectionCodeEnd, vuReflectionFloatCode, vuReflectionFloatStart, StageReflectionFloatTexture
+	.global StageReflectionFloatTexture2, StageReflectionFloat, vuReflectionFloatCodeEnd
+
+	.vudata
+	.global vuReflectionData, vuReflectionDataEnd
+vuReflectionData:
+	.space 128
+vuReflectionDataEnd:
+	.include "vudata.inc"
+
+	.data
+	.align 3
+gReflectionFunctions:
+	.word vuReflectionStart, StageReflection, StageReflectionTexture, StageReflectionTexture2, -1
+	.align 3
+gReflectionFloatFunctions:
+	.word vuReflectionFloatStart, StageReflectionFloat, StageReflectionFloatTexture, StageReflectionFloatTexture2, -1
+
+	.text
+; after a new model: its three axes without their length ...
+vuReflectionCode:
+vuReflectionStart:
+	nop								lq.xyzw vf04, 2(vi01)
+	nop								lq.xyzw vf05, 3(vi01)
+	nop								lq.xyzw vf06, 4(vi01)
+	nop								lq.xyzw vf01, vuDataWorld(vi00)
+	nop								lq.xyzw vf02, vuDataWorld + 1(vi00)
+	nop								lq.xyzw vf03, vuDataWorld + 2(vi00)
+	nop								erleng p, vf01
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf01, vf01, vf31		nop
+	nop								erleng p, vf02
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf02, vf02, vf31		nop
+	nop								erleng p, vf03
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf03, vf03, vf31		nop
+	; ... and the two axes of the texture in the space of the model
+	mulax.xy acc, vf04, vf01x		nop
+	madday.xy acc, vf05, vf01y		nop
+	maddz.xy vf29, vf06, vf01z		nop
+	mulax.xy acc, vf04, vf02x		nop
+	madday.xy acc, vf05, vf02y		nop
+	maddz.xy vf30, vf06, vf02z		nop
+	mulax.xy acc, vf04, vf03x		nop
+	madday.xy acc, vf05, vf03y		nop
+	maddz.xy vf31, vf06, vf03z		nop
+	nop								sq.xyzw vf29, 5(vi01)
+	nop								sq.xyzw vf30, 6(vi01)
+	nop								jr vi15
+	nop								sq.xyzw vf31, 7(vi01)
+
+; sets register 6 of the GS (TEX0_1) to the texture of the reflection
+StageReflectionTexture:
+	nop								lq.xyzw vf01, 2(vi01)
+	nop								mr32.xyzw vf01, vf01
+	nop								mr32.xyzw vf01, vf01
+	nop								iaddiu vi02, vi00, 6
+	nop								mfir.z vf01, vi02
+	nop								sq.xyzw vf01, 1(vi01)
+	nop								nop
+	nop								nop
+	nop								jr vi15
+	nop								xgkick vi01
+
+; the same for register 7 (TEX0_2)
+StageReflectionTexture2:
+	nop								lq.xyzw vf01, 3(vi01)
+	nop								mr32.xyzw vf01, vf01
+	nop								mr32.xyzw vf01, vf01
+	nop								iaddiu vi02, vi00, 7
+	nop								mfir.z vf01, vi02
+	nop								sq.xyzw vf01, 1(vi01)
+	nop								nop
+	nop								nop
+	nop								jr vi15
+	nop								xgkick vi01
+
+; coordinates = 0.5 + normal * axes / 2, times 1 / w of the vertex
+StageReflection:
+	nop								xgkick vi01
+	; 1 / 256: bytes to -0.5 ... 0.5
+	nop								loi 0.00390625
+	nop								lq.xyzw vf29, 5(vi01)
+	nop								lq.xyzw vf30, 6(vi01)
+	nop								lq.xyzw vf31, 7(vi01)
+	nop								xtop vi02
+	; vi03 number of vertices, vi01 normals, vi02 output
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi04, vi02
+	nop								ilw.x vi03, vuDataVertexFormat(vi00)
+	muli.xy vf29, vf29, i			iadd vi03, vi03, vi04
+	muli.xy vf30, vf30, i			ilw.y vi01, vuDataVertexFormat(vi00)
+	muli.xy vf31, vf31, i			iadd vi01, vi01, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								iaddiu vi02, vi02, 1
+	nop								ilw.z vi03, -1(vi03)
+	; the loop works on 6 vertices at once: a batch is never shorter than that
+	nop								isubiu vi08, vi03, 6
+	nop								loi 0.5
+	nop								ibgtz vi08, reflection_begin
+	nop								lqi.xyzw vf01, (vi01++)
+	nop								iaddiu vi03, vi00, 6
+reflection_begin:
+	addi.xy vf28, vf00, i			iadd vi03, vi01, vi03
+	nop								isubiu vi03, vi03, 2
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	mulax.xy acc, vf29, vf02x		nop
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	add.xy vf04, vf28, vf03			lq.xyzw vf05, 0(vi02)
+	mulax.xy acc, vf29, vf02x		nop
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	mulz.xy vf06, vf04, vf05z		iaddi vi02, vi02, 3
+	add.xy vf04, vf28, vf03			lq.xyzw vf05, 0(vi02)
+	mulax.xy acc, vf29, vf02x		nop
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		nop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+reflection_loop:
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	add.xy vf04, vf28, vf03			iaddi vi02, vi02, 3
+	mulax.xy acc, vf29, vf02x		lq.xyzw vf05, 0(vi02)
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		ibne vi03, vi01, reflection_loop
+	itof0.xyz vf02, vf01			lqi.xyzw vf01, (vi01++)
+	; the last 5
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	add.xy vf04, vf28, vf03			iaddi vi02, vi02, 3
+	mulax.xy acc, vf29, vf02x		lq.xyzw vf05, 0(vi02)
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		nop
+	itof0.xyz vf02, vf01			nop
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	add.xy vf04, vf28, vf03			iaddi vi02, vi02, 3
+	mulax.xy acc, vf29, vf02x		lq.xyzw vf05, 0(vi02)
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		sq.xy vf06, -3(vi02)
+	mulz.xy vf06, vf04, vf05z		iaddi vi02, vi02, 3
+	add.xy vf04, vf28, vf03			lq.xyzw vf05, 0(vi02)
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	nop								jr vi15
+	nop								sq.xy vf06, 0(vi02)
+; the same for normals as floats
+vuReflectionCodeEnd:
+vuReflectionFloatCode:
+vuReflectionFloatStart:
+	nop								lq.xyzw vf04, 2(vi01)
+	nop								lq.xyzw vf05, 3(vi01)
+	nop								lq.xyzw vf06, 4(vi01)
+	nop								lq.xyzw vf01, vuDataWorld(vi00)
+	nop								lq.xyzw vf02, vuDataWorld + 1(vi00)
+	nop								lq.xyzw vf03, vuDataWorld + 2(vi00)
+	nop								erleng p, vf01
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf01, vf01, vf31		nop
+	nop								erleng p, vf02
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf02, vf02, vf31		nop
+	nop								erleng p, vf03
+	nop								waitp
+	nop								mfp.xyz vf31, p
+	mul.xyz vf03, vf03, vf31		nop
+	mulax.xy acc, vf04, vf01x		nop
+	madday.xy acc, vf05, vf01y		nop
+	maddz.xy vf29, vf06, vf01z		nop
+	mulax.xy acc, vf04, vf02x		nop
+	madday.xy acc, vf05, vf02y		nop
+	maddz.xy vf30, vf06, vf02z		nop
+	mulax.xy acc, vf04, vf03x		nop
+	madday.xy acc, vf05, vf03y		nop
+	maddz.xy vf31, vf06, vf03z		nop
+	nop								sq.xyzw vf29, 5(vi01)
+	nop								sq.xyzw vf30, 6(vi01)
+	nop								jr vi15
+	nop								sq.xyzw vf31, 7(vi01)
+StageReflectionFloatTexture:
+	nop								lq.xyzw vf01, 2(vi01)
+	nop								mr32.xyzw vf01, vf01
+	nop								mr32.xyzw vf01, vf01
+	nop								iaddiu vi02, vi00, 6
+	nop								mfir.z vf01, vi02
+	nop								sq.xyzw vf01, 1(vi01)
+	nop								nop
+	nop								nop
+	nop								jr vi15
+	nop								xgkick vi01
+StageReflectionFloatTexture2:
+	nop								lq.xyzw vf01, 3(vi01)
+	nop								mr32.xyzw vf01, vf01
+	nop								mr32.xyzw vf01, vf01
+	nop								iaddiu vi02, vi00, 7
+	nop								mfir.z vf01, vi02
+	nop								sq.xyzw vf01, 1(vi01)
+	nop								nop
+	nop								nop
+	nop								jr vi15
+	nop								xgkick vi01
+StageReflectionFloat:
+	nop								xgkick vi01
+	nop								loi 0.5
+	nop								lq.xyzw vf29, 5(vi01)
+	nop								lq.xyzw vf30, 6(vi01)
+	nop								lq.xyzw vf31, 7(vi01)
+	nop								xtop vi02
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi04, vi02
+	nop								ilw.x vi03, vuDataVertexFormat(vi00)
+	muli.xy vf29, vf29, i			iadd vi03, vi03, vi04
+	muli.xy vf30, vf30, i			ilw.y vi01, vuDataVertexFormat(vi00)
+	muli.xy vf31, vf31, i			iadd vi01, vi01, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								iaddiu vi02, vi02, 1
+	nop								ilw.z vi03, -1(vi03)
+	nop								isubiu vi08, vi03, 5
+	nop								loi 0.5
+	nop								ibgtz vi08, reflection_float_begin
+	nop								lqi.xyzw vf02, (vi01++)
+	nop								iaddiu vi03, vi00, 5
+reflection_float_begin:
+	addi.xy vf28, vf00, i			iadd vi03, vi01, vi03
+	nop								isubiu vi03, vi03, 2
+	mulax.xy acc, vf29, vf02x		nop
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		lqi.xyzw vf02, (vi01++)
+	add.xy vf04, vf28, vf03			lq.xyzw vf05, 0(vi02)
+	mulax.xy acc, vf29, vf02x		nop
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		lqi.xyzw vf02, (vi01++)
+	mulz.xy vf06, vf04, vf05z		iaddi vi02, vi02, 3
+	add.xy vf04, vf28, vf03			lq.xyzw vf05, 0(vi02)
+	mulax.xy acc, vf29, vf02x		nop
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		lqi.xyzw vf02, (vi01++)
+reflection_float_loop:
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	add.xy vf04, vf28, vf03			iaddi vi02, vi02, 3
+	mulax.xy acc, vf29, vf02x		lq.xyzw vf05, 0(vi02)
+	madday.xy acc, vf30, vf02y		ibne vi03, vi01, reflection_float_loop
+	maddz.xy vf03, vf31, vf02z		lqi.xyzw vf02, (vi01++)
+	; the last 4
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	add.xy vf04, vf28, vf03			iaddi vi02, vi02, 3
+	mulax.xy acc, vf29, vf02x		lq.xyzw vf05, 0(vi02)
+	madday.xy acc, vf30, vf02y		nop
+	maddz.xy vf03, vf31, vf02z		sq.xy vf06, -3(vi02)
+	mulz.xy vf06, vf04, vf05z		iaddi vi02, vi02, 3
+	add.xy vf04, vf28, vf03			lq.xyzw vf05, 0(vi02)
+	mulz.xy vf06, vf04, vf05z		sq.xy vf06, -3(vi02)
+	nop								jr vi15
+	nop								sq.xy vf06, 0(vi02)
+	.align 4
+vuReflectionFloatCodeEnd:

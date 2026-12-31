@@ -1,5 +1,5 @@
 // Film player: the pictures on the screen. The graphics chip gets them from two lists of DMA tags, one for each field
-// (0x3e2ce8-0x3e35f8). Names ours
+// (0x1fc2c0-0x1fcbf0). Names ours
 #include "movie.h"
 
 enum {
@@ -30,7 +30,7 @@ struct sScreenRect {
 };
 
 void
-ClearScreen(int32 r, int32 g, int32 b, int32 width, int32 height) // 0x3e2ce8
+ClearScreen(int32 r, int32 g, int32 b, int32 width, int32 height) // 0x1fc2c0
 {
 	sGifTagWords tag = { (uint64)1 << 60 | 1 << 15, 14 };
 	sGifPacket packet;
@@ -66,7 +66,7 @@ ClearScreen(int32 r, int32 g, int32 b, int32 width, int32 height) // 0x3e2ce8
 
 // The list for the first field also carries the picture, in blocks of 16x16
 void
-MakePictureTags(uint8 *tags, uint8 *pixels, int32 field, int32 width, int32 height) // 0x3e2f98
+MakePictureTags(uint8 *tags, uint8 *pixels, int32 field, int32 width, int32 height) // 0x1fc588
 {
 	sScreenRect uv, xy;
 	sGifPacket packet;
@@ -125,7 +125,7 @@ MakePictureTags(uint8 *tags, uint8 *pixels, int32 field, int32 width, int32 heig
 }
 
 int32
-MovieVBlankHandler(int32 cause) // 0x3e3318
+MovieVBlankHandler(int32 cause) // 0x1fc908
 {
 	sDmaChannel *channel = sceDmaGetChan(DMA_GIF);
 	gMovie->m_field = GS_CSR >> 13 & 1;
@@ -161,7 +161,7 @@ MovieVBlankHandler(int32 cause) // 0x3e3318
 }
 
 int32
-PictureSentHandler(int32 channel) // 0x3e3518
+PictureSentHandler(int32 channel) // 0x1fcb18
 {
 	if (gMovie->m_bPictureSent) {
 		VoBufferDecCount(&gMovie->m_voBuffer);
@@ -172,7 +172,7 @@ PictureSentHandler(int32 channel) // 0x3e3518
 }
 
 void
-StartDisplay(int32 field) // 0x3e3570
+StartDisplay(int32 field) // 0x1fcb68
 {
 	while (sceGsSyncV(0) == field)
 		;
@@ -182,7 +182,7 @@ StartDisplay(int32 field) // 0x3e3570
 }
 
 void
-EndDisplay() // 0x3e35d8
+EndDisplay() // 0x1fcbc8
 {
 	gMovie->m_bDisplay = false;
 	gMovie->m_numLateFrames = 0;

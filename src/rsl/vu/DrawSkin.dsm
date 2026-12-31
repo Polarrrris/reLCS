@@ -1,0 +1,352 @@
+; Stage of the vertex programs for models with bones (sSkinState): each vertex follows up to four bones. Names ours
+; It writes positions and normals back as floats, so the stages behind it are those for floats.
+; Data: 0 y: mask for the numbers of the bones, then a matrix of 4 * 16 bytes for each bone
+
+	.global gSkinFunctions
+	.global vuSkinCode, vuSkinMultiply, StageSkin, vuSkinCodeEnd
+
+	.include "vudata.inc"
+
+	.data
+	.align 3
+gSkinFunctions:
+	.word StageSkin, vuSkinCode, vuSkinMultiply, -1
+
+	.text
+; copies matrices from the buffer to the data. First 16 bytes: x number of matrices, z where they belong
+vuSkinCode:
+	nop								xtop vi01
+	nop								ilw.x vi02, 0(vi01)
+	nop								ilw.z vi03, 0(vi01)
+	nop								lqi.xyzw vf01, (vi01++)
+	nop								sqi.xyzw vf01, (vi03++)
+	nop								iadd vi02, vi02, vi02
+	nop								iadd vi02, vi02, vi02
+	nop								iadd vi02, vi01, vi02
+skin_copy:
+	nop								lqi.xyzw vf01, (vi01++)
+	nop								lqi.xyzw vf02, (vi01++)
+	nop								lqi.xyzw vf03, (vi01++)
+	nop								lqi.xyzw vf04, (vi01++)
+	nop								sqi.xyzw vf01, (vi03++)
+	nop								sqi.xyzw vf02, (vi03++)
+	nop								sqi.xyzw vf03, (vi03++)
+	nop								ibne vi02, vi01, skin_copy
+	nop								sqi.xyzw vf04, (vi03++)
+	nop[e]							nop
+	nop								nop
+
+; multiplies the matrices that are there already with those in the buffer
+vuSkinMultiply:
+	nop								xtop vi01
+	nop								ilw.x vi02, 0(vi01)
+	nop								ilw.z vi03, 0(vi01)
+	nop								lqi.xyzw vf01, (vi01++)
+	nop								sqi.xyzw vf01, (vi03++)
+	nop								iadd vi04, vi00, vi03
+	nop								iadd vi02, vi02, vi02
+	nop								iadd vi02, vi02, vi02
+	nop								iadd vi02, vi01, vi02
+	mulx.xyzw vf09, vf00, vf00x		nop
+	mulx.xyzw vf10, vf00, vf00x		nop
+	mulx.xyzw vf11, vf00, vf00x		nop
+skin_multiply:
+	nop								lqi.xyzw vf01, (vi01++)
+	nop								lqi.xyzw vf02, (vi01++)
+	nop								lqi.xyzw vf03, (vi01++)
+	nop								lqi.xyzw vf04, (vi01++)
+	nop								lqi.xyzw vf05, (vi03++)
+	nop								lqi.xyzw vf06, (vi03++)
+	nop								lqi.xyzw vf07, (vi03++)
+	nop								lqi.xyzw vf08, (vi03++)
+	mulax.xyz acc, vf05, vf01x		nop
+	madday.xyz acc, vf06, vf01y		nop
+	maddz.xyz vf09, vf07, vf01z		nop
+	mulax.xyz acc, vf05, vf02x		nop
+	madday.xyz acc, vf06, vf02y		nop
+	maddz.xyz vf10, vf07, vf02z		nop
+	mulax.xyz acc, vf05, vf03x		nop
+	madday.xyz acc, vf06, vf03y		nop
+	maddz.xyz vf11, vf07, vf03z		nop
+	mulax.xyzw acc, vf05, vf04x		nop
+	madday.xyzw acc, vf06, vf04y	nop
+	maddaz.xyzw acc, vf07, vf04z	nop
+	maddw.xyzw vf12, vf08, vf04w	nop
+	nop								sqi.xyzw vf09, (vi04++)
+	nop								sqi.xyzw vf10, (vi04++)
+	nop								sqi.xyzw vf11, (vi04++)
+	nop								ibne vi02, vi01, skin_multiply
+	nop								sqi.xyzw vf12, (vi04++)
+	nop[e]							nop
+	nop								nop
+
+; position = sum over four bones of (matrix * position) * weight, the normal only follows the first bone
+StageSkin:
+	nop								xtop vi05
+	; vi02 positions, vi03 normals, vi04 weights, vi05 number of vertices
+	nop								ilw.z vi06, vuDataVertexFormat + 1(vi00)
+	nop								iand vi05, vi06, vi05
+	nop								ilw.x vi02, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi05
+	nop								ilw.y vi03, vuDataVertexFormat(vi00)
+	nop								iadd vi03, vi03, vi05
+	nop								ilw.x vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi05
+	; the number of a bone is in the lowest bits of its weight, times 4
+	nop								ilw.z vi05, -1(vi02)
+	nop								isubiu vi08, vi05, 6
+	nop								nop
+	nop								ibgtz vi08, skin_many
+	nop								nop
+	nop								iaddiu vi05, vi00, 6
+
+; four vertices in work at a time, at least 6
+skin_many:
+	nop								iadd vi05, vi05, vi02
+	nop								isubiu vi05, vi05, 1
+	nop								ilw.y vi06, 0(vi01)
+	nop								iaddiu vi01, vi01, 1
+	nop								lq.xyzw vf30, vuDataScale(vi00)
+	nop								lq.xyzw vf31, vuDataOffset(vi00)
+	nop								loi 0.0078125
+	nop								mfir.w vf31, vi14
+	; first vertex
+	nop								lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	nop								ilw.x vi07, 0(vi04)
+	nop								ilw.y vi08, 0(vi04)
+	nop								ilw.z vi09, 0(vi04)
+	nop								ilw.w vi10, 0(vi04)
+	itof0.xyz vf03, vf01			iand vi11, vi07, vi06
+	itof0.xyz vf04, vf02			iand vi12, vi08, vi06
+	nop								iand vi13, vi09, vi06
+	nop								iand vi14, vi10, vi06
+	nop								iadd vi11, vi11, vi01
+	nop								iadd vi12, vi12, vi01
+	nop								iadd vi13, vi13, vi01
+	nop								iadd vi14, vi14, vi01
+	; second vertex
+	nop								lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	nop								ilw.x vi07, 1(vi04)
+	nop								ilw.y vi08, 1(vi04)
+	nop								ilw.z vi09, 1(vi04)
+	nop								ilw.w vi10, 1(vi04)
+	mula.xyz acc, vf03, vf30		lq.xyzw vf07, 0(vi11)
+	maddw.xyz vf05, vf31, vf00w		lq.xyzw vf08, 1(vi11)
+	muli.xyz vf06, vf04, i			lq.xyzw vf09, 2(vi11)
+	nop								lq.xyzw vf10, 3(vi11)
+	nop								lq.xyzw vf11, 0(vi12)
+	nop								lq.xyzw vf12, 1(vi12)
+	nop								lq.xyzw vf13, 2(vi12)
+	nop								lq.xyzw vf14, 3(vi12)
+	nop								lq.xyzw vf15, 0(vi13)
+	nop								lq.xyzw vf16, 1(vi13)
+	nop								lq.xyzw vf17, 2(vi13)
+	nop								lq.xyzw vf18, 3(vi13)
+	nop								lq.xyzw vf19, 0(vi14)
+	nop								lq.xyzw vf20, 1(vi14)
+	nop								lq.xyzw vf21, 2(vi14)
+	nop								lq.xyzw vf22, 3(vi14)
+	itof0.xyz vf03, vf01			iand vi11, vi07, vi06
+	itof0.xyz vf04, vf02			iand vi12, vi08, vi06
+	nop								iand vi13, vi09, vi06
+	nop								iand vi14, vi10, vi06
+	nop								iadd vi11, vi11, vi01
+	nop								iadd vi12, vi12, vi01
+	nop								iadd vi13, vi13, vi01
+	nop								iadd vi14, vi14, vi01
+	; third vertex
+	nop								lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	nop								ilw.x vi07, 2(vi04)
+	nop								ilw.y vi08, 2(vi04)
+	mulax.xyz acc, vf07, vf06x		ilw.z vi09, 2(vi04)
+	madday.xyz acc, vf08, vf06y		ilw.w vi10, 2(vi04)
+	maddz.xyz vf27, vf09, vf06z		lqi.xyzw vf28, (vi04++)
+	mulax.xyz acc, vf07, vf05x		lq.xyzw vf07, 0(vi11)
+	madday.xyz acc, vf08, vf05y		lq.xyzw vf08, 1(vi11)
+	maddaz.xyz acc, vf09, vf05z		lq.xyzw vf09, 2(vi11)
+	maddw.xyz vf23, vf10, vf00w		lq.xyzw vf10, 3(vi11)
+	mulax.xyz acc, vf11, vf05x		lq.xyzw vf11, 0(vi12)
+	madday.xyz acc, vf12, vf05y		lq.xyzw vf12, 1(vi12)
+	maddaz.xyz acc, vf13, vf05z		lq.xyzw vf13, 2(vi12)
+	maddw.xyz vf24, vf14, vf00w		lq.xyzw vf14, 3(vi12)
+	mulax.xyz acc, vf15, vf05x		lq.xyzw vf15, 0(vi13)
+	madday.xyz acc, vf16, vf05y		lq.xyzw vf16, 1(vi13)
+	maddaz.xyz acc, vf17, vf05z		lq.xyzw vf17, 2(vi13)
+	maddw.xyz vf25, vf18, vf00w		lq.xyzw vf18, 3(vi13)
+	mulax.xyz acc, vf19, vf05x		lq.xyzw vf19, 0(vi14)
+	madday.xyz acc, vf20, vf05y		lq.xyzw vf20, 1(vi14)
+	maddaz.xyz acc, vf21, vf05z		lq.xyzw vf21, 2(vi14)
+	maddw.xyz vf26, vf22, vf00w		lq.xyzw vf22, 3(vi14)
+	mula.xyz acc, vf03, vf30		iand vi11, vi07, vi06
+	maddw.xyz vf05, vf31, vf00w		iand vi12, vi08, vi06
+	muli.xyz vf06, vf04, i			iand vi13, vi09, vi06
+	itof0.xyz vf03, vf01			iand vi14, vi10, vi06
+	itof0.xyz vf04, vf02			iadd vi11, vi11, vi01
+	mulax.xyz acc, vf23, vf28x		iadd vi12, vi12, vi01
+	madday.xyz acc, vf24, vf28y		iadd vi13, vi13, vi01
+	maddaz.xyz acc, vf25, vf28z		iadd vi14, vi14, vi01
+	; fourth vertex
+	maddw.xyz vf29, vf26, vf28w		lqi.xyzw vf01, (vi02++)
+	mulax.xyz acc, vf07, vf05x		lqi.xyzw vf02, (vi03++)
+	madday.xyz acc, vf08, vf05y		ilw.x vi07, 2(vi04)
+	maddaz.xyz acc, vf09, vf05z		ilw.y vi08, 2(vi04)
+	maddw.xyz vf23, vf10, vf00w		ilw.z vi09, 2(vi04)
+	mulax.xyz acc, vf07, vf06x		ilw.w vi10, 2(vi04)
+	madday.xyz acc, vf08, vf06y		sq.xyzw vf27, -4(vi03)
+	maddz.xyz vf27, vf09, vf06z		lqi.xyzw vf28, (vi04++)
+	mulax.xyz acc, vf11, vf05x		lq.xyzw vf07, 0(vi11)
+	madday.xyz acc, vf12, vf05y		lq.xyzw vf08, 1(vi11)
+	maddaz.xyz acc, vf13, vf05z		lq.xyzw vf09, 2(vi11)
+	maddw.xyz vf24, vf14, vf00w		lq.xyzw vf10, 3(vi11)
+	mulax.xyz acc, vf15, vf05x		lq.xyzw vf11, 0(vi12)
+	madday.xyz acc, vf16, vf05y		lq.xyzw vf12, 1(vi12)
+	maddaz.xyz acc, vf17, vf05z		lq.xyzw vf13, 2(vi12)
+	maddw.xyz vf25, vf18, vf00w		lq.xyzw vf14, 3(vi12)
+	mulax.xyz acc, vf19, vf05x		lq.xyzw vf15, 0(vi13)
+	madday.xyz acc, vf20, vf05y		lq.xyzw vf16, 1(vi13)
+	maddaz.xyz acc, vf21, vf05z		lq.xyzw vf17, 2(vi13)
+	maddw.xyz vf26, vf22, vf00w		lq.xyzw vf18, 3(vi13)
+	mula.xyz acc, vf03, vf30		lq.xyzw vf19, 0(vi14)
+	maddw.xyz vf05, vf31, vf00w		lq.xyzw vf20, 1(vi14)
+	muli.xyz vf06, vf04, i			lq.xyzw vf21, 2(vi14)
+	itof0.xyz vf03, vf01			lq.xyzw vf22, 3(vi14)
+	itof0.xyz vf04, vf02			iand vi11, vi07, vi06
+	nop								iand vi12, vi08, vi06
+	nop								iand vi13, vi09, vi06
+	nop								iand vi14, vi10, vi06
+	nop								iadd vi11, vi11, vi01
+	nop								iadd vi12, vi12, vi01
+	nop								iadd vi13, vi13, vi01
+	nop								iadd vi14, vi14, vi01
+	nop								lqi.xyzw vf01, (vi02++)
+	nop								lqi.xyzw vf02, (vi03++)
+	nop								ilw.x vi07, 2(vi04)
+	nop								ilw.y vi08, 2(vi04)
+	nop								ilw.z vi09, 2(vi04)
+	nop								ilw.w vi10, 2(vi04)
+skin_loop:
+	mulax.xyz acc, vf23, vf28x		sq.xyz vf29, -5(vi02)
+	madday.xyz acc, vf24, vf28y		sq.xyzw vf27, -4(vi03)
+	maddaz.xyz acc, vf25, vf28z		nop
+	maddw.xyz vf29, vf26, vf28w		nop
+	mulax.xyz acc, vf07, vf06x		nop
+	madday.xyz acc, vf08, vf06y		nop
+	maddz.xyz vf27, vf09, vf06z		lqi.xyzw vf28, (vi04++)
+	mulax.xyz acc, vf07, vf05x		lq.xyzw vf07, 0(vi11)
+	madday.xyz acc, vf08, vf05y		lq.xyzw vf08, 1(vi11)
+	maddaz.xyz acc, vf09, vf05z		lq.xyzw vf09, 2(vi11)
+	maddw.xyz vf23, vf10, vf00w		lq.xyzw vf10, 3(vi11)
+	mulax.xyz acc, vf11, vf05x		lq.xyzw vf11, 0(vi12)
+	madday.xyz acc, vf12, vf05y		lq.xyzw vf12, 1(vi12)
+	maddaz.xyz acc, vf13, vf05z		lq.xyzw vf13, 2(vi12)
+	maddw.xyz vf24, vf14, vf00w		lq.xyzw vf14, 3(vi12)
+	mulax.xyz acc, vf15, vf05x		lq.xyzw vf15, 0(vi13)
+	madday.xyz acc, vf16, vf05y		lq.xyzw vf16, 1(vi13)
+	maddaz.xyz acc, vf17, vf05z		lq.xyzw vf17, 2(vi13)
+	maddw.xyz vf25, vf18, vf00w		lq.xyzw vf18, 3(vi13)
+	mulax.xyz acc, vf19, vf05x		lq.xyzw vf19, 0(vi14)
+	madday.xyz acc, vf20, vf05y		lq.xyzw vf20, 1(vi14)
+	maddaz.xyz acc, vf21, vf05z		lq.xyzw vf21, 2(vi14)
+	maddw.xyz vf26, vf22, vf00w		lq.xyzw vf22, 3(vi14)
+	mula.xyz acc, vf03, vf30		iand vi11, vi07, vi06
+	maddw.xyz vf05, vf31, vf00w		iand vi12, vi08, vi06
+	muli.xyz vf06, vf04, i			iand vi13, vi09, vi06
+	itof0.xyz vf03, vf01			iand vi14, vi10, vi06
+	itof0.xyz vf04, vf02			iadd vi11, vi11, vi01
+	nop								iadd vi12, vi12, vi01
+	nop								iadd vi13, vi13, vi01
+	nop								iadd vi14, vi14, vi01
+	nop								lqi.xyzw vf02, (vi03++)
+	nop								ilw.x vi07, 2(vi04)
+	nop								ilw.y vi08, 2(vi04)
+	nop								ilw.z vi09, 2(vi04)
+	nop								ilw.w vi10, 2(vi04)
+	nop								ibne vi05, vi02, skin_loop
+	nop								lqi.xyzw vf01, (vi02++)
+	; the last 3
+	mulax.xyz acc, vf23, vf28x		sq.xyz vf29, -5(vi02)
+	madday.xyz acc, vf24, vf28y		sq.xyzw vf27, -4(vi03)
+	maddaz.xyz acc, vf25, vf28z		nop
+	maddw.xyz vf29, vf26, vf28w		lqi.xyzw vf28, (vi04++)
+	mulax.xyz acc, vf07, vf06x		nop
+	madday.xyz acc, vf08, vf06y		nop
+	maddz.xyz vf27, vf09, vf06z		nop
+	mulax.xyz acc, vf07, vf05x		lq.xyzw vf07, 0(vi11)
+	madday.xyz acc, vf08, vf05y		lq.xyzw vf08, 1(vi11)
+	maddaz.xyz acc, vf09, vf05z		lq.xyzw vf09, 2(vi11)
+	maddw.xyz vf23, vf10, vf00w		lq.xyzw vf10, 3(vi11)
+	mulax.xyz acc, vf11, vf05x		lq.xyzw vf11, 0(vi12)
+	madday.xyz acc, vf12, vf05y		lq.xyzw vf12, 1(vi12)
+	maddaz.xyz acc, vf13, vf05z		lq.xyzw vf13, 2(vi12)
+	maddw.xyz vf24, vf14, vf00w		lq.xyzw vf14, 3(vi12)
+	mulax.xyz acc, vf15, vf05x		lq.xyzw vf15, 0(vi13)
+	madday.xyz acc, vf16, vf05y		lq.xyzw vf16, 1(vi13)
+	maddaz.xyz acc, vf17, vf05z		lq.xyzw vf17, 2(vi13)
+	maddw.xyz vf25, vf18, vf00w		lq.xyzw vf18, 3(vi13)
+	mulax.xyz acc, vf19, vf05x		lq.xyzw vf19, 0(vi14)
+	madday.xyz acc, vf20, vf05y		lq.xyzw vf20, 1(vi14)
+	maddaz.xyz acc, vf21, vf05z		lq.xyzw vf21, 2(vi14)
+	maddw.xyz vf26, vf22, vf00w		lq.xyzw vf22, 3(vi14)
+	mula.xyz acc, vf03, vf30		iand vi11, vi07, vi06
+	maddw.xyz vf05, vf31, vf00w		iand vi12, vi08, vi06
+	muli.xyz vf06, vf04, i			iand vi13, vi09, vi06
+	itof0.xyz vf03, vf01			iand vi14, vi10, vi06
+	itof0.xyz vf04, vf02			iadd vi11, vi11, vi01
+	mulax.xyz acc, vf23, vf28x		iadd vi12, vi12, vi01
+	madday.xyz acc, vf24, vf28y		iadd vi13, vi13, vi01
+	maddaz.xyz acc, vf25, vf28z		iadd vi14, vi14, vi01
+	maddw.xyz vf29, vf26, vf28w		sq.xyz vf29, -4(vi02)
+	mulax.xyz acc, vf07, vf05x		lqi.xyzw vf28, (vi04++)
+	madday.xyz acc, vf08, vf05y		sq.xyzw vf27, -3(vi03)
+	maddaz.xyz acc, vf09, vf05z		nop
+	maddw.xyz vf23, vf10, vf00w		nop
+	mulax.xyz acc, vf07, vf06x		lq.xyzw vf07, 0(vi11)
+	madday.xyz acc, vf08, vf06y		lq.xyzw vf08, 1(vi11)
+	maddz.xyz vf27, vf09, vf06z		lq.xyzw vf09, 2(vi11)
+	mulax.xyz acc, vf11, vf05x		lq.xyzw vf10, 3(vi11)
+	madday.xyz acc, vf12, vf05y		lq.xyzw vf11, 0(vi12)
+	maddaz.xyz acc, vf13, vf05z		lq.xyzw vf12, 1(vi12)
+	maddw.xyz vf24, vf14, vf00w		lq.xyzw vf13, 2(vi12)
+	mulax.xyz acc, vf15, vf05x		lq.xyzw vf14, 3(vi12)
+	madday.xyz acc, vf16, vf05y		lq.xyzw vf15, 0(vi13)
+	maddaz.xyz acc, vf17, vf05z		lq.xyzw vf16, 1(vi13)
+	maddw.xyz vf25, vf18, vf00w		lq.xyzw vf17, 2(vi13)
+	mulax.xyz acc, vf19, vf05x		lq.xyzw vf18, 3(vi13)
+	madday.xyz acc, vf20, vf05y		lq.xyzw vf19, 0(vi14)
+	maddaz.xyz acc, vf21, vf05z		lq.xyzw vf20, 1(vi14)
+	maddw.xyz vf26, vf22, vf00w		lq.xyzw vf21, 2(vi14)
+	mula.xyz acc, vf03, vf30		lq.xyzw vf22, 3(vi14)
+	maddw.xyz vf05, vf31, vf00w		sq.xyz vf29, -3(vi02)
+	muli.xyz vf06, vf04, i			sq.xyzw vf27, -2(vi03)
+	mulax.xyz acc, vf23, vf28x		nop
+	madday.xyz acc, vf24, vf28y		nop
+	maddaz.xyz acc, vf25, vf28z		nop
+	maddw.xyz vf29, vf26, vf28w		nop
+	mulax.xyz acc, vf07, vf05x		lqi.xyzw vf28, (vi04++)
+	madday.xyz acc, vf08, vf05y		nop
+	maddaz.xyz acc, vf09, vf05z		nop
+	maddw.xyz vf23, vf10, vf00w		nop
+	mulax.xyz acc, vf11, vf05x		nop
+	madday.xyz acc, vf12, vf05y		nop
+	maddaz.xyz acc, vf13, vf05z		nop
+	maddw.xyz vf24, vf14, vf00w		nop
+	mulax.xyz acc, vf15, vf05x		nop
+	madday.xyz acc, vf16, vf05y		nop
+	maddaz.xyz acc, vf17, vf05z		nop
+	maddw.xyz vf25, vf18, vf00w		nop
+	mulax.xyz acc, vf19, vf05x		nop
+	madday.xyz acc, vf20, vf05y		nop
+	maddaz.xyz acc, vf21, vf05z		nop
+	maddw.xyz vf26, vf22, vf00w		nop
+	mulax.xyz acc, vf07, vf06x		nop
+	madday.xyz acc, vf08, vf06y		nop
+	maddz.xyz vf27, vf09, vf06z		sq.xyz vf29, -2(vi02)
+	mulax.xyz acc, vf23, vf28x		sq.xyzw vf27, -1(vi03)
+	madday.xyz acc, vf24, vf28y		nop
+	maddaz.xyz acc, vf25, vf28z		mtir vi14, vf31w
+	maddw.xyz vf29, vf26, vf28w		jr vi15
+	nop								sq.xyz vf29, -1(vi02)
+vuSkinCodeEnd:

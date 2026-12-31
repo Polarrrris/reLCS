@@ -1,0 +1,30 @@
+; Stage of the vertex programs: the colours of the vertices as they are (DrawImmediate.cpp). Names ours
+
+	.global vuColourCopyCode, StageColourCopy, vuColourCopyCodeEnd
+
+	.include "vudata.inc"
+
+	.text
+; vi03 colours, vi04 output, vi01 end of the colours
+vuColourCopyCode:
+StageColourCopy:
+	nop								xtop vi01
+	nop								ilw.z vi04, vuDataVertexFormat + 1(vi00)
+	nop								iand vi04, vi01, vi04
+	nop								ilw.x vi02, vuDataVertexFormat(vi00)
+	nop								iadd vi02, vi02, vi04
+	nop								ilw.w vi03, vuDataVertexFormat(vi00)
+	nop								iadd vi03, vi03, vi04
+	nop								ilw.w vi04, vuDataVertexFormat + 1(vi00)
+	nop								iadd vi04, vi04, vi01
+	nop								iaddiu vi04, vi04, 1
+	nop								ilw.z vi01, -1(vi02)
+	nop								iadd vi01, vi01, vi03
+copy_loop:
+	nop								lqi.xyzw vf03, (vi03++)
+	nop								sq.xyzw vf03, 1(vi04)
+	nop								ibne vi01, vi03, copy_loop
+	nop								iaddi vi04, vi04, 3
+	nop								jr vi15
+	nop								nop
+vuColourCopyCodeEnd:

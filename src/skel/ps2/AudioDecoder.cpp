@@ -1,5 +1,5 @@
 // Film player: the sound. The stream starts with a header; what follows goes to a buffer of the IOP that the sound chip
-// plays in a loop (0x1ec578-0x1ecdc8). Names ours
+// plays in a loop (0x1d0a40-0x1d1388). Names ours
 #include "movie.h"
 
 // functions of libsdr
@@ -12,7 +12,7 @@ static int32 SendRingToRing(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 d
 static int32 SendToIop(uint8 *dest, uint8 *source, int32 size);
 
 int32
-AudioDecoderCreate(sAudioDecoder *ad, uint8 *data, int32 size, int32 iopSize) // 0x1ec578
+AudioDecoderCreate(sAudioDecoder *ad, uint8 *data, int32 size, int32 iopSize) // 0x1d0a40
 {
 	ad->m_state = AD_STATE_INIT;
 	ad->m_headerCount = 0;
@@ -44,7 +44,7 @@ AudioDecoderCreate(sAudioDecoder *ad, uint8 *data, int32 size, int32 iopSize) //
 }
 
 int32
-AudioDecoderDelete(sAudioDecoder *ad) // 0x1ec628
+AudioDecoderDelete(sAudioDecoder *ad) // 0x1d0b30
 {
 	sceSifFreeIopHeap((void *)ad->m_iopBuffer);
 	sceSifFreeIopHeap((void *)ad->m_iopZero);
@@ -53,7 +53,7 @@ AudioDecoderDelete(sAudioDecoder *ad) // 0x1ec628
 }
 
 void
-AudioDecoderPause(sAudioDecoder *ad) // 0x1ec668
+AudioDecoderPause(sAudioDecoder *ad) // 0x1d0b70
 {
 	ad->m_state = AD_STATE_PAUSE;
 	SetMasterVolume(0);
@@ -62,7 +62,7 @@ AudioDecoderPause(sAudioDecoder *ad) // 0x1ec668
 }
 
 void
-AudioDecoderResume(sAudioDecoder *ad) // 0x1ec6f0
+AudioDecoderResume(sAudioDecoder *ad) // 0x1d0bf8
 {
 	SetMasterVolume(0x7FFF);
 	sceSdRemote(1, sdBlockTransfer, 0, 0x13, ad->m_iopBuffer, ad->m_iopBufferSize / 1024 * 1024,
@@ -71,13 +71,13 @@ AudioDecoderResume(sAudioDecoder *ad) // 0x1ec6f0
 }
 
 void
-AudioDecoderStart(sAudioDecoder *ad) // 0x1ec760
+AudioDecoderStart(sAudioDecoder *ad) // 0x1d0c68
 {
 	AudioDecoderResume(ad);
 }
 
 void
-AudioDecoderReset(sAudioDecoder *ad) // 0x1ec780
+AudioDecoderReset(sAudioDecoder *ad) // 0x1d0c88
 {
 	AudioDecoderPause(ad);
 	ad->m_state = AD_STATE_INIT;
@@ -91,7 +91,7 @@ AudioDecoderReset(sAudioDecoder *ad) // 0x1ec780
 }
 
 void
-AudioDecoderBeginPut(sAudioDecoder *ad, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2) // 0x1ec7c8
+AudioDecoderBeginPut(sAudioDecoder *ad, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2) // 0x1d0cd0
 {
 	if (ad->m_state == AD_STATE_INIT) {
 		*data1 = (uint8 *)&ad->m_header + ad->m_headerCount;
@@ -115,7 +115,7 @@ AudioDecoderBeginPut(sAudioDecoder *ad, uint8 **data1, int32 *size1, uint8 **dat
 }
 
 void
-AudioDecoderEndPut(sAudioDecoder *ad, int32 size) // 0x1ec878
+AudioDecoderEndPut(sAudioDecoder *ad, int32 size) // 0x1d0d80
 {
 	if (ad->m_state == AD_STATE_INIT) {
 		uint32 rest = sizeof(sSpuHeader) + sizeof(sSpuBody) - ad->m_headerCount;
@@ -147,13 +147,13 @@ AudioDecoderEndPut(sAudioDecoder *ad, int32 size) // 0x1ec878
 }
 
 bool
-AudioDecoderIsPreset(sAudioDecoder *ad) // 0x1ec8f8
+AudioDecoderIsPreset(sAudioDecoder *ad) // 0x1d0ea0
 {
 	return ad->m_totalBytesSent >= ad->m_iopBufferSize;
 }
 
 int32
-AudioDecoderSendToIop(sAudioDecoder *ad) // 0x1ec910
+AudioDecoderSendToIop(sAudioDecoder *ad) // 0x1d0eb8
 {
 	uint8 *dest1, *dest2;
 	int32 destSize1, destSize2;
@@ -187,7 +187,7 @@ AudioDecoderSendToIop(sAudioDecoder *ad) // 0x1ec910
 
 // The part of the buffer on the IOP that is played already
 static void
-GetFreeIopRange(uint8 **data1, int32 *size1, uint8 **data2, int32 *size2, sAudioDecoder *ad, int32 position) // 0x1ecac0
+GetFreeIopRange(uint8 **data1, int32 *size1, uint8 **data2, int32 *size2, sAudioDecoder *ad, int32 position) // 0x1d1068
 {
 	int32 size = (position + ad->m_iopBufferSize - ad->m_iopLastPos - 1024) % ad->m_iopBufferSize;
 	size = size / 1024 * 1024;
@@ -205,7 +205,7 @@ GetFreeIopRange(uint8 **data1, int32 *size1, uint8 **data2, int32 *size2, sAudio
 }
 
 // Copies as much as there is room for; both sides can consist of two pieces
-// 0x1ecb68
+// 0x1d1110
 static int32
 SendRingToRing(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 destSize2, uint8 *source1, int32 sourceSize1,
 	uint8 *source2, int32 sourceSize2)
@@ -234,7 +234,7 @@ SendRingToRing(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 destSize2, uin
 }
 
 static int32
-SendToIop(uint8 *dest, uint8 *source, int32 size) // 0x1eccb0
+SendToIop(uint8 *dest, uint8 *source, int32 size) // 0x1d1258
 {
 	sSifDma dma;
 	if (size <= 0)
@@ -251,7 +251,7 @@ SendToIop(uint8 *dest, uint8 *source, int32 size) // 0x1eccb0
 }
 
 void
-SetInputVolume(uint32 volume) // 0x1ecd30
+SetInputVolume(uint32 volume) // 0x1d12d8
 {
 	for (int32 i = 0; i < 2; i++) {
 		sceSdRemote(1, sdSetParam, i | 0x980, volume);
@@ -260,7 +260,7 @@ SetInputVolume(uint32 volume) // 0x1ecd30
 }
 
 void
-SetMasterVolume(uint32 volume) // 0x1ecd98
+SetMasterVolume(uint32 volume) // 0x1d1340
 {
 	sceSdRemote(1, sdSetParam, 0xF80, volume);
 	sceSdRemote(1, sdSetParam, 0x1080, volume);

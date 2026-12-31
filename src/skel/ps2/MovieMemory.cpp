@@ -1,4 +1,4 @@
-// Film player: its memory (0x1e37c0, 0x1e3860). Names ours
+// Film player: its memory (0x1cc410, 0x1cc4a0). Names ours
 #include "movie.h"
 #include "heap.h"
 sMovie *gMovie = nil; // 0x3D4CD0

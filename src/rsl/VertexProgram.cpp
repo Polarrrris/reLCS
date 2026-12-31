@@ -11,7 +11,7 @@ extern uint8 vuDefaultRoutine; // 0x24B770: does nothing (?)
 extern uint8 vuStart;  // 0x24B6E8
 extern uint8 vuPart1, vuPart2, vuPart3; // 0x24BD90, 24C1D8, 24C9E0: places of the three parts of cBatchProgram
 extern uint8 vuData, vuDataEnd; // 0x3A1F40, 0x3A2900
-extern uint8 vuDataStages, vuDataShader, vuDataFormat; // 0x3A2160, 0x3A21A0, 0x3A2230
+extern uint8 vuDataStages, vuDataShader, vuDataVertexFormat; // 0x3A2160, 0x3A21A0, 0x3A2230
 extern void *gBasicFunctions[];  // 0x398938
 extern void *gShaderRoutines[];  // 0x388FA8: the programs that call 0, 1, 2 ... functions
 
@@ -282,7 +282,7 @@ cVertexFormat::Create(void *program, int32 format, int32 inParts) // 0x1BA000
 		unk_38 = offset;
 		commands[0] = next | 0x03000000; // VIF: base
 		commands[1] = offset | 0x02000000; // offset
-		commands[3] = VIF_UNPACK(2, &vuDataFormat);
+		commands[3] = VIF_UNPACK(2, &vuDataVertexFormat);
 		commands[2] = 0;
 	} else {
 		uint32 offset = (0x400 - address) >> 1;
@@ -306,7 +306,7 @@ cVertexFormat::Create(void *program, int32 format, int32 inParts) // 0x1BA000
 		commands[10] = 0xFFFF;
 		commands[0] = address | 0x03000000;
 		commands[1] = offset | 0x02000000;
-		commands[3] = VIF_UNPACK(2, &vuDataFormat);
+		commands[3] = VIF_UNPACK(2, &vuDataVertexFormat);
 		numVertices = num & ~1;
 		unk_34 = address;
 		unk_38 = offset;

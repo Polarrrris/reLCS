@@ -32,7 +32,24 @@ rsl/DrawTarget.cpp
 rsl/drawtarget.h
 save/MemoryCardQueue.cpp
 skel/ps2/InterruptHandlers.cpp
+skel/ps2/Interrupts.cpp
 skel/ps2/IOPModules.cpp
+skel/ps2/Threads.cpp
+# The programs of the vector units (tools/vuas.py); the build has shaders and C++ code for them:
+math/VuCollision.dsm
+rsl/vu/CullingTests.dsm
+rsl/vu/DrawColour.dsm
+rsl/vu/DrawColourCopy.dsm
+rsl/vu/DrawColourOld.dsm
+rsl/vu/DrawFade.dsm
+rsl/vu/DrawLights.dsm
+rsl/vu/DrawModel.dsm
+rsl/vu/DrawModelFloat.dsm
+rsl/vu/DrawModelFloatPosition.dsm
+rsl/vu/DrawModelPacked.dsm
+rsl/vu/DrawReflection.dsm
+rsl/vu/DrawSkin.dsm
+rsl/vu/vudata.inc
 # The part of zlib 1.2.2 that the game uses; the build takes zlib from the system:
 zlib/adler32.c
 zlib/crc32.c

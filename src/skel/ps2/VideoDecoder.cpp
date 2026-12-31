@@ -1,11 +1,11 @@
-// Film player: the video (0x31a398-0x31abb0). Names ours
+// Film player: the video (0x2b68e8-0x2b7148). Names ours
 #include "movie.h"
 
 static int32 MpegCallback0(sMpeg *mp, sMpegCallbackData *data, void *arg);
 static int32 CopyToStream(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 destSize2, uint8 *source1,
 	int32 sourceSize1, uint8 *source2, int32 sourceSize2);
 
-// 0x31a398
+// 0x2b68e8
 int32
 VideoDecoderCreate(sVideoDecoder *vd, uint8 *work, int32 workSize, uint8 *data, sDmaTag *tags, int32 num,
 	sTimeStamp *timeStamps, int32 numTimeStamps)
@@ -22,32 +22,32 @@ VideoDecoderCreate(sVideoDecoder *vd, uint8 *work, int32 workSize, uint8 *data, 
 }
 
 int32
-VideoDecoderSetStream(sVideoDecoder *vd, int32 type, int32 channel, tMpegCallback func, void *data) // 0x31a4a0
+VideoDecoderSetStream(sVideoDecoder *vd, int32 type, int32 channel, tMpegCallback func, void *data) // 0x2b69f0
 {
 	sceMpegAddStrCallback(&vd->m_mpeg, type, channel, func, data);
 	return true;
 }
 
 void
-VideoDecoderBeginPut(sVideoDecoder *vd, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2) // 0x31a4c0
+VideoDecoderBeginPut(sVideoDecoder *vd, uint8 **data1, int32 *size1, uint8 **data2, int32 *size2) // 0x2b6a10
 {
 	ViBufferBeginPut(&vd->m_buffer, data1, size1, data2, size2);
 }
 
 void
-VideoDecoderEndPut(sVideoDecoder *vd, int32 size) // 0x31a4e0
+VideoDecoderEndPut(sVideoDecoder *vd, int32 size) // 0x2b6a30
 {
 	ViBufferEndPut(&vd->m_buffer, size);
 }
 
 void
-VideoDecoderReset(sVideoDecoder *vd) // 0x31a500
+VideoDecoderReset(sVideoDecoder *vd) // 0x2b6a50
 {
 	vd->m_state = VD_STATE_NORMAL;
 }
 
 int32
-VideoDecoderDelete(sVideoDecoder *vd) // 0x31a508
+VideoDecoderDelete(sVideoDecoder *vd) // 0x2b6a58
 {
 	ViBufferDelete(&vd->m_buffer);
 	sceMpegDelete(&vd->m_mpeg);
@@ -55,13 +55,13 @@ VideoDecoderDelete(sVideoDecoder *vd) // 0x31a508
 }
 
 uint32
-VideoDecoderGetState(sVideoDecoder *vd) // 0x31a548
+VideoDecoderGetState(sVideoDecoder *vd) // 0x2b6a98
 {
 	return vd->m_state;
 }
 
 uint32
-VideoDecoderSetState(sVideoDecoder *vd, uint32 state) // 0x31a550
+VideoDecoderSetState(sVideoDecoder *vd, uint32 state) // 0x2b6aa0
 {
 	uint32 old = vd->m_state;
 	vd->m_state = state;
@@ -69,7 +69,7 @@ VideoDecoderSetState(sVideoDecoder *vd, uint32 state) // 0x31a550
 }
 
 int32
-VideoDecoderPutTimeStamp(sVideoDecoder *vd, int64 pts, int64 dts, uint8 *data, int32 size) // 0x31a560
+VideoDecoderPutTimeStamp(sVideoDecoder *vd, int64 pts, int64 dts, uint8 *data, int32 size) // 0x2b6ab0
 {
 	sTimeStamp ts;
 	ts.pts = pts;
@@ -80,14 +80,14 @@ VideoDecoderPutTimeStamp(sVideoDecoder *vd, int64 pts, int64 dts, uint8 *data, i
 }
 
 int32
-VideoDecoderInputCount(sVideoDecoder *vd) // 0x31a5a8
+VideoDecoderInputCount(sVideoDecoder *vd) // 0x2b6af8
 {
 	return ViBufferCount(&vd->m_buffer);
 }
 
 // Adds the end code to the stream; does nothing and returns 0 if there is no room for it
 int32
-VideoDecoderFlush(sVideoDecoder *vd) // 0x31a5d0
+VideoDecoderFlush(sVideoDecoder *vd) // 0x2b6b20
 {
 	uint8 endCode[4] = { 0x00, 0x00, 0x01, 0xB7 };
 	uint8 *data1, *data2;
@@ -104,13 +104,13 @@ VideoDecoderFlush(sVideoDecoder *vd) // 0x31a5d0
 }
 
 int32
-VideoDecoderIsFlushed(sVideoDecoder *vd) // 0x31a6a8
+VideoDecoderIsFlushed(sVideoDecoder *vd) // 0x2b6bf8
 {
 	return VideoDecoderInputCount(vd) == 0 && sceMpegIsRefBuffEmpty(&vd->m_mpeg);
 }
 
 void
-VideoDecoderMain(void *arg) // 0x31a6f0
+VideoDecoderMain(void *arg) // 0x2b6c40
 {
 	sVideoDecoder *vd = (sVideoDecoder *)arg;
 	ViBufferReset(&vd->m_buffer);
@@ -122,7 +122,7 @@ VideoDecoderMain(void *arg) // 0x31a6f0
 }
 
 int32
-DecodeVideo(sVideoDecoder *vd) // 0x31a780
+DecodeVideo(sVideoDecoder *vd) // 0x2b6cd0
 {
 	int32 result = 1;
 	while (!sceMpegIsEnd(&vd->m_mpeg)) {
@@ -154,13 +154,14 @@ DecodeVideo(sVideoDecoder *vd) // 0x31a780
 }
 
 static int32
-MpegCallback0(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31a980
+MpegCallback0(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x2B6EC8
 {
+	DebugPrintf("%s\n", data->m_error.message);
 	return true;
 }
 
 int32
-MpegNoData(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31a988
+MpegNoData(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x2b6ef0
 {
 	SwitchThread();
 	ViBufferAddDma(&gMovie->m_video.m_buffer);
@@ -168,21 +169,21 @@ MpegNoData(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31a988
 }
 
 int32
-MpegStopDma(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31a9c0
+MpegStopDma(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x2b6f28
 {
 	ViBufferStopDma(&gMovie->m_video.m_buffer);
 	return true;
 }
 
 int32
-MpegRestartDma(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31a9f0
+MpegRestartDma(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x2b6f58
 {
 	ViBufferRestartDma(&gMovie->m_video.m_buffer);
 	return true;
 }
 
 int32
-MpegTimeStamp(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31aa20
+MpegTimeStamp(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x2b6f88
 {
 	sTimeStamp ts;
 	ViBufferGetTimeStamp(&gMovie->m_video.m_buffer, &ts);
@@ -192,7 +193,7 @@ MpegTimeStamp(sMpeg *mp, sMpegCallbackData *data, void *arg) // 0x31aa20
 }
 
 // Copies all or nothing; both sides can consist of two pieces
-// 0x31aa70
+// 0x2b6fd8
 static int32
 CopyToStream(uint8 *dest1, int32 destSize1, uint8 *dest2, int32 destSize2, uint8 *source1, int32 sourceSize1,
 	uint8 *source2, int32 sourceSize2)

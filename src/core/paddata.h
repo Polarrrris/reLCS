@@ -1,4 +1,4 @@
-// What libpad gives, prepared for the game (PadData.cpp, 0x2aadc8-0x2ab508). Names ours
+// What libpad gives, prepared for the game (PadData.cpp, 0x2d2528-0x2d2c58). Names ours
 #pragma once
 #include "types.h"
 struct sPadData { // 0x1C0

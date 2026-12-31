@@ -1,0 +1,606 @@
+; The programs of vector unit 0 for collisions with triangles; CGame::Init1 loads them. The file had more in its section
+; .vutext: lists that clear a picture and set the registers for it. Nothing uses them. Names ours except gaGifStart
+
+	.global gaGifStart
+
+	.vutext
+gaGifStart:
+	DMAcnt *
+	MPG 0, *
+; the end of all programs without a hit: vi01 = 0
+no_hit:
+	nop[e]							iaddiu vi01, vi00, 0
+	nop								nop
+	; not used: vi01 = 1
+	nop[e]							iaddiu vi01, vi00, 1
+	nop								nop
+
+; vcallms 0x20 (math/vu0.h): line vf12 - vf13 against a triangle of a collision model: vf14 ... vf16 corners as
+; integers, vf17 normal and distance of its plane. Results: vi01 hit, vf01 point, vf02 normal, vf03x place on the line
+; slightly less than 1 / 4096 for the normal, 1 / 128 for the rest
+LineTriangle:
+	itof0.xyzw vf17, vf17			loi 0x397fffd5
+	itof0.xyzw vf14, vf14			nop
+	itof0.xyzw vf15, vf15			nop
+	itof0.xyzw vf16, vf16			nop
+	muli.xyz vf17, vf17, i			loi 0.0078125
+	muli.w vf17, vf17, i			nop
+	muli.xyzw vf14, vf14, i			nop
+	muli.xyzw vf15, vf15, i			nop
+	muli.xyzw vf16, vf16, i			nop
+
+; vcallms 0x68: the same with floats
+LineTriangleFloat:
+	mul.xyz vf10, vf17, vf12		loi 0.5
+	; vf10w, vf11w: both ends along the normal. vi01 ... vi04 use bits 7, 6 and 5 for x, y and z
+	mul.xyz vf11, vf17, vf13		nop
+	sub.xyz vf02, vf13, vf12		nop
+	add.xyz vf17, vf17, vf00		nop
+	muli.w vf03, vf00, i			nop
+	mulax.w acc, vf00, vf10x		nop
+	madday.w acc, vf00, vf10y		iaddiu vi06, vi00, 0xe0
+	maddz.w vf10, vf00, vf10z		fmand vi05, vi06
+	mulax.w acc, vf00, vf11x		nop
+	madday.w acc, vf00, vf11y		nop
+	maddz.w vf11, vf00, vf11z		nop
+	sub.w vf09, vf17, vf10			nop
+	clipw.xyz vf17, vf03w			nop
+	; the ends on the same side of the plane?
+	nop								iaddiu vi02, vi00, 0x10
+	suba.w acc, vf17, vf11			nop
+	sub.w vf08, vf11, vf10			fmand vi01, vi02
+	nop								nop
+	nop								nop
+	nop								fmand vi02, vi02
+	nop								ibeq vi01, vi02, no_hit
+	nop								nop
+	; the axes on which the normal is longer than 0.5 or shorter than -0.5
+	nop								div q, vf09w, vf08w
+	nop								fcand vi01, 0x3
+	nop								iaddiu vi02, vi01, 0x7f
+	nop								iaddiu vi06, vi00, 0x80
+	nop								iand vi02, vi02, vi06
+	nop								fcand vi01, 0xc
+	nop								iaddiu vi03, vi01, 0x3f
+	; the point on the plane, then for each edge the vector product with the direction to the point
+	mulaw.xyz acc, vf12, vf00w		iaddiu vi06, vi00, 0x40
+	maddq.xyz vf01, vf02, q			iand vi03, vi03, vi06
+	mulx.w vf01, vf00, vf00x		fcand vi01, 0x30
+	addq.x vf03, vf00, q			iaddiu vi04, vi01, 0x1f
+	sub.xyz vf05, vf15, vf14		iaddiu vi06, vi00, 0x20
+	sub.xyz vf08, vf01, vf14		iand vi04, vi04, vi06
+	sub.xyz vf06, vf16, vf15		iadd vi06, vi02, vi03
+	sub.xyz vf09, vf01, vf15		iadd vi06, vi06, vi04
+	sub.xyz vf07, vf14, vf16		nop
+	sub.xyz vf10, vf01, vf16		nop
+	opmula.xyz acc, vf08, vf05		nop
+	opmsub.xyz vf18, vf05, vf08		nop
+	opmula.xyz acc, vf09, vf06		nop
+	opmsub.xyz vf19, vf06, vf09		nop
+	opmula.xyz acc, vf10, vf07		nop
+	opmsub.xyz vf20, vf07, vf10		fmand vi02, vi06
+	nop								nop
+	; the signs of the three products along these axes have to be the same
+	nop								fmand vi03, vi06
+	nop								nop
+	nop								fmand vi04, vi06
+	nop								nop
+	nop								ibne vi03, vi02, no_hit
+	nop								nop
+	nop								ibne vi04, vi02, no_hit
+	nop								nop
+	; hit
+	mulw.xyz vf02, vf17, vf00w		iaddiu vi01, vi00, 1
+	nop[e]							nop
+	nop								nop
+
+; vf16 = the point of the edge vf14 ... vf14 + vf15 that is nearest to vf12, vf16w = square of its distance
+closest_on_edge:
+	sub.xyz vf20, vf12, vf14		nop
+	mul.xyz vf21, vf15, vf15		nop
+	adda.xyz acc, vf14, vf15		nop
+	msubw.xyz vf25, vf12, vf00w		nop
+	mul.xyz vf22, vf20, vf20		nop
+	mul.xyz vf23, vf20, vf15		nop
+	mulax.w acc, vf00, vf21x		nop
+	madday.w acc, vf00, vf21y		nop
+	maddz.w vf21, vf00, vf21z		nop
+	mulax.w acc, vf00, vf23x		nop
+	madday.w acc, vf00, vf23y		nop
+	maddz.w vf23, vf00, vf23z		nop
+	mulax.w acc, vf00, vf22x		nop
+	madday.w acc, vf00, vf22y		nop
+	maddz.w vf22, vf00, vf22z		iaddiu vi08, vi00, 0x10
+	mul.xyz vf25, vf25, vf25		fmand vi08, vi08
+	nop								div q, vf23w, vf21w
+	nop								ibne vi00, vi08, closest_at_start
+	nop								nop
+	adda.xyz acc, vf00, vf14		nop
+	maddq.xyz vf16, vf15, q			waitq
+	addq.x vf24, vf00, q			nop
+	nop								nop
+	nop								nop
+	sub.xyz vf26, vf16, vf12		nop
+	clipw.xyz vf24, vf00w			nop
+	nop								nop
+	nop								nop
+	mul.xyz vf26, vf26, vf26		nop
+	nop								fcand vi01, 0x1
+	nop								ibne vi00, vi01, closest_at_end
+	nop								nop
+	mulax.w acc, vf00, vf26x		nop
+	madday.w acc, vf00, vf26y		nop
+	maddz.w vf16, vf00, vf26z		nop
+	nop								jr vi15
+	nop								nop
+closest_at_start:
+	add.xyz vf16, vf00, vf14		nop
+	mul.w vf16, vf00, vf22			nop
+	nop								jr vi15
+	nop								nop
+closest_at_end:
+	mulax.w acc, vf00, vf25x		nop
+	madday.w acc, vf00, vf25y		nop
+	maddz.w vf16, vf00, vf25z		nop
+	add.xyz vf16, vf14, vf15		nop
+	nop								jr vi15
+	nop								nop
+
+; vcallms 0x3A0: sphere vf12 (radius in w) against a triangle of a collision model as above. Results: vi01
+; hit, vf01 point, vf02 direction from there to the centre, vf03x distance
+SphereTriangle:
+	itof0.xyzw vf17, vf17			loi 0x397fffd5
+	itof0.xyzw vf14, vf14			nop
+	itof0.xyzw vf15, vf15			nop
+	itof0.xyzw vf16, vf16			nop
+	muli.xyz vf17, vf17, i			loi 0.0078125
+	muli.w vf17, vf17, i			nop
+	muli.xyzw vf14, vf14, i			nop
+	muli.xyzw vf15, vf15, i			nop
+	muli.xyzw vf16, vf16, i			nop
+	; the axes on which the normal is longer than 0.1 or shorter than -0.1
+	mul.xyz vf02, vf12, vf17		loi 0.1
+	add.xyz vf17, vf17, vf00		nop
+	addw.x vf13, vf00, vf12w		nop
+	nop								nop
+	mulax.w acc, vf00, vf02x		iaddiu vi06, vi00, 0xe0
+	madday.w acc, vf00, vf02y		fmand vi05, vi06
+	maddaz.w acc, vf00, vf02z		nop
+	msub.w vf02, vf00, vf17			nop
+	muli.w vf03, vf00, i			move.xyzw vf04, vf03
+	nop								nop
+	nop								nop
+	; vf02w distance of the centre from the plane: no hit if it is larger than the radius
+	clipw.xyz vf13, vf02w			nop
+	clipw.xyz vf17, vf03w			nop
+	mulaw.xyz acc, vf12, vf00w		iaddiu vi07, vi00, 0
+	msubw.xyz vf01, vf17, vf02w		nop
+	mulx.w vf01, vf00, vf00x		fcand vi01, 0x3
+	abs.w vf02, vf02				ibeq vi00, vi01, no_hit
+	nop								nop
+	nop								fcand vi01, 0x3
+	; as above: which edges have the nearest point of the plane on their inner side. vi07 counts them, vf04 is the
+	; corner that belongs to the edges passed so far
+	sub.xyz vf02, vf12, vf01		iaddiu vi02, vi01, 0x7f
+	nop								iaddiu vi06, vi00, 0x80
+	sub.xyz vf05, vf15, vf14		iand vi02, vi02, vi06
+	sub.xyz vf08, vf01, vf14		fcand vi01, 0xc
+	sub.xyz vf06, vf16, vf15		iaddiu vi03, vi01, 0x3f
+	sub.xyz vf09, vf01, vf15		iaddiu vi06, vi00, 0x40
+	sub.xyz vf07, vf14, vf16		iand vi03, vi03, vi06
+	sub.xyz vf10, vf01, vf16		fcand vi01, 0x30
+	mul.xyz vf03, vf02, vf02		iaddiu vi04, vi01, 0x1f
+	opmula.xyz acc, vf08, vf05		iaddiu vi06, vi00, 0x20
+	opmsub.xyz vf18, vf05, vf08		iand vi04, vi04, vi06
+	opmula.xyz acc, vf09, vf06		nop
+	opmsub.xyz vf19, vf06, vf09		iadd vi06, vi02, vi03
+	opmula.xyz acc, vf10, vf07		iadd vi06, vi06, vi04
+	opmsub.xyz vf20, vf07, vf10		fmand vi02, vi06
+	mulax.w acc, vf00, vf03x		iand vi05, vi05, vi06
+	madday.w acc, vf00, vf03y		fmand vi03, vi06
+	maddz.w vf03, vf00, vf03z		iaddiu vi08, vi00, 3
+	nop								fmand vi04, vi06
+	nop								nop
+	nop								ibne vi02, vi05, second_edge
+	nop								rsqrt q, vf00w, vf03w
+	add.xyz vf04, vf00, vf16		iaddiu vi07, vi07, 1
+second_edge:
+	nop								ibne vi03, vi05, third_edge
+	nop								nop
+	add.xyz vf04, vf00, vf14		iaddiu vi07, vi07, 1
+third_edge:
+	nop								ibne vi04, vi05, edges_done
+	nop								nop
+	add.xyz vf04, vf00, vf15		iaddiu vi07, vi07, 1
+	nop								nop
+	nop								ibeq vi07, vi08, sphere_inside
+	nop								nop
+edges_done:
+	mul.x vf13, vf13, vf13			iaddiu vi08, vi00, 2
+	mulq.xyz vf02, vf02, q			waitq
+	nop								ibne vi07, vi08, corner
+	nop								nop
+	; two of three: the point is on the remaining edge
+	nop								ibeq vi02, vi05, not_first_edge
+	nop								nop
+	nop								move.xyzw vf15, vf05
+	nop								bal vi15, closest_on_edge
+	nop								nop
+	nop								b edge_distance
+	nop								nop
+not_first_edge:
+	nop								ibeq vi03, vi05, not_second_edge
+	nop								nop
+	nop								move.xyzw vf14, vf15
+	nop								move.xyzw vf15, vf06
+	nop								bal vi15, closest_on_edge
+	nop								nop
+	nop								b edge_distance
+	nop								nop
+not_second_edge:
+	nop								move.xyzw vf14, vf16
+	nop								move.xyzw vf15, vf07
+	nop								bal vi15, closest_on_edge
+	nop								nop
+	nop								b edge_distance
+	nop								nop
+
+; otherwise it is the corner
+corner:
+	sub.xyz vf05, vf04, vf12		nop
+	add.xyz vf01, vf00, vf04		nop
+	sub.xyz vf02, vf12, vf04		nop
+	nop								nop
+	mul.xyz vf05, vf05, vf05		nop
+	nop								nop
+	nop								nop
+	nop								nop
+	mulax.w acc, vf00, vf05x		nop
+	madday.w acc, vf00, vf05y		nop
+	maddz.w vf05, vf00, vf05z		nop
+	nop								nop
+	nop								nop
+	nop								nop
+	clipw.xyz vf13, vf05w			sqrt q, vf05w
+	nop								nop
+	nop								nop
+	nop								nop
+	nop								fcand vi01, 0x1
+	addq.x vf03, vf00, q			waitq
+	nop								ibeq vi00, vi01, no_hit
+	nop								nop
+	nop								nop
+	nop								div q, vf00w, vf03x
+	mulq.xyz vf02, vf02, q			waitq
+	nop[e]							nop
+	nop								nop
+
+; all three: it is on the triangle
+sphere_inside:
+	addw.x vf03, vf00, vf02w		waitq
+	mulq.xyz vf02, vf02, q			nop
+	nop[e]							iaddiu vi01, vi00, 1
+	nop								nop
+edge_distance:
+	clipw.xyz vf13, vf16w			sqrt q, vf16w
+	add.xyz vf01, vf00, vf16		nop
+	sub.xyz vf02, vf12, vf16		nop
+	nop								nop
+	nop								fcand vi01, 0x1
+	addq.x vf03, vf00, q			waitq
+	nop								ibeq vi00, vi01, no_hit
+	nop								nop
+	nop								nop
+	nop								div q, vf00w, vf03x
+	mulq.xyz vf02, vf02, q			waitq
+	nop[e]							nop
+	nop								nop
+	.EndMPG
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+
+; picture 1: draw both, one of them or none, then set the registers
+	DMAcall 0, texture_strips1
+	FLUSHE
+	.EndDmaData
+	DMAcall 0, colour_strips1
+	.EndDmaData
+	DMAcall 0, set_registers1
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+	DMAcall 0, texture_strips1
+	.EndDmaData
+	DMAcall 0, set_registers1
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+	DMAcall 0, colour_strips1
+	.EndDmaData
+	DMAcall 0, set_registers1
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+	DMAcall 0, set_registers1
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+
+; picture 2: draw both, one of them or none, then set the registers
+	DMAcall 0, texture_strips2
+	FLUSHE
+	.EndDmaData
+	DMAcall 0, colour_strips2
+	.EndDmaData
+	DMAcall 0, set_registers2
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+	DMAcall 0, texture_strips2
+	.EndDmaData
+	DMAcall 0, set_registers2
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+	DMAcall 0, colour_strips2
+	.EndDmaData
+	DMAcall 0, set_registers2
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+	DMAcall 0, set_registers2
+	.EndDmaData
+	DMAend 0
+	.EndDmaData
+
+set_registers1:
+	DMAcnt *
+	STCYCL 1, 1
+	UNPACK V4_32, 0x80, *
+	.word 0x800e, 0x10000000, 0xe, 0		; GIF tag: 14 registers
+	.word 0, 0, 0x4c, 0					; FRAME_1
+	.word 0, 0, 0x4e, 0					; ZBUF_1
+	.word 0, 0, 0x18, 0					; XYOFFSET_1
+	.word 0, 0, 0x40, 0					; SCISSOR_1
+	.word 0, 0, 0x1a, 0					; PRMODECONT
+	.word 0, 0, 0x46, 0					; COLCLAMP
+	.word 0, 0, 0x45, 0					; DTHE
+	.word 0, 0, 0x47, 0					; TEST_1
+	.word 0, 0, 0x44, 0					; DIMX
+	.word 0, 0, 0x4d, 0					; FRAME_2
+	.word 0, 0, 0x4f, 0					; ZBUF_2
+	.word 0, 0, 0x19, 0					; XYOFFSET_2
+	.word 0, 0, 0x41, 0					; SCISSOR_2
+	.word 0, 0, 0x48, 0					; TEST_2
+	.EndUnpack
+	.EndDmaData
+	DMAcall 0, send_registers
+	.EndDmaData
+	DMAret 0
+	.EndDmaData
+
+set_registers2:
+	DMAcnt *
+	STCYCL 1, 1
+	UNPACK V4_32, 0x80, *
+	.word 0x800e, 0x10000000, 0xe, 0		; GIF tag: 14 registers
+	.word 0, 0, 0x4c, 0					; FRAME_1
+	.word 0, 0, 0x4e, 0					; ZBUF_1
+	.word 0, 0, 0x18, 0					; XYOFFSET_1
+	.word 0, 0, 0x40, 0					; SCISSOR_1
+	.word 0, 0, 0x1a, 0					; PRMODECONT
+	.word 0, 0, 0x46, 0					; COLCLAMP
+	.word 0, 0, 0x45, 0					; DTHE
+	.word 0, 0, 0x47, 0					; TEST_1
+	.word 0, 0, 0x44, 0					; DIMX
+	.word 0, 0, 0x4d, 0					; FRAME_2
+	.word 0, 0, 0x4f, 0					; ZBUF_2
+	.word 0, 0, 0x19, 0					; XYOFFSET_2
+	.word 0, 0, 0x41, 0					; SCISSOR_2
+	.word 0, 0, 0x48, 0					; TEST_2
+	.EndUnpack
+	.EndDmaData
+	DMAcall 0, send_registers
+	.EndDmaData
+	DMAret 0
+	.EndDmaData
+
+send_registers:
+	DMAret *
+	MPG 0x80, *
+	nop								iaddiu vi06, vi00, 0x80
+	nop								xgkick vi06
+	nop[e]							nop
+	nop								nop
+	.EndMPG
+	MSCAL 0x80
+	.EndDmaData
+
+texture_strips1:
+	DMAcnt *
+	DIRECT *
+	.word 0x800b, 0x10000000, 0xe, 0		; GIF tag: 11 registers
+	.word 0, 0, 0x18, 0					; XYOFFSET_1
+	.word 0x30000, 0, 0x47, 0			; TEST_1
+	.word 0, 0x1, 0x4e, 0				; ZBUF_1
+	.word 0, 0, 0x4c, 0					; FRAME_1
+	.word 0, 0, 0x45, 0					; DTHE
+	.word 0xffff0000, 0xffff0000, 0x40, 0	; SCISSOR_1
+	.word 0, 0, 0x14, 0					; TEX1_1
+	.word 0, 0, 0x6, 0					; TEX0_1
+	.word 0, 0, 0x3f, 0					; TEXFLUSH
+	.word 0x5, 0, 0x8, 0					; CLAMP_1
+	.word 0x34256170, 0x7165243, 0x44, 0	; DIMX
+	.EndDirect
+	.EndDmaData
+	DMAnext *, draw_texture_strips
+	STCYCL 1, 1
+	UNPACK V4_32, 0, *
+	.word 0x8001, 0x508b4000, 0x53531, 0x14	; GIF tag; w: number of times
+	.word 0x80, 0x80, 0x80, 0x80
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0x8001, 0x508b4000, 0x53531, 0
+	.word 0x80, 0x80, 0x80, 0x80
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.EndUnpack
+	.EndDmaData
+
+texture_strips2:
+	DMAcnt *
+	DIRECT *
+	.word 0x800b, 0x10000000, 0xe, 0		; GIF tag: 11 registers
+	.word 0, 0, 0x18, 0					; XYOFFSET_1
+	.word 0x30000, 0, 0x47, 0			; TEST_1
+	.word 0, 0x1, 0x4e, 0				; ZBUF_1
+	.word 0, 0, 0x4c, 0					; FRAME_1
+	.word 0, 0, 0x45, 0					; DTHE
+	.word 0xffff0000, 0xffff0000, 0x40, 0	; SCISSOR_1
+	.word 0, 0, 0x14, 0					; TEX1_1
+	.word 0, 0, 0x6, 0					; TEX0_1
+	.word 0, 0, 0x3f, 0					; TEXFLUSH
+	.word 0x5, 0, 0x8, 0					; CLAMP_1
+	.word 0x34256170, 0x7165243, 0x44, 0	; DIMX
+	.EndDirect
+	.EndDmaData
+	DMAnext *, draw_texture_strips
+	STCYCL 1, 1
+	UNPACK V4_32, 0, *
+	.word 0x8001, 0x508b4000, 0x53531, 0x14	; GIF tag; w: number of times
+	.word 0x80, 0x80, 0x80, 0x80
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0x8001, 0x508b4000, 0x53531, 0
+	.word 0x80, 0x80, 0x80, 0x80
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.EndUnpack
+	.EndDmaData
+
+draw_texture_strips:
+	DMAcnt *
+	MPG 0, *
+	; draws the two rectangles at 0 and 6 in turns, each one further by the step in 4 and 5
+	nop								lq.x vf01, 4(vi00)
+	nop								lq.x vf02, 5(vi00)
+	nop								lq.x vf04, 2(vi00)
+	nop								lq.x vf05, 3(vi00)
+	nop								iaddiu vi01, vi00, 0
+	nop								iaddiu vi02, vi00, 6
+	nop								ilw.w vi03, 0(vi00)
+texture_strips_loop:
+	add.x vf04, vf04, vf01			sq.x vf04, 2(vi01)
+	add.x vf05, vf05, vf02			sq.x vf05, 3(vi01)
+	nop								iaddi vi03, vi03, -1
+	nop								nop
+	nop								sq.x vf04, 4(vi01)
+	nop								sq.x vf05, 5(vi01)
+	nop								xgkick vi01
+	add.x vf04, vf04, vf01			sq.x vf04, 2(vi02)
+	add.x vf05, vf05, vf02			sq.x vf05, 3(vi02)
+	nop								nop
+	nop								nop
+	nop								sq.x vf04, 4(vi02)
+	nop								sq.x vf05, 5(vi02)
+	nop								ibne vi03, vi00, texture_strips_loop
+	nop								xgkick vi02
+	nop[e]							nop
+	nop								nop
+	.EndMPG
+	.EndDmaData
+	DMAret 0
+	MSCAL 0
+	.EndDmaData
+
+colour_strips1:
+	DMAcnt *
+	DIRECT *
+	.word 0x8006, 0x10000000, 0xe, 0		; GIF tag: 6 registers
+	.word 0x30000, 0, 0x47, 0			; TEST_1
+	.word 0, 0, 0x4e, 0					; ZBUF_1
+	.word 0, 0, 0x4c, 0					; FRAME_1
+	.word 0, 0, 0x18, 0					; XYOFFSET_1
+	.word 0, 0, 0x45, 0					; DTHE
+	.word 0xffff0000, 0xffff0000, 0x40, 0	; SCISSOR_1
+	.EndDirect
+	.EndDmaData
+	DMAnext *, draw_colour_strips
+	STCYCL 1, 1
+	UNPACK V4_32, 0, *
+	.word 0x8001, 0x30034000, 0x551, 0x14	; GIF tag; w: number of times
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0x200, 0, 0, 0
+	.word 0x8001, 0x30034000, 0x551, 0
+	.word 0, 0, 0, 0
+	.word 0x200, 0, 0, 0
+	.word 0x400, 0, 0, 0
+	.EndUnpack
+	.EndDmaData
+
+colour_strips2:
+	DMAcnt *
+	DIRECT *
+	.word 0x8006, 0x10000000, 0xe, 0		; GIF tag: 6 registers
+	.word 0x30000, 0, 0x47, 0			; TEST_1
+	.word 0, 0, 0x4e, 0					; ZBUF_1
+	.word 0, 0, 0x4c, 0					; FRAME_1
+	.word 0, 0, 0x18, 0					; XYOFFSET_1
+	.word 0, 0, 0x45, 0					; DTHE
+	.word 0xffff0000, 0xffff0000, 0x40, 0	; SCISSOR_1
+	.EndDirect
+	.EndDmaData
+	DMAnext *, draw_colour_strips
+	STCYCL 1, 1
+	UNPACK V4_32, 0, *
+	.word 0x8001, 0x30034000, 0x551, 0x14	; GIF tag; w: number of times
+	.word 0, 0, 0, 0
+	.word 0, 0, 0, 0
+	.word 0x200, 0, 0, 0
+	.word 0x8001, 0x30034000, 0x551, 0
+	.word 0, 0, 0, 0
+	.word 0x200, 0, 0, 0
+	.word 0x400, 0, 0, 0
+	.EndUnpack
+	.EndDmaData
+
+draw_colour_strips:
+	DMAcnt *
+	MPG 0x40, *
+	; fills a picture with strips that are 32 pixels wide
+	nop								loi 32.0
+	nop								ilw.w vi02, 0(vi00)
+	add.x vf02, vf00, vf00			nop
+	addi.x vf03, vf00, i			iaddiu vi04, vi00, 0
+	addi.x vf02, vf02, i			iaddiu vi05, vi00, 4
+	addi.x vf03, vf03, i			iaddiu vi06, vi00, 8
+colour_strips_loop:
+	ftoi4.x vf04, vf02				xgkick vi04
+	ftoi4.x vf05, vf03				sq.x vf04, 2(vi05)
+	addi.x vf02, vf02, i			sq.x vf05, 3(vi05)
+	addi.x vf03, vf03, i			nop
+	ftoi4.x vf04, vf02				iaddi vi02, vi02, -1
+	ftoi4.x vf05, vf03				nop
+	addi.x vf02, vf02, i			xgkick vi05
+	addi.x vf03, vf03, i			sq.x vf04, 2(vi04)
+	nop								sq.x vf05, 3(vi04)
+	nop								nop
+	nop								ibne vi02, vi00, colour_strips_loop
+	nop								nop
+	nop[e]							nop
+	nop								nop
+	.EndMPG
+	.EndDmaData
+	DMAret 0
+	MSCAL 0x40
+	.EndDmaData
