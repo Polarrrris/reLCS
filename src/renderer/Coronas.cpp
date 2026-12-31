@@ -77,20 +77,24 @@ void CRegisteredCorona::Update()
 	    !IsInsideWorld(TheCamera.GetPosition().x, TheCamera.GetPosition().y) || !IsInsideWorld(coors.x, coors.y) ||
 	    !CWorld::GetIsLineOfSightClear(coors, TheCamera.GetPosition(), true, false, false, false, false, false))){
 		// Corona is blocked, fade out
-		fadeAlpha = (int32)FMax(fadeAlpha - 15.0f * CTimer::ms_fTimeStep, 0.0f);
+		const float step = 15.0f * CTimer::ms_fTimeStep;
+		fadeAlpha = (int32)FMax(fadeAlpha - step, 0.0f);
 	}else if(offScreen){
 		// Same when off screen
-		fadeAlpha = (int32)FMax(fadeAlpha - 15.0f * CTimer::ms_fTimeStep, 0.0f);
+		const float step = 15.0f * CTimer::ms_fTimeStep;
+		fadeAlpha = (int32)FMax(fadeAlpha - step, 0.0f);
 	}else{
 		// Visible
 		if(alpha > fadeAlpha){
 			// fade in
-			fadeAlpha = (int32)FMin(fadeAlpha + 15.0f * CTimer::ms_fTimeStep, alpha);
+			const float step = 15.0f * CTimer::ms_fTimeStep;
+			fadeAlpha = (int32)FMin(fadeAlpha + step, alpha);
 			if(CCoronas::bChangeBrightnessImmediately)
 				fadeAlpha = alpha;
 		}else if(alpha < fadeAlpha){
 			// too visible, decrease alpha but not below alpha
-			fadeAlpha = (int32)FMax(fadeAlpha - 15.0f * CTimer::ms_fTimeStep, alpha);
+			const float step = 15.0f * CTimer::ms_fTimeStep;
+			fadeAlpha = (int32)FMax(fadeAlpha - step, alpha);
 		}
 
 		// darken scene when the sun is visible

@@ -82,6 +82,7 @@ struct CPathNode {	// size 0x14 ok; order of the members as in Vice City
 	float GetY() { return y / 8.0f; }
 	float GetZ() { return z / 8.0f; }
 	bool HasDivider() { return width != 0; }
+	int16 GetFirstLink() { return firstLink; }	//! MAYBE: name ours; CCarCtrl::PickNextNodeToChaseCar reads the member through a function
 	float GetDividerWidth() { return width / (2 * 8.0f); }
 	CVector GetPosition() const { return CVector(x / 8.0f, y / 8.0f, z / 8.0f); }
 	void GetPosition(CVector &pos) const { pos.x = x / 8.0f; pos.y = y / 8.0f; pos.z = z / 8.0f; }

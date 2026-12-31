@@ -1135,7 +1135,8 @@ void CCarCtrl::SlowCarDownForPedsSectorList(CPtrList &lst, CVehicle *pVehicle, f
 										angleCarToPed = CGeneral::LimitRadianAngle(angleCarToPed);
 										pPed->m_fRotationCur = CGeneral::LimitRadianAngle(pPed->m_fRotationCur);
 										float visibilityAngle = Abs(angleCarToPed - pPed->m_fRotationCur);
-										visibilityAngle = visibilityAngle > PI ? TWOPI - visibilityAngle : visibilityAngle;
+										if(visibilityAngle > PI)
+											visibilityAngle = TWOPI - visibilityAngle;
 										if(visibilityAngle < HALFPI || pVehicle->m_nCarHornTimer){
 											// if ped sees the danger or if car horn is on
 											pPed->SetFlee(pVehicle, 2000);
@@ -1684,11 +1685,11 @@ void CCarCtrl::PickNextNodeToChaseCar(CVehicle *pVehicle, float targetX, float t
 	int16 nextLink;
 	if((numNodes == 1 || numNodes == 2) && pTargetNode[0] != &gpThePaths->m_pathNodes[curNode]){
 		newNextNode = pTargetNode[0] - gpThePaths->m_pathNodes;
-		for(nextLink = 0; gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].firstLink + nextLink) != newNextNode; nextLink++)
+		for(nextLink = 0; gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].GetFirstLink() + nextLink) != newNextNode; nextLink++)
 			;
 	}else if(numNodes == 2 && pTargetNode[1] != &gpThePaths->m_pathNodes[curNode]){
 		newNextNode = pTargetNode[1] - gpThePaths->m_pathNodes;
-		for(nextLink = 0; gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].firstLink + nextLink) != newNextNode; nextLink++)
+		for(nextLink = 0; gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].GetFirstLink() + nextLink) != newNextNode; nextLink++)
 			;
 	}else{
 		float angleToTarget = CGeneral::GetATanOfXY(targetX - pVehicle->GetPosition().x, targetY - pVehicle->GetPosition().y);
@@ -2316,12 +2317,11 @@ void CCarCtrl::SteerAICarWithPhysicsFollowPath(CVehicle *pVehicle, float *pSwerv
 	projectedPosition.x -= currentPathLinkForwardX * distanceToNextNode * 0.4f;
 	projectedPosition.y -= currentPathLinkForwardY * distanceToNextNode * 0.4f;
 	if (distanceToNextNode > 40.0f) {
-		float x =
-			PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).GetX() + currentPathLinkForwardY * currentLaneOffset;
-		float y =
-			PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).GetY() - currentPathLinkForwardX * currentLaneOffset;
-		projectedPosition.x = positionOnCurrentLink.x = x;
-		projectedPosition.y = positionOnCurrentLink.y = y;
+		float x = PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).GetX() + currentPathLinkForwardY * currentLaneOffset;
+		float y = PATH_LINK(pVehicle->AutoPilot.m_nCurrentPathNodeInfo).GetY() - currentPathLinkForwardX * currentLaneOffset;
+		positionOnCurrentLink.x = x;
+		positionOnCurrentLink.y = y;
+		projectedPosition = positionOnCurrentLink;
 	}
 	float angleCurrentLink = CGeneral::GetATanOfXY(
 		projectedPosition.x - pVehicle->GetPosition().x, projectedPosition.y - pVehicle->GetPosition().y);

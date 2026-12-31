@@ -606,6 +606,8 @@ void CFont::GetTextRect(CRect *rect, float xstart, float ystart, uint16 *s)
 			rect->right = xstart + Details.centreSize * 0.5f + 4.0f;
 			rect->bottom = ystart + numLines * (Details.scaleY * 16.0f + Details.scaleY * Details.lineSpacing) + 2.0f;
 			rect->top = ystart - 2.0f;
+			if(numLines == 1)	//! FAKE: no effect; a condition that the compiler removes surely stood here, but not this one
+				x = 0.0f;
 		}
 	}else{
 		rect->left = xstart - 4.0f;

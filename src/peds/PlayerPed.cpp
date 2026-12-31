@@ -492,6 +492,21 @@ CPlayerPed::ProcessControl()
 		UpdateRslTAnim();
 }
 
+//! MAYBE: name and form ours; the original compares the names of the two animations here
+inline bool
+HaveDifferentNames(CAnimBlendAssociation *assoc1, CAnimBlendAssociation *assoc2)
+{
+	const char *name1 = assoc1->hierarchy->name;
+	const char *name2 = assoc2->hierarchy->name;
+	for (; *name1; name1++, name2++)
+		if (*name1 != *name2)
+			return true;
+	bool differs = false;
+	if (*name2)
+		differs = true;
+	return differs;
+}
+
 void
 CPlayerPed::ReApplyMoveAnims()
 {
@@ -499,12 +514,14 @@ CPlayerPed::ReApplyMoveAnims()
 	for(int i = 0; i < 5; i++){
 		CAnimBlendAssociation *curMoveAssoc = RslAnimBlendElementGroupGetAssociation(GetClump(), moveAnims[i]);
 		if(curMoveAssoc){
-			if(faststrcmp(CAnimManager::GetAnimAssociation(m_animGroup, moveAnims[i])->hierarchy->name, curMoveAssoc->hierarchy->name)){
+			CAnimBlendAssociation *groupAssoc = CAnimManager::GetAnimAssociation(m_animGroup, moveAnims[i]);
+			if(HaveDifferentNames(curMoveAssoc, groupAssoc)){
 				CAnimBlendAssociation *newMoveAssoc = CAnimManager::AddAnimation(GetClump(), m_animGroup, moveAnims[i]);
 				newMoveAssoc->blendDelta = curMoveAssoc->blendDelta;
 				newMoveAssoc->blendAmount = curMoveAssoc->blendAmount;
-				curMoveAssoc->blendDelta = -1000.0f;
+				float delta = -1000.0f;
 				curMoveAssoc->flags |= ASSOC_DELETEFADEDOUT;
+				curMoveAssoc->blendDelta = delta;
 			}
 		}
 	}
@@ -1343,53 +1360,59 @@ CPlayerPed::ProcessPlayerWeapon(CPad *padUsed)
 			SetWeaponLockOnTarget(m_pFreeAimTarget);
 			bDontAllowWeaponChange = true;
 			SetPointGunAt(m_pFreeAimTarget);
-		} else if (!m_pPointGunAt) {
-			if (!CCamera::m_bUseMouse3rdPerson) {
-				if (!CGame::nastyGame && unk_C94 && !m_bFreeAim) {
-					if (padUsed->ShiftTargetLeftJustDown())
-						FindNextWeaponLockOnTarget(nil, true);
-					if (padUsed->ShiftTargetRightJustDown())
-						FindNextWeaponLockOnTarget(nil, false);
-				} else if ((targetJustDown && (!padUsed->NewState.LeftShoulder1 || padUsed->Mode == 4)) || TheCamera.m_bJustJumpedOutOf1stPersonBecauseOfTarget) {
-					if (FindWeaponLockOnTarget() && bCanPointGunAtTarget && !m_bFreeAim)
-						CWeaponEffects::MarkTarget(CVector(), 255, 0, 0, 255, 0.8f, m_pPointGunAt);
-				}
-			} else
-				FindWeaponLockOnTarget();
 		} else {
-			CEntity *target = m_pPointGunAt;
-			if (((CPed*)target)->IsPed() &&
-				((((CPed*)target)->bInVehicle && (!((CPed*)target)->m_pMyVehicle || ((CPed*)target)->m_pMyVehicle->m_vehType != VEHICLE_TYPE_BIKE)) ||
-				 (!CGame::nastyGame && (((CPed*)target)->GetPedState() == PED_DIE || ((CPed*)target)->GetPedState() == PED_DEAD)))) {
-				if (!CGame::nastyGame && (((CPed*)target)->GetPedState() == PED_DIE || ((CPed*)target)->GetPedState() == PED_DEAD)) {
-					unk_CA0.x = ((CPed*)target)->GetPosition().x;
-					unk_CA0.y = ((CPed*)target)->GetPosition().y;
-					unk_CA0.z = ((CPed*)target)->GetPosition().z;
+			bool hasTarget;
+			do
+				hasTarget = m_pPointGunAt != nil;	//! FAKE: the loop has no effect; something that the compiler removes surely stood here
+			while (0);
+			if (!hasTarget) {
+				if (!CCamera::m_bUseMouse3rdPerson) {
+					if (!CGame::nastyGame && unk_C94 && !m_bFreeAim) {
+						if (padUsed->ShiftTargetLeftJustDown())
+							FindNextWeaponLockOnTarget(nil, true);
+						if (padUsed->ShiftTargetRightJustDown())
+							FindNextWeaponLockOnTarget(nil, false);
+					} else if ((targetJustDown && (!padUsed->NewState.LeftShoulder1 || padUsed->Mode == 4)) || TheCamera.m_bJustJumpedOutOf1stPersonBecauseOfTarget) {
+						if (FindWeaponLockOnTarget() && bCanPointGunAtTarget && !m_bFreeAim)
+							CWeaponEffects::MarkTarget(CVector(), 255, 0, 0, 255, 0.8f, m_pPointGunAt);
+					}
+				} else
+					FindWeaponLockOnTarget();
+			} else {
+				CEntity *target = m_pPointGunAt;
+				if (((CPed*)target)->IsPed() &&
+					((((CPed*)target)->bInVehicle && (!((CPed*)target)->m_pMyVehicle || ((CPed*)target)->m_pMyVehicle->m_vehType != VEHICLE_TYPE_BIKE)) ||
+					 (!CGame::nastyGame && (((CPed*)target)->GetPedState() == PED_DIE || ((CPed*)target)->GetPedState() == PED_DEAD)))) {
+					if (!CGame::nastyGame && (((CPed*)target)->GetPedState() == PED_DIE || ((CPed*)target)->GetPedState() == PED_DEAD)) {
+						unk_CA0.x = ((CPed*)target)->GetPosition().x;
+						unk_CA0.y = ((CPed*)target)->GetPosition().y;
+						unk_CA0.z = ((CPed*)target)->GetPosition().z;
+						ClearWeaponTarget();
+						unk_C94 = 1;
+						return;
+					}
 					ClearWeaponTarget();
-					unk_C94 = 1;
 					return;
 				}
-				ClearWeaponTarget();
-				return;
-			}
-			bool lostTarget = DoesTargetHaveToBeBroken(m_pPointGunAt->GetPosition(), GetWeapon()) || (!CanStrikeLockonTarget() && !bCanPointGunAtTarget && !CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM));
-			if (lostTarget) {
-				ClearWeaponTarget();
-				return;
-			}
+				bool lostTarget = DoesTargetHaveToBeBroken(m_pPointGunAt->GetPosition(), GetWeapon()) || (!CanStrikeLockonTarget() && !bCanPointGunAtTarget && !CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM));
+				if (lostTarget) {
+					ClearWeaponTarget();
+					return;
+				}
 
-			if (m_pPointGunAt)
-				RotatePlayerToTrackTarget();
-			if (m_pPointGunAt && !m_bFreeAim) {
-				if (padUsed->ShiftTargetLeftJustDown())
-					FindNextWeaponLockOnTarget(m_pPointGunAt, true);
-				if (padUsed->ShiftTargetRightJustDown())
-					FindNextWeaponLockOnTarget(m_pPointGunAt, false);
-			}
-			if (!CCamera::m_bUseMouse3rdPerson) {
-				TheCamera.SetNewPlayerWeaponMode(CCam::MODE_SYPHON, 0, 0);
-				if (TheCamera.Cams[TheCamera.ActiveCam].Mode != CCam::MODE_FIXED)
-					TheCamera.UpdateAimingCoors(m_pPointGunAt->GetPosition());
+				if (m_pPointGunAt)
+					RotatePlayerToTrackTarget();
+				if (m_pPointGunAt && !m_bFreeAim) {
+					if (padUsed->ShiftTargetLeftJustDown())
+						FindNextWeaponLockOnTarget(m_pPointGunAt, true);
+					if (padUsed->ShiftTargetRightJustDown())
+						FindNextWeaponLockOnTarget(m_pPointGunAt, false);
+				}
+				if (!CCamera::m_bUseMouse3rdPerson) {
+					TheCamera.SetNewPlayerWeaponMode(CCam::MODE_SYPHON, 0, 0);
+					if (TheCamera.Cams[TheCamera.ActiveCam].Mode != CCam::MODE_FIXED)
+						TheCamera.UpdateAimingCoors(m_pPointGunAt->GetPosition());
+				}
 			}
 		}
 	} else if (m_pPointGunAt) {

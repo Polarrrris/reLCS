@@ -387,11 +387,13 @@ CPed::SetObjective(eObjective newObj, void *entity)
 			m_pedInObjective->CleanUpOldReference((CEntity**)&m_pedInObjective);
 		if(m_pLookTarget)
 			m_pLookTarget->CleanUpOldReference((CEntity**)&m_pLookTarget);
-		m_pedInObjective = (CPed*)entity;
-		m_pLookTarget = (CEntity*)entity;
-		m_vecSeekPos = CVector(0.0f, 0.0f, 0.0f);
-		m_pedInObjective->RegisterReference((CEntity**)&m_pedInObjective);
-		m_pLookTarget = (CEntity*)entity;
+		do {	//! FAKE: the loop has no effect; perhaps a macro stood here that sets both references
+			m_pedInObjective = (CPed*)entity;
+			m_pLookTarget = (CEntity*)entity;
+			m_vecSeekPos = CVector(0.0f, 0.0f, 0.0f);
+			m_pedInObjective->RegisterReference((CEntity**)&m_pedInObjective);
+			m_pLookTarget = (CEntity*)entity;
+		} while(0);
 		m_pLookTarget->RegisterReference((CEntity**)&m_pLookTarget);
 		break;
 	case OBJECTIVE_FLEE_CHAR_ON_FOOT_TILL_SAFE:

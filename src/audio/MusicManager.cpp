@@ -761,12 +761,12 @@ void cMusicManager::ComputeAmbienceVol(uint8 reset, uint8 &outVolume)
 {
 	static float fVol = 0.0f;	// 3D07A8
 	float fHeightScale = GetHeightScale();
-	float vol;
 	if(CTheScripts::RiotIntensity > 0){
 		CVector unused, pos = TheCamera.GetPosition();	// the original keeps a slot of 16 bytes that it never writes
 		CVector dist = pos - vecRiotPosition;
 		float distSq = dist.MagnitudeSqr();
 		if(distSq < 100.0f * 100.0f){
+			float vol;
 			if(distSq < 65.0f * 65.0f){
 				if(distSq < 20.0f * 20.0f)
 					outVolume = (uint8)(fHeightScale * 127.0f) * CTheScripts::RiotIntensity / 127;
@@ -797,6 +797,7 @@ void cMusicManager::ComputeAmbienceVol(uint8 reset, uint8 &outVolume)
 		if(fVol > 110.0f)
 			fVol = 110.0f;
 	}
+	float vol;
 	if(m_nFrontendTrack == STREAMED_SOUND_WATER_AMBIENT){
 		vol = CWaterLevel::NearWater() / 75.0f;
 		outVolume = vol * 110.0f;

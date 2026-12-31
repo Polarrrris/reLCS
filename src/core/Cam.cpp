@@ -828,6 +828,7 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 		((CPed*)TheCamera.pTargetEntity)->m_fRotationDest = Rotation;
 	}else{
 		CMatrix *matrix = &CamTargetEntity->GetMatrix();
+		float BoatOffset = 0.5f;	//! GUESS: one of the 0.5f below stands in a variable, which one is not known
 		if(((CVehicle*)CamTargetEntity)->m_vehType == VEHICLE_TYPE_BIKE){
 			((CBike*)CamTargetEntity)->CalculateLeanMatrix();
 			matrix = &((CBike*)CamTargetEntity)->GetLeanMatrix();
@@ -843,7 +844,7 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 		Source = Multiply3x3(*matrix, CamPos);
 		Source += EntityPos(CamTargetEntity);
 		if(((CVehicle*)CamTargetEntity)->m_vehType == VEHICLE_TYPE_BOAT)
-			Source.z += 0.5f;
+			Source.z += BoatOffset;
 		else if(VEHICLE_TYPE_BIKE == ((CVehicle*)CamTargetEntity)->m_vehType && ((CVehicle*)CamTargetEntity)->pDriver){
 			CVector Neck(0.0f, 0.0f, 0.0f);
 			((CVehicle*)CamTargetEntity)->pDriver->m_pedIK.GetComponentPosition(Neck, PED_NECK);

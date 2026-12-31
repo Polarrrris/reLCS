@@ -1723,6 +1723,7 @@ void CStreaming::RequestModelStream(int32 ch)
 
 	lastPosn = CdStreamGetLastPosn();
 	totalSize = 0;
+	uint8 reading = STREAMSTATE_READING;	//! GUESS: the value for the two tests below stands in a variable, why is not known
 	havePed = false;
 	imageOffset = GetCdImageOffset(lastPosn);
 	streamId = GetNextFileOnCd(lastPosn - imageOffset, true);
@@ -1766,12 +1767,12 @@ void CStreaming::RequestModelStream(int32 ch)
 			CBaseModelInfo *mi = CModelInfo::GetModelInfo(streamId);
 			if(havePed && mi->GetModelType() == MITYPE_PED)
 				break;
-			if(mspInst->ms_aInfoForModel[STREAM_OFFSET_TXD + mi->GetTexListSlot()].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[STREAM_OFFSET_TXD + mi->GetTexListSlot()].m_loadState != STREAMSTATE_READING)
+			if(mspInst->ms_aInfoForModel[STREAM_OFFSET_TXD + mi->GetTexListSlot()].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[STREAM_OFFSET_TXD + mi->GetTexListSlot()].m_loadState != reading)
 				break;
 			int32 animId = mi->GetAnimFileIndex();
 			if(animId != -1){
 				animId += STREAM_OFFSET_ANIM;
-				if(mspInst->ms_aInfoForModel[animId].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[animId].m_loadState != STREAMSTATE_READING)
+				if(mspInst->ms_aInfoForModel[animId].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[animId].m_loadState != reading)
 					break;
 			}
 		}else if(streamId >= STREAM_OFFSET_ANIM){

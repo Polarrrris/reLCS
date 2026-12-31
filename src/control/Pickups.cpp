@@ -644,6 +644,7 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 		}
 		break;
 	case PICKUP_PROPERTY_FORSALE:
+		AmmoForWeapon[weaponType] = AmmoForWeapon[weaponType];	//! FAKE: no effect; one more use of weaponType surely stood somewhere in this function
 		ModifyStringLabelForControlSetting(m_sTextKey);
 		CMessages::InsertNumberInString(TheText.Get(m_sTextKey), m_nQuantity, 0, 0, 0, 0, 0, gUString);
 		if (!CHud::IsHelpMessageBeingDisplayed())

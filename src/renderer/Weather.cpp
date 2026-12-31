@@ -512,10 +512,9 @@ void CWeather::RenderRainStreaks()
 				pos.x = Streaks[i].position.x + Streaks[i].direction.x * secondsElapsed;
 				pos.y = Streaks[i].position.y + Streaks[i].direction.y * secondsElapsed;
 				pos.z = Streaks[i].position.z + Streaks[i].direction.z * secondsElapsed;
-				float dx = pos.x - TheCamera.GetPosition().x;
-				float dy = pos.y - TheCamera.GetPosition().y;
-				float dz = pos.z - TheCamera.GetPosition().z;
-				RenderOneRainStreak(pos, dir, intensity, false, SqrtF(dx * dx + dy * dy + dz * dz));
+				float distSqr = SQR(pos.x - TheCamera.GetPosition().x) + SQR(pos.y - TheCamera.GetPosition().y) +
+					SQR(pos.z - TheCamera.GetPosition().z);
+				RenderOneRainStreak(pos, dir, intensity, false, SqrtF(distSqr));
 				if(secondsElapsed > 1.0f && secondsElapsed < 3.0f){
 					if(secondsElapsed < 1.5f)
 						intensity *= (secondsElapsed - 1.0f) * 2.0f;
