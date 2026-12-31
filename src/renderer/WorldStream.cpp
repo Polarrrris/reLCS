@@ -745,6 +745,7 @@ void cWorldStream::QueueBuildingSwaps()
 	Validate();
 }
 
+inline sAnimatedMatrix *cWorldStream::GetAnimated(int32 i) { return &m_animated[i]; }
 void cWorldStream::SwapToStreamedSector()
 {
 	Validate();
@@ -824,9 +825,10 @@ void cWorldStream::SwapToStreamedSector()
 			}
 	Validate();
 	for(int32 pass = 0; pass < WORLDSTREAM_NUM_PASSES; pass++){
+		sInstance *inst = m_currentSectors.front()->passes[pass];
 		sInstance *instEnd = m_currentSectors.front()->passes[pass + 1];
-		for(sInstance *inst = m_currentSectors.front()->passes[pass]; inst != instEnd && inst->GetId() < WORLDSTREAM_NUM_ANIMATED; inst++){
-			sAnimatedMatrix *anim = &m_animated[inst->GetId()];
+		for(; inst != instEnd && (inst->idBits & 0x7FFF) < WORLDSTREAM_NUM_ANIMATED; inst++){
+			sAnimatedMatrix *anim = GetAnimated(inst->GetId());
 			if(!anim->active){
 				RslMatrix *matrix = inst->matrix;
 				inst->matrix = nil;
@@ -1056,7 +1058,6 @@ inline void SetCurrentViewOffset(const CVector &offset)	// name ours
 }
 struct sUnalignedMatrix { float f[4][4]; };	// name ours
 
-inline sAnimatedMatrix *cWorldStream::GetAnimated(int32 i) { return &m_animated[i]; }
 void cWorldStream::Render(int32 pass)
 {
 	cVolatileRam *volatileRam = &cVolatileRam::msInstance;

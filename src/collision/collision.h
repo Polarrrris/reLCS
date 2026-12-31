@@ -32,6 +32,7 @@ class CColModel { public:
 		CSphere &GetBoundSphere() { return boundingSphere; }
 		CBox &GetBoundBox() { return boundingBox; }
 		CColSphere &GetSphere(int32 i) { return spheres[i]; }
+		CColTrianglePlane *GetTrianglePlanes() { return trianglePlanes; }
 	void CalculateTrianglePlanes(); void RemoveTrianglePlanes(); void SetLinkPtr(CLink<CColModel*> *lptr); CLink<CColModel*> *GetLinkPtr(); CLink<CColModel*> **GetLinkPos() { uintptr p = (uintptr)&trianglePlanes[numTriangles]; p = (p + sizeof(void*) - 1) & ~(uintptr)(sizeof(void*) - 1); return (CLink<CColModel*>**)p; } void RemoveCollisionVolumes(); };
 struct CCollision { static int32 ms_collisionInMemory;	// 3d9e18
 	static void Init(); static CLinkList<CColModel*> ms_colModelCache; static void CalculateTrianglePlanes(CColModel *model); static void RemoveTrianglePlanes(CColModel *model);

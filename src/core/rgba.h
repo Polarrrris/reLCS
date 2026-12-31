@@ -4,9 +4,9 @@
 // Element of the colour arrays in CHeli::UpdateHelis and CPlane::ProcessControl: they are destroyed by a loop, but not constructed by one, and each
 // CRGBA(..) is made in a temporary first. A type of its own does that (name ours; how the original spelled it is open)
 struct CRGBAValue {
-	uint8 r, g, b, a;
+	RslRGBA rgba;
 	~CRGBAValue() {}
-	operator RslRGBA &() { return *(RslRGBA*)this; }
+	operator RslRGBA &() { return rgba; }
 } __attribute__((aligned(4)));
 class cHSV;
 class CRGBA { public:

@@ -319,19 +319,18 @@ CFerry::ProcessControl()
 	if(m_isFarAway && (m_nFerryId + CTimer::GetFrameCounter()) & 0xF)
 		return;
 
-	CFerryPath *path = mspInst->pPaths[0];
+	float totalLengthOfPath = mspInst->pPaths[0]->totalLength;
+	CFerryNode *pathNodes = mspInst->pPaths[0]->pPathNodes;
+	int16 numPathNodes = mspInst->pPaths[0]->numPathNodes;
 	float position = mspInst->FerryPosition[m_nFerryId];
 	float speed = mspInst->FerrySpeed[m_nFerryId];
-	int16 numPathNodes = path->numPathNodes;
-	float totalLengthOfPath = path->totalLength;
-	CFerryNode *pathNodes = path->pPathNodes;
 	if(position < 0.0f)
 		position += totalLengthOfPath;
 
 	// Advance current node to appropriate position
 	float pos1, pos2;
-	int16 nextPathNode = m_nCurPathNode + 1;
 	pos1 = pathNodes[m_nCurPathNode].t;
+	int16 nextPathNode = m_nCurPathNode + 1;
 	if(nextPathNode >= numPathNodes){
 		nextPathNode = 0;
 		pos2 = totalLengthOfPath;
@@ -339,8 +338,8 @@ CFerry::ProcessControl()
 		pos2 = pathNodes[nextPathNode].t;
 	while(position < pos1 || position > pos2){
 		m_nCurPathNode = (m_nCurPathNode+1) % numPathNodes;
-		nextPathNode = m_nCurPathNode + 1;
 		pos1 = pathNodes[m_nCurPathNode].t;
+		nextPathNode = m_nCurPathNode + 1;
 		if(nextPathNode >= numPathNodes){
 			nextPathNode = 0;
 			pos2 = totalLengthOfPath;
@@ -351,9 +350,9 @@ CFerry::ProcessControl()
 	if(dist < 0.0f)
 		dist += totalLengthOfPath;
 	float f = (position - pathNodes[m_nCurPathNode].t)/dist;
-	float posRearX = f*pathNodes[nextPathNode].x + (1.0f - f)*pathNodes[m_nCurPathNode].x;
-	float posRearY = f*pathNodes[nextPathNode].y + (1.0f - f)*pathNodes[m_nCurPathNode].y;
-	float posRearZ = f*pathNodes[nextPathNode].z + (1.0f - f)*pathNodes[m_nCurPathNode].z;
+	float posRearX = pathNodes[nextPathNode].x*f + pathNodes[m_nCurPathNode].x*(1.0f - f);
+	float posRearY = pathNodes[nextPathNode].y*f + pathNodes[m_nCurPathNode].y*(1.0f - f);
+	float posRearZ = pathNodes[nextPathNode].z*f + pathNodes[m_nCurPathNode].z*(1.0f - f);
 
 	// Now same again for the front
 	position += 20.0f;
@@ -381,27 +380,27 @@ CFerry::ProcessControl()
 	if(dist < 0.0f)
 		dist += totalLengthOfPath;
 	f = (position - pathNodes[curPathNodeFront].t)/dist;
-	float posFrontX = f*pathNodes[nextPathNodeFront].x + (1.0f - f)*pathNodes[curPathNodeFront].x;
-	float posFrontY = f*pathNodes[nextPathNodeFront].y + (1.0f - f)*pathNodes[curPathNodeFront].y;
-	float posFrontZ = f*pathNodes[nextPathNodeFront].z + (1.0f - f)*pathNodes[curPathNodeFront].z;
+	float posFrontX = pathNodes[nextPathNodeFront].x*f + pathNodes[curPathNodeFront].x*(1.0f - f);
+	float posFrontY = pathNodes[nextPathNodeFront].y*f + pathNodes[curPathNodeFront].y*(1.0f - f);
+	float posFrontZ = pathNodes[nextPathNodeFront].z*f + pathNodes[curPathNodeFront].z*(1.0f - f);
 
 	// Now set matrix
 	px = (posRearX + posFrontX)*0.5f;
 	py = (posRearY + posFrontY)*0.5f;
 	pz = (posRearZ + posFrontZ)*0.5f;
 
-	m_vecDirection = CVector(pathNodes[nextPathNodeFront].x - px, pathNodes[nextPathNodeFront].y - py, GetForward().z);
+	m_vecDirection = CVector(pathNodes[nextPathNodeFront].x - px, pathNodes[nextPathNodeFront].y - py, fz);
 	fwd = m_vecDirection;
 	fwd.Normalise();
-	CVector oldFwd = GetForward();
+	CVector oldFwd(fx, fy, fz);
 	float dot = DotProduct(fwd, oldFwd);
 	if(Abs(dot) > 1.001f || Abs(dot) < 0.999f){
 		// Turn slowly
 		CVector cross = CrossProduct(fwd, oldFwd);
 		CMatrix turn;
 		if(m_nSkipState == 2){
-			float angle;
 			m_nSkipState = 0;
+			float angle = 0.0f;
 			if(fwd.x < 0.0f && oldFwd.x > 0.0f)
 				angle = PI - acosf(dot);
 			else
@@ -432,9 +431,9 @@ CFerry::ProcessControl()
 	fz = fwd.z;
 
 	// Set speed
-	speed = speed/60.0f;
-	m_vecMoveSpeed = CVector(fwd.x*speed, fwd.y*speed, fwd.z*speed);
-	m_fSpeed = speed;
+	float moveSpeed = speed/60.0f;
+	m_vecMoveSpeed = fwd*moveSpeed;
+	m_fSpeed = moveSpeed;
 	m_vecTurnSpeed = CVector(0.0f, 0.0f, 0.0f);
 
 	if(m_vecMoveSpeed.MagnitudeSqr() < 0.0015f && m_bArriving){
@@ -444,8 +443,8 @@ CFerry::ProcessControl()
 	}else{
 		SetStatus(STATUS_FERRY_MOVING);
 		m_bDocked = false;
-		m_bHornPlayed = false;
 		m_nTimeUndocked = CTimer::GetTimeInMilliseconds();
+		m_bHornPlayed = false;
 	}
 
 	if(SQR(posFrontX - TheCamera.GetPosition().x) + SQR(posFrontY - TheCamera.GetPosition().y) < SQR(1000.0f))
@@ -454,13 +453,15 @@ CFerry::ProcessControl()
 		m_isFarAway = true;
 
 	uint32 time = CTimer::GetTimeInMilliseconds();
+	float left;
 	switch(m_nDoorState){
 	case FERRY_DOOR_CLOSED:
 		break;
 
 	case FERRY_DOOR_OPENING:
 		if(time < m_nDoorTimer){
-			OpenFerryDoor(1.0f - (m_nDoorTimer - time)/10000.0f);
+			left = m_nDoorTimer - time;
+			OpenFerryDoor(1.0f - left/10000.0f);
 		}else{
 			OpenFerryDoor(1.0f);
 			m_nDoorState = FERRY_DOOR_OPEN;
@@ -472,7 +473,8 @@ CFerry::ProcessControl()
 
 	case FERRY_DOOR_CLOSING:
 		if(time < m_nDoorTimer){
-			OpenFerryDoor((m_nDoorTimer - time)/10000.0f);
+			left = m_nDoorTimer - time;
+			OpenFerryDoor(left/10000.0f);
 		}else{
 			OpenFerryDoor(0.0f);
 			m_nDoorState = FERRY_DOOR_CLOSED;
@@ -481,9 +483,9 @@ CFerry::ProcessControl()
 	}
 
 	// Roll with the waves
-	{
 	CVector normal = CWaterLevel::GetWaterNormal(GetPosition().x, GetPosition().y);
 	CVector oldUp = GetUp();
+	{
 	CVector rotation(0.0f, 0.0f, 0.0f);
 	float angle = (normal.x - oldUp.x)*0.15f;
 	if(angle < rotation.x)
@@ -491,7 +493,7 @@ CFerry::ProcessControl()
 	else
 		angle = MinF(0.05f, angle);
 	rotation.x = angle;
-	CVector pos = GetPosition();
+	CVector pos = GetMatrix().GetPosition();
 	GetMatrix().Translate(-GetPosition());
 	CMatrix roll;
 	roll.SetRotateX(rotation.x);
@@ -538,8 +540,8 @@ CFerry::ProcessControl()
 		int y, ymin, ymax;
 
 		xmin = Max(GetSectorIndexX(front.x - 3.0f), 0);
-		xmax = Min(GetSectorIndexX(front.x + 3.0f), NUMSECTORS_X-1);
 		ymin = Max(GetSectorIndexY(front.y - 3.0f), 0);
+		xmax = Min(GetSectorIndexX(front.x + 3.0f), NUMSECTORS_X-1);
 		ymax = Min(GetSectorIndexY(front.y + 3.0f), NUMSECTORS_Y-1);
 
 		CWorld::AdvanceCurrentScanCode();

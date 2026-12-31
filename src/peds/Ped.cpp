@@ -5382,9 +5382,10 @@ CPed::SetFollowPathStatic()
 	}
 	int i;
 	for(i = 0; i < m_nNumPathNodes; i++){
-		CVector nodePos = m_pathNodesToGo[i]->GetPosition();
-		if((nodePos - m_followPathDestPos).MagnitudeSqr() < sq(m_followPathAbortDist))
-		if(CWorld::IsWanderPathClear(nodePos, m_followPathDestPos, 0.5f, 4)){
+		const CVector &nodePos = m_pathNodesToGo[i]->GetPosition();
+		const CVector &destPos = m_followPathDestPos;
+		if((nodePos - destPos).MagnitudeSqr() < sq(m_followPathAbortDist))
+		if(CWorld::IsWanderPathClear(nodePos, destPos, 0.5f, 4)){
 			m_nNumPathNodes = i + 1;
 			break;
 		}
@@ -5409,6 +5410,12 @@ CPed::SetFollowPathStatic()
 	return true;
 }
 
+// name ours
+static inline int32 WrapBoxCorner(int32 corner)
+{
+	return (corner + 4) % 4;
+}
+
 bool
 CPed::SetFollowPathDynamic()
 {
@@ -5417,14 +5424,16 @@ CPed::SetFollowPathDynamic()
 	int32 i;
 	CVector colBoxMin = CVector(-0.35f, -0.35f, 0.0f) + m_followPathWalkAroundEnt->GetColModel()->boundingBox.min;
 	CVector colBoxMax = CVector(0.35f, 0.35f, 0.0f) + m_followPathWalkAroundEnt->GetColModel()->boundingBox.max;
+	//! GUESS: not used, inferred from the order of the stack slots; names and formulas are ours
+	float width = colBoxMax.x - colBoxMin.x;
+	float length = colBoxMax.y - colBoxMin.y;
+	float height = colBoxMax.z - colBoxMin.z;
 
-	CVector colCornerOffsets[4] = {	// bottom left, bottom right, top right, top left
-		CVector(colBoxMin.x, colBoxMin.y, 0.0f),
-		CVector(colBoxMax.x, colBoxMin.y, 0.0f),
-		CVector(colBoxMax.x, colBoxMax.y, 0.0f),
-		CVector(colBoxMin.x, colBoxMax.y, 0.0f)
+	CVector colCornerOffsets[4] = { // bottom left, bottom right, top right, top left
+		CVector(colBoxMin.x, colBoxMin.y, 0.0f), CVector(colBoxMax.x, colBoxMin.y, 0.0f),
+		CVector(colBoxMax.x, colBoxMax.y, 0.0f), CVector(colBoxMin.x, colBoxMax.y, 0.0f)
 	};
-	if (m_followPathWalkAroundEnt->IsVehicle() && ((CVehicle*)m_followPathWalkAroundEnt)->IsUpsideDown()) {
+	if(m_followPathWalkAroundEnt->IsVehicle() && ((CVehicle *)m_followPathWalkAroundEnt)->IsUpsideDown()){
 		CVector swap = colCornerOffsets[1];
 		colCornerOffsets[1] = colCornerOffsets[0];
 		colCornerOffsets[0] = swap;
@@ -5434,77 +5443,85 @@ CPed::SetFollowPathDynamic()
 	}
 
 	CMatrix &entMat = m_followPathWalkAroundEnt->GetMatrix();
-	CVector colCornerPos[4];	// in the world, same order
-	for (i = 0; i < 4; i++) {
+	CVector colCornerPos[4]; // in the world, same order
+	for(i = 0; i < 4; i++){
 		colCornerPos[i] = entMat * colCornerOffsets[i];
 		colCornerPos[i].z = GetPosition().z;
+		//! GUESS: not used, as width above
+		float distToCorner = Sqrt(SQR(colCornerPos[i].x - GetPosition().x) + SQR(colCornerPos[i].y - GetPosition().y));
 	}
 
 	// planes of the four sides
 	float planeDist[4];
 	CVector planeNormal[4];
 	CVector prevCorner = colCornerPos[3];
-	for (i = 0; i < 4; i++) {
-		CVector side = colCornerPos[i] - prevCorner;
+	for(i = 0; i < 4; i++){
+		const CVector &corner = colCornerPos[i];
+		CVector side = corner - prevCorner;
 		side.Normalise();
 		planeNormal[i] = CVector(side.y, -side.x, 0.0f);
 		planeDist[i] = -DotProduct(prevCorner, planeNormal[i]);
-		prevCorner = colCornerPos[i];
+		prevCorner = corner;
 	}
 
 	bool outsideOfOnePlane = false;
 	CVector startPos = GetPosition();
-	CVector targetPos = m_followPathDestPos;
+	CVector targetPos;
+	targetPos = m_followPathDestPos;
 	{
-	CVector dirToGo = targetPos - startPos;
-	dirToGo.Normalise();
-	CVector lineStart = startPos;
-	for (i = 0; i < 4; i++) {
-		int32 startStatus, targetStatus;
+		CVector dirToGo = targetPos - startPos;
+		dirToGo.Normalise();
+		CVector lineStart = startPos;
+		for(i = 0; i < 4; i++){
+			int32 startStatus, targetStatus;
 
-		float startDist = DotProduct(planeNormal[i], startPos) + planeDist[i];
-		if (startDist <= 0.1f) {
-			if (startDist < -0.1f)
-				startStatus = BEHIND_THE_PLANE;
-			else
-				startStatus = ON_THE_PLANE;
-		} else
-			startStatus = FRONT_OF_PLANE;
+			float startDist = DotProduct(planeNormal[i], startPos) + planeDist[i];
+			if(startDist <= 0.1f){
+				if(startDist < -0.1f)
+					startStatus = BEHIND_THE_PLANE;
+				else
+					startStatus = ON_THE_PLANE;
+			}else
+				startStatus = FRONT_OF_PLANE;
 
-		float targetDist = DotProduct(planeNormal[i], targetPos) + planeDist[i];
-		if (targetDist <= 0.1f) {
-			if (targetDist < -0.1f)
-				targetStatus = BEHIND_THE_PLANE;
-			else
-				targetStatus = ON_THE_PLANE;
-		} else
-			targetStatus = FRONT_OF_PLANE;
+			float targetDist = DotProduct(planeNormal[i], targetPos) + planeDist[i];
+			if(targetDist <= 0.1f){
+				if(targetDist < -0.1f)
+					targetStatus = BEHIND_THE_PLANE;
+				else
+					targetStatus = ON_THE_PLANE;
+			}else
+				targetStatus = FRONT_OF_PLANE;
 
-		if (startStatus != BEHIND_THE_PLANE && targetStatus != BEHIND_THE_PLANE) {
-			outsideOfOnePlane = true;
-			if (startStatus == ON_THE_PLANE)
-				startPos += (0.1f - startDist) * planeNormal[i];
-			if (targetStatus == ON_THE_PLANE)
-				targetPos += (0.1f - targetDist) * planeNormal[i];
-		} else if (startStatus == BEHIND_THE_PLANE && targetStatus == FRONT_OF_PLANE) {
-			targetPos = lineStart + (-(DotProduct(planeNormal[i], lineStart) + planeDist[i]) / DotProduct(planeNormal[i], dirToGo)) * dirToGo;
-		} else if (startStatus == FRONT_OF_PLANE && targetStatus == BEHIND_THE_PLANE) {
-			startPos = lineStart + (-(DotProduct(planeNormal[i], lineStart) + planeDist[i]) / DotProduct(planeNormal[i], dirToGo)) * dirToGo;
+			if(startStatus != BEHIND_THE_PLANE && targetStatus != BEHIND_THE_PLANE){
+				outsideOfOnePlane = true;
+				if(startStatus == ON_THE_PLANE)
+					startPos += (0.1f - startDist) * planeNormal[i];
+				if(targetStatus == ON_THE_PLANE)
+					targetPos += (0.1f - targetDist) * planeNormal[i];
+			}else if(startStatus == BEHIND_THE_PLANE && targetStatus == FRONT_OF_PLANE){
+				targetPos = lineStart +
+					(-(DotProduct(planeNormal[i], lineStart) + planeDist[i]) / DotProduct(planeNormal[i], dirToGo)) *
+						dirToGo;
+			}else if(startStatus == FRONT_OF_PLANE && targetStatus == BEHIND_THE_PLANE){
+				startPos = lineStart +
+					(-(DotProduct(planeNormal[i], lineStart) + planeDist[i]) / DotProduct(planeNormal[i], dirToGo)) *
+						dirToGo;
+			}
 		}
 	}
-	}
 
-	if (!outsideOfOnePlane) {
+	if(!outsideOfOnePlane){
 		// the line crosses the box or lies in it: use the sphere around it
 		CVector avgOfColPoints(0.0f, 0.0f, 0.0f);
-		for (i = 0; i < 4; i++)
+		for(i = 0; i < 4; i++)
 			avgOfColPoints += colCornerPos[i];
 		avgOfColPoints *= 1.0f / 4.0f;
 
 		float radiusSqr = 0.0f;
-		for (i = 0; i < 4; i++) {
+		for(i = 0; i < 4; i++){
 			float cornerDist = (colCornerPos[i] - avgOfColPoints).MagnitudeSqr();
-			if (cornerDist > radiusSqr)
+			if(cornerDist > radiusSqr)
 				radiusSqr = cornerDist;
 		}
 
@@ -5513,200 +5530,243 @@ CPed::SetFollowPathDynamic()
 		sphere.Set(radiusSqr * 1.1f, avgOfColPoints, 0, 0);
 		CVector dirToDest = m_followPathDestPos - GetPosition();
 		dirToDest.z = 0.0f;
-		if (dirToDest.Magnitude() == 0.0f)
+		if(dirToDest.Magnitude() == 0.0f)
 			return false;
 		dirToDest.Normalise();
-		if (sphere.IntersectRay(CVector(GetPosition()), dirToDest, startPos, targetPos) == 0) {
+		if(sphere.IntersectRay(CVector(GetPosition()), dirToDest, startPos, targetPos) == 0){
 			m_pathNodeTimer = 0;
-			if (m_nPedState == PED_FOLLOW_PATH)
+			if(m_nPedState == PED_FOLLOW_PATH)
 				RestorePreviousState();
 			return false;
 		}
 	}
 
-	int32 planeInFront = -1;	// the last plane that the line enters
-	int32 planeBehind = -1;		// the last plane that it leaves
+	int32 planeInFront = -1; // the last plane that the line enters
+	int32 planeBehind = -1;  // the last plane that it leaves
 	CVector lineStart = startPos;
 	CVector dirToGo = targetPos - startPos;
 	dirToGo.Normalise();
-	for (i = 0; i < 4; i++) {
+	for(i = 0; i < 4; i++){
 		float targetDist = DotProduct(planeNormal[i], targetPos) + planeDist[i];
 		float startDist = DotProduct(planeNormal[i], startPos) + planeDist[i];
 
-		if (startDist > 0.0f && targetDist < 0.0f) {
-			startPos = lineStart + (-(planeDist[i] + DotProduct(planeNormal[i], lineStart)) / DotProduct(planeNormal[i], dirToGo)) * dirToGo;
+		if(startDist > 0.0f && targetDist < 0.0f){
+			startPos = lineStart +
+				(-(planeDist[i] + DotProduct(planeNormal[i], lineStart)) / DotProduct(planeNormal[i], dirToGo)) *
+					dirToGo;
 			planeInFront = i;
-		} else if (startDist < 0.0f && targetDist > 0.0f) {
-			targetPos = lineStart + (-(planeDist[i] + DotProduct(planeNormal[i], lineStart)) / DotProduct(planeNormal[i], dirToGo)) * dirToGo;
+		}else if(startDist < 0.0f && targetDist > 0.0f){
+			targetPos = lineStart +
+				(-(planeDist[i] + DotProduct(planeNormal[i], lineStart)) / DotProduct(planeNormal[i], dirToGo)) *
+					dirToGo;
 			planeBehind = i;
 		}
 	}
 
-	if (planeBehind < 0 || planeInFront < 0) {
+	if(planeBehind < 0 || planeInFront < 0){
 		m_pathNodeTimer = 0;
-		if (m_nPedState == PED_FOLLOW_PATH)
+		if(m_nPedState == PED_FOLLOW_PATH)
 			RestorePreviousState();
 		return false;
 	}
 
-	int32 frontCorner2 = (planeInFront + 4) % 4;
-	int32 frontCorner1 = (planeInFront + 3) % 4;
-	int32 behindCorner1 = (planeBehind + 4) % 4;
-	int32 behindCorner2 = (planeBehind + 3) % 4;
+	int32 behindCorner2 = WrapBoxCorner(planeBehind - 1);
+	int32 behindCorner1 = WrapBoxCorner(planeBehind);
+	int32 frontCorner1 = WrapBoxCorner(planeInFront - 1);
+	int32 frontCorner2 = WrapBoxCorner(planeInFront);
 
 	// the two ways round
 	CVector destsVariant1[5];
-	destsVariant1[0] = GetPosition();
-	destsVariant1[1] = colCornerPos[frontCorner1];
-	int32 numDestsVariant1 = 2;
+	int32 numDestsVariant1 = 0;
+	destsVariant1[numDestsVariant1++] = GetPosition();
+	destsVariant1[numDestsVariant1++] = colCornerPos[frontCorner1];
 	int32 corner1 = frontCorner1;
-	while (corner1 != behindCorner1) {
+	while(corner1 != behindCorner1){
 		corner1 = (corner1 + 3) % 4;
-		destsVariant1[numDestsVariant1++] = colCornerPos[corner1];
+		destsVariant1[numDestsVariant1] = colCornerPos[corner1];
+		numDestsVariant1++;
 	}
-	destsVariant1[numDestsVariant1++] = m_followPathDestPos;
+	destsVariant1[numDestsVariant1] = m_followPathDestPos;
+	numDestsVariant1++;
 
 	CVector destsVariant2[5];
-	destsVariant2[0] = GetPosition();
-	destsVariant2[1] = colCornerPos[frontCorner2];
-	int32 numDestsVariant2 = 2;
+	int32 numDestsVariant2 = 0;
+	destsVariant2[numDestsVariant2++] = GetPosition();
+	destsVariant2[numDestsVariant2++] = colCornerPos[frontCorner2];
 	int32 corner2 = frontCorner2;
-	while (corner2 != behindCorner2) {
+	while(corner2 != behindCorner2){
 		corner2 = (corner2 + 5) % 4;
-		destsVariant2[numDestsVariant2++] = colCornerPos[corner2];
+		destsVariant2[numDestsVariant2] = colCornerPos[corner2];
+		numDestsVariant2++;
 	}
-	destsVariant2[numDestsVariant2++] = m_followPathDestPos;
+	destsVariant2[numDestsVariant2] = m_followPathDestPos;
+	numDestsVariant2++;
 
 	CVector avgOfColPoints(0.0f, 0.0f, 0.0f);
-	for (i = 0; i < 4; i++)
+	for(int32 i = 0; i < 4; i++)
 		avgOfColPoints += colCornerPos[i];
 	avgOfColPoints *= 1.0f / 4.0f;
 
-	CVector prevDest;
 	CEntity *foundEnt1 = NULL;
 	bool dests1isOk = true;
 	int32 nodeToStopDestsVar1 = numDestsVariant1;
-	prevDest = destsVariant1[0];
-	for (i = 1; i < numDestsVariant1; i++) {
-		CVector routeNormalHalf = destsVariant1[i] - prevDest;
-		routeNormalHalf.z = 0.0f;
-		routeNormalHalf.Normalise();
-		routeNormalHalf = CVector(routeNormalHalf.y * 0.5f, -(routeNormalHalf.x * 0.5f), 0.0f);
-		if (DotProduct(routeNormalHalf, destsVariant1[i] - avgOfColPoints) < 0.0f)
-			routeNormalHalf = -routeNormalHalf;
-
-		CVector shiftedStart = prevDest + routeNormalHalf;
-		CVector shiftedEnd = destsVariant1[i] + routeNormalHalf;
-		CColPoint foundCol;
-		if (CWorld::ProcessLineOfSight(prevDest, destsVariant1[i], foundCol, foundEnt1, true, true, true, true, false, false, false, false, false)
-			|| CWorld::ProcessLineOfSight(shiftedStart, shiftedEnd, foundCol, foundEnt1, true, true, true, true, false, false, false, false, false)) {
-			if (foundEnt1 == m_followPathWalkAroundEnt || foundEnt1 == this || foundEnt1 == m_pSeekTarget) {
-				foundEnt1 = NULL;
-			} else if (!foundEnt1->IsPed() || ((CPed*)foundEnt1)->m_nPedState == PED_IDLE
-				|| DotProduct(destsVariant1[i] - prevDest, foundEnt1->GetForward()) < 0.0f
-				|| ((CPed*)foundEnt1)->m_pedInObjective == this) {
-				nodeToStopDestsVar1 = i;
-				dests1isOk = false;
-				break;
+	{
+		CVector prevDest = destsVariant1[0];
+		for(i = 1; i < numDestsVariant1; i++){
+			const CVector &dest = destsVariant1[i];
+			CVector routeNormalHalf = dest - prevDest;
+			routeNormalHalf.z = 0.0f;
+			routeNormalHalf.Normalise();
+			routeNormalHalf = CVector(routeNormalHalf.y * 0.5f, -(routeNormalHalf.x * 0.5f), 0.0f);
+			if(DotProduct(routeNormalHalf, dest - avgOfColPoints) < 0.0f){
+				routeNormalHalf.x = -routeNormalHalf.x;
+				routeNormalHalf.y = -routeNormalHalf.y;
+				routeNormalHalf.z = -routeNormalHalf.z;
 			}
+
+			CVector shiftedStart = prevDest + routeNormalHalf;
+			CVector shiftedEnd = dest + routeNormalHalf;
+			CColPoint foundCol;
+			if(CWorld::ProcessLineOfSight(
+					prevDest, dest, foundCol, foundEnt1, true, true, true, true, false, false, false, false, false) ||
+				CWorld::ProcessLineOfSight(shiftedStart, shiftedEnd, foundCol, foundEnt1, true, true, true, true, false,
+					false, false, false, false)){
+				if(foundEnt1 != m_followPathWalkAroundEnt && foundEnt1 != this && foundEnt1 != m_pSeekTarget){
+					if(foundEnt1->GetType() != ENTITY_TYPE_PED || ((CPed *)foundEnt1)->m_nPedState == PED_IDLE){
+						nodeToStopDestsVar1 = i;
+						dests1isOk = false;
+						break;
+					}
+					CVector dir = dest - prevDest;
+					if(DotProduct(dir, foundEnt1->GetForward()) < 0.0f){
+						nodeToStopDestsVar1 = i;
+						dests1isOk = false;
+						break;
+					}
+					if(((CPed *)foundEnt1)->m_pedInObjective == this){
+						nodeToStopDestsVar1 = i;
+						dests1isOk = false;
+						break;
+					}
+				}else{
+					foundEnt1 = NULL;
+				}
+			}
+			prevDest = dest;
 		}
-		prevDest = destsVariant1[i];
 	}
 
 	CEntity *foundEnt2 = NULL;
 	bool dests2isOk = true;
 	int32 nodeToStopDestsVar2 = numDestsVariant2;
-	prevDest = destsVariant2[0];
-	for (i = 1; i < numDestsVariant2; i++) {
-		CVector routeNormalHalf = destsVariant2[i] - prevDest;
-		routeNormalHalf.z = 0.0f;
-		routeNormalHalf.Normalise();
-		routeNormalHalf = CVector(routeNormalHalf.y * 0.5f, -(routeNormalHalf.x * 0.5f), 0.0f);
-		if (DotProduct(routeNormalHalf, destsVariant2[i] - avgOfColPoints) < 0.0f)
-			routeNormalHalf = -routeNormalHalf;
-
-		CVector shiftedStart = prevDest + routeNormalHalf;
-		CVector shiftedEnd = destsVariant2[i] + routeNormalHalf;
-		CColPoint foundCol;
-		if (CWorld::ProcessLineOfSight(prevDest, destsVariant2[i], foundCol, foundEnt2, true, true, true, true, false, false, false, false, false)
-			|| CWorld::ProcessLineOfSight(shiftedStart, shiftedEnd, foundCol, foundEnt2, true, true, true, true, false, false, false, false, false)) {
-			if (foundEnt2 == m_followPathWalkAroundEnt || foundEnt2 == this || foundEnt2 == m_pSeekTarget) {
-				foundEnt2 = NULL;
-			} else if (!foundEnt2->IsPed() || ((CPed*)foundEnt2)->m_nPedState == PED_IDLE
-				|| DotProduct(destsVariant2[i] - prevDest, foundEnt2->GetForward()) < 0.0f
-				|| ((CPed*)foundEnt2)->m_pedInObjective == this) {
-				nodeToStopDestsVar2 = i;
-				dests2isOk = false;
-				break;
+	{
+		CVector prevDest = destsVariant2[0];
+		for(i = 1; i < numDestsVariant2; i++){
+			const CVector &dest = destsVariant2[i];
+			CVector routeNormalHalf = dest - prevDest;
+			routeNormalHalf.z = 0.0f;
+			routeNormalHalf.Normalise();
+			routeNormalHalf = CVector(routeNormalHalf.y * 0.5f, -(routeNormalHalf.x * 0.5f), 0.0f);
+			if(DotProduct(routeNormalHalf, dest - avgOfColPoints) < 0.0f){
+				routeNormalHalf.x = -routeNormalHalf.x;
+				routeNormalHalf.y = -routeNormalHalf.y;
+				routeNormalHalf.z = -routeNormalHalf.z;
 			}
+
+			CVector shiftedStart = prevDest + routeNormalHalf;
+			CVector shiftedEnd = dest + routeNormalHalf;
+			CColPoint foundCol;
+			if(CWorld::ProcessLineOfSight(
+					prevDest, dest, foundCol, foundEnt2, true, true, true, true, false, false, false, false, false) ||
+				CWorld::ProcessLineOfSight(shiftedStart, shiftedEnd, foundCol, foundEnt2, true, true, true, true, false,
+					false, false, false, false)){
+				if(foundEnt2 != m_followPathWalkAroundEnt && foundEnt2 != this && foundEnt2 != m_pSeekTarget){
+					if(foundEnt2->GetType() != ENTITY_TYPE_PED || ((CPed *)foundEnt2)->m_nPedState == PED_IDLE){
+						nodeToStopDestsVar2 = i;
+						dests2isOk = false;
+						break;
+					}
+					CVector dir = dest - prevDest;
+					if(DotProduct(dir, foundEnt2->GetForward()) < 0.0f ||
+						((CPed *)foundEnt2)->m_pedInObjective == this){
+						nodeToStopDestsVar2 = i;
+						dests2isOk = false;
+						break;
+					}
+				}else{
+					foundEnt2 = NULL;
+				}
+			}
+			prevDest = dest;
 		}
-		prevDest = destsVariant2[i];
 	}
 
 	float totalLengthVar1 = 0.0f;
-	for (i = 0; i < numDestsVariant1 - 1; i++)
+	for(i = 0; i < numDestsVariant1 - 1; i++)
 		totalLengthVar1 += (destsVariant1[i] - destsVariant1[i + 1]).Magnitude();
 
 	float totalLengthVar2 = 0.0f;
-	for (i = 0; i < numDestsVariant2 - 1; i++)
+	for(i = 0; i < numDestsVariant2 - 1; i++)
 		totalLengthVar2 += (destsVariant2[i] - destsVariant2[i + 1]).Magnitude();
 
 	int32 variantToUse;
-	if (dests1isOk && dests2isOk) {
-		if (totalLengthVar1 < totalLengthVar2)
+	if(dests1isOk && dests2isOk){
+		if(totalLengthVar1 < totalLengthVar2)
 			variantToUse = 1;
 		else
 			variantToUse = 2;
-	} else if (dests1isOk) {
+	}else if(dests1isOk){
 		variantToUse = 1;
-	} else if (dests2isOk) {
+	}else if(dests2isOk){
 		variantToUse = 2;
-	} else if (nodeToStopDestsVar1 == 1 && nodeToStopDestsVar2 > 1) {
+	}else if(nodeToStopDestsVar1 == 1 && nodeToStopDestsVar2 > 1){
 		variantToUse = 2;
-	} else if (nodeToStopDestsVar1 > 1 && nodeToStopDestsVar2 == 1) {
+	}else if(nodeToStopDestsVar1 > 1 && nodeToStopDestsVar2 == 1){
 		variantToUse = 1;
-	} else if (foundEnt1 == foundEnt2) {
-		if (totalLengthVar1 < totalLengthVar2)
+	}else if(foundEnt1 == foundEnt2){
+		if(totalLengthVar1 < totalLengthVar2)
 			variantToUse = 1;
 		else
 			variantToUse = 2;
-	} else {
-		if (foundEnt1->GetColModel()->boundingSphere.radius < foundEnt2->GetColModel()->boundingSphere.radius)
+	}else{
+		if(foundEnt1->GetColModel()->boundingSphere.radius < foundEnt2->GetColModel()->boundingSphere.radius)
 			variantToUse = 1;
 		else
 			variantToUse = 2;
 	}
 
-	if (variantToUse == 1) {
+	if(variantToUse == 1){
 		ClearFollowPath();
-		for (i = 1; i < numDestsVariant1 - 1; i++) {
+		for(i = 1; i < numDestsVariant1 - 1; i++){
 			CVector nodePos = destsVariant1[i];
 			CPathNode *nextNode = &m_pathNodeObjPool[m_nNumPathNodes];
 			nextNode->SetPosition(&nodePos);
-			m_pathNodesToGo[m_nNumPathNodes++] = nextNode;
+			m_pathNodesToGo[m_nNumPathNodes] = nextNode;
+			m_nNumPathNodes++;
 		}
-	} else if (variantToUse == 2) {
+	}else if(variantToUse == 2){
 		ClearFollowPath();
-		for (i = 1; i < numDestsVariant2 - 1; i++) {
+		for(i = 1; i < numDestsVariant2 - 1; i++){
 			CVector nodePos = destsVariant2[i];
 			CPathNode *nextNode = &m_pathNodeObjPool[m_nNumPathNodes];
 			nextNode->SetPosition(&nodePos);
-			m_pathNodesToGo[m_nNumPathNodes++] = nextNode;
+			m_pathNodesToGo[m_nNumPathNodes] = nextNode;
+			m_nNumPathNodes++;
 		}
 	}
 
-	if (m_nNumPathNodes == 0) {
+	if(m_nNumPathNodes == 0){
 		m_pathNodeTimer = 0;
-		if (m_nPedState == PED_FOLLOW_PATH)
+		if(m_nPedState == PED_FOLLOW_PATH)
 			RestorePreviousState();
 		return false;
 	}
 
 	PedState oldLastState = m_nLastPedState;
-	m_nLastPedState = PED_NONE;
+	SetLastPedState(PED_NONE);
 	SetStoredState();
-	if (m_nLastPedState == PED_NONE)
-		m_nLastPedState = oldLastState;
+	if(m_nLastPedState == PED_NONE)
+		SetLastPedState(oldLastState);
 	SetPedState(PED_FOLLOW_PATH);
 	SetMoveState(m_followPathMoveState);
 	return true;

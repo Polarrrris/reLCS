@@ -2187,7 +2187,7 @@ CAutomobile::ProcessControl()
 		float moveSpeedLimit, turnSpeedLimit, distanceLimit;
 
 		if (!bVehicleColProcessed && m_vecMoveSpeed.x == 0.0f && m_vecMoveSpeed.y == 0.0f && m_vecMoveSpeed.z == 0.0f &&
-			// BUG? m_aSuspensionSpringRatioPrev[3] is checked twice in the game. also, why 3?
+			//! @bug only wheel 3 is looked at, the other wheels may still be moving
 			m_aSuspensionSpringRatioPrev[3] != 1.0f)
 			makeStatic = true;
 
@@ -3711,7 +3711,7 @@ CAutomobile::PreRender()
 			}
 		}else{
 			// In front of car
-			// missing LODDistMultiplier probably a BUG
+			//! @bug the distance is not multiplied by TheCamera.LODDistMultiplier
 			if(Damage.GetLightStatus(VEHLIGHT_REAR_LEFT) == LIGHT_STATUS_OK)
 				CCoronas::UpdateCoronaCoors((uintptr)this + 14, lightL, 50.0f, angle);
 			if(Damage.GetLightStatus(VEHLIGHT_REAR_RIGHT) == LIGHT_STATUS_OK)
@@ -5755,37 +5755,6 @@ CAutomobile::ProcessCarWheelPair(int32 leftWheel, int32 rightWheel, float steerA
 			}
 		}
 	}
-}
-
-bool
-CAutomobile::HasCarStoppedBecauseOfLight()
-{
-	int i;
-
-	if(GetStatus() != STATUS_SIMPLE && GetStatus() != STATUS_PHYSICS)
-		return false;
-
-	if(AutoPilot.m_nCurrentRouteNode && AutoPilot.m_nNextRouteNode){
-		CPathNode *curnode = &gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode];
-		for(i = 0; i < curnode->numLinks; i++)
-			if(gpThePaths->ConnectedNode(curnode->firstLink + i) == AutoPilot.m_nNextRouteNode)
-				break;
-		if(i < curnode->numLinks &&
-		   gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[curnode->firstLink + i]].trafficLightType & 3)
-			return true;
-	}
-
-	if(AutoPilot.m_nCurrentRouteNode && AutoPilot.m_nPrevRouteNode){
-		CPathNode *curnode = &gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode];
-		for(i = 0; i < curnode->numLinks; i++)
-			if(gpThePaths->ConnectedNode(curnode->firstLink + i) == AutoPilot.m_nPrevRouteNode)
-				break;
-		if(i < curnode->numLinks &&
-		   gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[curnode->firstLink + i]].trafficLightType & 3)
-			return true;
-	}
-
-	return false;
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)

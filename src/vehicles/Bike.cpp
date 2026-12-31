@@ -1075,7 +1075,7 @@ CBike::ProcessControl()
 		float moveSpeedLimit, turnSpeedLimit, distanceLimit;
 
 		if (!bVehicleColProcessed && m_vecMoveSpeed.x == 0.0f && m_vecMoveSpeed.y == 0.0f && m_vecMoveSpeed.z == 0.0f &&
-			// BUG? m_aSuspensionSpringRatioPrev[3] is checked twice in the game. also, why 3?
+			//! @bug only wheel 3 is looked at, the other wheels may still be moving
 			m_aSuspensionSpringRatioPrev[3] != 1.0f)
 			makeStatic = true;
 

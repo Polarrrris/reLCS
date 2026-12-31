@@ -400,11 +400,11 @@ void cMusicManager::ServiceFrontEndMode()
 			return;
 		}
 		g_bAnnouncementReadPosAlready = FALSE;
-		m_nPlayingTrack = NO_TRACK;
 		m_nAnnouncement = NO_TRACK;
 		m_bAnnouncementInProgress = FALSE;
 		m_nNextTrack = NO_TRACK;
 		m_nFrontendTrack = NO_TRACK;
+		m_nPlayingTrack = NO_TRACK;
 	}else if(m_nAnnouncementPos != 0){
 		g_bAnnouncementReadPosAlready = FALSE;
 		m_nAnnouncement = NO_TRACK;
@@ -421,7 +421,7 @@ void cMusicManager::ServiceFrontEndMode()
 		if(!m_bVerifyNextTrackStartedToPlay && cMusicStreamer::IsFilePlaying()){
 			if(m_nPlayingTrack != NO_TRACK && !bRadioStatsRecorded){
 				tStreamedSample *tracks = m_aTracks;
-				tracks[m_nPlayingTrack].m_nPosition = SampleManager.GetStreamedFilePosition();
+				(tracks + m_nPlayingTrack)->m_nPosition = SampleManager.GetStreamedFilePosition();
 				m_aTracks[m_nPlayingTrack].m_nLastPosCheckTimer = 0;
 				RecordRadioStats();
 				bRadioStatsRecorded = TRUE;
@@ -431,21 +431,23 @@ void cMusicManager::ServiceFrontEndMode()
 		}else{
 			bRadioStatsRecorded = FALSE;
 			if(cMusicStreamer::IsFilePlaying() || m_nNextTrack == NO_TRACK){
-				m_nPlayingTrack = m_nNextTrack;
 				m_bTrackChangeStarted = FALSE;
 				m_bVerifyNextTrackStartedToPlay = FALSE;
+				m_nPlayingTrack = m_nNextTrack;
 			}else{
 				uint32 trackStartPos = m_nNextTrack < STREAMED_SOUND_RADIO_POLICE ? GetTrackStartPos(m_nNextTrack) : 0;
 				if(m_nNextTrack != NO_TRACK){
 					SampleManager.SetStreamLoop(m_nNextLoopFlag != FALSE);
 					cMusicStreamer::PlayFile(unk_4, m_nNextTrack, trackStartPos, false, 1);
 					m_nVolumeLatency = 3;
-					if(m_nNextTrack == STREAMED_SOUND_64)
+					bool effect = FALSE;
+					if(m_nNextTrack == STREAMED_SOUND_64){
 						m_nCurrentVolume = 100;
-					else
+						effect = TRUE;
+					}else
 						m_nCurrentVolume = 0;
 					m_nMaxVolume = 100;
-					cMusicStreamer::SetVolumeAndPan(m_nCurrentVolume, 63, 30, m_nNextTrack == STREAMED_SOUND_64);
+					cMusicStreamer::SetVolumeAndPan(m_nCurrentVolume, 63, 30, effect);
 					SetStartListenTime(m_nNextTrack);
 					m_bVerifyNextTrackStartedToPlay = TRUE;
 				}

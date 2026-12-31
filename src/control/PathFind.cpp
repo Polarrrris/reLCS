@@ -6,6 +6,7 @@
 #include "timer.h"
 #include "pathfind.h"
 #include "stl.h"
+#include "vehicle.h"
 
 #ifndef HALFPI
 #define HALFPI (PI / 2.0f)
@@ -759,6 +760,33 @@ bool CPathFind::TestForPedTrafficLight(CPathNode *n1, CPathNode *n2)
 	for(int16 i = 0; i < n1->numLinks; i++)
 		if(&m_pathNodes[ConnectedNode(n1->firstLink + i)] == n2)
 			return ConnectionHasTrafficLight(n1->firstLink + i);
+	return false;
+}
+
+// the original has this function here
+bool CAutomobile::HasCarStoppedBecauseOfLight()
+{
+	int16 i;
+
+	if(GetStatus() == STATUS_SIMPLE || GetStatus() == STATUS_PHYSICS){
+		if(AutoPilot.m_nCurrentRouteNode && AutoPilot.m_nNextRouteNode){
+			for(i = 0; i < gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].numLinks; i++)
+				if(gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].firstLink + i) == AutoPilot.m_nNextRouteNode)
+					break;
+			if(i < gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].numLinks &&
+			   gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].firstLink + i]].trafficLightType)
+				return true;
+		}
+
+		if(AutoPilot.m_nCurrentRouteNode && AutoPilot.m_nPrevRouteNode){
+			for(i = 0; i < gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].numLinks; i++)
+				if(gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].firstLink + i) == AutoPilot.m_nPrevRouteNode)
+					break;
+			if(i < gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].numLinks &&
+			   gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[AutoPilot.m_nCurrentRouteNode].firstLink + i]].trafficLightType)
+				return true;
+		}
+	}
 	return false;
 }
 

@@ -2323,7 +2323,8 @@ bool
 CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 {
 	CVector target, source;
-	CVector gunflashPos;	// not set for bikes, as in the original
+	//! @bug not set for a bike
+	CVector gunflashPos;
 	CColPoint point;
 	CEntity *victim = nil;
 
@@ -2343,7 +2344,7 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 			int32 idx = RslTAnimIDGetIndex(tree, shooter->pDriver->m_pFrames[PED_HANDR]->nodeID);
 			RslMatrix *mats = RslTAnimTreeGetMatrixArray(tree);
 			RslV3TransformPoints(&source, &source, 1, &mats[idx]);
-			source += shooter->m_vecMoveSpeed * CTimer::GetTimeStep();
+			source += shooter->GetMoveSpeed() * CTimer::GetTimeStep();
 			if ( left )
 				target = source - shooter->GetRight() * info->m_fRange;
 			else if ( right )
@@ -2356,7 +2357,7 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 			source = shooter->GetMatrix() * CVector(-shooter->GetColModel()->boundingBox.max.x - 0.25f,
 													modelInfo->GetFrontSeatPosn().y - 0.05f + (CGeneral::GetRandomNumber() & 255) * 0.001f,
 													modelInfo->GetFrontSeatPosn().z + 0.63f);
-			source += shooter->m_vecMoveSpeed * CTimer::GetTimeStep();
+			source += shooter->GetMoveSpeed() * CTimer::GetTimeStep();
 			target = shooter->GetMatrix() * CVector(-info->m_fRange,
 														modelInfo->GetFrontSeatPosn().y,
 														modelInfo->GetFrontSeatPosn().z + 0.6f);
@@ -2366,17 +2367,17 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 			source = shooter->GetMatrix() * CVector(shooter->GetColModel()->boundingBox.max.x + 0.25f,
 													modelInfo->GetFrontSeatPosn().y - 0.18f + (CGeneral::GetRandomNumber() & 255) * 0.001f,
 													modelInfo->GetFrontSeatPosn().z + 0.52f);
-			source += shooter->m_vecMoveSpeed * CTimer::GetTimeStep();
+			source += shooter->GetMoveSpeed() * CTimer::GetTimeStep();
 			target = shooter->GetMatrix() * CVector(info->m_fRange,
 														modelInfo->GetFrontSeatPosn().y,
 														modelInfo->GetFrontSeatPosn().z + 0.5f);
 		}
 		else
 		{
-			source = shooter->GetMatrix() * CVector((CGeneral::GetRandomNumber() & 255) * 0.001f - 0.4f,
+			source = shooter->GetMatrix() * CVector(-0.4f + (CGeneral::GetRandomNumber() & 255) * 0.001f,
 													modelInfo->GetFrontSeatPosn().y + shooter->GetColModel()->boundingBox.max.y + 0.2f,
 													modelInfo->GetFrontSeatPosn().z + 0.55f);
-			source += shooter->m_vecMoveSpeed * CTimer::GetTimeStep();
+			source += shooter->GetMoveSpeed() * CTimer::GetTimeStep();
 			target = shooter->GetMatrix() * CVector(0.0f,
 													info->m_fRange,
 													modelInfo->GetFrontSeatPosn().z + 0.5f);
@@ -2395,7 +2396,7 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 		int32 idx = RslTAnimIDGetIndex(tree, shooter->pDriver->m_pFrames[PED_HANDR]->nodeID);
 		RslMatrix *mats = RslTAnimTreeGetMatrixArray(tree);
 		RslV3TransformPoints(&source, &source, 1, &mats[idx]);
-		source += shooter->m_vecMoveSpeed * CTimer::GetTimeStep();
+		source += shooter->GetMoveSpeed() * CTimer::GetTimeStep();
 		if ( left )
 			target = source - shooter->GetRight() * info->m_fRange;
 		else
@@ -2433,14 +2434,15 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 		CPed *victimPed;
 		CPed *hitPed = (CPed*)victim;
 
-		traceTarget = point.point;
+		traceTarget = point.GetPoint();
 
-		if ( hitPed->IsPed() )
+		if ( victim->IsPed() )
 		{
-			victimPed = hitPed;
+			CPed *hitPed = victimPed = (CPed*)victim;
 			int32 state = ::GetPedState(victimPed);
 			if ( state != PED_DIE && state != PED_DEAD )
 			{
+				CVector dir;
 				CVector pos = victim->GetPosition();
 				CVector2D posOffset(source.x - pos.x, source.y - pos.y);
 				int32 localDir = CPed::GetLocalDirection(victimPed->m_fRotationCur, posOffset);
@@ -2455,7 +2457,7 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 					assoc->blendDelta = 8.0f;
 				}
 
-				hitPed->InflictDamage(shooter, WEAPONTYPE_UZI_DRIVEBY, 3 * (quadDamage ? Min(255, info->m_nDamage * 4) : info->m_nDamage), (ePedPieceTypes)point.surfaceB.piece, localDir);
+				hitPed->InflictDamage(shooter, WEAPONTYPE_UZI_DRIVEBY, 3 * GetBulletDamage(info, quadDamage), (ePedPieceTypes)point.surfaceB.piece, localDir);
 
 				pos.z += 0.8f;
 
@@ -2463,7 +2465,6 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 				{
 					for ( uint32 i = 0; i < 4; i++ )
 					{
-						CVector dir;
 						dir.x = CGeneral::GetRandomNumberInRange(-0.1f, 0.1f);
 						dir.y = CGeneral::GetRandomNumberInRange(-0.1f, 0.1f);
 						dir.z = CGeneral::GetRandomNumberInRange(-0.1f, 0.1f);
@@ -2480,10 +2481,10 @@ CWeapon::FireInstantHitFromCar(CVehicle *shooter, bool left, bool right)
 				}
 			}
 		}
-		else if ( hitPed->IsVehicle() )
-			((CVehicle*)victim)->InflictDamage(FindPlayerPed(), WEAPONTYPE_UZI_DRIVEBY, quadDamage ? Min(255, info->m_nDamage * 4) : info->m_nDamage, CVector(0.0f, 0.0f, 0.0f));
+		else if ( victim->IsVehicle() )
+			((CVehicle*)victim)->InflictDamage(FindPlayerPed(), WEAPONTYPE_UZI_DRIVEBY, GetBulletDamage(info, quadDamage), CVector(0.0f, 0.0f, 0.0f));
 		else
-			CGlass::WasGlassHitByBullet(victim, point.point);
+			CGlass::WasGlassHitByBullet(victim, point.GetPoint());
 
 		switch ( victim->GetType() )
 		{

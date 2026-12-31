@@ -2557,8 +2557,8 @@ void CStreaming::FixupAfterDefrag()
 		case CHUNK_TEXLIST:
 			for(int32 i = 0; i < TXDSTORESIZE; i++)
 				if(GetTexList(i) && GetTexList(i)->texList == (RslTexList*)(header + 1)){
-					slot = i;
 					DebugPrintf("RELOCATING texlist %i %s\n", i, CTexListStore::GetTexListName(i));
+					slot = i;
 					break;
 				}
 			break;

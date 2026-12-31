@@ -861,7 +861,6 @@ bool cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 	float traction = 0.0f;
 	uint8 currentGear, vol, wheelsOnGround, wheelsOnGroundPrev;
 	float *gasPedalAudioPtr;
-	cTransmission *transmission;
 	tWheelState *wheelState;
 	if(params.m_fDistance < 37.0f * 37.0f || FindVehicleOfPlayer() == params.m_pVehicle){
 		if(FindPlayerVehicle() == params.m_pVehicle && params.m_pVehicle->GetStatus() == STATUS_WRECKED){
@@ -875,16 +874,15 @@ bool cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 				if(SampleManager.IsSampleBankLoaded(aVehicleSettings[params.m_nIndex].m_nBank) == true) ProcessPlayersVehicleEngine(params, params.m_pVehicle);
 				return true;
 			}
-			transmission = params.m_pTransmission;
-			if(transmission){
+			if(params.m_pTransmission){
 				switch(MODEL(params.m_pVehicle)){
 				case 203: case 204: case 206:
 					isMoped = true;
-					currentGear = transmission->nNumberOfGears;
+					currentGear = params.m_pTransmission->nNumberOfGears;
 					break;
 				case MI_CADDY:
 					isGolfCart = true;
-					currentGear = transmission->nNumberOfGears;
+					currentGear = params.m_pTransmission->nNumberOfGears;
 					break;
 				default:
 					currentGear = params.m_pVehicle->m_nCurrentGear;
@@ -912,7 +910,7 @@ bool cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 						if(params.m_fVelocityChange == 0.0f) traction = 0.9f;
 					} else if(params.m_pVehicle->GetStatus() == STATUS_SIMPLE || isMoped || isGolfCart) traction = 0.0f;
 					else {
-						switch(transmission->nDriveType){
+						switch(params.m_pTransmission->nDriveType){
 						case 'R':
 							if(params.m_VehicleType == VEHICLE_TYPE_BIKE){
 								if(wheelState[1] == WHEEL_STATE_SPINNING) traction += 0.2f;
@@ -940,13 +938,16 @@ bool cAudioManager::ProcessVehicleEngine(cVehicleParams &params)
 							break;
 						}
 					}
-					if(transmission->fMaxVelocity > 0.0f){
-						if(isMoped || isGolfCart) modificator = MinA(Abs(params.m_fVelocityChange / transmission->fMaxVelocity), 1.0f);
+					if(params.m_pTransmission->fMaxVelocity > 0.0f){
+						if(isMoped || isGolfCart) modificator = MinF(Abs(params.m_fVelocityChange / params.m_pTransmission->fMaxVelocity), 1.0f);
 						else if(currentGear != 0){
-							modificator = MinA((params.m_fVelocityChange - transmission->Gears[currentGear].fShiftDownVelocity) / transmission->fMaxVelocity * 2.5f, 1.0f);
-							if(traction == 0.0f && params.m_pVehicle->GetStatus() != STATUS_SIMPLE && params.m_fVelocityChange < transmission->Gears[1].fShiftUpVelocity) traction = 0.7f;
+							modificator = MinF((params.m_fVelocityChange - params.m_pTransmission->Gears[currentGear].fShiftDownVelocity) / params.m_pTransmission->fMaxVelocity * 2.5f, 1.0f);
+							if(traction == 0.0f && params.m_pVehicle->GetStatus() != STATUS_SIMPLE && params.m_fVelocityChange < params.m_pTransmission->Gears[1].fShiftUpVelocity) traction = 0.7f;
 							modificator = (1.0f - traction) * modificator + traction * *gasPedalAudioPtr * 0.95f;
-						} else modificator = MinA(1.0f - Abs((params.m_fVelocityChange - transmission->Gears[0].fShiftDownVelocity) / transmission->fMaxReverseVelocity), 1.0f);
+						} else {
+							float shift = params.m_pTransmission->Gears[0].fShiftDownVelocity;
+							modificator = MinF(1.0f - Abs((params.m_fVelocityChange - shift) / params.m_pTransmission->fMaxReverseVelocity), 1.0f);
+						}
 					} else modificator = 0.0f;
 				} else {
 					if(wheelsOnGroundPrev > 0) *gasPedalAudioPtr *= 0.4f;

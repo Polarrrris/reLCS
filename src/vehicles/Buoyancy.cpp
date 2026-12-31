@@ -13,30 +13,30 @@ cBuoyancy mod_Buoyancy;
 static float fVolMultiplier = 1.0f;
 
 // amount of volume in the 3x3 sectors of the bounding box, left to right, stern to bow
-float fBoatVolumeDistribution[9] = {
-	0.75f, 0.9f, 0.75f,
-	0.95f, 1.0f, 0.95f,
-	0.4f, 0.7f, 0.4f
+float fBoatVolumeDistribution[3][3] = {
+	{ 0.75f, 0.9f, 0.75f },
+	{ 0.95f, 1.0f, 0.95f },
+	{ 0.4f, 0.7f, 0.4f }
 };
-float fBoatVolumeDistributionCat[9] = {
-	0.9f, 0.3f, 0.9f,
-	1.0f, 0.5f, 1.0f,
-	0.95f, 0.4f, 0.95f
+float fBoatVolumeDistributionCat[3][3] = {
+	{ 0.9f, 0.3f, 0.9f },
+	{ 1.0f, 0.5f, 1.0f },
+	{ 0.95f, 0.4f, 0.95f }
 };
-float fBoatVolumeDistributionSail[9] = {
-	0.55f, 0.95f, 0.55f,
-	0.75f, 1.1f, 0.75f,
-	0.3f, 0.8f, 0.3f
+float fBoatVolumeDistributionSail[3][3] = {
+	{ 0.55f, 0.95f, 0.55f },
+	{ 0.75f, 1.1f, 0.75f },
+	{ 0.3f, 0.8f, 0.3f }
 };
-float fBoatVolumeDistributionDinghy[9] = {
-	0.65f, 0.85f, 0.65f,
-	0.85f, 1.1f, 0.85f,
-	0.65f, 0.95f, 0.65f
+float fBoatVolumeDistributionDinghy[3][3] = {
+	{ 0.65f, 0.85f, 0.65f },
+	{ 0.85f, 1.1f, 0.85f },
+	{ 0.65f, 0.95f, 0.65f }
 };
-float fBoatVolumeDistributionSpeed[9] = {
-	0.7f, 0.9f, 0.7f,
-	0.95f, 1.0f, 0.95f,
-	0.6f, 0.7f, 0.6f
+float fBoatVolumeDistributionSpeed[3][3] = {
+	{ 0.7f, 0.9f, 0.7f },
+	{ 0.95f, 1.0f, 0.95f },
+	{ 0.6f, 0.7f, 0.6f }
 };
 
 bool cBuoyancy::ProcessBuoyancy(CPhysical *phys, float buoyancy, CVector *point, CVector *impulse)
@@ -261,51 +261,54 @@ bool cBuoyancy::ProcessBuoyancyBoat(CVehicle *veh, float buoyancy, CVector *poin
 	PreCalcSetup(veh, buoyancy);
 
 	tWaterLevel waterPosition;
-	CVector waterNormal;
+	CVector waterLevel, waterNormal;
 
 	// the floater is divided into 3x3 parts; process and sum each of them
-	float volDiv = 1.0f / ((m_dimMax.z - m_dimMin.z) * SQR(m_numSteps + 1.0f));
+	float volDiv = 1.0f / (SQR(m_numSteps + 1.0f) * (m_dimMax.z - m_dimMin.z));
 	int16 ix = 0;
 	for(float x = m_dimMin.x; x <= m_dimMax.x; x += m_step.x){
-		int32 i = ix;
+		int16 iy = 0;
 		for(float y = m_dimMin.y; y <= m_dimMax.y; y += m_step.y){
-			CVector waterLevel(x, y, 0.0f);
+			waterLevel.x = x;
+			waterLevel.y = y;
+			waterLevel.z = 0.0f;
 			FindWaterLevelNorm(m_positionZ, &waterLevel, &waterPosition, &waterNormal);
 			switch((uint32)veh->GetModelIndex()){
 			case MI_RIO:
-				fVolMultiplier = fBoatVolumeDistributionCat[i];
+				fVolMultiplier = fBoatVolumeDistributionCat[iy][ix];
+				break;
+			case MI_MARQUIS:
+				fVolMultiplier = fBoatVolumeDistributionSail[iy][ix];
+				break;
+			case MI_COASTG:
+			case MI_DINGHY:
+				fVolMultiplier = fBoatVolumeDistributionDinghy[iy][ix];
 				break;
 			case MI_SQUALO:
 			case MI_SPEEDER:
 			case MI_JETMAX:
-				fVolMultiplier = fBoatVolumeDistributionSpeed[i];
-				break;
-			case MI_COASTG:
-			case MI_DINGHY:
-				fVolMultiplier = fBoatVolumeDistributionDinghy[i];
-				break;
-			case MI_MARQUIS:
-				fVolMultiplier = fBoatVolumeDistributionSail[i];
+				fVolMultiplier = fBoatVolumeDistributionSpeed[iy][ix];
 				break;
 			case MI_REEFER:
 			case MI_PREDATOR:
+			case MI_SKIMMER:
 			default:
-				fVolMultiplier = fBoatVolumeDistribution[i];
+				fVolMultiplier = fBoatVolumeDistribution[iy][ix];
 				break;
 			}
 			if(waterPosition != FLOATER_ABOVE_WATER){
-				float upImpulse = SimpleSumBuoyancyData(waterLevel, waterPosition) * volDiv * m_buoyancy * CTimer::GetTimeStep();
-				CVector offset(x, y, 0.0f);
-				offset = Multiply3x3(veh->GetMatrix(), offset);
-				CVector speed;
-				speed = veh->GetSpeed(offset);
+				float upImpulse = volDiv * SimpleSumBuoyancyData(waterLevel, waterPosition);
+				upImpulse = upImpulse * m_buoyancy * CTimer::GetTimeStep();
+				CVector speed(x, y, 0.0f);
+				speed = Multiply3x3(veh->GetMatrix(), speed);
+				speed = veh->GetSpeed(speed);
 				float damp = 1.0f - veh->pHandling->fSuspensionDampingLevel * DotProduct(speed, waterNormal);
-				float finalImpulse = upImpulse * Max(damp, 0.0f);
-				impulse->z += finalImpulse;
+				upImpulse *= Max(0.0f, damp);
+				impulse->z += upImpulse;
 				if(!bNoTurnForce)
-					veh->ApplyTurnForce(finalImpulse * waterNormal, Multiply3x3(m_matrix, waterLevel));
+					veh->ApplyTurnForce(upImpulse * waterNormal, Multiply3x3(m_matrix, waterLevel));
 			}
-			i += 3;
+			iy++;
 		}
 		ix++;
 	}

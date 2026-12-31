@@ -34,26 +34,26 @@ inline void TransformPoint(CVuVector &out, const CMatrix &mat, const RslV3 &in)
 {
 	__asm__ volatile("ldr $8,0(%2)\n\tldl $8,7(%2)\n\tlw $9,8(%2)\n\tpcpyld $10,$9,$8\n\tqmtc2 $10,vf01\n\tlqc2 vf02,0(%1)\n\tlqc2 vf03,16(%1)\n\tlqc2 vf04,32(%1)\n\tlqc2 vf05,48(%1)\n\t"
 		"vmulax.xyz ACC,vf02,vf01x\n\tvmadday.xyz ACC,vf03,vf01y\n\tvmaddaz.xyz ACC,vf04,vf01z\n\tvmaddw.xyz vf06,vf05,vf00w\n\tsqc2 vf06,0(%0)"
-		: : "r"(&out), "r"(&mat), "r"(&in) : "$8", "$9", "$10", "memory");
+		: : "r"(&out), "r"(&mat), "r"(&in) : "$8", "$9", "$10");
 }
 inline void TransformPoint(CVector &out, const CMatrix &mat, const CVector &in)
 {
 	__asm__ volatile("lqc2 vf01,0(%2)\n\tlqc2 vf02,0(%1)\n\tlqc2 vf03,16(%1)\n\tlqc2 vf04,32(%1)\n\tlqc2 vf05,48(%1)\n\t"
 		"vmulax.xyz ACC,vf02,vf01x\n\tvmadday.xyz ACC,vf03,vf01y\n\tvmaddaz.xyz ACC,vf04,vf01z\n\tvmaddw.xyz vf06,vf05,vf00w\n\tsqc2 vf06,0(%0)"
-		: : "r"(&out), "r"(&mat), "r"(&in) : "memory");
+		: : "r"(&out), "r"(&mat), "r"(&in));
 }
 inline void RotateVector(CVector &out, const CMatrix &mat, const CVector &in)
 {
 	__asm__ volatile("lqc2 vf01,0(%2)\n\tlqc2 vf02,0(%1)\n\tlqc2 vf03,16(%1)\n\tlqc2 vf04,32(%1)\n\t"
 		"vmulax.xyz ACC,vf02,vf01x\n\tvmadday.xyz ACC,vf03,vf01y\n\tvmaddz.xyz vf06,vf04,vf01z\n\tsqc2 vf06,0(%0)"
-		: : "r"(&out), "r"(&mat), "r"(&in) : "memory");
+		: : "r"(&out), "r"(&mat), "r"(&in));
 }
 // with a break instruction in front, only in CCamera::IsSphereVisible
 inline void TransformPointBreak(CVector &out, const CMatrix &m, const CVector &in)
 {
 	__asm__ volatile("break\n\tldr $8,0(%2)\n\tldl $8,7(%2)\n\tlw $9,8(%2)\n\tpcpyld $10,$9,$8\n\tqmtc2 $10,vf01\n\tlqc2 vf02,0(%1)\n\tlqc2 vf03,16(%1)\n\tlqc2 vf04,32(%1)\n\tlqc2 vf05,48(%1)\n\t"
 		"vmulax.xyz ACC,vf02,vf01x\n\tvmadday.xyz ACC,vf03,vf01y\n\tvmaddaz.xyz ACC,vf04,vf01z\n\tvmaddw.xyz vf06,vf05,vf00w\n\tsqc2 vf06,0(%0)"
-		: : "r"(&out), "r"(&m), "r"(&in) : "$8", "$9", "$10", "memory");
+		: : "r"(&out), "r"(&m), "r"(&in) : "$8", "$9", "$10");
 }
 
 #else

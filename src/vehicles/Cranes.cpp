@@ -98,9 +98,9 @@ void CCrane::InitialiseHook()
 	if(m_pCraneEntity->GetModelIndex() == gpModelIndices->MODELID_CRANE_1 && m_pCraneEntity->GetPosition().y > 0.0f){
 		CObject *hook = new CObject(gpModelIndices->MI_MAGNET, false);
 		hook->bUsesCollision = false;
-		hook->bAffectedByGravity = false;
 		hook->ObjectCreatedBy = MISSION_OBJECT;
 		hook->bExplosionProof = true;
+		hook->bAffectedByGravity = false;
 		m_pHook = hook;
 		CalcHookCoordinates(&m_vecHookInitPos.x, &m_vecHookInitPos.y, &m_vecHookInitPos.z);
 		CalcHookCoordinates(&m_vecHookCurPos.x, &m_vecHookCurPos.y, &m_vecHookCurPos.z);

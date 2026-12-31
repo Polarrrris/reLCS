@@ -656,57 +656,64 @@ void CShadows::CastPlayerShadowSectorList(CPtrList &list, float startX, float st
 	outList[n].x = inList[cur].x * scale + inList[prev].x * rest; \
 	outList[n++].y = inList[cur].y * scale + inList[prev].y * rest;
 // clip the polygon at the edge from START to END: in and out swap their places every time
-#define CLIP_POLYGON(START, END) { \
-	inList = List[in]; \
-	inTex = Texture[in]; \
-	outList = List[out]; \
-	outTex = Texture[out]; \
-	numIn = numVerts; \
-	state = 0; \
-	numVerts = 0; \
-	for(int32 j = 0; j < numIn; j++){ \
-		distX = END.x - START.x; \
-		distY = END.y - START.y; \
-		float cp = CROSS(inList[j], START); \
-		if(cp > 0.0f){ \
-			switch(state){ \
-			case 0: \
-				COPY_VERTEX(numVerts, j) \
-				break; \
-			case 1: \
-				COPY_VERTEX(numVerts, j) \
-				break; \
-			case 2: { \
-				scale = Abs(cp); float prevcp = Abs(CROSS(inList[j - 1], START)); \
-				scale = prevcp / (prevcp + scale); \
-				float rest = 1.0f - scale; \
-				SPLIT_EDGE(numVerts, j - 1, j) \
-				COPY_VERTEX(numVerts, j) \
-				break; } \
+#define CLIP_POLYGON(START, END) \
+	{ \
+		outList = List[out]; \
+		inList = List[in]; \
+		outTex = Texture[out]; \
+		inTex = Texture[in]; \
+		numIn = numVerts; \
+		numVerts = 0; \
+		state = 0; \
+		for (int32 j = 0; j < numIn; j++) { \
+			distX = END.x - START.x; \
+			distY = END.y - START.y; \
+			cp = CROSS(inList[j], START); \
+			if (cp > 0.0f) { \
+				switch (state) { \
+				case 0: COPY_VERTEX(numVerts, j) break; \
+				case 1: COPY_VERTEX(numVerts, j) break; \
+				case 2: { \
+					prevcp = CROSS(inList[j - 1], START); \
+					scale = Abs(prevcp) / (Abs(prevcp) + Abs(cp)); \
+					float rest = 1.0f - scale; \
+					SPLIT_EDGE(numVerts, j - 1, j) \
+					COPY_VERTEX(numVerts, j) \
+					break; \
+				} \
+				} \
+				state = 1; \
+			} else { \
+				switch (state) { \
+				case 1: { \
+					prevcp = CROSS(inList[j - 1], START); \
+					scale = Abs(prevcp) / (Abs(prevcp) + Abs(cp)); \
+					float rest = 1.0f - scale; \
+					SPLIT_EDGE(numVerts, j - 1, j) \
+					break; \
+				} \
+				} \
+				state = 2; \
 			} \
-			state = 1; \
-		}else{ \
-			switch(state){ \
-			case 1: { \
-				scale = Abs(cp); float prevcp = Abs(CROSS(inList[j - 1], START)); \
-				scale = prevcp / (prevcp + scale); \
-				float rest = 1.0f - scale; \
-				SPLIT_EDGE(numVerts, j - 1, j) \
-				break; } \
-			} \
-			state = 2; \
 		} \
-	} \
-	float cp1 = CROSS(inList[0], START); \
-	if(cp1 > 0.0f && state == 2 || cp1 <= 0.0f && state == 1){ \
-		scale = Abs(cp1); float cp2 = Abs(CROSS(inList[numIn - 1], START)); \
-		scale = cp2 / (cp2 + scale); \
-		float rest = 1.0f - scale; \
-		int32 n = numVerts++; \
-		SPLIT_EDGE(n, numIn - 1, 0) \
-	} \
-}
+		cp = CROSS(inList[0], START); \
+		if (cp > 0.0f && state == 2 || cp <= 0.0f && state == 1) { \
+			prevcp = CROSS(inList[numIn - 1], START); \
+			scale = Abs(prevcp) / (Abs(prevcp) + Abs(cp)); \
+			float rest = 1.0f - scale; \
+			SPLIT_EDGE(numVerts, numIn - 1, 0) \
+		} \
+	}
 
+
+// The address is worked out as a number, in two steps on one variable: the original multiplies t * 10 twice, so the
+// first product is overwritten. Name ours
+static inline CColTrianglePlane *GetTrianglePlane(CColModel *colModel, int32 i)
+{
+	uintptr address = i * sizeof(CColTrianglePlane);
+	address += (uintptr)colModel->trianglePlanes;
+	return (CColTrianglePlane*)address;
+}
 
 void CShadows::CastShadowEntityXY(CEntity *entity, float startX, float startY, float endX, float endY, CVector *pos, float frontX, float frontY, float sideX, float sideY, float z)
 {
@@ -717,12 +724,12 @@ void CShadows::CastShadowEntityXY(CEntity *entity, float startX, float startY, f
 	CColModel *colModel = entity->GetColModel();
 	CCollision::CalculateTrianglePlanes(colModel);
 
-	float lengthRight = (pos->x - entity->GetPosition().x) * entity->GetRight().x + (pos->y - entity->GetPosition().y) * entity->GetRight().y;
-	float lengthForward = (pos->x - entity->GetPosition().x) * entity->GetForward().x + (pos->y - entity->GetPosition().y) * entity->GetForward().y;
 	float frontRight = frontX * entity->GetRight().x + frontY * entity->GetRight().y;
 	float frontForward = frontX * entity->GetForward().x + frontY * entity->GetForward().y;
 	float sideRight = sideX * entity->GetRight().x + sideY * entity->GetRight().y;
 	float sideForward = sideX * entity->GetForward().x + sideY * entity->GetForward().y;
+	float lengthRight = (pos->x - entity->GetPosition().x) * entity->GetRight().x + (pos->y - entity->GetPosition().y) * entity->GetRight().y;
+	float lengthForward = (pos->x - entity->GetPosition().x) * entity->GetForward().x + (pos->y - entity->GetPosition().y) * entity->GetForward().y;
 
 	Points[0].x = (lengthRight + frontRight) - sideRight;
 	Points[0].y = (lengthForward + frontForward) - sideForward;
@@ -746,7 +753,7 @@ void CShadows::CastShadowEntityXY(CEntity *entity, float startX, float startY, f
 		CColDisk &disk = colModel->disks[i];
 		if(minX <= disk.max.x && minY <= disk.max.y && disk.min.x <= maxX && disk.min.y <= maxY){
 			for(int32 t = disk.firstTriangle; t <= disk.lastTriangle; t++){
-				if(Abs(colModel->trianglePlanes[t].normal.z * (1.0f / 4096)) > 0.1f){
+				if(Abs(GetTrianglePlane(colModel, t)->normal.z * (1.0f / 4096)) > 0.1f){
 					CVector pointA, pointB, pointC, normal;
 					CompressedVector *vertices = colModel->vertices;
 					CColTriangle &tri = colModel->triangles[t];
@@ -782,26 +789,24 @@ void CShadows::CastShadowEntityXY(CEntity *entity, float startX, float startY, f
 						CVector *inList, *inTex, *outList, *outTex;
 						int16 numIn;
 						int32 state;
-						float distX, distY, scale;
-						CLIP_POLYGON(pointA, pointB)
+						float distX, distY, scale, cp, prevcp;
+						CLIP_POLYGON(pointA, pointB);
 						in = (in + 1) % 2;
 						out = (out + 1) % 2;
-						CLIP_POLYGON(pointB, pointC)
+						CLIP_POLYGON(pointB, pointC);
 						in = (in + 1) % 2;
 						out = (out + 1) % 2;
-						CLIP_POLYGON(pointC, pointA)
+						CLIP_POLYGON(pointC, pointA);
 
 						if(numVerts >= 3){
-							int32 last = numVerts - 1;
 							float d = normal.x * pointA.x + normal.y * pointA.y + normal.z * pointA.z;
 							for(int32 j = 0; j < numVerts; j++)
 								outList[j].z = (d - (outList[j].x * normal.x + outList[j].y * normal.y)) / normal.z;
 							for(int32 j = 0; j < numVerts; j++){
 								float x = outList[j].x;
-								float y = outList[j].y;
 								float zz = outList[j].z;
-								outList[j].x = x * entity->GetRight().x + y * entity->GetForward().x + entity->GetPosition().x;
-								outList[j].y = x * entity->GetRight().y + y * entity->GetForward().y + entity->GetPosition().y;
+								outList[j].x = x * entity->GetRight().x + outList[j].y * entity->GetForward().x + entity->GetPosition().x;
+								outList[j].y = x * entity->GetRight().y + outList[j].y * entity->GetForward().y + entity->GetPosition().y;
 								outList[j].z = zz + entity->GetPosition().z;
 							}
 
@@ -816,13 +821,13 @@ void CShadows::CastShadowEntityXY(CEntity *entity, float startX, float startY, f
 								*gpNextStoredVert = gpNextStoredVert[-1];
 								gpNextStoredVert++;
 							}
+							int32 last = numVerts - 1;
 							sVertexLong *first = gpNextStoredVert;
 							StoreShadowVert(outTex[0], outList[0]);
 							int32 j;
 							for(j = 2; j < last; j++){
 								StoreShadowVert(outTex[j], outList[j]);
-								*gpNextStoredVert = *first;
-								gpNextStoredVert++;
+								*gpNextStoredVert++ = *first;
 							}
 							StoreShadowVert(outTex[j], outList[j]);
 						}

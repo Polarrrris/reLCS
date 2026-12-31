@@ -1775,14 +1775,19 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 			MeleeBeta = f * MeleeBeta + (1.0f - f) * TargetBeta;
 			gAimWeaponMeleeZ = f * gAimWeaponMeleeZ;
 		}
-		AlphaOffset = DEGTORAD(MeleeAlpha);
-		BetaOffset = DEGTORAD(MeleeBeta);
+		AlphaOffset = MeleeAlpha;
+		BetaOffset = MeleeBeta;
+		AlphaOffset = DEGTORAD(AlphaOffset);
+		BetaOffset = DEGTORAD(BetaOffset);
 	}else{
 		float HalfFOV = DEGTORAD(FOV) * 0.5f;
-		float x = (TheCamera.m_f3rdPersonCHairMultX - 0.5f) * 2.0f;
-		BetaOffset = Atan(x * Tan(HalfFOV));
-		float y = (0.5f - TheCamera.m_f3rdPersonCHairMultY) * 2.0f;
-		AlphaOffset = Atan(y * (1.0f / CDraw::GetAspectRatio()) * Tan(HalfFOV));
+		float offset = (TheCamera.m_f3rdPersonCHairMultX - 0.5f) * 2.0f;
+		BetaOffset = Atan(offset * Tan(HalfFOV));
+		offset = (0.5f - TheCamera.m_f3rdPersonCHairMultY) * 2.0f;
+		float aspect = CDraw::GetAspectRatio();
+		float tangent = Tan(HalfFOV);
+		float invAspect = 1.0f / aspect;
+		AlphaOffset = Atan(offset * invAspect * tangent);
 		gAimWeaponMeleeZ = 0.0f;
 	}
 
@@ -1816,29 +1821,38 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 		if(weaponInfo->m_eWeaponFire == 0)
 			AimPos.z += AIMWEAPON_MELEE_TARGETZ * HeightDiff;
 
-		if(player->GetPedState() == PED_AIM_GUN && player->m_pPointGunAt->GetType() == ENTITY_TYPE_6 && !ResetStatics){
-			float f = Pow(AIMWEAPON_LOCK_DAMPING_AIM, CTimer::GetTimeStep());
-			LockPos = f * LockPos + (1.0f - f) * AimPos;
-		}else if(player->GetPedState() == PED_FIGHT && !ResetStatics){
+		if(player->GetPedState() == PED_AIM_GUN && player->m_pPointGunAt->Is6()){
+			if(ResetStatics)
+				LockPos = AimPos;
+			else{
+				float f = Pow(AIMWEAPON_LOCK_DAMPING_AIM, CTimer::GetTimeStep());
+				LockPos = f * LockPos + (1.0f - f) * AimPos;
+			}
+		}else if(ResetStatics || player->GetPedState() != PED_FIGHT)
+			LockPos = AimPos;
+		else{
 			float f = Pow(AIMWEAPON_LOCK_DAMPING_FIGHT, CTimer::GetTimeStep());
 			LockPos = f * LockPos + (1.0f - f) * AimPos;
-		}else
-			LockPos = AimPos;
+		}
+
 	}
 
 	if(player->m_pPointGunAt){
 		CVector ToTarget = LockPos - TargetCoors;
-		float TargetBeta = Atan2(-ToTarget.x, ToTarget.y) - HALFPI;
-		float TargetAlpha = Atan2(ToTarget.z, ToTarget.Magnitude2D());
+		float TargetBeta = ToTarget.Heading();
+		TargetBeta -= HALFPI;
+		float TargetAlpha = 0.0f;
+		TargetAlpha = Atan2(ToTarget.z, ToTarget.Magnitude2D());
 		if(weaponInfo->m_eWeaponFire == 0)
 			TargetAlpha *= Cos(BetaOffset);
 		else{
 			CVector ToSource = TargetCoors - Source;
 			CVector unused3, unused4, unused5, unused6;
 			float Dist = ToTarget.Magnitude();
-			float ratio = (MinA(ToSource.Magnitude(), gAimCamData[melee].distBase) + Dist) / Dist;
-			BetaOffset *= ratio;
+			float ratio = Min(ToSource.Magnitude(), gAimCamData[melee].distBase) + Dist;
+			ratio /= Dist;
 			AlphaOffset *= ratio;
+			BetaOffset *= ratio;
 		}
 		if(player != FindPlayerPed() || !FindPlayerPed()->m_bFreeAim){
 			TargetBeta += BetaOffset;
@@ -1861,10 +1875,9 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 		else
 			Alpha += Speed;
 
-		Delta = TargetBeta - Beta;
-		if(Delta > PI)
+		if(TargetBeta - Beta > PI)
 			TargetBeta -= TWOPI;
-		else if(Delta < -PI)
+		else if(TargetBeta - Beta < -PI)
 			TargetBeta += TWOPI;
 		Delta = TargetBeta - Beta;
 		if(Abs(Delta) < Speed)
@@ -1884,17 +1897,19 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 		AlphaInput *= Quotient(Quotient(0.6f, 14.0f), 80.0f);
 		BetaInput *= FOV;
 		AlphaInput *= FOV;
-		BetaInput *= CTimer::GetTimeStep();
-		AlphaInput *= CTimer::GetTimeStep();
+		float AlphaSpeedInput = AlphaInput * CTimer::GetTimeStep();
+		float BetaSpeedInput = BetaInput * CTimer::GetTimeStep();
 		float Damping = AIMWEAPON_STICK_DAMPING;
 		if(Abs(LookLeftRight) < 2.0f && Abs(LookUpDown) < 2.0f)
 			Damping = AIMWEAPON_STICK_DAMPING_NOINPUT;
 		Damping = Pow(Damping, CTimer::GetTimeStep());
-		BetaSpeed = Damping * BetaSpeed + (1.0f - Damping) * BetaInput;
-		AlphaSpeed = Damping * AlphaSpeed + (1.0f - Damping) * AlphaInput;
+		float NewBetaSpeed = Damping * BetaSpeed + (1.0f - Damping) * BetaSpeedInput;
+		BetaSpeed = NewBetaSpeed;
+		float NewAlphaSpeed = Damping * AlphaSpeed + (1.0f - Damping) * AlphaSpeedInput;
+		AlphaSpeed = NewAlphaSpeed;
 		gAimWeaponHeight = -1001.0f;
-		Beta += BetaSpeed;
-		Alpha += AlphaSpeed;
+		Beta += NewBetaSpeed;
+		Alpha += NewAlphaSpeed;
 	}
 
 	Beta = CGeneral::LimitRadianAngle(Beta);
@@ -1907,12 +1922,12 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 			Alpha = -gAimCamData[melee].alphaMin;
 	}
 
-	float DistAlpha;
-	if(Alpha > 0.0f)
-		DistAlpha = MinA(gAimCamData[melee].alphaMult * Alpha, HALFPI);
-	else
-		DistAlpha = Alpha;
-	float Dist = gAimCamData[melee].distBase + gAimCamData[melee].distAlpha * Cos(DistAlpha);
+	float Dist = gAimCamData[melee].distBase;
+	if(Alpha > 0.0f){
+		float DistAlpha = gAimCamData[melee].alphaMult * Alpha;
+		Dist += gAimCamData[melee].distAlpha * Cos(MinOp(DistAlpha, HALFPI));
+	}else
+		Dist += gAimCamData[melee].distAlpha * Cos(Alpha);
 
 	Front = CVector(-Cos(Beta) * Cos(Alpha), -Sin(Beta) * Cos(Alpha), Sin(Alpha));
 	Source = TargetCoors - Dist * Front;
@@ -1930,13 +1945,13 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 				PointDist = (TargetCoors - colPoint.GetPoint()).Magnitude();
 				Source = colPoint.GetPoint();
 				if(PointDist < 0.41250002f)
-					RslCameraSetNearClipPlane(Scene.camera, MaxA(PointDist - 0.3f, 0.05f));
+					RslCameraSetNearClipPlane(Scene.camera, Max(0.05f, PointDist - 0.3f));
 			}else
-				RslCameraSetNearClipPlane(Scene.camera, MinA(DistBehind - 0.35f, 0.9f));
+				RslCameraSetNearClipPlane(Scene.camera, MinOp(DistBehind - 0.35f, 0.9f));
 		}else{
 			Source = colPoint.GetPoint();
 			if(PointDist < 0.41250002f)
-				RslCameraSetNearClipPlane(Scene.camera, MaxA(PointDist - 0.3f, 0.05f));
+				RslCameraSetNearClipPlane(Scene.camera, Max(0.05f, PointDist - 0.3f));
 		}
 		CVector Normal = colPoint.GetNormal();
 		Normal.Normalise();
@@ -1947,12 +1962,14 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 	}
 	CWorld::pIgnoreEntity = nil;
 
-	Tan(DEGTORAD(FOV) * 0.5f);
-	TheCamera.m_bCamDirectlyInFront = false;
+	float ViewPlaneSize = Tan(DEGTORAD(FOV) * 0.5f);
+	ViewPlaneSize *= CMenuManager::m_PrefsUseWideScreen ? 16.0f / 9.0f : 4.0f / 3.0f;
 	TheCamera.m_bCamDirectlyBehind = false;
+	TheCamera.m_bCamDirectlyInFront = false;
 	ClampSourceInArea();
 	FixSourceAboveWaterLevel(cameraTarget);
 	ShrinkCamUntilItFits(0.1f);
+	CVector unused4;
 	Front = TargetCoors - Source;
 	GetVectorsReadyForRsl();
 	MakePedsCloseToCamVanish();

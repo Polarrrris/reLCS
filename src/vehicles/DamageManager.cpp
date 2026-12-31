@@ -147,9 +147,10 @@ bool CDamageManager::ApplyDamage(tComponent component, float damage, float unuse
 void CDamageManager::FuckCarCompletely()
 {
 	m_wheelStatus[0] = WHEEL_STATUS_MISSING;
-	for(int32 i = 0; i < 6; i++)
+	int16 i;
+	for(i = 0; i < 6; i++)
 		m_doorStatus[i] = DOOR_STATUS_MISSING;
-	for(int16 j = 0; j < 3; j++){
+	for(i = 0; i < 3; i++){
 		ProgressPanelDamage(COMPONENT_BUMPER_FRONT);
 		ProgressPanelDamage(COMPONENT_BUMPER_REAR);
 	}

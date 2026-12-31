@@ -269,35 +269,36 @@ void CObject::Render()
 	RslRGBA colour = { red, green, blue, alpha };
 
 	if(GetModelIndex() == gpModelIndices->MI_YT_MAIN_BODY){
-		float speed = GetMoveSpeed().Magnitude();
+		float speed = m_vecMoveSpeed.Magnitude();
 		if(speed > 0.0f){
-			float scaleMax = GetColModel()->boundingBox.max.y * 0.85f;
+			float length = GetColModel()->boundingBox.max.y * 0.85f;
 			float size = speed * 1.2f;
 			CVector dir, pos;
-			dir = GetMoveSpeed();
+			dir = m_vecMoveSpeed;
 			dir += 0.3f * GetRight();
 			dir += -0.5f * GetForward();
-			dir.z += GetMoveSpeed().Magnitude() * 0.05f;
-			pos = GetPosition() + 2.25f * GetRight() + scaleMax * GetForward();
+			dir.z += m_vecMoveSpeed.Magnitude() * 0.05f;
+			pos = GetPosition() + 2.25f * GetRight() + length * GetForward();
 			float level;
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.75f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, size, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
 
-			float scaleMin = GetColModel()->boundingBox.min.y;
-			dir = GetMoveSpeed() + -0.5f * GetForward();
-			dir.z += GetMoveSpeed().Magnitude() * 0.05f;
-			pos = GetPosition() + 4.5f * GetRight() + scaleMin * GetForward();
+			size = 0.9f;
+			length = GetColModel()->boundingBox.min.y;
+			dir = m_vecMoveSpeed + -0.5f * GetForward();
+			dir.z += m_vecMoveSpeed.Magnitude() * 0.05f;
+			pos = GetPosition() + 4.5f * GetRight() + length * GetForward();
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.55f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, 0.9f, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
 
-			pos = GetPosition() + 2.25f * GetRight() + 1.1f * (scaleMin * GetForward());
+			pos = GetPosition() + 2.25f * GetRight() + 1.1f * (length * GetForward());
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.55f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, 0.9f, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
 
-			pos = GetPosition() + -0.05f * GetRight() + 1.1f * (scaleMin * GetForward());
+			pos = GetPosition() + -0.05f * GetRight() + 1.1f * (length * GetForward());
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.55f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, 0.9f, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
@@ -305,30 +306,31 @@ void CObject::Render()
 	}
 
 	if(GetModelIndex() == gpModelIndices->MI_YT_MAIN_BODY2){
-		float speed = GetMoveSpeed().Magnitude();
+		float speed = m_vecMoveSpeed.Magnitude();
 		if(speed > 0.0f){
-			float scaleMax = GetColModel()->boundingBox.max.y * 0.85f;
+			float length = GetColModel()->boundingBox.max.y * 0.85f;
 			float size = speed * 1.2f;
 			CVector dir, pos;
-			dir = GetMoveSpeed();
+			dir = m_vecMoveSpeed;
 			dir -= 0.3f * GetRight();
 			dir += -0.5f * GetForward();
-			dir.z += GetMoveSpeed().Magnitude() * 0.05f;
-			pos = GetPosition() - 2.25f * GetRight() + scaleMax * GetForward();
+			dir.z += m_vecMoveSpeed.Magnitude() * 0.05f;
+			pos = GetPosition() - 2.25f * GetRight() + length * GetForward();
 			float level;
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.75f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, size, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
 
-			float scaleMin = GetColModel()->boundingBox.min.y;
-			dir = GetMoveSpeed() + -0.5f * GetForward();
-			dir.z += GetMoveSpeed().Magnitude() * 0.05f;
-			pos = GetPosition() - 4.5f * GetRight() + scaleMin * GetForward();
+			size = 0.9f;
+			length = GetColModel()->boundingBox.min.y;
+			dir = m_vecMoveSpeed + -0.5f * GetForward();
+			dir.z += m_vecMoveSpeed.Magnitude() * 0.05f;
+			pos = GetPosition() - 4.5f * GetRight() + length * GetForward();
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.55f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, 0.9f, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
 
-			pos = GetPosition() - 2.25f * GetRight() + 1.1f * (scaleMin * GetForward());
+			pos = GetPosition() - 2.25f * GetRight() + 1.1f * (length * GetForward());
 			CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, true);
 			pos.z = level + 0.55f;
 			CParticle::AddParticle(PARTICLE_BOAT_SPLASH, pos, dir, nil, 0.9f, colour, CGeneral::GetRandomNumberInRange(0.0f, 0.4f), CGeneral::GetRandomNumberInRange(0.0f, 45.0f), 0, 0);
@@ -384,7 +386,7 @@ PC_ONLY(__attribute__((noipa))) static inline float RandomNumberInRange(const fl
 
 void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 {
-	static int8 nFrameGen = 0;
+	static uint8 nFrameGen = 0;
 	if(m_nCollisionDamageEffect && GetUsesCollision()){
 		if(amount * m_fCollisionDamageMultiplier > 150.0f){
 			switch(m_nCollisionDamageEffect){
@@ -451,13 +453,14 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 						CParticle::AddParticle(PARTICLE_CAR_DEBRIS, min + max * (float)i, dir, nil, size, colour, rotationSpeed, 0, frame, 0);
 					}
 
-					uint16 models[4] = { gpModelIndices->MI_TRAFFICLIGHTS_PART[0], gpModelIndices->MI_TRAFFICLIGHTS_PART[1], gpModelIndices->MI_TRAFFICLIGHTS_PART[2], gpModelIndices->MI_TRAFFICLIGHTS_PART[3] };
+					const uint16 models[4] = { gpModelIndices->MI_TRAFFICLIGHTS_PART[0], gpModelIndices->MI_TRAFFICLIGHTS_PART[1], gpModelIndices->MI_TRAFFICLIGHTS_PART[2], gpModelIndices->MI_TRAFFICLIGHTS_PART[3] };
 					CVector offsets[4] = { CVector(2.956997f, 0.28499985f, 0.341f), CVector(2.855999f, 0.9819999f, -0.361f), CVector(-3.7000008f, -0.2550001f, 2.868f), CVector(-3.7000008f, 0.605f, 2.868f) };
 					for(int32 i = 0; i < 4; i++){
 						CObject *object = new CObject(models[i], true);
 						if(object){
 							object->GetMatrix() = GetMatrix();
-							object->GetPosition() = GetMatrix() * offsets[i];
+							CVector pos = GetMatrix() * offsets[i];
+							object->GetPosition() = pos;
 							object->ObjectCreatedBy = TEMP_OBJECT;
 							object->bIsStatic = false;
 							object->bIsPickup = false;
@@ -465,14 +468,14 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 							object->bIsStreetLight = true;
 							object->m_fMass = 100.0f;
 							object->m_fTurnMass = 100.0f;
-							object->m_fAirResistance = 0.97f;
-							object->m_fElasticity = 0.01f;
-							object->m_fBuoyancy = GRAVITY * 100.0f / 0.75f;
+							float airResistance = 0.97f, elasticity = 0.01f, buoyancy = GRAVITY * 100.0f / 0.75f;
+							object->m_fAirResistance = airResistance;
+							object->m_fElasticity = elasticity;
+							object->m_fBuoyancy = buoyancy;
 							nNoTempObjects++;
 							object->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 20000;
 							if(colpoint){
-								CVector dir = colpoint->normal * 0.02f;
-								CVector force = dir * amount;
+								CVector force = amount * (0.02f * colpoint->GetNormal());
 								object->ApplyMoveForce(force);
 								CVector dist = colpoint->point - GetPosition();
 								object->ApplyTurnForce(force, dist);
@@ -496,11 +499,13 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 				m_vecTurnSpeed = CVector(0.0f, 0.0f, 0.0f);
 				CVector pos = GetPosition();
 				const RslRGBA cardboard = { 96, 48, 0, 255 };
+				const RslRGBA yellow = { 255, 252, 0, 255 };
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 25; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.35f, 0.35f);
 					dir.y = RandomNumberInRange(-0.35f, 0.35f);
-					dir.z = RandomNumberInRange(0.1f, 0.25f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.1f, 0.25f);
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
 					float size = RandomNumberInRange(0.02f, 0.2f);
@@ -508,13 +513,13 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 					switch(m_nCollisionDamageEffect){
 					case DAMAGE_EFFECT_SMASH_CARDBOARD_COMPLETELY: {
 						float factor = RandomNumberInRange(0.01f, 1.0f);
+						colour = cardboard;
 						colour.r *= factor;
 						colour.g *= factor;
 						break;
 					}
 					case DAMAGE_EFFECT_SMASH_YELLOW_TARGET_COMPLETELY:
-						colour.r = 255;
-						colour.g = 252;
+						colour = yellow;
 						break;
 					}
 					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, colour, rotationSpeed, 0, frame, 0);
@@ -534,16 +539,17 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 				SetTurnSpeed(0.0f, 0.0f, 0.0f);
 				CVector pos = GetPosition();
 				const RslRGBA wood = { 128, 128, 128, 255 };
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 45; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.35f, 0.35f);
 					dir.y = RandomNumberInRange(-0.35f, 0.35f);
-					dir.z = RandomNumberInRange(0.1f, 0.25f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.1f, 0.25f);
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
 					float size = RandomNumberInRange(0.02f, 0.2f);
-					RslRGBA colour = wood;
 					float factor = RandomNumberInRange(0.5f, 1.0f);
+					RslRGBA colour = wood;
 					colour.r *= factor;
 					colour.g *= factor;
 					colour.b *= factor;
@@ -555,7 +561,6 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 
 			case DAMAGE_EFFECT_SMASH_TRAFFICCONE_COMPLETELY:
 			case DAMAGE_EFFECT_BURST_BEACHBALL: {
-				RslRGBA colours[2] = { { 200, 0, 0, 255 }, { 200, 200, 200, 255 } };
 				bIsVisible = false;
 				bUsesCollision = false;
 				if(!GetIsStatic())
@@ -564,16 +569,19 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 				SetExplosionProof(true);
 				SetMoveSpeed(0.0f, 0.0f, 0.0f);
 				SetTurnSpeed(0.0f, 0.0f, 0.0f);
+				RslRGBA colours[2] = { { 200, 0, 0, 255 }, { 200, 200, 200, 255 } };
 				CVector pos = GetPosition();
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 10; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.35f, 0.35f);
 					dir.y = RandomNumberInRange(-0.35f, 0.35f);
-					dir.z = RandomNumberInRange(0.1f, 0.25f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.1f, 0.25f);
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
 					float size = RandomNumberInRange(0.02f, 0.2f);
-					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, nFrameGen & 1 ? colours[0] : colours[1], rotationSpeed, 0, frame, 0);
+					const RslRGBA &colour = nFrameGen & 1 ? colours[0] : colours[1];
+					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, colour, rotationSpeed, 0, frame, 0);
 				}
 				if(m_nCollisionDamageEffect == DAMAGE_EFFECT_BURST_BEACHBALL)
 					PlayOneShotScriptObject(SCRIPT_SOUND_HIT_BALL, pos);
@@ -583,7 +591,6 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 			}
 
 			case DAMAGE_EFFECT_SMASH_BARPOST_COMPLETELY: {
-				RslRGBA colours[2] = { { 200, 0, 0, 255 }, { 200, 200, 200, 255 } };
 				bIsVisible = false;
 				bUsesCollision = false;
 				if(!GetIsStatic())
@@ -592,16 +599,19 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 				SetExplosionProof(true);
 				SetMoveSpeed(0.0f, 0.0f, 0.0f);
 				SetTurnSpeed(0.0f, 0.0f, 0.0f);
+				RslRGBA colours[2] = { { 200, 0, 0, 255 }, { 200, 200, 200, 255 } };
 				CVector pos = GetPosition();
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 32; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.35f, 0.35f);
 					dir.y = RandomNumberInRange(-0.35f, 0.35f);
-					dir.z = RandomNumberInRange(0.1f, 0.25f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.1f, 0.25f);
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
 					float size = RandomNumberInRange(0.02f, 0.2f);
-					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, nFrameGen & 1 ? colours[0] : colours[1], rotationSpeed, 0, frame, 0);
+					const RslRGBA &colour = nFrameGen & 1 ? colours[0] : colours[1];
+					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, colour, rotationSpeed, 0, frame, 0);
 				}
 				PlayOneShotScriptObject(SCRIPT_SOUND_METAL_COLLISION, pos);
 				break;
@@ -619,11 +629,12 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 				RslRGBA colours[2] = { { 57, 77, 41, 255 }, { 148, 125, 115, 255 } };
 				CVector pos = GetPosition();
 				float radius = GetColModel()->boundingSphere.radius;
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 32; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.25f, 0.25f);
 					dir.y = RandomNumberInRange(-0.25f, 0.25f);
-					dir.z = RandomNumberInRange(0.05f, 0.15f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.05f, 0.15f);
 					CVector particlePos = pos;
 					particlePos.z += RandomNumberInRange(0.0f, 1.0f) * radius;
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
@@ -672,15 +683,17 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 					break;
 				}
 				CVector pos = GetPosition();
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 16; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.35f, 0.35f);
 					dir.y = RandomNumberInRange(-0.35f, 0.35f);
-					dir.z = RandomNumberInRange(0.1f, 0.25f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.1f, 0.25f);
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
 					float size = RandomNumberInRange(0.02f, 0.2f);
-					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, nFrameGen & 1 ? colours[0] : colours[1], rotationSpeed, 0, frame, 0);
+					const RslRGBA &colour = nFrameGen & 1 ? colours[0] : colours[1];
+					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, colour, rotationSpeed, 0, frame, 0);
 					if(i % 7 == 0){
 						RslRGBA colours2[4] = { { 160, 96, 96, 255 }, { 96, 160, 96, 255 }, { 96, 96, 160, 255 }, { 160, 160, 160, 255 } };
 						CParticle::AddParticle(PARTICLE_DEBRIS, pos, dir * 0.5f, nil, 0.1f, colours2[nFrameGen & 3], rotationSpeed, 0, 1, 0);
@@ -716,20 +729,26 @@ void CObject::ObjectDamage(float amount, CColPoint *colpoint)
 					break;
 				}
 				CVector pos = GetPosition();
+				float force = 0.0002f * amount;
 				for(int32 i = 0; i < 16; i++){
 					CVector dir;
 					dir.x = RandomNumberInRange(-0.35f, 0.35f);
 					dir.y = RandomNumberInRange(-0.35f, 0.35f);
-					dir.z = RandomNumberInRange(0.1f, 0.25f) + 0.0002f * amount;
+					dir.z = force + RandomNumberInRange(0.1f, 0.25f);
 					int32 rotationSpeed = CGeneral::GetRandomNumberInRange(-40, 40);
 					int32 frame = ++nFrameGen & 3;
 					float size = RandomNumberInRange(0.02f, 0.2f);
-					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, nFrameGen & 1 ? colours[0] : colours[1], rotationSpeed, 0, frame, 0);
+					const RslRGBA &colour = nFrameGen & 1 ? colours[0] : colours[1];
+					CParticle::AddParticle(PARTICLE_CAR_DEBRIS, pos, dir, nil, size, colour, rotationSpeed, 0, frame, 0);
 				}
-				if(m_nCollisionDamageEffect == DAMAGE_EFFECT_SMASH_BLACKBAG)
+				switch(m_nCollisionDamageEffect){
+				case DAMAGE_EFFECT_SMASH_BLACKBAG:
 					PlayOneShotScriptObject(SCRIPT_SOUND_BOX_DESTROYED_2, pos);
-				else if(m_nCollisionDamageEffect == DAMAGE_EFFECT_SMASH_BEACHLOUNGE_WOOD)
+					break;
+				case DAMAGE_EFFECT_SMASH_BEACHLOUNGE_WOOD:
 					PlayOneShotScriptObject(SCRIPT_SOUND_METAL_COLLISION, pos);
+					break;
+				}
 				break;
 			}
 			}
