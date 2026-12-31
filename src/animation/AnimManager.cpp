@@ -1684,7 +1684,7 @@ CAnimManager::IsAnimPlaying(RslElementGroup *group, AnimationId anim)
 	CAnimBlendAssociation *assoc;
 
 	for(assoc = (CAnimBlendAssociation*)RslElementGroupGetAnimBlend(group); assoc; assoc = assoc->next)
-		if(assoc->animId != 0)	// BUG of the original: the parameter is not used
+		if(assoc->animId != 0)	//! @bug the parameter is not used
 			return true;
 	return false;
 }

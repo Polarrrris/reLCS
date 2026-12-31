@@ -46,6 +46,8 @@ class CAutoPilot { public:	// 0x160 in CVehicle, size 0x90
 	int16 m_nPathFindNodesCount;	// 0x1E0
 	CVehicle *m_pTargetCar;		// 0x1E4
 
+	void SetSlowedDownBecauseOfPeds(bool on) { m_bSlowedDownBecauseOfPeds = on; }
+
 	CAutoPilot()
 	{
 		m_nCurrentRouteNode = m_nNextRouteNode = m_nPrevRouteNode = 0;

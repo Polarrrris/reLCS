@@ -483,42 +483,39 @@ CBoat::ProcessControl()
 		}
 	}
 
-	int32 r, g, b;
-	float red, green, blue;
-	red = (pTimeCycle->m_fCurrentAmbientRed_Obj + 0.5f*pTimeCycle->m_fCurrentDirectionalRed)*255.0f;
-	green = (pTimeCycle->m_fCurrentAmbientGreen_Obj + 0.5f*pTimeCycle->m_fCurrentDirectionalGreen)*255.0f;
-	blue = (pTimeCycle->m_fCurrentAmbientBlue_Obj + 0.5f*pTimeCycle->m_fCurrentDirectionalBlue)*255.0f;
-	red *= 0.5f;
-	green *= 0.5f;
-	blue *= 0.5f;
-	r = red;
-	g = green;
-	b = blue;
-	if(r < 0) r = 0; else if(r > 255) r = 255;
-	if(g < 0) g = 0; else if(g > 255) g = 255;
-	if(b < 0) b = 0; else if(b > 255) b = 255;
+	float scale = 0.5f;
+	float fRed = (pTimeCycle->m_fCurrentAmbientRed_Obj + 0.5f*pTimeCycle->m_fCurrentDirectionalRed)*255.0f;
+	float fGreen = (pTimeCycle->m_fCurrentAmbientGreen_Obj + 0.5f*pTimeCycle->m_fCurrentDirectionalGreen)*255.0f;
+	float fBlue = (pTimeCycle->m_fCurrentAmbientBlue_Obj + 0.5f*pTimeCycle->m_fCurrentDirectionalBlue)*255.0f;
+	int32 red = scale*fRed;
+	int32 green = scale*fGreen;
+	int32 blue = scale*fBlue;
+	if(red < 0) red = 0; else if(red > 255) red = 255;
+	if(green < 0) green = 0; else if(green > 255) green = 255;
+	if(blue < 0) blue = 0; else if(blue > 255) blue = 255;
 	int32 alpha = CGeneral::GetRandomNumberInRange(160, 196);
-	RslRGBA splashColor = { r, g, b, alpha };
-
-	red = (pTimeCycle->m_fCurrentAmbientRed + 0.85f*pTimeCycle->m_fCurrentDirectionalRed)*255.0f;
-	green = (pTimeCycle->m_fCurrentAmbientGreen + 0.85f*pTimeCycle->m_fCurrentDirectionalGreen)*255.0f;
-	blue = (pTimeCycle->m_fCurrentAmbientBlue + 0.85f*pTimeCycle->m_fCurrentDirectionalBlue)*255.0f;
-	red *= 0.9f;
-	green *= 0.9f;
-	blue *= 0.9f;
-	r = red;
-	g = green;
-	b = blue;
-	if(r < 0) r = 0; else if(r > 255) r = 255;
-	if(g < 0) g = 0; else if(g > 255) g = 255;
-	if(b < 0) b = 0; else if(b > 255) b = 255;
-	alpha = CGeneral::GetRandomNumberInRange(196, 228);
-	RslRGBA jetColor = { r, g, b, alpha };
-
-	r = (pTimeCycle->m_fCurrentAmbientRed + 0.5f*pTimeCycle->m_fCurrentDirectionalRed)*153.0f;
-	g = (pTimeCycle->m_fCurrentAmbientGreen + 0.5f*pTimeCycle->m_fCurrentDirectionalGreen)*153.0f;
-	b = (pTimeCycle->m_fCurrentAmbientBlue + 0.5f*pTimeCycle->m_fCurrentDirectionalBlue)*153.0f;
-	CGeneral::GetRandomNumber();	// unused
+	RslRGBA splashColor = { red, green, blue, alpha };
+	scale = 0.9f;
+	float fRed_2 = (pTimeCycle->m_fCurrentAmbientRed + 0.85f*pTimeCycle->m_fCurrentDirectionalRed)*255.0f;
+	float fGreen_2 = (pTimeCycle->m_fCurrentAmbientGreen + 0.85f*pTimeCycle->m_fCurrentDirectionalGreen)*255.0f;
+	float fBlue_2 = (pTimeCycle->m_fCurrentAmbientBlue + 0.85f*pTimeCycle->m_fCurrentDirectionalBlue)*255.0f;
+	red = scale*fRed_2;
+	green = scale*fGreen_2;
+	blue = scale*fBlue_2;
+	if(red < 0) red = 0; else if(red > 255) red = 255;
+	if(green < 0) green = 0; else if(green > 255) green = 255;
+	if(blue < 0) blue = 0; else if(blue > 255) blue = 255;
+	int32 alpha2 = CGeneral::GetRandomNumberInRange(196, 228);
+	RslRGBA jetColor = { red, green, blue, alpha2 };
+	{
+		int32 red = (pTimeCycle->m_fCurrentAmbientRed + 0.5f*pTimeCycle->m_fCurrentDirectionalRed)*153.0f;
+		int32 green = (pTimeCycle->m_fCurrentAmbientGreen + 0.5f*pTimeCycle->m_fCurrentDirectionalGreen)*153.0f;
+		int32 blue = (pTimeCycle->m_fCurrentAmbientBlue + 0.5f*pTimeCycle->m_fCurrentDirectionalBlue)*153.0f;
+		if(red < 0) red = 0; else if(red > 255) red = 255;
+		if(green < 0) green = 0; else if(green > 255) green = 255;
+		if(blue < 0) blue = 0; else if(blue > 255) blue = 255;
+		CGeneral::GetRandomNumberInRange(196, 228);	// the colour is not used
+	}
 
 	UpdateElementGroupAlpha();
 	ProcessCarAlarm();
@@ -696,7 +693,7 @@ CBoat::ProcessControl()
 		if(!onLand && bBoatInWater && uz > 0.0f){
 			float impulse = pBoatHandling->fAqPlaneForce*buoyanceImpulse.z*m_vecMoveSpeed.MagnitudeSqr()*CTimer::GetTimeStep()*0.5f;
 			if(CEntity::GetModelIndex() == MI_SKIMMER)
-				impulse += impulse*m_fGasPedal;	// in this order on every compiler (the original turns impulse*(gas + 1) into it)
+				impulse *= m_fGasPedal + 1.0f;
 			else if(m_fGasPedal > 0.05f)
 				impulse *= m_fGasPedal;
 			else
@@ -717,7 +714,7 @@ CBoat::ProcessControl()
 
 			float steerFactor = 1.0f;
 			if(GetStatus() == STATUS_PLAYER){
-				steerFactor = DotProduct(m_vecMoveSpeed, GetForward())*pHandling->fTractionBias;
+				steerFactor = pHandling->fTractionBias*DotProduct(m_vecMoveSpeed, GetForward());
 				if(CPad::GetPad(0)->GetHandBrake())
 					steerFactor *= 0.5f;
 				steerFactor = 1.0f - steerFactor;
@@ -816,15 +813,20 @@ CBoat::ProcessControl()
 					if(brake > limit)
 						brake = limit;
 					if(Abs(m_fGasPedal) > 0.01f){
-						float mult = GetStatus() == STATUS_PLAYER ? 1.3f : 2.5f;
-						brake = brake*mult*(0.55f - Abs(m_fGasPedal));
+						if(GetStatus() == STATUS_PLAYER){
+							float mult = brake*1.3f;
+							brake = mult*(0.55f - Abs(m_fGasPedal));
+						}else{
+							float mult = brake*2.5f;
+							brake = mult*(0.55f - Abs(m_fGasPedal));
+						}
 					}
 					if(m_fGasPedal < 0.0f && brake > 0.0f || m_fGasPedal > 0.0f && brake < 0.0f)
 						brake = -brake;
 					force = waterLevel*Multiply3x3(*this, brake*CVector(-steerSin, 0.0f, 0.0f));
 					ApplyMoveForce(force*CTimer::GetTimeStep());
 					ApplyTurnForce(force*CTimer::GetTimeStep(), propeller);
-					waterLevel = -steerSin*brake*0.75f/steerFactor*MaxF(CTimer::GetTimeStep(), 0.5f);
+					waterLevel = -steerSin*brake*0.75f/steerFactor*Max(0.5f, CTimer::GetTimeStep());
 					ApplyTurnForce(waterLevel*GetRight(), GetUp());
 				}
 			}else
@@ -847,10 +849,13 @@ CBoat::ProcessControl()
 		}
 
 		// Slow down or push back boat as it approaches the world limits
-		m_vecMoveSpeed.x = MinF(m_vecMoveSpeed.x, (1900.0f - GetPosition().x)*0.01f);	// east
-		m_vecMoveSpeed.x = MaxF(m_vecMoveSpeed.x, (-1900.0f - GetPosition().x)*0.01f);	// west
-		m_vecMoveSpeed.y = MinF(m_vecMoveSpeed.y, (1900.0f - GetPosition().y)*0.01f);	// north
-		m_vecMoveSpeed.y = MaxF(m_vecMoveSpeed.y, (-1900.0f - GetPosition().y)*0.01f);	// south
+		float distance;
+		m_vecMoveSpeed.x = MinF(m_vecMoveSpeed.x, (1900.0f - GetPosition().x)*0.01f);
+		distance = -1900.0f - GetPosition().x;
+		m_vecMoveSpeed.x = MaxF(m_vecMoveSpeed.x, distance*0.01f);
+		m_vecMoveSpeed.y = MinF(m_vecMoveSpeed.y, (1900.0f - GetPosition().y)*0.01f);
+		distance = -1900.0f - GetPosition().y;
+		m_vecMoveSpeed.y = MaxF(m_vecMoveSpeed.y, distance*0.01f);
 
 		if(bBoatInWater && !onLand && !bSeparateTurnForce)
 			ApplyWaterResistance();
@@ -862,7 +867,7 @@ CBoat::ProcessControl()
 				Pow(pBoatHandling->vecTurnRes.z, CTimer::GetTimeStep()));
 			m_vecTurnSpeed = Multiply3x3(m_vecTurnSpeed, *this);	// to local space
 			float turnSpeed = m_vecTurnSpeed.x;
-			res.x *= 1.0f/(turnSpeed*(turnSpeed*1000.0f) + 1.0f);
+			res.x *= 1.0f/((m_vecTurnSpeed.x*1000.0f)*m_vecTurnSpeed.x + 1.0f);
 			float forceUp = turnSpeed*res.x - turnSpeed;
 			m_vecTurnSpeed.y *= res.y;
 			m_vecTurnSpeed.z *= res.z;
@@ -882,12 +887,11 @@ CBoat::ProcessControl()
 
 			if(m_nDeltaVolumeUnderWater > 200){
 				CVector impulse(0.0f, 0.0f, 0.001f*m_nDeltaVolumeUnderWater*m_vecMoveSpeed.MagnitudeSqr());
-				if(impulse.z + m_vecMoveSpeed.z > pHandling->fBrakeDeceleration)
+				if(m_vecMoveSpeed.z + impulse.z > pHandling->fBrakeDeceleration)
 					impulse.z = pHandling->fBrakeDeceleration - m_vecMoveSpeed.z;
 				if(impulse.z < 0.0f)
 					impulse.z = 0.0f;
-				CVector forward = -0.01f*m_nDeltaVolumeUnderWater*pHandling->fBrakeBias*GetForward();
-				impulse += DotProduct(m_vecMoveSpeed, GetForward())*forward;
+				impulse += (-0.01f*m_nDeltaVolumeUnderWater*pHandling->fBrakeBias*GetForward())*DotProduct(m_vecMoveSpeed, GetForward());
 				impulse *= m_fMass;
 				ApplyMoveForce(impulse);
 				ApplyTurnForce(impulse, buoyancePoint);
@@ -895,11 +899,12 @@ CBoat::ProcessControl()
 		}
 
 		// Splashes
+		float waterLevel;
 		float speed = m_vecMoveSpeed.Magnitude();
 		if(speed > 0.05f && GetUp().z > 0.0f && !TheCamera.GetLookingForwardFirstPerson() && IsVisible() &&
 		   (AutoPilot.m_nCarMission != MISSION_CRUISE || (CTimer::GetFrameCounter() & 2) == 0)){
 			CVector splashDir, splashPos;
-			float splashSize, front, waterLevel;
+			float splashSize, front;
 
 			switch(GetModelIndex()){
 			case MI_DINGHY:
@@ -1034,9 +1039,8 @@ CBoat::ProcessControl()
 		if(m_fPrevVolumeUnderWater == 0.0f && m_fVolumeUnderWater > 0.0f && GetModelIndex() != MI_SKIMMER){
 			CVector splashDir(0.0f, 0.0f, 0.25f*speed);
 			CVector splashPos = GetPosition();
-			float level;
-			CWaterLevel::GetWaterLevel(splashPos.x, splashPos.y, splashPos.z, &level, true);
-			splashPos.z = level;
+			CWaterLevel::GetWaterLevel(splashPos.x, splashPos.y, splashPos.z, &waterLevel, true);
+			splashPos.z = waterLevel;
 			CParticleObject::AddObject(POBJECT_CAR_WATER_SPLASH, splashPos, splashDir, 0.0f, 65, splashColor, true);
 		}
 

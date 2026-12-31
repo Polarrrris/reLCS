@@ -990,16 +990,17 @@ inline void cWorldStream::ResetPassState()
 	PS2AlphaFunc(GU_GREATER, 16, 255, false);
 }
 
+inline float sInstance::GetBound(int32 i) const { return HalfToFloat(bound[i]); }
 static float gBoundScale = 1.02f;	// 0x3D5324, names of these ours
 static int32 gMaxSorted = 0;	// 0x3D5328, most transparent instances so far
 
 inline void cWorldStream::AddSorted(sInstance *instance, int32 pass, int32 alpha, bool old)
 {
 	RslV4 bound;
-	bound.x = HalfToFloat(instance->bound[0]);
-	bound.y = HalfToFloat(instance->bound[1]);
-	bound.z = HalfToFloat(instance->bound[2]);
-	bound.w = HalfToFloat(instance->bound[3]) * gBoundScale;
+	bound.x = instance->GetBound(0);
+	bound.y = instance->GetBound(1);
+	bound.z = instance->GetBound(2);
+	bound.w = instance->GetBound(3) * gBoundScale;
 	if(TheCamera.IsSphereVisible(CVector(bound.x, bound.y, bound.z), bound.w)){
 		sSortedInstance *sorted = m_sortedEnd;
 		sorted->instance = instance;
@@ -1016,10 +1017,10 @@ inline void cWorldStream::AddSorted(sInstance *instance, int32 pass, int32 alpha
 inline void cWorldStream::RenderIfVisible(sInstance *instance)
 {
 	RslV4 bound;
-	bound.x = HalfToFloat(instance->bound[0]);
-	bound.y = HalfToFloat(instance->bound[1]);
-	bound.z = HalfToFloat(instance->bound[2]);
-	bound.w = HalfToFloat(instance->bound[3]) * gBoundScale;
+	bound.x = instance->GetBound(0);
+	bound.y = instance->GetBound(1);
+	bound.z = instance->GetBound(2);
+	bound.w = HalfToFloat(instance->bound[3]) * gBoundScale;	//! MAYBE: without GetBound only here, needed for the match of Render
 	if(TheCamera.IsSphereVisible(CVector(bound.x, bound.y, bound.z), bound.w))
 		RenderInstance(instance, GetCurrentVisibility() == 2);
 }
@@ -1091,18 +1092,12 @@ void cWorldStream::Render(int32 pass)
 		break;
 	}
 
-	CVector offset;
-	{
-		CVector pos = GetSectorPosition(m_currentX, m_currentY);
-		offset.x = -pos.x;
-		offset.y = -pos.y;
-		offset.z = -pos.z;
-	}
+	CVector offset = -GetSectorPosition(m_currentX, m_currentY);
 	{
 		for(int32 i = firstPass; i < lastPass; i++){
 			sInstance *inst = m_currentSectors.front()->passes[i];
 			sInstance *end = m_currentSectors.front()->passes[i + 1];
-			for(; inst != end && inst->GetId() < WORLDSTREAM_NUM_ANIMATED; inst++){
+			for(; inst != end && (inst->idBits & 0x7FFF) < WORLDSTREAM_NUM_ANIMATED; inst++){
 				sAnimatedMatrix *anim = GetAnimated(inst->GetId());
 				if(anim->changed){
 					CMatrix matrix(anim->original);
@@ -1112,8 +1107,9 @@ void cWorldStream::Render(int32 pass)
 					matrix.GetUp() *= anim->scale.z;
 					offset.z += m_currentHeight + gCurrentViewOffs.z;
 					matrix.Translate(offset.x, offset.y, offset.z);
-					matrix.rw = matrix.fw = matrix.uw = 0.0f;
+					matrix.fw = matrix.uw = 0.0f;
 					matrix.pw = 1.0f;
+					matrix.rw = 0.0f;
 					*(sUnalignedMatrix*)inst->ownMatrix = *(sUnalignedMatrix*)&matrix;
 					CVector centre = anim->original * CVector(anim->centre);
 					inst->bound[0] = FloatToHalf(centre.x);
@@ -1130,13 +1126,7 @@ void cWorldStream::Render(int32 pass)
 	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDINVSRCALPHA);
 	DeActivateDirectional();
 	SetAmbientColours();
-	CVector currentOffset;
-	{
-		CVector pos = GetSectorPosition(m_currentX, m_currentY);
-		currentOffset.x = -pos.x;
-		currentOffset.y = -pos.y;
-		currentOffset.z = -pos.z;
-	}
+	CVector currentOffset = -GetSectorPosition(m_currentX, m_currentY);
 	cGuList list;	// not used
 	gWorldAmbient = ToByte(pTimeCycle->m_fCurrentAmbientRed) << 16 | ToByte(pTimeCycle->m_fCurrentAmbientGreen) << 8 | ToByte(pTimeCycle->m_fCurrentAmbientBlue);
 	SetAmbient(gWorldAmbient >> 16, gWorldAmbient >> 8, gWorldAmbient, 1, 1);
@@ -1149,21 +1139,16 @@ void cWorldStream::Render(int32 pass)
 	if(pass == 0)
 		m_sortedEnd = m_sorted;
 
-	CVector oldOffset;
-	{
-		CVector pos = GetSectorPosition(m_nextX, m_nextY);
-		oldOffset.x = -pos.x;
-		oldOffset.y = -pos.y;
-		oldOffset.z = -pos.z;
-	}
+	CVector oldOffset = -GetSectorPosition(m_nextX, m_nextY);
 	m_currentNumLists = 3;
 	if(mFade > 0){
 		m_nextNumLists = 3;
+		sInstance *old, *inst;
 		if(mFade >= 255)
 			gCurrentViewOffs = oldOffset;
 		{
-			sInstance *old = m_nextSectors.front()->passes[firstPass];
-			sInstance *inst = m_currentSectors.front()->passes[firstPass];
+			old = m_nextSectors.front()->passes[firstPass];
+			inst = m_currentSectors.front()->passes[firstPass];
 			for(int32 i = firstPass; i < lastPass; i++){
 				if(i < 6)
 					SetupPass(i);
@@ -1173,7 +1158,7 @@ void cWorldStream::Render(int32 pass)
 					gCurrentViewOffs = oldOffset;
 					SetViewOffset(oldOffset);
 					while(old != oldEnd){
-						while(inst != end && (old == oldEnd || inst->GetId() < old->GetId()))
+						while(inst != end && (old == oldEnd || (inst->idBits & 0x7FFF) < (old->idBits & 0x7FFF)))
 							inst++;
 						if(i >= 6){
 							while(old != oldEnd && (inst == end || old->GetId() < inst->GetId())){
@@ -1206,7 +1191,7 @@ void cWorldStream::Render(int32 pass)
 				}else{
 					while(inst != end){
 						if(i >= 6){
-							while(inst != end && (old == oldEnd || inst->GetId() < old->GetId())){
+							while(inst != end && (old == oldEnd || (inst->idBits & 0x7FFF) < (old->idBits & 0x7FFF))){
 								if(!inst->hidden)
 									AddSorted(inst, i, 255, false);
 								inst++;
@@ -1220,7 +1205,7 @@ void cWorldStream::Render(int32 pass)
 								old++;
 							}
 						}else{
-							while(inst != end && (old == oldEnd || inst->GetId() < old->GetId())){
+							while(inst != end && (old == oldEnd || (inst->idBits & 0x7FFF) < (old->idBits & 0x7FFF))){
 								if(!inst->hidden)
 									RenderIfVisible(inst);
 								inst++;
@@ -1249,14 +1234,14 @@ void cWorldStream::Render(int32 pass)
 		}else
 			alpha = Min(255, 512 - mFade);
 		{
-			sInstance *inst = m_currentSectors.front()->passes[firstPass];
-			sInstance *old = m_nextSectors.front()->passes[firstPass];
+			old = m_nextSectors.front()->passes[firstPass];
+			inst = m_currentSectors.front()->passes[firstPass];
 			for(int32 i = firstPass; i < lastPass; i++){
 				sInstance *oldEnd = m_nextSectors.front()->passes[i + 1];
 				sInstance *end = m_currentSectors.front()->passes[i + 1];
 				if(mFade >= 255){
 					while(inst != end || old != oldEnd){
-						while(inst != end && (old == oldEnd || inst->GetId() < old->GetId())){
+						while(inst != end && (old == oldEnd || (inst->idBits & 0x7FFF) < (old->idBits & 0x7FFF))){
 							if(!inst->hidden)
 								AddSorted(inst, i, alpha, false);
 							inst++;
@@ -1272,7 +1257,7 @@ void cWorldStream::Render(int32 pass)
 					}
 				}else{
 					while(inst != end || old != oldEnd){
-						while(inst != end && (old == oldEnd || inst->GetId() < old->GetId()))
+						while(inst != end && (old == oldEnd || (inst->idBits & 0x7FFF) < (old->idBits & 0x7FFF)))
 							inst++;
 						while(old != oldEnd && (inst == end || old->GetId() < inst->GetId())){
 							if(!old->hidden)
@@ -1289,7 +1274,8 @@ void cWorldStream::Render(int32 pass)
 				}
 			}
 		}
-		SetCurrentViewOffset(currentOffset);
+		SetViewOffset(currentOffset);
+		gCurrentViewOffs = currentOffset;
 	}else{
 		sInstance *inst = m_currentSectors.front()->passes[firstPass];
 		for(int32 i = firstPass; i < lastPass; i++){
@@ -1322,8 +1308,10 @@ void cWorldStream::Render(int32 pass)
 				old = sorted->old;
 				if(old)
 					SetCurrentViewOffset(oldOffset);
-				else
-					SetCurrentViewOffset(currentOffset);
+				else{
+					SetViewOffset(currentOffset);
+					gCurrentViewOffs = currentOffset;
+				}
 			}
 			if(sorted->alpha != alpha){
 				alpha = sorted->alpha;
@@ -1346,7 +1334,8 @@ void cWorldStream::Render(int32 pass)
 	PS2AlphaFunc(GU_GREATER, 16, 255, false);
 	PS2WorldStreamDepthMask(false);
 	PS2SetDepthOffset(m_depthOffset = 0.0f);
-	SetCurrentViewOffset(currentOffset);
+	SetViewOffset(currentOffset);
+	gCurrentViewOffs = currentOffset;
 	SetAmbient(255, 255, 255, 0, 0);
 	GetDisplayState()->material->SetAlpha(255);
 	Validate();

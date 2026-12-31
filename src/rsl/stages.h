@@ -102,8 +102,8 @@ struct sStage {	// size 0x70
 struct sStageRing {	// size 0x80
 	sStage head;
 	uint32 count;		// 0x70
-	sStageRing() { count = 0; head.next = &head; head.prev = &head; }
-	~sStageRing() { Clear(); }
+	sStageRing() { head.next = &head; head.prev = &head; count = 0; }
+	~sStageRing() { sStage *s = head.next; while(s != &head){ sStage *n = s->next; n->prev = s->prev; s->prev->next = s->next; if(s) delete s; s = n; } }
 	sStage *begin() { return head.next; }
 	sStage *end() { return &head; }
 	void Clear() { sStage *s = head.next; while(s != &head){ sStage *n = s->next; n->prev = s->prev; s->prev->next = s->next; if(s) delete s; s = n; } }

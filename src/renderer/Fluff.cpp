@@ -592,7 +592,7 @@ void CScrollBar::Render()
 		for(int32 j = 0; j < 5; j++){
 			if(((i + j * 5) & 0x1F) == 0)
 				continue;
-			// BUG: y is not halved (102828, no multiplication before 10283c), signs along y are twice as wide
+			//! @bug y is not halved (102828, no multiplication before 10283c), signs along y are twice as wide
 			CVector coors = m_Position + CVector(i * m_Size.x * 0.5f, i * m_Size.y, j * m_Size.z * 0.5f);
 			CVector screen;
 			if(m_MessageBar[i] & (1 << j)){

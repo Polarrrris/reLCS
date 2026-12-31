@@ -42,7 +42,8 @@ struct sInstance {	// size 0x50 ok
 	uint16 bound[4];	// 0x04, half floats: centre and radius
 	RslMatrix *matrix;	// 0x0C, nil: the one that follows
 	float ownMatrix[16];	// 0x10, a RslMatrix; the structure is only aligned to 4 bytes (lw/sw for the bits of the first word)
-	uint32 GetId() const { return idBits & 0x7FFF; }
+	uint16 GetId() const { return idBits & 0x7FFF; }
+	inline float GetBound(int32 i) const;	// name ours
 };
 struct sBuildingSwap { uint8 type; uint8 state; uint16 id; };	// size 4 ok; type: index of the swap or start hour with SWAP_BY_TIME; id: instance or extra sector
 struct sSector {

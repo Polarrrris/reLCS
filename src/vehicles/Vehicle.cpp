@@ -1605,7 +1605,7 @@ CVehicle::DoBladeCollision(CVector pos, CMatrix &matrix, int16 rotorType, float 
 	int32 minX = MaxR(0, GetSectorIndexX(worldPos.x - radius));
 	int32 minY = MaxR(0, GetSectorIndexY(worldPos.y - radius));
 	int32 maxX = MinR(GetSectorIndexX(worldPos.x + radius), NUMSECTORS_X);
-	int32 maxY = MinR(GetSectorIndexY(worldPos.y + radius), NUMSECTORS_Y);	// BUG in the original: one sector too many
+	int32 maxY = MinR(GetSectorIndexY(worldPos.y + radius), NUMSECTORS_Y);	//! @bug one sector too many
 
 	if(CWorld::ms_nCurrentScanCode <= 65534)
 		CWorld::ms_nCurrentScanCode++;

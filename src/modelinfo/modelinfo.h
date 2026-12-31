@@ -192,7 +192,7 @@ class CVehicleModelInfo : public CElementGroupModelInfo { public:	// size 0x190
 	static RslElement *SetElementRendererCB_Heli(RslElement *element, void *data);
 	static RslElement *SetElementRendererCB_Train(RslElement *element, void *data);	// 0x2B8930
 	static RslElement *SetElementRendererCB_Ferry(RslElement *element, void *data);	// 0x2B8A10, name ours
-	CVector &GetFrontSeatPosn() { return m_vehicleType == VEHICLE_TYPE_BOAT ? m_positions[BOAT_POS_FRONTSEAT] : m_positions[CAR_POS_FRONTSEAT]; }
+	CVector &GetFrontSeatPosn() { if(m_vehicleType == VEHICLE_TYPE_BOAT) return m_positions[BOAT_POS_FRONTSEAT]; return m_positions[CAR_POS_FRONTSEAT]; }
 	void SetElementRenderCallbacks();
 	void ChooseVehicleColour(uint8 &col1, uint8 &col2);
 	void AvoidSameVehicleColour(uint8 *col1, uint8 *col2);

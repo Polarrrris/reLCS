@@ -1260,7 +1260,7 @@ void CCamera::Process()
 				CamUp = CrossProduct(CamFront, CamRight);
 				CamUp.Normalise();
 			}
-			// BUG: FOV was already interpolated but m_fFOVWhenInterPol was not
+			//! @bug FOV was already interpolated but m_fFOVWhenInterPol was not
 			if (m_fFOVWhenInterPol != 0.0f)
 				FOV = m_fFOVWhenInterPol;
 			else
@@ -3483,7 +3483,7 @@ void CCamera::CamControl()
 					if (FindPlayerPed()->m_pPointGunAt) {
 						CPed *target = (CPed *)FindPlayerPed()->m_pPointGunAt;
 						pedDist = alivePedDist;
-						// BUG: this need not be a ped!
+						//! @bug this need not be a ped!
 						if (target && (target->GetPedState() == PED_DEAD || target->GetPedState() == PED_DIE)) {
 							targetDead = true;
 							pedDist = deadPedDist;

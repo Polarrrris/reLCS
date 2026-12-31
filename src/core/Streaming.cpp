@@ -945,7 +945,8 @@ void CStreaming::DeleteRslObjectsBehindCamera(int32 size)
 		if(forwardX > 0.0f){
 			// looking east
 			xmin = Max(ix - 2, 0);
-			xmax = Min(ix + 10, NUMSECTORS_X - 1);
+			xmax = ix + 10;
+			xmax = Min(xmax, NUMSECTORS_X - 1);
 			inc = 1;
 		}else{
 			// looking west
@@ -1007,7 +1008,8 @@ void CStreaming::DeleteRslObjectsBehindCamera(int32 size)
 		if(forwardY > 0.0f){
 			// looking north
 			ymin = Max(iy - 2, 0);
-			ymax = Min(iy + 10, NUMSECTORS_Y - 1);
+			ymax = iy + 10;
+			ymax = Min(ymax, NUMSECTORS_Y - 1);
 			inc = 1;
 		}else{
 			// looking south
