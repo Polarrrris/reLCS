@@ -64,52 +64,58 @@ GetSkinRoutines(cStageList *stages, sSkinState *skin)
 	PC_ONLY(return 0;)
 }
 
-// With 64 matrices the number of vectors is 256, which the VIF wants to have as 0; but the original uses the 0 for the DMA controller as well, which then sends nothing
+struct sSkinQuad {	// one quadword of the list, name ours
+	union {
+		uint32 w[4];
+		uint64 d[2];
+	};
+	void SetTag(uint32 dma, uint32 vif0, uint32 vif1, void *addr = nil)
+	{
+		d[0] = dma | (uint64)(uint32)addr << 32;
+		w[2] = vif0;
+		w[3] = vif1;
+	}
+	void Set(sSkinState *skin, uint32 data)
+	{
+		w[1] = skin->mask;
+		w[0] = skin->numMatrices;
+		w[2] = data;
+	}
+};
+
+// With 64 matrices the number of vectors is 256, which the VIF wants to have as 0; but the original uses the 0 for the
+// DMA controller as well, which then sends nothing
 static int32
 SendMatrices(uint32 data, sSkinState *skin)
 {
+	uint32 cnt = 0x10000000;	// DMA: what follows the tag
+	uint32 ref = 0x30000000;	// DMA: from another address
 	int32 size = 0;
 	uint32 bit = 1;
 	for(uint32 i = 0; i < 2; i++){
 		if(skin->matrices[i]){
 			if(skin->copy & bit){
 				uint32 num = skin->numMatrices * 4;
-				uint64 *p = (uint64*)gDisplayList.m_current;
-				gDisplayList.m_current = (uint8*)p + (num + 4) * 16;
+				sSkinQuad *p = (sSkinQuad*)gDisplayList.AllocQuads(num + 4);
 				if(num == 256)
 					num = 0;
-				p[0] = 0x10000001;	// DMA: 1 quadword from here
-				((uint32*)p)[2] = 0;
-				((uint32*)p)[3] = 0x6C018000;	// VIF: one vector to the beginning of the buffer
-				((uint32*)p)[4] = skin->numMatrices;
-				((uint32*)p)[5] = skin->mask;
-				((uint32*)p)[6] = data;
-				p[4] = num | 0x10000000;
-				((uint32*)p)[10] = 0;
-				((uint32*)p)[11] = num << 16 | 0x6C008001;	// the matrices behind it
-				memcpy(&p[6], skin->matrices[i], skin->numMatrices * 64);
-				uint64 *tag = &p[6 + num * 2];
-				((uint32*)tag)[2] = 0;
-				((uint32*)tag)[3] = skin->routines[i] | 0x14000000;	// run
-				tag[0] = 0x30000000;
+				// DMA: 1 quadword from here; VIF: one vector to the beginning of the buffer
+				p->SetTag(0x10000001, 0, 0x6C018000);
+				(p + 1)->Set(skin, data);
+				(p + 2)->SetTag(num | cnt, 0, num << 16 | 0x6C008001);	// the matrices behind it
+				memcpy(p + 3, skin->matrices[i], skin->numMatrices * 64);
+				p += num + 3;
+				p->SetTag(0x30000000, 0, skin->routines[i] | 0x14000000);	// run
 			}else{
 				uint32 num = skin->numMatrices * 4;
-				uint64 *p = (uint64*)gDisplayList.m_current;
-				gDisplayList.m_current = (uint8*)p + 0x40;
+				sSkinQuad *p = (sSkinQuad*)gDisplayList.AllocQuads(4);
 				if(num == 256)
 					num = 0;
-				p[0] = 0x10000001;
-				((uint32*)p)[2] = 0;
-				((uint32*)p)[3] = 0x6C018000;
-				((uint32*)p)[4] = skin->numMatrices;
-				((uint32*)p)[5] = skin->mask;
-				((uint32*)p)[6] = data;
-				p[4] = (uint64)(uint32)skin->matrices[i] << 32 | (num | 0x30000000);	// the matrices from where they are
-				((uint32*)p)[10] = 0;
-				((uint32*)p)[11] = num << 16 | 0x6C008001;
-				p[6] = 0x30000000;
-				((uint32*)p)[14] = 0;
-				((uint32*)p)[15] = skin->routines[i] | 0x14000000;
+				p->SetTag(0x10000001, 0, 0x6C018000);
+				(p + 1)->Set(skin, data);
+				// the matrices from where they are
+				(p + 2)->SetTag(num | ref, 0, num << 16 | 0x6C008001, skin->matrices[i]);
+				(p + 3)->SetTag(0x30000000, 0, skin->routines[i] | 0x14000000);
 			}
 			size += 1 + skin->numMatrices * 4;
 		}

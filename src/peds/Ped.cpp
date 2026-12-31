@@ -139,7 +139,7 @@ CPed::CPed(uint32 pedType) : m_vecAnimMoveDelta(0.0f, 0.0f), m_pedIK(this), unk_
 	m_pCurSurface = NULL;
 	m_wanderRangeBounds = NULL;
 	unk_298 = -1;
-	for (int i = 0; i < 8; i++) {
+	for (int16 i = 0; i < 8; i++) {
 		m_pathNodesToGo[i] = NULL;
 	}
 	m_nNumPathNodes = 0;
@@ -276,24 +276,25 @@ CPed::CPed(uint32 pedType) : m_vecAnimMoveDelta(0.0f, 0.0f), m_pedIK(this), unk_
 	bOverrideMoveAnim = false;
 	bCanBeTargettedByLeader = false;
 	unk_1A6 = 100;
-	if (CGeneral::GetRandomNumber() & 3)
+	int8 cameraChance = CGeneral::GetRandomNumber() & 3;
+	if (cameraChance)
 		bHasACamera = false;
 	else
 		bHasACamera = true;
-	if (base::RandomReal() > 0.95f)
+	if (CGeneral::GetRandomNumberInRange(0.0f, 1.0f) > 0.95f)
 		bCanGiveUpSunbathing = true;
 	else
 		bCanGiveUpSunbathing = false;
 	m_audioEntityId = DMAudio.CreateEntity(AUDIOTYPE_PHYSICAL, this);
 	DMAudio.SetEntityStatus(m_audioEntityId, TRUE);
-	m_fearFlags = CPedType::GetThreats(m_nPedType);
+	m_fearFlags = CPedType::GetThreats(GetPedType());
 	m_threatEntity = NULL;
 	m_eventOrThreat = CVector2D(0.0f, 0.0f);
 	m_pEventEntity = NULL;
 	m_fAngleToEvent = 0.0f;
 	m_eventType = 0;
 	m_numNearPeds = 0;
-	for (int i = 0; i < 10; i++) {
+	for (int16 i = 0; i < 10; i++) {
 		m_nearPeds[i] = NULL;
 	}
 	unk_756 = 0;
@@ -333,7 +334,7 @@ CPed::CPed(uint32 pedType) : m_vecAnimMoveDelta(0.0f, 0.0f), m_pedIK(this), unk_
 	m_pWeaponModel = NULL;
 	m_delayedSoundID = -1;
 	m_delayedSoundTimer = 0;
-	CPopulation::UpdatePedCount((ePedType)m_nPedType, false);
+	CPopulation::UpdatePedCount((ePedType)GetPedType(), false);
 	unk_7E0 = 0;
 	m_lastComment = -1;
 	unk_7D4 = 0;
@@ -1248,7 +1249,7 @@ CPed::CalculateNewVelocity()
 	else if(localWalkAngle > HALFPI)
 		localWalkAngle -= PI;
 	if(localWalkAngle > -DEGTORAD(50.0f) && localWalkAngle < DEGTORAD(50.0f)){
-		TheCamera.Cams[TheCamera.ActiveCam].m_fPlayerVelocity = pedSpeed;
+		TheCamera.Cams[TheCamera.ActiveCam].SetPlayerVelocity(pedSpeed);
 		m_moved.x = -Sin(walkAngle) * pedSpeed;
 		m_moved.y = Cos(walkAngle) * pedSpeed;
 	}

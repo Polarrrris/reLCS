@@ -33,23 +33,32 @@ class cParametricEvaluator { public:	// member names ours
 
 inline float Noise(int32 n)	// the well known integer noise
 {
-	n = (n << 13) ^ n;
-	return 1.0f - ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7FFFFFFF) * 9.313226e-10f;
+	int32 m = (n << 13) ^ n;
+	return 1.0f - ((m * (m * m * 15731 + 789221) + 1376312589) & 0x7FFFFFFF) * 9.313226e-10f;
 }
 inline float SmoothStep(float a, float b, float x)
 {
-	if(x < a) return 0.0f;
-	if(x >= b) return 1.0f;
+	if(x < a)
+		return 0.0f;
+	if(x >= b)
+		return 1.0f;
+	x = (x - a) / (b - a);
 	return x * x * (3.0f - (x + x));
 }
 inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
+inline float
+SmoothNoise(float x)
+{
+	int32 n = x;
+	float t = x - floorf(x);
+	return Lerp(Noise(n), Noise(n + 1), SmoothStep(0.0f, 1.0f, t));
+}
 
 float
 cParametricEvaluator::UpdateValue(float x)
 {
 	float y;
 
-	unk_18 = 0;
 	x = (x + m_phase) * m_frequency;
 	switch(m_function){
 	case PARAM_SIN:
@@ -82,15 +91,11 @@ cParametricEvaluator::UpdateValue(float x)
 		x -= floorf(x);
 		y = 1.0f - x;
 		break;
-	case PARAM_SMOOTH_NOISE: {
-		float f = x * 10000.0f;
-		int32 n = (int32)f;
-		f -= floorf(f);
-		y = Lerp(Noise(n), Noise(n + 1), SmoothStep(0.0f, 1.0f, f));
+	case PARAM_SMOOTH_NOISE:
+		y = SmoothNoise(x * 10000.0f);
 		break;
-	}
 	case PARAM_NOISE:
-		y = Noise((int32)(x * 10000.0f));
+		y = Noise(x * 10000.0f);
 		break;
 	case PARAM_LINEAR:
 		y = x;

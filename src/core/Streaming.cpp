@@ -898,6 +898,7 @@ void CStreaming::DeleteRslObjectsBehindCamera(int32 size)
 {
 	int32 ix, iy;
 	int32 inc;
+	int32 i, j, imin, imax, jmin, jmax;
 
 	_MoveMemory(size, false);
 	if(cSmallHeap::msInstance.GetLargestFreeBlock() >= size)
@@ -910,29 +911,27 @@ void CStreaming::DeleteRslObjectsBehindCamera(int32 size)
 
 	if(Abs(forwardX) > Abs(forwardY)){
 		// looking west/east
-		int32 x, y;
-		int32 xmin, xmax, ymin, ymax;
 
-		ymin = Max(iy - 10, 0);
-		ymax = Min(iy + 10, NUMSECTORS_Y - 1);
+		jmin = Max(iy - 10, 0);
+		jmax = Min(iy + 10, NUMSECTORS_Y - 1);
 
 		// Delete a block of sectors that we know is behind the camera
 		if(forwardX > 0.0f){
 			// looking east
-			xmin = Max(ix - 10, 0);
-			xmax = Max(ix - 2, 0);
+			imin = Max(ix - 10, 0);
+			imax = Max(ix - 2, 0);
 			inc = 1;
 		}else{
 			// looking west
-			xmax = Min(ix + 2, NUMSECTORS_X - 1);
-			xmin = Min(ix + 10, NUMSECTORS_X - 1);
+			imax = Min(ix + 2, NUMSECTORS_X - 1);
+			imin = Min(ix + 10, NUMSECTORS_X - 1);
 			inc = -1;
 		}
-		for(x = xmin; x != xmax; x += inc)
-			for(y = ymin; y <= ymax; y++)
-				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_BUILDINGS], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_DUMMIES], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_OBJECTS], size))
+		for(i = imin; i != imax; i += inc)
+			for(j = jmin; j <= jmax; j++)
+				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_BUILDINGS], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_DUMMIES], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_OBJECTS], size))
 					return;
 
 		while(RemoveLoadedZoneModel()){
@@ -944,58 +943,55 @@ void CStreaming::DeleteRslObjectsBehindCamera(int32 size)
 		// Now a block that intersects with the camera's frustum
 		if(forwardX > 0.0f){
 			// looking east
-			xmin = Max(ix - 2, 0);
-			xmax = ix + 10;
-			xmax = Min(xmax, NUMSECTORS_X - 1);
+			imin = Max(ix - 2, 0);
+			imax = Min(ix + 10, NUMSECTORS_X - 1);
 			inc = 1;
 		}else{
 			// looking west
-			xmin = Min(ix + 2, NUMSECTORS_X - 1);
-			xmax = Max(ix - 10, 0);
+			imin = Min(ix + 2, NUMSECTORS_X - 1);
+			imax = Max(ix - 10, 0);
 			inc = -1;
 		}
-		for(x = xmax; x != xmin; x -= inc)
-			for(y = ymin; y <= ymax; y++)
-				if(DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_BUILDINGS], size) ||
-				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_DUMMIES], size) ||
-				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_OBJECTS], size))
+		for(i = imax; i != imin; i -= inc)
+			for(j = jmin; j <= jmax; j++)
+				if(DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_BUILDINGS], size) ||
+				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_DUMMIES], size) ||
+				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_OBJECTS], size))
 					return;
 
 		if(RemoveReferencedTexLists(size))
 			return;
 
 		// As last resort, delete objects from the last step more aggressively
-		for(x = xmax; x != xmin; x -= inc)
-			for(y = ymin; y <= ymax; y++)
-				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_BUILDINGS], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_DUMMIES], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_OBJECTS], size))
+		for(i = imax; i != imin; i -= inc)
+			for(j = jmin; j <= jmax; j++)
+				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_BUILDINGS], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_DUMMIES], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(i, j)->m_lists[ENTITYLIST_OBJECTS], size))
 					return;
 	}else{
 		// looking north/south
-		int32 x, y;
-		int32 xmin, xmax, ymin, ymax;
 
-		xmin = Max(ix - 10, 0);
-		xmax = Min(ix + 10, NUMSECTORS_X - 1);
+		jmin = Max(ix - 10, 0);
+		jmax = Min(ix + 10, NUMSECTORS_X - 1);
 
 		// Delete a block of sectors that we know is behind the camera
 		if(forwardY > 0.0f){
 			// looking north
-			ymin = Max(iy - 10, 0);
-			ymax = Max(iy - 2, 0);
+			imin = Max(iy - 10, 0);
+			imax = Max(iy - 2, 0);
 			inc = 1;
 		}else{
 			// looking south
-			ymax = Min(iy + 2, NUMSECTORS_Y - 1);
-			ymin = Min(iy + 10, NUMSECTORS_Y - 1);
+			imax = Min(iy + 2, NUMSECTORS_Y - 1);
+			imin = Min(iy + 10, NUMSECTORS_Y - 1);
 			inc = -1;
 		}
-		for(y = ymin; y != ymax; y += inc)
-			for(x = xmin; x <= xmax; x++)
-				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_BUILDINGS], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_DUMMIES], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_OBJECTS], size))
+		for(i = imin; i != imax; i += inc)
+			for(j = jmin; j <= jmax; j++)
+				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_BUILDINGS], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_DUMMIES], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_OBJECTS], size))
 					return;
 
 		while(RemoveLoadedZoneModel()){
@@ -1007,32 +1003,31 @@ void CStreaming::DeleteRslObjectsBehindCamera(int32 size)
 		// Now a block that intersects with the camera's frustum
 		if(forwardY > 0.0f){
 			// looking north
-			ymin = Max(iy - 2, 0);
-			ymax = iy + 10;
-			ymax = Min(ymax, NUMSECTORS_Y - 1);
+			imin = Max(iy - 2, 0);
+			imax = Min(iy + 10, NUMSECTORS_Y - 1);
 			inc = 1;
 		}else{
 			// looking south
-			ymin = Min(iy + 2, NUMSECTORS_Y - 1);
-			ymax = Max(iy - 10, 0);
+			imin = Min(iy + 2, NUMSECTORS_Y - 1);
+			imax = Max(iy - 10, 0);
 			inc = -1;
 		}
-		for(y = ymax; y != ymin; y -= inc)
-			for(x = xmin; x <= xmax; x++)
-				if(DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_BUILDINGS], size) ||
-				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_DUMMIES], size) ||
-				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_OBJECTS], size))
+		for(i = imax; i != imin; i -= inc)
+			for(j = jmin; j <= jmax; j++)
+				if(DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_BUILDINGS], size) ||
+				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_DUMMIES], size) ||
+				   DeleteRslObjectsNotInFrustumInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_OBJECTS], size))
 					return;
 
 		if(RemoveReferencedTexLists(size))
 			return;
 
 		// As last resort, delete objects from the last step more aggressively
-		for(y = ymax; y != ymin; y -= inc)
-			for(x = xmin; x <= xmax; x++)
-				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_BUILDINGS], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_DUMMIES], size) ||
-				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(x, y)->m_lists[ENTITYLIST_OBJECTS], size))
+		for(i = imax; i != imin; i -= inc)
+			for(j = jmin; j <= jmax; j++)
+				if(DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_BUILDINGS], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_DUMMIES], size) ||
+				   DeleteRslObjectsBehindCameraInSectorList(CWorld::GetSector(j, i)->m_lists[ENTITYLIST_OBJECTS], size))
 					return;
 	}
 
@@ -1564,9 +1559,9 @@ bool CStreaming::ProcessLoadingChannel(int32 ch)
 	if(status == STREAM_NONE){
 		ms_channel[ch].state = CHANNELSTATE_IDLE;
 		for(i = 0; i < NUMCHANNELFILES; i++){
-			id = ms_channel[ch].streamIds[i];
-			if(id == -1)
+			if(ms_channel[ch].streamIds[i] == -1)
 				continue;
+			id = ms_channel[ch].streamIds[i];
 
 			mspInst->ms_aInfoForModel[id].GetCdSize();
 			if(id < STREAM_OFFSET_TXD && CModelInfo::GetModelInfo(id)->GetModelType() == MITYPE_VEHICLE &&
@@ -1597,6 +1592,14 @@ bool CStreaming::ProcessLoadingChannel(int32 ch)
 	return false;
 }
 
+//! GUESS: a state chosen by a parameter, because the original keeps the constant apart
+inline uint8 GetRequestState(bool needsReading)
+{
+	if(needsReading)
+		return STREAMSTATE_READING;
+	return STREAMSTATE_LOADED;
+}
+
 int32 CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 {
 	CStreamingInfo *si, *next;
@@ -1605,8 +1608,8 @@ int32 CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 	int32 streamIdFirst, streamIdNext;
 	uint32 posnFirst, posnNext;
 
-	posnFirst = 0xFFFFFFFF;
 	posnNext = 0xFFFFFFFF;
+	posnFirst = 0xFFFFFFFF;
 	streamIdFirst = -1;
 	streamIdNext = -1;
 
@@ -1645,13 +1648,13 @@ int32 CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 		if(mspInst->ms_aInfoForModel[streamId].GetCdPosnAndSize(posn, size)){
 			if(posn < posnFirst){
 				// find first requested file in image
-				streamIdFirst = streamId;
 				posnFirst = posn;
+				streamIdFirst = streamId;
 			}
 			if(posn < posnNext && posn >= lastPosn){
 				// find first requested file after last read position
-				streamIdNext = streamId;
 				posnNext = posn;
+				streamIdNext = streamId;
 			}
 		}else{
 			// empty file
@@ -1661,7 +1664,7 @@ int32 CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 				ms_numPriorityRequests--;
 			}
 			si->RemoveFromList();
-			si->m_loadState = STREAMSTATE_LOADED;
+			si->m_loadState = GetRequestState(false);
 		}
 		si = next;
 	}
@@ -1713,9 +1716,9 @@ void CStreaming::RequestModelStream(int32 ch)
 	uint32 posn, size, unused;
 	int32 streamId;
 	int32 totalSize;
-	bool havePed;
 	int32 lastPosn;
 	uint32 imageOffset;
+	bool havePed;
 	int32 i;
 
 	lastPosn = CdStreamGetLastPosn();
@@ -1755,7 +1758,7 @@ void CStreaming::RequestModelStream(int32 ch)
 			size = 0;
 
 		// also stop at non-priority files
-		if(ms_numPriorityRequests != 0 && !mspInst->ms_aInfoForModel[streamId].IsPriority())
+		if(ms_numPriorityRequests != 0 && (mspInst->ms_aInfoForModel[streamId].m_flags & STREAMFLAGS_PRIORITY) == 0)
 			break;
 
 		// Can't load certain combinations of files together
@@ -1766,8 +1769,11 @@ void CStreaming::RequestModelStream(int32 ch)
 			if(mspInst->ms_aInfoForModel[STREAM_OFFSET_TXD + mi->GetTexListSlot()].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[STREAM_OFFSET_TXD + mi->GetTexListSlot()].m_loadState != STREAMSTATE_READING)
 				break;
 			int32 animId = mi->GetAnimFileIndex();
-			if(animId != -1 && mspInst->ms_aInfoForModel[STREAM_OFFSET_ANIM + animId].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[STREAM_OFFSET_ANIM + animId].m_loadState != STREAMSTATE_READING)
-				break;
+			if(animId != -1){
+				animId += STREAM_OFFSET_ANIM;
+				if(mspInst->ms_aInfoForModel[animId].m_loadState != STREAMSTATE_LOADED && mspInst->ms_aInfoForModel[animId].m_loadState != STREAMSTATE_READING)
+					break;
+			}
 		}else if(streamId >= STREAM_OFFSET_ANIM){
 			if(CCutsceneMgr::IsCutsceneProcessing() || mspInst->ms_aInfoForModel[MI_MALE01].m_loadState != STREAMSTATE_LOADED)
 				break;
@@ -2160,15 +2166,13 @@ void CStreaming::StreamZoneModels(const CVector &pos)
 	if(!HasModelLoaded(MI_TAXI_D))
 		RequestModel(MI_TAXI_D, STREAMFLAGS_DONT_REMOVE);
 
-	gangsToLoad = 0;
-	if(info.gangPedThreshold[0] != info.copPedThreshold)
-		gangsToLoad = 1;
+	gangsToLoad = info.gangPedThreshold[0] != info.copPedThreshold;
+	gangCarsToLoad = 0;
 	for(i = 1; i < NUM_GANGS; i++)
 		if(info.gangPedThreshold[i] != info.gangPedThreshold[i - 1])
 			gangsToLoad |= 1 << i;
-	gangCarsToLoad = 0;
 	if(info.gangThreshold[0] != info.copThreshold)
-		gangCarsToLoad = 1;
+		gangCarsToLoad |= 1;
 	for(i = 1; i < NUM_GANGS; i++)
 		if(info.gangThreshold[i] != info.gangThreshold[i - 1])
 			gangCarsToLoad |= 1 << i;

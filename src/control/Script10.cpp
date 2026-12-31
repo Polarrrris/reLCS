@@ -77,6 +77,15 @@ extern uint8 gClockEventHour, gClockEventMinute;	// Hud.cpp
 
 #define METERS_PER_SECOND_TO_GAME_SPEED 0.02f
 
+static inline void PrintNowIfSubtitles(CRunningScript *script, uint16 *text, bool afterFade)
+{
+	script->CollectParameters(&script->m_nIp, 2);
+	if(CMenuManager::m_PrefsShowSubtitles)
+		CMessages::AddMessageJumpQ(text, ScriptParams[0], ScriptParams[1], afterFade, true);
+	else
+		CMessages::AddToPreviousBriefArray(text, -1, -1, -1, -1, -1, -1, nil);
+}
+
 //@@1600
 int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 {
@@ -195,21 +204,13 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	case COMMAND_PRINT_NOW_IF_SUBTITLES:
 	{
 		text = GetTextByKeyFromScript();
-		CollectParameters(&m_nIp, 2);
-		if(CMenuManager::m_PrefsShowSubtitles)
-			CMessages::AddMessageJumpQ(text, ScriptParams[0], ScriptParams[1], false, true);
-		else
-			CMessages::AddToPreviousBriefArray(text, -1, -1, -1, -1, -1, -1, nil);
+		PrintNowIfSubtitles(this, text, false);
 		return 0;
 	}
 	case COMMAND_PRINT_NOW_IF_SUBTITLES_AFTER_FADE:
 	{
 		text = GetTextByKeyFromScript();
-		CollectParameters(&m_nIp, 2);
-		if(CMenuManager::m_PrefsShowSubtitles)
-			CMessages::AddMessageJumpQ(text, ScriptParams[0], ScriptParams[1], true, true);
-		else
-			CMessages::AddToPreviousBriefArray(text, -1, -1, -1, -1, -1, -1, nil);
+		PrintNowIfSubtitles(this, text, true);
 		return 0;
 	}
 	case COMMAND_PRINT_NOW_NO_BRIEF:

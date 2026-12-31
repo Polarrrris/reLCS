@@ -12,6 +12,7 @@ class cHSV;
 class CRGBA { public:
 	uint8 r, g, b, a;
 	CRGBA() {}
+	explicit CRGBA(uint32 rgba) { r = rgba >> 24; g = rgba >> 16; b = rgba >> 8; a = rgba; }
 	~CRGBA() {}	// proven by the stack: a variable is in memory from its declaration on (CRadar::DrawBlips, CMenuManager::DrawBox)
 	CRGBA(uint8 red, uint8 green, uint8 blue, uint8 alpha);
 	CRGBA &operator=(const CRGBA &other) { r = other.r; g = other.g; b = other.b; a = other.a; return *this; }

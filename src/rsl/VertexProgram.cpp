@@ -114,7 +114,6 @@ cStageList::Add(void *code, void *codeEnd, uint32 dataSize, void **functions, co
 void
 cStageList::SetLit(bool basicLoaded)
 {
-	sEntry *entries = m_entries;
 	uint32 address = (uint32)m_pVertexProgram;
 	uint32 offset = (0x400 - address) >> 1;
 	m_chain.m_first.m_tags[m_chain.m_first.m_data].vif[0] = 0x03000000 | address;	// VIF: base
@@ -129,16 +128,16 @@ cStageList::SetLit(bool basicLoaded)
 	}
 	m_links = new sDmaLink[m_stages.size()];
 	sDmaLink *link = m_links;
-	sEntry *entry = entries;
+	sEntry *entry = m_entries;
 	sStage::iterator end(m_stages.end());
 	for(sStage::iterator stage(m_stages.begin()); !(stage == end); ++stage, link++){
 		if(stage.p == m_stages.begin()){
 			if(!basicLoaded){
-				link->SetCall(stage->key->list);
+				link->SetCall(stage->key->GetList());
 				m_chain.Add(link);
 			}
 		}else{
-			link->SetCall(stage->key->list);
+			link->SetCall(stage->key->GetList());
 			m_chain.Add(link);
 		}
 		if(stage->hasRoutines == true){
@@ -152,7 +151,7 @@ cStageList::SetLit(bool basicLoaded)
 			entry++;
 		}
 	}
-	m_chain.m_last.SetData(entries, 4, 0x01000101, VIF_UNPACK(4, &vuDataStages));
+	m_chain.m_last.SetData(m_entries, 4, 0x01000101, VIF_UNPACK(4, &vuDataStages));
 	m_chain.m_last.m_tags[m_chain.m_last.m_link].vif[0] = 0;
 	m_chain.m_last.m_tags[m_chain.m_last.m_link].vif[1] = 0x14000000 | VU_ADDRESS(&vuStart);	// VIF: run
 }
@@ -237,46 +236,53 @@ sDmaLink::SetEnd()
 }
 
 // Where the streams of a batch lie in the buffer of the vector unit. Drawing in parts uses single buffers at the beginning of its memory
-void
+uint32
 cVertexFormat::Create(void *program, int32 format, int32 inParts)	// 0x1BA000
 {
 	uint32 address = (uint32)program;
-	uint32 bits, size, stream;
-	uint32 next, bit;
-	uint32 *streams = &commands[4];
+	uint32 stream;
 	if(inParts){
-		next = address + 1;
-		size = 0;
-		for(bits = format; bits; bits >>= 1)
+		uint32 start = address + 1;
+		uint32 space = 0x3F5 - address;
+		uint32 size = 0;
+		uint32 bits = format;
+		for(; bits; bits >>= 1)
 			size += bits & 1;
-		numVertices = (0x3F5 - address) / (size + 6) & ~1;
-		streams = &commands[4];
-		for(stream = 0, bit = 1; stream < 6; stream++, bit <<= 1, streams++){
+		size += 6;
+		numVertices = space / size & ~1;
+		uint32 next = start;
+		uint32 *streams = &commands[4];
+		bits = 1;
+		for(stream = 0; stream < 6; stream++, bits <<= 1, streams++){
 			*streams = 1;
-			if(format & bit){
+			if(format & bits){
 				*streams = next;
 				next += numVertices;
 			}
 		}
 		uint32 offset = (0x400 - next) >> 1;
 		commands[11] = 4;		// 0x2C
+		commands[10] = 0;		// 0x28
+		unk_34 = next;
+		unk_38 = offset;
 		commands[0] = next | 0x03000000;	// VIF: base
 		commands[1] = offset | 0x02000000;	// offset
 		commands[3] = VIF_UNPACK(2, &vuDataFormat);
-		commands[10] = 0;		// 0x28
 		commands[2] = 0;
-		unk_34 = next;
-		unk_38 = offset;
 	}else{
 		uint32 offset = (0x400 - address) >> 1;
-		size = 0;
-		for(bits = format; bits; bits >>= 1)
+		uint32 size = 0;
+		uint32 bits = format;
+		for(; bits; bits >>= 1)
 			size += bits & 1;
-		uint32 num = (offset - 2) / (size + 3);
-		next = 1;
-		for(stream = 0, bit = 1; stream < 6; stream++, bit <<= 1, streams++){
+		size += 3;
+		uint32 num = (offset - 2) / size;
+		uint32 next = 1;
+		uint32 *streams = &commands[4];
+		bits = 1;
+		for(stream = 0; stream < 6; stream++, bits <<= 1, streams++){
 			*streams = 1;
-			if(format & bit){
+			if(format & bits){
 				*streams = next;
 				next += num;
 			}
@@ -291,6 +297,7 @@ cVertexFormat::Create(void *program, int32 format, int32 inParts)	// 0x1BA000
 		unk_38 = offset;
 		commands[2] = 0;
 	}
+	return numVertices;
 }
 
 // cVu0Program
@@ -351,6 +358,29 @@ cProgramCode::Find(void *label)
 
 // cVuUpload: in blocks of 256 instructions
 
+// num: units of 16 bytes
+inline uint64
+DmaRef(void *address, uint32 num)
+{
+	return (uint64)(num | 0x30000000) | (uint64)(int32)address << 32;
+}
+// num: instructions, 0 means 256
+inline uint32
+VifProgram(uint32 address, uint32 num)
+{
+	uint32 code = address | 0x4A000000;
+	return num << 16 | code;
+}
+struct sVuUploadTag {
+	uint64 dma;
+	uint32 vif0, vif1;
+	void Set(uint64 d, uint32 a, uint32 b)
+	{
+		dma = d;
+		vif0 = a;
+		vif1 = b;
+	}
+};
 
 cVuUpload::cVuUpload(void *start, void *end, uint32 address, int32 isEnd)
 {
@@ -363,20 +393,21 @@ cVuUpload::cVuUpload(void *start, void *end, uint32 address, int32 isEnd)
 	list = new uint64[(num + 1) * 2];
 	for(uint32 i = 0; i < num; i++){
 		uint8 *to = (uint8*)end;
-		if((uint32)(to - from) > 0x800)
-			to = from + 0x800;
+		if(to - from > 0x800u){
+			to = from;
+			to += 0x800;
+		}
 		uint32 bytes = to - from;
-		uint64 *tag = &list[i * 2];
-		tag[0] = (uint64)(int32)from << 32 | (bytes >> 4 | 0x30000000);	// DMA: ref
-		((uint32*)tag)[3] = (bytes >> 3 & 0xFF) << 16 | (address | 0x4A000000);	// VIF: program, 0 means 256
-		((uint32*)tag)[2] = 0;
+		uint32 code = VifProgram(address, bytes >> 3 & 0xFF);
+		((sVuUploadTag*)list)[i].Set(DmaRef(from, bytes >> 4), 0, code);
 		address += bytes >> 3;
 		from = to;
 	}
-	uint64 *tag = &list[num * 2];
-	tag[0] = isEnd ? 0x70000000 : 0x60000000;	// end or ret
-	((uint32*)tag)[3] = 0;
-	((uint32*)tag)[2] = 0;
+	if(!isEnd){ // ret
+		((sVuUploadTag*)list)[num].Set(0x60000000, 0, 0);
+	} else {  // end
+		((sVuUploadTag*)list)[num].Set(0x70000000, 0, 0);
+	}
 }
 
 cVuUpload::~cVuUpload()

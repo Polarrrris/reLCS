@@ -19,12 +19,11 @@ void WaitForVU1();
 extern int32 gVideoMemoryStart;
 extern "C" float atan2f(float, float);
 
-inline CRGBA MakeColour(uint32 rgba) { CRGBA c; c.r = rgba >> 24; c.g = rgba >> 16; c.b = rgba >> 8; c.a = rgba; return c; }
-
 struct sGsRegister { uint64 value, reg; };
 struct sGsList { uint64 dma; uint32 vif0, vif1; uint64 gif, regs; sGsRegister data[1]; };	// DMA tag with the code DIRECT, GIF tag A+D
 
 inline uint64 PackXY(uint32 x, uint32 y) { return (uint64)y << 16 | (uint64)x; }
+inline uint64 PackXYZ(uint32 x, uint32 y, uint32 z) { return (uint64)z << 32 | (uint64)y << 16 | (uint64)x; }
 inline uint64 PackColour(uint8 r, uint8 g, uint8 b) { return (uint64)r | ((uint64)b << 16 | (uint64)g << 8); }
 inline uint64 PackGifTag(uint32 num, uint32 eop, uint32 numRegs = 1) { return (uint64)num | (uint64)numRegs << 60 | (uint64)eop << 15; }
 
@@ -38,6 +37,7 @@ static void DrawRectangle(const sDisplayRect *source, const sDisplayRect *dest, 
 void
 DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, float shiftY)	// 0x1D17D8
 {
+	uint32 logWidth = 0, logHeight = 0;
 	colour.r = 255 - colour.r;
 	colour.g = 255 - colour.g;
 	colour.b = 255 - colour.b;
@@ -48,19 +48,21 @@ DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, f
 	uint32 depth = GetScreenX() << 11;
 	uint32 depthFormat = GetDepthFormat();
 	uint32 size = 1 << logSize;
-	uint32 address = ((uint32)0x400000 - ((format == 2 ? 2 : 4) << (logSize * 2))) >> 2;	// at the end of the memory of the GS
+	uint32 pixelSize = format == 2 ? 2 : 4;
+	uint32 address = (0x400000 - (pixelSize << (logSize * 2))) >> 2; // at the end of the memory of the GS
 	SetFrameBuffer(1, address, size, size, format, 0);
 	SetZBuffer(1, depth, depthFormat, 1);
 
 	sDisplayRect source, dest;
-	uint32 logWidth, logHeight;
-	for(logWidth = 0; (uint32)(1 << logWidth) < width; logWidth++);
-	for(logHeight = 0; (uint32)(1 << logHeight) < height; logHeight++);
+	while ((uint32)(1 << logWidth) < width)
+		logWidth++;
+	while ((uint32)(1 << logHeight) < height)
+		logHeight++;
 	SetTextureInMemory(1, pictureFormat, width >> 6, logWidth, logHeight, false, picture);
 	SetTextureFunction(1, 0);
 	SetGSRegister(GS_XYOFFSET_2, 0);
 	SetGSRegister(GS_TEST_2, 0x30003);
-	SetGSRegister(GS_SCISSOR_2, (uint64)(uint32)(1 << logSize) << 16 | (uint64)(uint32)(1 << logSize) << 48);
+	SetGSRegister(GS_SCISSOR_2, (uint64)(uint32)(1 << logSize) << 48 | (uint64)(uint32)(1 << logSize) << 16);
 	FlushState();
 	source.x = 0.0f;
 	source.y = 0.0f;
@@ -68,27 +70,28 @@ DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, f
 	source.h = height;
 	dest.x = 0.0f;
 	dest.y = 0.0f;
-	dest.w = dest.h = (float)(1 << logSize);
-	DrawRectangle(&source, &dest, 0, 0, 0x31C, MakeColour(0xFFFFFFFF));
+	dest.w = 1 << logSize;
+	dest.h = 1 << logSize;
+	DrawRectangle(&source, &dest, 0, 0, 0x31C, CRGBA(0xFFFFFFFF));
 
 	SetFrameBuffer(1, picture, width, height, pictureFormat, 0);
 	SetTextureInMemory(1, format, 1 << (logSize - 6), logSize, logSize, false, address);
 	uint64 scissor = (uint64)height << 48 | (uint64)width << 16;
 	SetGSRegister(GS_SCISSOR_2, scissor);
-	SetGSRegister(GS_ALPHA_2, PackAlpha(0, 1, 2, 1, (uint32)alpha >> 1));	// picture + (copy - picture) * alpha
+	SetGSRegister(GS_ALPHA_2, PackAlpha(0, 1, 2, 1, (uint32)alpha >> 1)); // picture + (copy - picture) * alpha
 	FlushState();
 	source.x = shiftX;
-	DrawRectangle(&dest, &source, 0, 0, 0x35C, MakeColour(0xFFFFFFFF));
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, CRGBA(0xFFFFFFFF));
 	source.x = shiftX;
 	source.y = shiftY;
-	DrawRectangle(&dest, &source, 0, 0, 0x35C, MakeColour(0xFFFFFFFF));
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, CRGBA(0xFFFFFFFF));
 	source.y = shiftY;
 	source.x = 0.0f;
-	DrawRectangle(&dest, &source, 0, 0, 0x35C, MakeColour(0xFFFFFFFF));
+	DrawRectangle(&dest, &source, 0, 0, 0x35C, CRGBA(0xFFFFFFFF));
 	source.x = 0.0f;
-	SetGSRegister(GS_ALPHA_2, PackAlpha(0, 2, 2, 1, 0x80));	// picture + copy * 1.0
-	FlushState();
 	source.y = 0.0f;
+	SetGSRegister(GS_ALPHA_2, PackAlpha(0, 2, 2, 1, 0x80)); // picture + copy * 1.0
+	FlushState();
 	DrawRectangle(&dest, &source, 0, 0, 0x35C, colour);
 
 	SetZBuffer(1, depth, depthFormat, 0);
@@ -242,18 +245,16 @@ DrawLastPicture(CRGBA colour)	// 0x272348
 	uint32 y1 = top << 4;
 	uint32 y2 = (top + height) << 4;
 	uint32 v2 = (height << 4) + 8;
-	uint32 x = left << 4;
 	uint64 rgba = PackColour(r, g, b);
 	uint32 u = 8;
-	for(uint32 i = 0; i <= numStrips; i++){
+	for(uint32 i = 0; i <= numStrips; i++, u += 32 << 4){
+		uint32 x = (left + i * 32) << 4;
 		p[i * 6 + 0].reg = GS_UV;	p[i * 6 + 0].value = PackXY(u, v1);
 		p[i * 6 + 1].reg = GS_RGBAQ;	p[i * 6 + 1].value = rgba;
 		p[i * 6 + 2].reg = GS_XYZ2;	p[i * 6 + 2].value = PackXY(x, y1);
 		p[i * 6 + 3].reg = GS_UV;	p[i * 6 + 3].value = PackXY(u, v2);
 		p[i * 6 + 4].reg = GS_RGBAQ;	p[i * 6 + 4].value = rgba;
 		p[i * 6 + 5].reg = GS_XYZ2;	p[i * 6 + 5].value = PackXY(x, y2);
-		x += 32 << 4;
-		u += 32 << 4;
 	}
 	SetZBuffer(0, depth << 11, depthFormat, 0);
 	SetGSRegister(GS_TEST_1, 0x50003);
@@ -288,12 +289,22 @@ static int32 gSoftenBottom = 32;	// 3D74A0
 static int32 gSoftenU = 15;		// 3D74A4
 static int32 gSoftenV = 15;		// 3D74A8
 
+inline uint8 GetGSRed(const CRGBA &c) { return GS_COLOUR(c.r); }
+inline uint8 GetGSGreen(const CRGBA &c) { return GS_COLOUR(c.g); }
+inline uint8 GetGSBlue(const CRGBA &c) { return GS_COLOUR(c.b); }
+
+inline void GetScreenOrigin(int32 width, int32 height, int32 &left, int32 &top)
+{
+	left = 0x800 - (width >> 1);
+	top = 0x800 - (height >> 1);
+}
+
 // Draws the picture over itself, moved by nearly a pixel and stretched by one or two: with the filter that softens it
 void
 SoftenPicture(CRGBA colour)	// 0x2BA280
 {
 	uint32 logWidth = 0, logHeight = 0;
-	uint32 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1;
+	uint32 r = GetGSRed(colour), g = GetGSGreen(colour), b = GetGSBlue(colour);
 	int32 source = GetDrawnPictureAddress();
 	GetDrawnPictureAddress();
 	int32 width = GetScreenWidth();
@@ -323,8 +334,8 @@ SoftenPicture(CRGBA colour)	// 0x2BA280
 	list->vif1 = direct;
 	list->gif = PackGifTag(num, 1);
 	list->regs = 0xE;
-	int32 left = 0x800 - (width >> 1);
-	int32 top = 0x800 - (height >> 1);
+	int32 left, top;
+	GetScreenOrigin(width, height, left, top);
 	sGsRegister *p = list->data;
 	float step = 512.0f;
 	step += (float)gSoftenStretch / (float)numStrips;
@@ -339,10 +350,10 @@ SoftenPicture(CRGBA colour)	// 0x2BA280
 		uint32 iu = (int32)u;
 		p[0].reg = GS_UV;	p[0].value = PackXY(iu, v1);
 		p[1].reg = GS_RGBAQ;	p[1].value = rgba;
-		p[2].reg = GS_XYZ2;	p[2].value = PackXY(x, y1) | (uint64)1 << 32;
+		p[2].reg = GS_XYZ2;	p[2].value = PackXYZ(x, y1, 1);
 		p[3].reg = GS_UV;	p[3].value = PackXY(iu, v2);
 		p[4].reg = GS_RGBAQ;	p[4].value = rgba;
-		p[5].reg = GS_XYZ2;	p[5].value = PackXY(x, y2) | (uint64)1 << 32;
+		p[5].reg = GS_XYZ2;	p[5].value = PackXYZ(x, y2, 1);
 		x += 32 << 4;
 		u += step;
 		p += 6;

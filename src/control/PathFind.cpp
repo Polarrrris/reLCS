@@ -36,10 +36,11 @@ static int32 RandomIndex(int32 n);
 
 void CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVector target, CPathNode **nodes, int16 *pNumNodes, int16 maxNumNodes, CVehicle *vehicle, float *pDist, float distLimit, int32 targetNodeId)
 {
-	int32 i;
-	int32 numNodesToBeCleared = 0;
+	int32 numNodesToBeCleared;
 	int32 targetNode;
 	int16 numNodesProcessed = 0;
+	numNodesToBeCleared = 0;
+	int32 i;
 
 	if(targetNodeId < 0)
 		targetNode = FindNodeClosestToCoors(target, type, distLimit, false, false, false, false);
@@ -100,9 +101,8 @@ void CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVect
 
 		if(!foundStart){
 			int16 j;
-			for(j = 0; j < NUM_SEARCHNODES; j++)
-				if(m_searchNodes[j].GetNext())
-					break;
+			for(j = 0; m_searchNodes[j].GetNext() == nil && j < NUM_SEARCHNODES; j++)
+				;
 			if(j == NUM_SEARCHNODES){	// nothing left to look at; the original goes on for ever then
 				char message[80];
 				debug(message, "NodesProc:%d (peds:%d cars:%d)", numNodesProcessed, m_numPedPathNodes, m_numCarPathNodes);
@@ -316,6 +316,7 @@ bool CPathFind::GenerateCarCreationCoors(float x, float y, float dirX, float dir
 bool CPathFind::GeneratePedCreationCoors(float x, float y, float minDist, float maxDist, float minDistOffScreen, float maxDistOffScreen, CVector *pPosition, int32 *pNode1, int32 *pNode2, float *pPositionBetweenNodes, CMatrix *camMatrix)
 {
 	CVector pos;
+	int32 node2, node1, i;
 
 	if(m_numPedPathNodes == 0)
 		return false;
@@ -337,11 +338,11 @@ bool CPathFind::GeneratePedCreationCoors(float x, float y, float minDist, float 
 	centre.y = y;
 	float maxNodeDist = maxDist + 30.0f;
 	int32 numNodes = Min(numPedNodesInRange, 150u);
-	for(int32 i = 0; i < numNodes; i++){
+	for(i = 0; i < numNodes; i++){
 		pedNodeCounter++;
 		if(pedNodeCounter >= numPedNodesInRange)
 			pedNodeCounter = 0;
-		int32 node1 = aPedNodesInRange[pedNodeCounter];
+		node1 = aPedNodesInRange[pedNodeCounter];
 		CVector2D nodePos1;
 		m_pathNodes[node1].GetPosition2D(nodePos1);
 		float dist1 = (nodePos1 - centre).Magnitude();
@@ -353,12 +354,12 @@ bool CPathFind::GeneratePedCreationCoors(float x, float y, float minDist, float 
 				int32 link = m_pathNodes[node1].firstLink + j;
 				if(ConnectionCrossesRoad(link))
 					continue;
-				int32 node2 = ConnectedNode(link);
+				node2 = ConnectedNode(link);
 				if(m_pathNodes[node1].bDisabled || m_pathNodes[node2].bDisabled)
 					continue;
 				CVector2D nodePos2;
-		m_pathNodes[node2].GetPosition2D(nodePos2);
-		float dist2 = (nodePos2 - centre).Magnitude();
+				m_pathNodes[node2].GetPosition2D(nodePos2);
+				float dist2 = (nodePos2 - centre).Magnitude();
 				if((dist1 < maxDist || dist2 < maxDist) && (dist1 > minDistOffScreen || dist2 > minDistOffScreen)){
 					for(int32 k = 0; k < 5; k++){
 						float f2 = (CGeneral::GetRandomNumber() & 0xFF) / 256.0f;
@@ -370,10 +371,17 @@ bool CPathFind::GeneratePedCreationCoors(float x, float y, float minDist, float 
 						pos = f1 * pos1 + f2 * pos2;
 						float dist = sqrtf(SQR(pos.x - x) + SQR(pos.y - y));
 						bool visible;
-						if(camMatrix)
-							visible = TheCamera.IsSphereVisible(pos, 2.0f, camMatrix);
-						else
-							visible = TheCamera.IsSphereVisible(pos, 2.0f);
+						if(camMatrix){
+							if(TheCamera.IsSphereVisible(pos, 2.0f, camMatrix))
+								visible = true;
+							else
+								visible = false;
+						}else{
+							if(TheCamera.IsSphereVisible(pos, 2.0f))
+								visible = true;
+							else
+								visible = false;
+						}
 						if(visible && (minDist < dist && dist < maxDist) ||
 						   !visible && (minDistOffScreen < dist && dist < maxDistOffScreen)){
 							*pNode1 = node1;

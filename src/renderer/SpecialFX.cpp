@@ -625,6 +625,9 @@ CBrightLights::Render()
 		uint8 r, g, b, a;
 		float flicker = (CGeneral::GetRandomNumber() & 0xFF) * 0.2f;
 		switch(aBrightLights[i].m_type){
+		case BRIGHTLIGHT_TRAFFIC_RED:
+			r = 255; g = flicker; b = flicker;
+			break;
 		case BRIGHTLIGHT_TRAFFIC_GREEN:
 			r = flicker; g = 255; b = flicker;
 			break;
@@ -637,7 +640,6 @@ CBrightLights::Render()
 		case BRIGHTLIGHT_FRONT_TALL:
 			r = g = b = 255;
 			break;
-		case BRIGHTLIGHT_TRAFFIC_RED:
 		case BRIGHTLIGHT_REAR_LONG:
 		case BRIGHTLIGHT_REAR_SMALL:
 		case BRIGHTLIGHT_REAR_BIG:

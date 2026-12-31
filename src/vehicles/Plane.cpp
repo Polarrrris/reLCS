@@ -36,12 +36,11 @@ CPlane::CPlane(int32 id, uint8 CreatedBy)
 	m_fAirResistance = 0.9994f;
 	m_fElasticity = 0.05f;
 
-	bUsesCollision = true;
-	m_bHasBeenHit = false;
-
-	SetStatus(STATUS_PLANE);
 	bInfiniteMass = true;
+	SetUsesCollision(true);
 	m_phy_flagA08 = true;
+	m_bHasBeenHit = false;
+	SetStatus(STATUS_PLANE);
 	m_level = 0;
 }
 

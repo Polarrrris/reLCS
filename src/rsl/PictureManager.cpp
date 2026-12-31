@@ -12,7 +12,7 @@
 #define GS_CSR REG64(0x12001000)
 
 enum { VIDEO_NTSC = 2, VIDEO_PAL = 3, VIDEO_480P = 0x50 };
-enum { CLEAR_DEPTH = 1, CLEAR_COLOUR = 2, CLEAR_BOTH = 3 };
+enum { CLEAR_NONE = 0, CLEAR_DEPTH = 1, CLEAR_COLOUR = 2, CLEAR_BOTH = 3 };
 
 struct sDispFb { uint32 page : 9, width : 6, format : 5, : 12, x : 11, y : 11, : 10; };
 struct sDisplay { uint32 x : 12, y : 11, scaleX : 4, scaleY : 2, : 3, width : 12, height : 11, : 9; };
@@ -50,8 +50,8 @@ struct sGifTag { uint64 loop : 15, eop : 1, : 30, prim : 1, primValue : 11, mode
 struct sDrawEnvironment { sGifTag tag; sGsRegister frame, zbuf, offset, scissor, primMode, clamp, dither, test, ditherMatrix, frame2, zbuf2, offset2, scissor2, test2; };	// 0xF0
 struct sClearRegisters { sGsRegister test, zbuf, frame, offset, dither, scissor; };
 struct sCopyRegisters { sGsRegister offset, test, zbuf, frame, dither, scissor, tex1, tex0, texFlush, clamp, ditherMatrix; };
-struct sClearStrips { uint64 tag; uint32 regs, numStrips; int32 colour[4]; int32 from[4]; int32 step[4]; };	// 0x40
-struct sCopyStrips { uint64 tag; uint32 regs, numStrips; int32 colour[4]; int32 uv0[4], xy0[4], uv1[4], xy1[4]; };	// 0x60; uv: s as a float, t in 1/16
+struct sClearStrips { uint32 tag[2]; uint32 regs, numStrips; int32 colour[4]; int32 from[4]; int32 step[4]; };	// 0x40
+struct sCopyStrips { uint32 tag[2]; uint32 regs, numStrips; int32 colour[4]; int32 uv0[4], xy0[4], uv1[4], xy1[4]; };	// 0x60; uv: s as a float, t in 1/16
 struct sPictureLists {	// 0x3C bytes, for each picture; pairs: first and last tag of a chain
 	sDrawEnvironment *drawEnvironment;	// 0x00
 	void *copyClear, *copyClearEnd;		// 0x04
@@ -195,7 +195,7 @@ CopyContext(sDrawEnvironment *e)	// 0x2D8648
 static void
 SetDrawEnvironment(sDrawEnvironment *e, int16 page, int16 format, int16 width, int16 height, int16 depthPage, int16 depthFormat)	// 0x2D86A0
 {
-	memset(&e->tag, 0, sizeof(e->tag));
+	*(uint128*)&e->tag = 0;
 	e->tag.loop = 14;
 	e->tag.eop = 1;
 	e->tag.numRegs = 1;
@@ -274,12 +274,11 @@ SetClearLists(sScreen *s, int32 what)	// 0x2D8B60
 	int32 halfPages = GetNumPages(s->m_width, s->m_height, s->m_format) >> 1;
 	int32 numStrips = s->m_width >> 6;
 	int32 height = s->m_height;
+	sClearStrips *strips = gPictureLists[s->m_picture].clearStrips;
+	sClearRegisters *r = gPictureLists[s->m_picture].clearRegisters;
+	sClearStrips *strips2 = gPictureLists[s->m_picture].clearStrips2;
 	int32 page = s->m_page[s->m_picture ^ 1];
 	bool odd;
-	sPictureLists *lists = &gPictureLists[s->m_picture];
-	sClearStrips *strips = lists->clearStrips;
-	sClearStrips *strips2 = lists->clearStrips2;
-	sClearRegisters *r = lists->clearRegisters;
 	strips->colour[0] = 0;
 	strips->colour[1] = 0;
 	strips->colour[2] = 0;
@@ -289,28 +288,30 @@ SetClearLists(sScreen *s, int32 what)	// 0x2D8B60
 	if(s->m_format & 2)
 		*(uint32*)s->m_clearColour &= 0xFFF8F8F8;
 
-	switch(what){
+	switch((uint32)what){
+	case CLEAR_NONE:
+		break;
 	case CLEAR_DEPTH:
 		// the lower half is cleared as depth, the upper half as colour in the same pass: twice as fast. Only when half of the height is a whole number of pages
-		odd = s->m_format & 2 || s->m_depthFormat & 2 ? (s->m_height & 0x7F) != 0 : (s->m_height & 0x3F) != 0;
+		odd = s->m_format & 2 || s->m_depthFormat & 2 ? s->m_height % 128 : s->m_height % 64;
 		if(odd){
-			r->zbuf.value = s->m_depthPage | (int64)s->m_depthFormat << 24;
 			height = s->m_height;
+			r->zbuf.value = s->m_depthPage | (int64)s->m_depthFormat << 24;
 			r->frame.value = page | (int64)(s->m_width >> 6) << 16 | (int64)s->m_format << 24 | 0xFFFFFFFF00000000;
 		}else{
-			r->zbuf.value = s->m_depthPage + halfDepthPages | (int64)s->m_depthFormat << 24;
 			height = s->m_height >> 1;
+			r->zbuf.value = s->m_depthPage + halfDepthPages | (int64)s->m_depthFormat << 24;
 			r->frame.value = s->m_depthPage | (int64)(s->m_width >> 6) << 16 | (int64)s->m_format << 24;
 		}
 		break;
 	case CLEAR_COLOUR:
-		odd = s->m_format & 2 || s->m_depthFormat & 2 ? (s->m_height & 0x7F) != 0 : (s->m_height & 0x3F) != 0;
+		odd = s->m_format & 2 || s->m_depthFormat & 2 ? s->m_height % 128 : s->m_height % 64;
 		if(odd){
 			height = s->m_height;
 			r->zbuf.value = s->m_depthPage | (int64)s->m_depthFormat << 24 | 1ULL << 32;
 		}else{
-			r->zbuf.value = page + halfPages | (int64)s->m_depthFormat << 24;
 			height = s->m_height >> 1;
+			r->zbuf.value = page + halfPages | (int64)s->m_depthFormat << 24;
 		}
 		r->frame.value = page | (int64)(s->m_width >> 6) << 16 | (int64)s->m_format << 24;
 		break;
@@ -337,7 +338,7 @@ SetClearLists(sScreen *s, int32 what)	// 0x2D8B60
 		r->test.value = 0x30000;
 		r->dither.value = 0;
 		r->scissor.value = (int64)(s->m_width - 1) << 16 | (int64)(s->m_height - 1) << 48;
-		strips->tag = 0x3003400000008001;
+		*(uint64*)strips->tag = 0x3003400000008001;
 		strips->numStrips = numStrips;
 		strips->step[0] = 0x200;
 		strips->step[1] = height << 4;

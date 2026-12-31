@@ -76,7 +76,6 @@ float fAirControlMaxTurnSpeed = 0.02f;
 float fSteerLimitMult = 4.0f;
 float fHeadLightRadius = 25.0f;
 float fTaxiLightRadius = 1.1f;
-extern float fCabbieLightOffset;	// -0.0, names ours
 CVector vecHeadLightColour(0.86f, 0.82f, 1.0f);
 CVector vecTaxiLightColour(1.0f, 1.0f, 0.5f);
 extern float fWheelspinOnGround, fWheelspinInAir, fWheelspinRise, fWheelspinDecay;
@@ -2988,6 +2987,8 @@ void
 CAutomobile::PreRender()
 {
 	CVector sirenPos1, sirenPos2, sirenPos;
+	uint8 r1, g1, b1;
+	uint8 r2, g2, b2;
 
 	if(CEntity::GetModelIndex() == MI_FIRETRUCK)
 		FireTruckControl();
@@ -3086,7 +3087,7 @@ CAutomobile::PreRender()
 						CVector(0.0f, 0.0f, 0.0f));
 
 					if(m_aWheelTimer[i] > 0.0f)
-						CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].point,
+						CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].GetPoint(),
 							GetForward().x, GetForward().y,
 							(eSkidmarkType)m_aWheelSkidmarkType[i], &m_aWheelSkidmarkBloody[i]);
 					break;
@@ -3095,7 +3096,7 @@ CAutomobile::PreRender()
 					if(i == CARWHEEL_REAR_LEFT || i == CARWHEEL_REAR_RIGHT || rearSkidding){
 						// same as below
 
-						if(5.0f < Abs(fwdSpeed)){
+						if(5.0f < AbsRef(fwdSpeed)){
 							AddWheelDirtAndWater(m_aWheelColPoints[i], drawParticles);
 
 							CParticle::AddParticle(PARTICLE_RUBBER_SMOKE,
@@ -3104,14 +3105,14 @@ CAutomobile::PreRender()
 						}
 
 						if(m_aWheelTimer[i] > 0.0f)
-							CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].point,
+							CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].GetPoint(),
 								GetForward().x, GetForward().y,
 								(eSkidmarkType)m_aWheelSkidmarkType[i], &m_aWheelSkidmarkBloody[i]);
 					}
 					break;
 
 				case WHEEL_STATE_FIXED:
-					if(5.0f < Abs(fwdSpeed)){
+					if(5.0f < AbsRef(fwdSpeed)){
 						AddWheelDirtAndWater(m_aWheelColPoints[i], drawParticles);
 
 						CParticle::AddParticle(PARTICLE_RUBBER_SMOKE,
@@ -3120,16 +3121,16 @@ CAutomobile::PreRender()
 					}
 
 					if(m_aWheelTimer[i] > 0.0f)
-						CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].point,
+						CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].GetPoint(),
 							GetForward().x, GetForward().y,
 							(eSkidmarkType)m_aWheelSkidmarkType[i], &m_aWheelSkidmarkBloody[i]);
 					break;
 
 				default:
-					if(5.0f < Abs(fwdSpeed))
+					if(5.0f < AbsRef(fwdSpeed))
 						AddWheelDirtAndWater(m_aWheelColPoints[i], drawParticles);
 					if((m_aWheelSkidmarkBloody[i] || m_aWheelSkidmarkUnk[i]) && m_aWheelTimer[i] > 0.0f)
-						CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].point,
+						CSkidmarks::RegisterOne((uintptr)this + i, m_aWheelColPoints[i].GetPoint(),
 							GetForward().x, GetForward().y,
 							(eSkidmarkType)m_aWheelSkidmarkType[i], &m_aWheelSkidmarkBloody[i]);
 				}
@@ -3137,29 +3138,27 @@ CAutomobile::PreRender()
 				// Sparks for friction of burst wheels
 				if(Damage.GetWheelStatus(i) == WHEEL_STATUS_BURST && m_aSuspensionSpringRatioPrev[i] < 1.0f){
 					static float speedSq;
-					speedSq = m_vecMoveSpeed.MagnitudeSqr();
-					if(speedSq > 0.01f &&
-					   m_aWheelColPoints[i].GetSurfaceB() != SURFACE_GRASS &&
-					   m_aWheelColPoints[i].GetSurfaceB() != SURFACE_MUD_DRY &&
-					   m_aWheelColPoints[i].GetSurfaceB() != SURFACE_SAND &&
-					   m_aWheelColPoints[i].GetSurfaceB() != SURFACE_SAND_BEACH &&
-					   m_aWheelColPoints[i].GetSurfaceB() != SURFACE_WATER){
-						CVector frictionSpeed = m_vecMoveSpeed - DotProduct(m_vecMoveSpeed, m_aWheelColPoints[i].normal)*m_aWheelColPoints[i].normal;
-						CVector sparkPos = m_aWheelColPoints[i].GetPoint();
-						if(i == CARWHEEL_FRONT_LEFT || i == CARWHEEL_REAR_LEFT){
-							frictionSpeed -= 0.05f*GetRight();
-							sparkPos -= 0.15f*GetRight();
-						}else{
-							frictionSpeed += 0.05f*GetRight();
-							sparkPos += 0.15f*GetRight();
-						}
-						CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
+					speedSq = GetMoveSpeed().MagnitudeSqr();
+					if(speedSq > 0.01f){
+						uint8 surface = m_aWheelColPoints[i].GetSurfaceB();
+						if(surface != SURFACE_GRASS && surface != SURFACE_MUD_DRY && surface != SURFACE_SAND && surface != SURFACE_SAND_BEACH && surface != SURFACE_WATER){
+							CVector frictionSpeed = m_vecMoveSpeed - DotProduct(m_aWheelColPoints[i].normal, m_vecMoveSpeed)*m_aWheelColPoints[i].normal;
+							CVector sparkPos = m_aWheelColPoints[i].GetPoint();
+							if(i == CARWHEEL_FRONT_LEFT || i == CARWHEEL_REAR_LEFT){
+								frictionSpeed -= 0.05f*GetRight();
+								sparkPos -= 0.15f*GetRight();
+							}else{
+								frictionSpeed += 0.05f*GetRight();
+								sparkPos += 0.15f*GetRight();
+							}
+							CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
 
-						if(speedSq > 0.04f)
-							CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
-						if(speedSq > 0.16f){
-							CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
-							CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
+							if(speedSq > 0.04f)
+								CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
+							if(speedSq > 0.16f){
+								CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
+								CParticle::AddParticle(PARTICLE_SPARK_SMALL, m_aWheelColPoints[i].GetPoint(), 0.25f*frictionSpeed);
+							}
 						}
 					}
 				}
@@ -3249,18 +3248,18 @@ CAutomobile::PreRender()
 	// Rain on roof
 	if(!CCullZones::CamNoRain() && !CCullZones::PlayerNoRain() &&
 	   !CCullZones::CamNoRain() && !CCullZones::PlayerNoRain() &&
-	   Abs(fwdSpeed) < 20.0f && CWeather::Rain > 0.02f){
+	   AbsRef(fwdSpeed) < 20.0f && CWeather::Rain > 0.02f){
 		CColModel *colModel = GetColModel();
 		int32 numTriangles = colModel->numTriangles;
 
 		for(int32 i = 0; i < numTriangles; i++){
 			CVector p1, p2, p3;
-			CColTriangle *tri = &colModel->triangles[i];
+			CColTriangle *tri = colModel->triangles;
 			CompressedVector *verts = colModel->vertices;
 
-			GetVertex(verts, tri->a).Get(p1);
-			GetVertex(verts, tri->b).Get(p2);
-			GetVertex(verts, tri->c).Get(p3);
+			GetVertex(verts, tri[i].a).Get(p1);
+			GetVertex(verts, tri[i].b).Get(p2);
+			GetVertex(verts, tri[i].c).Get(p3);
 			CVector v1 = GetMatrix() * p1;
 			CVector v2 = GetMatrix() * p2;
 			CVector v3 = GetMatrix() * p3;
@@ -3285,15 +3284,14 @@ CAutomobile::PreRender()
 
 		if(exhaustPos != CVector(0.0f, 0.0f, 0.0f)){
 			CVector dir1, dir2;
-			dir1.z = 0.0f;
-			dir2.z = 0.0f;
+			dir1.z = dir2.z = 0.0f;
 			if(fwdSpeed < 10.0f){
 				float s = Sin(m_fSteerAngle);
 				float c = Cos(m_fSteerAngle);
 				CVector steerFwd = Multiply3x3(GetMatrix(), CVector(-s, c, 0.0f));
 				float r = CGeneral::GetRandomNumberInRange(-0.06f, -0.03f);
-				dir1.x = steerFwd.x * r;
-				dir1.y = steerFwd.y * r;
+				dir1.x = r * steerFwd.x;
+				dir1.y = r * steerFwd.y;
 			}else{
 				dir1.x = m_vecMoveSpeed.x;
 				dir1.y = m_vecMoveSpeed.y;
@@ -3310,7 +3308,7 @@ CAutomobile::PreRender()
 
 			static float fumesLimit = 2.0f;
 			float gas = m_fGasPedal;
-			float fumes = CGeneral::GetRandomNumberInRange(1.0f, 3.0f)*(gas + 1.1f);
+			float fumes = (gas + 1.1f) * CGeneral::GetRandomNumberInRange(1.0f, 3.0f);
 			if(fumes > fumesLimit){
 				CParticle::AddParticle(PARTICLE_EXHAUST_FUMES, pos1, dir1);
 				if(pHandling->Flags & HANDLING_DBL_EXHAUST)
@@ -3335,8 +3333,6 @@ CAutomobile::PreRender()
 	case MI_POLICE:
 	case MI_ENFORCER:
 		if(m_bSirenOrAlarm){
-			uint8 r1, g1, b1;
-			uint8 r2, g2, b2;
 			uint8 r, g, b;
 
 			switch(GetModelIndex()){
@@ -3377,7 +3373,7 @@ CAutomobile::PreRender()
 				b = b2/6;
 			}
 
-			t = CTimer::GetTimeInMilliseconds() & 0x1FF; // 511
+			t &= 0x1FF; // 511
 			if(t < 100){
 				float r0 = r*0.01f;
 				r = r0*t;
@@ -3451,7 +3447,7 @@ CAutomobile::PreRender()
 
 	case MI_CABBIE:
 		if(bTaxiLight){
-			CVector pos = GetPosition() + GetUp()*0.9f + GetForward()*fCabbieLightOffset;
+			CVector pos = GetPosition() + GetUp()*0.9f + GetForward()*-0.0f;
 			CCoronas::RegisterCorona((uintptr)this + 17,
 				128, 128, 0, 255,
 				pos, 0.8f, 50.0f,
@@ -3538,10 +3534,11 @@ CAutomobile::PreRender()
 			alarmOff = true;
 	}
 	bool inRemote = false;	// name ours
-	if(this == FindPlayerVehicle())
+	if(FindPlayerVehicle() == this)
 		inRemote = CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle != nil;
 	if((bEngineOn && bLightsOn && m_bGarageTurnedLightsOff == 0 || alarmOn || alarmOff) && !inRemote){
 		CVector lightL, lightR, pos, lookVector, headLightPos, tailLightPos;
+		float intensity, size;
 
 		lookVector = GetPosition() - TheCamera.GetPosition();
 		float camDist = lookVector.Magnitude();
@@ -3572,8 +3569,8 @@ CAutomobile::PreRender()
 		   (TheCamera.Cams[TheCamera.ActiveCam].Mode != CCam::MODE_1STPERSON || this != FindPlayerVehicle())){
 			// In front of car
 			float front = -behindness;
-			float intensity = front*0.5f + 0.3f;
-			float size = front + 1.0f;
+			intensity = front*0.5f + 0.3f;
+			size = front + 1.0f;
 
 			if(behindness < -0.97f && camDist < 30.0f){
 				// Directly in front and not too far away
@@ -3662,8 +3659,8 @@ CAutomobile::PreRender()
 		// Taillight coronas
 		if(DotProduct(lightR-TheCamera.GetPosition(), GetForward()) > 0.0f){
 			// Behind car
-			float intensity = behindness*0.4f + 0.4f;
-			float size = (behindness + 1.0f)*0.5f;
+			intensity = behindness*0.4f + 0.4f;
+			size = (behindness + 1.0f)*0.5f;
 
 			if(m_fGasPedal < 0.0f){
 				// reversing
@@ -3734,9 +3731,9 @@ CAutomobile::PreRender()
 				invMag = 1.0f/Sqrt(invMag);
 			fwdX *= invMag;
 			fwdY *= invMag;
-			float f = headLightPos.y + 7.0f;
-			pos.x += f*fwdX;
-			pos.y += f*fwdY;
+			float f;
+			pos.x += (headLightPos.y + 7.0f)*fwdX;
+			pos.y += (headLightPos.y + 7.0f)*fwdY;
 			pos.z += 2.0f;
 			if(Damage.GetLightStatus(VEHLIGHT_FRONT_RIGHT) == LIGHT_STATUS_OK && Damage.GetLightStatus(VEHLIGHT_FRONT_LEFT) == LIGHT_STATUS_OK)
 				CShadows::StoreCarLightShadow(this, (uintptr)this + 22, gpShadowHeadLightsTex, &pos,
@@ -3776,6 +3773,7 @@ CAutomobile::PreRender()
 		}
 
 		if(this == FindPlayerVehicle() && !alarmOff){
+			CVector pos;
 			if(Damage.GetLightStatus(VEHLIGHT_FRONT_LEFT) == LIGHT_STATUS_OK ||
 			   Damage.GetLightStatus(VEHLIGHT_FRONT_RIGHT) == LIGHT_STATUS_OK){
 				if(FindPlayerVehicle()->GetMoveSpeed().x*FindPlayerVehicle()->GetMoveSpeed().x + FindPlayerVehicle()->GetMoveSpeed().y*FindPlayerVehicle()->GetMoveSpeed().y < SQR(0.45f))
@@ -3785,7 +3783,6 @@ CAutomobile::PreRender()
 					CPointLights::AddLight(CPointLights::LIGHT_DIRECTIONAL, GetPosition(), GetForward(), fHeadLightRadius,
 						vecHeadLightColour.x, vecHeadLightColour.y, vecHeadLightColour.z, CPointLights::FOG_NONE, false);
 			}
-			CVector pos;
 			pos = GetPosition() - 4.0f*GetForward();
 			if(Damage.GetLightStatus(VEHLIGHT_REAR_LEFT) == LIGHT_STATUS_OK ||
 			   Damage.GetLightStatus(VEHLIGHT_REAR_RIGHT) == LIGHT_STATUS_OK){
@@ -3877,7 +3874,8 @@ CAutomobile::PreRender()
 			waterZ = 0.0f;
 		if(groundZ < waterZ)
 			groundZ = waterZ;
-		int32 rnd = ceilf((m_aWheelSpeed[1]-0.15f*0.75f)*(int32)MaxF(16.0f-4.0f*CTimer::GetTimeStep(), 2.0f)/(0.22f-0.15f*0.75f));
+		int32 rnd = MaxF(16.0f-4.0f*CTimer::GetTimeStep(), 2.0f);
+		rnd = ceilf(rnd*(m_aWheelSpeed[1]-0.15f*0.75f)/(0.22f-0.15f*0.75f));
 		float radius = 10.0f;
 		if(GetModelIndex() == MI_RCGOBLIN || GetModelIndex() == MI_RCRAIDER)
 			radius = 3.0f;
@@ -3926,7 +3924,8 @@ CAutomobile::PreRender()
 			}
 		}else{
 			// tilt wheel depending oh how much it presses on ground
-			float groundOffset = m_fHeightAboveRoad + pos.z - 0.5f*mi->m_wheelScale;
+			float wheelScale = mi->m_wheelScale;
+				float groundOffset = pos.z + m_fHeightAboveRoad - 0.5f*wheelScale;
 			if(GetModelIndex() == MI_VOODOO)
 				groundOffset *= 0.6f;
 			mat.RotateY(Asin(MinF(MaxF(-groundOffset, -1.0f), 1.0f)));
@@ -3963,7 +3962,8 @@ CAutomobile::PreRender()
 			}
 		}else{
 			// tilt wheel depending oh how much it presses on ground
-			float groundOffset = m_fHeightAboveRoad + pos.z - 0.5f*mi->m_wheelScale;
+			float wheelScale = mi->m_wheelScale;
+				float groundOffset = pos.z + m_fHeightAboveRoad - 0.5f*wheelScale;
 			if(GetModelIndex() == MI_VOODOO)
 				groundOffset *= 0.6f;
 			mat.RotateY(Asin(MinF(MaxF(groundOffset, -1.0f), 1.0f)));
@@ -3992,7 +3992,8 @@ CAutomobile::PreRender()
 				mat.RotateY(-HALFPI);
 			}else{
 				// tilt wheel depending oh how much it presses on ground
-				float groundOffset = m_fHeightAboveRoad + pos.z - 0.5f*mi->m_wheelScale;
+				float wheelScale = mi->m_wheelScale;
+				float groundOffset = pos.z + m_fHeightAboveRoad - 0.5f*wheelScale;
 				if(GetModelIndex() == MI_VOODOO)
 					groundOffset *= 0.6f;
 				mat.RotateY(Asin(MinF(MaxF(-groundOffset, -1.0f), 1.0f)));
@@ -4022,7 +4023,8 @@ CAutomobile::PreRender()
 				mat.RotateY(HALFPI);
 			}else{
 				// tilt wheel depending oh how much it presses on ground
-				float groundOffset = m_fHeightAboveRoad + pos.z - 0.5f*mi->m_wheelScale;
+				float wheelScale = mi->m_wheelScale;
+				float groundOffset = pos.z + m_fHeightAboveRoad - 0.5f*wheelScale;
 				if(GetModelIndex() == MI_VOODOO)
 					groundOffset *= 0.6f;
 				mat.RotateY(Asin(MinF(MaxF(groundOffset, -1.0f), 1.0f)));
@@ -4157,7 +4159,8 @@ CAutomobile::PreRender()
 				}
 			}else{
 				// tilt wheel depending oh how much it presses on ground
-				float groundOffset = m_fHeightAboveRoad + pos.z - 0.5f*mi->m_wheelScale;
+				float wheelScale = mi->m_wheelScale;
+				float groundOffset = pos.z + m_fHeightAboveRoad - 0.5f*wheelScale;
 				if(GetModelIndex() == MI_VOODOO)
 					groundOffset *= 0.6f;
 				mat.RotateY(Asin(MinF(MaxF(-groundOffset, -1.0f), 1.0f)));
@@ -4196,7 +4199,8 @@ CAutomobile::PreRender()
 				}
 			}else{
 				// tilt wheel depending oh how much it presses on ground
-				float groundOffset = m_fHeightAboveRoad + pos.z - 0.5f*mi->m_wheelScale;
+				float wheelScale = mi->m_wheelScale;
+				float groundOffset = pos.z + m_fHeightAboveRoad - 0.5f*wheelScale;
 				if(GetModelIndex() == MI_VOODOO)
 					groundOffset *= 0.6f;
 				mat.RotateY(Asin(MinF(MaxF(groundOffset, -1.0f), 1.0f)));
@@ -4224,7 +4228,7 @@ CAutomobile::PreRender()
 				rotation = m_fPropellerRotation;
 			}else{
 				if(m_fPropellerRotation < 1.3f){
-					m_fPropellerRotation = MinF(m_fPropellerRotation+0.1f*CTimer::GetTimeStep(), 1.3f);
+					m_fPropellerRotation = Min(1.3f, m_fPropellerRotation+0.1f*CTimer::GetTimeStep());
 					rotation = m_fPropellerRotation;
 				}else{
 					float wave = Sin((CTimer::GetTimeInMilliseconds()%10000)/70.0f);
@@ -4237,7 +4241,7 @@ CAutomobile::PreRender()
 				rotation = m_fPropellerRotation;
 			}else{
 				if(m_fPropellerRotation > 0.0f){
-					m_fPropellerRotation = MaxF(m_fPropellerRotation-0.05f*CTimer::GetTimeStep(), 0.0f);
+					m_fPropellerRotation = Max(0.0f, m_fPropellerRotation-0.05f*CTimer::GetTimeStep());
 					rotation = m_fPropellerRotation;
 				}
 			}
@@ -5758,4 +5762,3 @@ CAutomobile::ProcessCarWheelPair(int32 leftWheel, int32 rightWheel, float steerA
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-float fCabbieLightOffset = -0.0f;

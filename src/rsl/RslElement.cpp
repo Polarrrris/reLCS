@@ -217,14 +217,19 @@ ElementRenderEnvironmentGeometry(RslElement *element)	// 0x2E8418, name ours
 	return element;
 }
 
+// A check of pointers that is empty in the finished game; only the loop around it is left
+#ifdef DEBUG
+void CheckPointer(void *pointer);
+#else
+static inline void CheckPointer(void *) {}
+#endif
+
 RslElement *
 ElementDefaultRenderCallBack(RslElement *element)
 {
-	{
-		RslGeometry *geometry = element->geometry;
-		for (int32 i = 0; i < geometry->materials.num; i++) // nothing is left of it but the counting
-			;
-	}
+	CheckPointer(&element->geometry);
+	for (int32 i = 0; i < element->geometry->materials.num; i++)
+		CheckPointer(element->geometry->materials.materials[i]);
 	RslGeometry *geometry = element->geometry;
 	sGeometryData *data = (sGeometryData *)geometry->boundingSphere;
 	RslSkin *skin = RslSkinGeometryGetSkin(geometry);

@@ -190,14 +190,15 @@ CBike::CBike(int32 id, uint8 CreatedBy)
 
 	m_nNumPassengers = 0;
 
-	m_bombType = CARBOMB_NONE;
-	bUnk5C0_3 = false;
-	m_pBombRigger = nil;
-
 	bIsVan = false;
 	bIsBig = false;
 	bIsBus = false;
 	bLowVehicle = false;
+
+	m_bombType = CARBOMB_NONE;
+	bUnk5C0_3 = false;
+	m_pBombRigger = nil;
+
 	bPedPhysics = false;
 
 	bLeanMatrixClean = false;
@@ -653,7 +654,7 @@ CBike::KnockOffRider(eWeaponType weapon, uint8 direction, CPed *ped, bool bGetBa
 	default:
 		switch(direction){
 		case 0:
-			ped->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.1f);
+			ped->SetMoveSpeed(0.0f, 0.0f, 0.1f);
 			anim = ANIM_STD_BIKE_FALLBACK;
 			if(m_vecMoveSpeed.MagnitudeSqr() < SQR(0.3f))
 				ped->ApplyMoveForce(-6.0f*GetForward() + 5.0f*GetUp());

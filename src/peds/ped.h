@@ -550,6 +550,7 @@ class CPed : public CPhysical { public:	// size 0x7F0 ok
 	void BuildPedLists();
 	bool OurPedCanSeeThisOne(CEntity *, bool = false);
 	void SortPeds(CPhysical **, int32, int32);
+	void SetMoveSpeed(float x, float y, float z) { m_vecMoveSpeed = CVector(x, y, z); }
 	void SetMoveState(eMoveState);
 	virtual void SetMoveAnim();
 	void StopNonPartialAnims();

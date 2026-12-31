@@ -1703,10 +1703,7 @@ CVehicle::BladeColSectorList(CPtrList &list, CColModel &rotorColModel, CMatrix &
 			int32 localDir = ped->GetLocalDirection(dir);
 			if(ped->m_attachedTo == nil){
 				ped->bIsStanding = false;
-				CVector force;
-				force.x = -5.0f * dir.x;
-				force.y = -5.0f * dir.y;
-				force.z = 5.0f;
+				CVector force(-5.0f * dir.x, -5.0f * dir.y, 5.0f);
 				ped->ApplyMoveForce(force);
 			}
 			ped->InflictDamage(this, WEAPONTYPE_RUNOVERBYCAR, 1000.0f, PEDPIECE_TORSO, localDir);
@@ -1730,7 +1727,7 @@ CVehicle::BladeColSectorList(CPtrList &list, CColModel &rotorColModel, CMatrix &
 				CVector tangentSpeed;
 				CVector colpos = CWorld::m_aTempColPts[i].point;
 				float axisDir = DotProduct(colpos - center, axis);
-				float colDir = DotProduct(colpos - center, CWorld::m_aTempColPts[i].normal);
+				float colDir = DotProduct(colpos - center, CWorld::m_aTempColPts[i].GetNormal());
 				if(2.0f * ROTOR_SEMI_THICKNESS < Abs(axisDir) && ROTOR_DISGUARD_MULT * Abs(colDir) < Abs(axisDir))
 					continue;
 				hadCollision = true;
@@ -1739,7 +1736,7 @@ CVehicle::BladeColSectorList(CPtrList &list, CColModel &rotorColModel, CMatrix &
 				tangentSpeed = CrossProduct(turnSpeed, tangentSpeed);
 				for(int16 j = 0; j < 4; j++){
 					CParticle::AddParticle(PARTICLE_SPARK_SMALL, colpos, 0.5f * (tangentSpeed + m_vecMoveSpeed));
-					CParticle::AddParticle(PARTICLE_SPARK, colpos, 0.1f * CWorld::m_aTempColPts[i].normal);
+					CParticle::AddParticle(PARTICLE_SPARK, colpos, 0.1f * CWorld::m_aTempColPts[i].GetNormal());
 				}
 				if(m_vehType == VEHICLE_TYPE_CAR){
 					CAutomobile *heli = (CAutomobile*)this;
@@ -1750,8 +1747,8 @@ CVehicle::BladeColSectorList(CPtrList &list, CColModel &rotorColModel, CMatrix &
 					}else if(heli->m_aWheelSpeed[1] < 0.075f && heli->m_aWheelSpeed[1] > 0.0f)
 						heli->m_aWheelSpeed[1] = -heli->m_aWheelSpeed[1];
 				}
-				float damageImpulse = damageMult * MaxF(impulse, ROTOR_DEFAULT_DAMAGE * m_fMass / 3000.0f);
-				SetDamagedPieceRecord(0, damageImpulse, entity, CWorld::m_aTempColPts[i].normal);
+				float damageImpulse = MaxF(impulse, ROTOR_DEFAULT_DAMAGE * m_fMass / 3000.0f) * damageMult;
+				SetDamagedPieceRecord(0, damageImpulse, entity, CWorld::m_aTempColPts[i].GetNormal());
 			}
 			if(hadCollision && !entity->IsPed())
 				DMAudio.ReportCollision(this, entity, SURFACE_CAR_PANEL, SURFACE_TARMAC, 50.0f, 0.09f);

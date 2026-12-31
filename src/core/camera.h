@@ -193,6 +193,7 @@ public:
 	void KeepTrackOfTheSpeed(const CVector &source, const CVector &target, const CVector &up, const float &alpha, const float &beta, const float &fov);
 	bool Using3rdPersonMouseCam();
 	bool GetWeaponFirstPersonOn();
+	void SetPlayerVelocity(float velocity) { m_fPlayerVelocity = velocity; }
 	bool IsTargetInWater(const CVector &camCoors);
 	void MakePedsCloseToCamVanish();
 	CVector GetFreeAimPositionAbovePlayer(CPed *ped);

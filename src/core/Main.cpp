@@ -1004,11 +1004,12 @@ bool GameCoreTick()
 	if(!gbStartNewGame && (FrontEndMenuManager.m_bWantToRestart == true || b_FoundRecentSavedGameWantToLoad == true))
 		return false;
 	SetLightsWithTimeOfDayColour();
+	bool on = true;	//! GUESS: a variable, because the 1 is kept over three calls
 	gMainHeap.PushMemId(18);
 	if(gbStartNewGame){
 		TheCamera.Fade(0.0f, FADE_OUT);
 		LoadSplash(GetRandomSplashScreen());
-		TheCamera.m_FadeTargetIsSplashScreen = true;
+		TheCamera.m_FadeTargetIsSplashScreen = on;
 		CDraw::FadeValue = 255;
 		gbStartNewGame = false;
 	}
@@ -1016,8 +1017,8 @@ bool GameCoreTick()
 		CMessages::DisplayAfterFade();
 		if(gMemoryStickLoadOK){
 			gMemoryStickLoadOK = false;
-			FrontEndMenuManager.m_bGameRestarted = true;
-			FrontEndMenuManager.m_bWantToRestart = true;
+			FrontEndMenuManager.m_bGameRestarted = on;
+			FrontEndMenuManager.m_bWantToRestart = on;
 		}
 	}
 	if(!gbMultiplayerSplashScreen){
@@ -1033,7 +1034,8 @@ bool GameCoreTick()
 			RenderScene();
 			RenderEffects();
 			RenderDebugShit();
-			if(TheCamera.m_mblur.BlurType == 0 || TheCamera.m_mblur.BlurType == 2){}	// nothing left of what Vice City does here
+			if(TheCamera.m_mblur.BlurType == 0 || TheCamera.m_mblur.BlurType == 2)
+				on = false;	//! GUESS: without effect; only the test is left in the machine code
 			TheCamera.RenderMotionBlur();
 			Render2dStuff();
 			if(FrontEndMenuManager.unk_152)
@@ -1206,15 +1208,17 @@ void Render2dStuff()
 	REPLAY(HudLayout(false);)
 }
 
-inline int32 ClampColour(int32 v) { return v < 0 ? 0 : MinC(255, v); }
+inline void ClampColour(int32 &v) { int32 r = 0; if(v >= 0) r = MinC(255, v); v = r; }
 void RenderMenus()
 {
 	if(!FrontEndMenuManager.m_bMenuActive)
 		return;
 	FrontEndMenuManager.ProcessMemoryCard();
 	int32 brightness = CMenuManager::m_PrefsBrightness - 288;
-	int32 alpha = ClampColour(brightness / 6);
-	int32 grey = ClampColour(brightness / 2 + 255);
+	int32 alpha = brightness / 6;
+	ClampColour(alpha);
+	int32 grey = brightness / 2 + 255;
+	ClampColour(grey);
 	if(alpha == 0 && grey < 255){
 		alpha = 255 - grey;
 		grey = 0;

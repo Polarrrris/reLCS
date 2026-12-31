@@ -35,7 +35,7 @@ class CPickup { public:
 	void ExtractAmmoFromPickup(CPlayerPed *player);
 	void GetRidOfObjects();
 	void GiveUsAPickUpObject(CObject **object, CObject **extraObject, int32 handle, int32 extraHandle);
-	void Remove() { GetRidOfObjects(); m_eType = PICKUP_NONE; m_bRemoved = true; }
+	void Remove() { GetRidOfObjects(); m_bRemoved = true; m_eType = PICKUP_NONE; }
 	bool IsMine() { return m_eType >= PICKUP_MINE_INACTIVE && m_eType <= PICKUP_FLOATINGPACKAGE_FLOATING; }
 	bool CanBePickedUp(CPlayerPed *player, int32 playerId);
 };	// size 0x60 ok

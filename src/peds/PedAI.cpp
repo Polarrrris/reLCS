@@ -478,6 +478,7 @@ CPed::SetObjective(eObjective newObj, CVector dest, float safeDist)
 void
 CPed::SetObjective(eObjective newObj, CVector dest)
 {
+	float guardRadius = 5.0f;
 	if(DyingOrDead())
 		return;
 	if(m_prevObjective == newObj && newObj != OBJECTIVE_NONE)
@@ -572,7 +573,7 @@ CPed::SetObjective(eObjective newObj, CVector dest)
 	}
 	case OBJECTIVE_GUARD_SPOT:
 		m_vecSpotToGuard = dest;
-		m_radiusToGuard = 5.0f;
+		m_radiusToGuard = guardRadius;
 		SetMoveState(PEDMOVE_STILL);
 		break;
 	default:
@@ -2461,7 +2462,6 @@ CPed::PedAnimAlignCB(CAnimBlendAssociation *animAssoc, void *arg)
 				}else
 					ped->m_pVehicleAnim = CAnimManager::AddAnimation(ped->GetClump(), ASSOCGRP_VAN, ANIM_STD_VAN_OPEN_DOOR_REAR_RHS);
 			}
-			ped->m_pVehicleAnim->SetFinishCallback(PedAnimDoorOpenCB, ped);
 		}else{
 			if(enterDoor == DOOR_FRONT_LEFT || enterDoor == DOOR_REAR_LEFT)
 				ped->m_pVehicleAnim = CAnimManager::AddAnimation(ped->GetClump(), ASSOCGRP_STD, ANIM_STD_CARDOOR_LOCKED_LHS);
@@ -2469,8 +2469,8 @@ CPed::PedAnimAlignCB(CAnimBlendAssociation *animAssoc, void *arg)
 				ped->m_pVehicleAnim = CAnimManager::AddAnimation(ped->GetClump(), ASSOCGRP_STD, ANIM_STD_CARDOOR_LOCKED_RHS);
 			ped->bCancelEnteringCar = true;
 			AudioManager.DirectlyEnqueueSample(70, 0, 0, 1, 12000, 127, 4, 0);
-			ped->m_pVehicleAnim->SetFinishCallback(PedAnimDoorOpenCB, ped);
 		}
+		ped->m_pVehicleAnim->SetFinishCallback(PedAnimDoorOpenCB, ped);
 	}else{
 		veh->AutoPilot.m_nCruiseSpeed = 0;
 		if(ped->m_nPedState == PED_CARJACK){

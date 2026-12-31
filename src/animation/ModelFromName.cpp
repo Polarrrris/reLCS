@@ -7,7 +7,10 @@ extern const char *CSnames[];	// 0x38E258: "csplr" ... "csplr7", ends with an em
 CBaseModelInfo *
 GetModelFromName(const char *name)
 {
-	if(CKeyGen::GetUppercaseKey(name) == CKeyGen::GetUppercaseKey("cstoni_a")){
+	//! GUESS: 16 bytes of the stack are not used; type and purpose are not known
+	CVector unused;
+	uint32 key = CKeyGen::GetUppercaseKey(name);
+	if(key == CKeyGen::GetUppercaseKey("cstoni_a")){
 		for(int32 i = 0; *CSnames[i] != '\0'; i++){
 			uint32 playerKey = CModelInfo::GetModelInfo(0)->m_nameKey;	// model 0 = the player
 			if(playerKey == CKeyGen::GetUppercaseKey(IGnames[i])){
@@ -16,7 +19,6 @@ GetModelFromName(const char *name)
 			}
 		}
 	}
-	uint32 key;
 	key = CKeyGen::GetUppercaseKey(name);
 	for(int32 i = 0; i < CModelInfo::ms_numModelInfos; i++){
 		CBaseModelInfo *mi = CModelInfo::GetModelInfo(i);

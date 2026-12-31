@@ -196,9 +196,9 @@ CPointLights::RenderFogEffect()
 													recipz = 1.0f / spriteCoors.z;
 													CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x,
 														spriteCoors.y, spriteCoors.z, size * spritew, size * spriteh,
-														(int32)(intensity * aLights[i].red),
-														(int32)(intensity * aLights[i].green),
-														(int32)(intensity * aLights[i].blue), (int32)intensity, recipz,
+														intensity * aLights[i].red,
+														intensity * aLights[i].green,
+														intensity * aLights[i].blue, intensity, recipz,
 														(CTimer::GetTimeInMilliseconds() & 0x1FFF) *
 															(2 * 3.14f / 0x2000),
 														255);
@@ -247,9 +247,9 @@ CPointLights::RenderFogEffect()
 											recipz = 1.0f / spriteCoors.z;
 											CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x,
 												spriteCoors.y, spriteCoors.z, size * spritew, size * spriteh,
-												(int32)(intensity * aLights[i].red),
-												(int32)(intensity * aLights[i].green),
-												(int32)(intensity * aLights[i].blue), (int32)intensity, recipz,
+												intensity * aLights[i].red,
+												intensity * aLights[i].green,
+												intensity * aLights[i].blue, intensity, recipz,
 												(CTimer::GetTimeInMilliseconds() & 0x3FFF) * (2 * 3.14f / 0x4000), 255);
 										}
 									}

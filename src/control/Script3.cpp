@@ -759,6 +759,7 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 	CPed *pPed;
 	CVehicle *pVehicle;
 	float x, y, z;
+	float dx, dy;
 	int32 handle;
 	bool bResult;
 	switch(command){
@@ -801,10 +802,13 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 		x = (infX + supX) / 2;
 		y = (infY + supY) / 2;
 		z = CWorld::FindGroundZForCoord(x, y);
+		dx = x - infX;
+		dy = y - infY;
 		float radius;
-		radius = x - infX;
-		if(radius < y - infY)
-			radius = y - infY;
+		if(dx > dy)
+			radius = dx;
+		else
+			radius = dy;
 		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_GUARD_SPOT, CVector(x, y, z), radius);
 		return 0;
 	}
@@ -935,11 +939,13 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 		x = (infX + supX) / 2;
 		y = (infY + supY) / 2;
 		z = CWorld::FindGroundZForCoord(x, y);
+		float halfWidth = x - infX;
+		float halfHeight = y - infY;
 		float radius;
-		if(x - infX > y - infY)
-			radius = x - infX;
+		if(halfWidth > halfHeight)
+			radius = halfWidth;
 		else
-			radius = y - infY;
+			radius = halfHeight;
 		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_GOTO_AREA_ON_FOOT, CVector(x, y, z), radius);
 		return 0;
 	}
@@ -976,10 +982,13 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 		x = (infX + supX) / 2;
 		y = (infY + supY) / 2;
 		z = CWorld::FindGroundZForCoord(x, y);
+		dx = x - infX;
+		dy = y - infY;
 		float radius;
-		radius = x - infX;
-		if(radius < y - infY)
-			radius = y - infY;
+		if(dx > dy)
+			radius = dx;
+		else
+			radius = dy;
 		CTheScripts::SetObjectiveForAllPedsInCollective(ScriptParams[0], OBJECTIVE_RUN_TO_AREA, CVector(x, y, z), radius);
 		return 0;
 	}
@@ -1329,6 +1338,7 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 	CObject *pObject;
 	uint16 *text;
 	float x, y, z;
+	float temp;
 	float dirX, dirY;
 	float playerZ;
 	int32 handle, i;
@@ -1502,8 +1512,8 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 	case COMMAND_IS_CURRENT_PLAYER_WEAPON:
 	{
 		CollectParameters(&m_nIp, 2);
-		CPed *pPed = CWorld::Players[ScriptParams[0]].m_pPed;
-		UpdateCompareFlag(pPed->GetWeapon()->m_eWeaponType == ScriptParams[1]);
+		pPlayer = &CWorld::Players[ScriptParams[0]];
+		UpdateCompareFlag(pPlayer->m_pPed->GetWeapon()->m_eWeaponType == ScriptParams[1]);
 		return 0;
 	}
 	case COMMAND_IS_CURRENT_CHAR_WEAPON:
@@ -1549,7 +1559,8 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 				continue;
 			if(!pPed->IsWithinArea(infX, infY, supX, supY))
 				continue;
-			if(playerZ - PED_FIND_Z_OFFSET <= pPed->GetPosition().z && pPed->GetPosition().z <= playerZ + PED_FIND_Z_OFFSET){
+			temp = pPed->GetPosition().z;
+			if(playerZ - PED_FIND_Z_OFFSET <= temp && temp <= playerZ + PED_FIND_Z_OFFSET){
 				handle = CPools::GetPedPool()->GetIndex(pPed);
 				CTheScripts::LastRandomPedId = handle;
 				pPed->CharCreatedBy = MISSION_CHAR;
@@ -1800,12 +1811,12 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 		float supX = GET_FLOAT_PARAM(4);
 		float supY = GET_FLOAT_PARAM(5);
 		if(supX < infX){
-			float temp = infX;
+			temp = infX;
 			infX = supX;
 			supX = temp;
 		}
 		if(supY < infY){
-			float temp = infY;
+			temp = infY;
 			infY = supY;
 			supY = temp;
 		}

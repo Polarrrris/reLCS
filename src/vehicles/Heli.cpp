@@ -43,8 +43,6 @@ float fHeliSpinUp = 1.03f;	// name ours, 0x3D67E4
 CHeli::CHeli(int32 id, uint8 CreatedBy)
  : CVehicle(CreatedBy)
 {
-	int32 i;
-
 	CVehicleModelInfo *mi = (CVehicleModelInfo*)CModelInfo::GetModelInfo(id);
 	m_vehType = VEHICLE_TYPE_HELI;
 	pHandling = pmod_HandlingManager->GetHandlingData((tVehicleType)(uint8)mi->m_handlingId);
@@ -66,12 +64,12 @@ CHeli::CHeli(int32 id, uint8 CreatedBy)
 	m_numSwat = 4;
 
 	m_nSearchLightTimer = CTimer::GetTimeInMilliseconds();
-	for(i = 0; i < 6; i++){
+	for(int32 i = 0; i < 6; i++){
 		m_aSearchLightHistoryX[i] = 0.0f;
 		m_aSearchLightHistoryY[i] = 0.0f;
 	}
 
-	for(i = 0; i < 8; i++)
+	for(int32 i = 0; i < 8; i++)
 		m_fHeliDustZ[i] = -50.0f;
 
 	m_nPoliceShoutTimer = CTimer::GetTimeInMilliseconds();
@@ -113,14 +111,14 @@ static int32 PathPoint;
 void
 CHeli::ProcessControl()
 {
-	int32 i;
+	int shootTimeout;
+	CVector right, up, fwd, target;
 
 	if(CMenuManager::m_DisableGfxDetailOption)
 		return;
 
 	CWindModifiers::RegisterOne(GetPosition(), 1);
 
-	CVector up, fwd, right;
 	// Find target
 	float distX, distY;
 	if(m_heliType != HELI_TYPE_CATALINA || m_heliStatus == HELI_STATUS_SHOT_DOWN){
@@ -135,21 +133,21 @@ CHeli::ProcessControl()
 		m_fTargetZ = FindPlayerCoors().z;
 		float groundZ;
 		switch(m_heliStatus){
+		case HELI_STATUS_HOVER2:
+			groundZ = CWorld::FindGroundZFor3DCoord(px, py, 1000.0f, nil);
+			m_fTargetZ = MaxF(groundZ, m_fTargetZ) + 8.0f + m_fTargetOffset;
+			break;
 		case HELI_STATUS_HOVER:
-			groundZ = CWorld::FindGroundZFor3DCoord(GetPosition().x, GetPosition().y, 1000.0f, nil);
-			m_fTargetZ = MaxF(m_fTargetZ, groundZ) + 8.0f;
+			groundZ = CWorld::FindGroundZFor3DCoord(px, py, 1000.0f, nil);
+			m_fTargetZ = MaxF(groundZ, m_fTargetZ) + 8.0f;
 			break;
 		case HELI_STATUS_SHOT_DOWN:
-			groundZ = CWorld::FindGroundZFor3DCoord(GetPosition().x, GetPosition().y, 1000.0f, nil);
-			m_fTargetZ = MaxF(m_fTargetZ, groundZ) + 8.0f + m_fTargetOffset;
-			break;
-		case HELI_STATUS_HOVER2:
-			groundZ = CWorld::FindGroundZFor3DCoord(GetPosition().x, GetPosition().y, 1000.0f, nil);
-			m_fTargetZ = MaxF(m_fTargetZ, groundZ) + 8.0f + m_fTargetOffset;
+			groundZ = CWorld::FindGroundZFor3DCoord(px, py, 1000.0f, nil);
+			m_fTargetZ = MaxF(groundZ, m_fTargetZ) + 8.0f + m_fTargetOffset;
 			break;
 		default:
-			groundZ = CWorld::FindGroundZFor3DCoord(GetPosition().x, GetPosition().y, 1000.0f, nil);
-			m_fTargetZ = MaxF(m_fTargetZ, groundZ) + 12.0f;
+			groundZ = CWorld::FindGroundZFor3DCoord(px, py, 1000.0f, nil);
+			m_fTargetZ = MaxF(groundZ, m_fTargetZ) + 12.0f;
 			break;
 		}
 
@@ -158,7 +156,6 @@ CHeli::ProcessControl()
 			m_vecMoveSpeed.z += CTimer::GetTimeStep()*0.01f;
 		m_vecMoveSpeed.z = MaxF(-0.3f, MinF(0.3f, m_vecMoveSpeed.z));
 	}else{
-		CVector target;
 		switch(m_pathState){
 		case 0:
 		case 1:
@@ -176,17 +173,16 @@ CHeli::ProcessControl()
 			target.x = CatalinaTargetX[m_pathState];
 			target.y = CatalinaTargetY[m_pathState];
 			target.z = CatalinaTargetZ[m_pathState];
-			if(GetPosition().z > 31.55f)
-				break;
-			m_pathState = 7;
-			pz = 31.55f;
-			SetMoveSpeed(0.0f, 0.0f, 0.0f);
+			if(GetPosition().z <= 31.55f){
+				m_pathState = 7;
+				pz = 31.55f;
+				SetMoveSpeed(0.0f, 0.0f, 0.0f);
+			}
 			break;
 		case 7:
-			pz = 31.55f;
 			target.x = GetPosition().x;
 			target.y = GetPosition().y;
-			target.z = 31.55f;
+			pz = target.z = 31.55f;
 			break;
 
 
@@ -195,10 +191,10 @@ CHeli::ProcessControl()
 			target.x = GetPosition().x;
 			target.y = GetPosition().y;
 			target.z = 74.0f;
-			if(GetPosition().z < 40.0f)
-				break;
-			PathPoint = 2;
-			m_pathState = 9;
+			if(GetPosition().z >= 40.0f){
+				PathPoint = 2;
+				m_pathState = 9;
+			}
 			break;
 		// Circle around dam
 		case 9:
@@ -252,8 +248,8 @@ CHeli::ProcessControl()
 		distY = target.y - GetPosition().y;
 		m_fTargetZ = target.z;
 		if(m_pathState == 6){
-			px = GetMatrix().GetPosition().x*0.99f + target.x*0.01f;
-			py = GetMatrix().GetPosition().y*0.99f + target.y*0.01f;
+			px = px*0.99f + target.x*0.01f;
+			py = py*0.99f + target.y*0.01f;
 		}
 	}
 
@@ -309,7 +305,7 @@ CHeli::ProcessControl()
 	float speedY = distY * speed;
 
 	if(m_heliStatus == HELI_STATUS_HOVER2 || m_heliStatus == HELI_STATUS_SHOT_DOWN){
-		uint32 force = (CTimer::GetFrameCounter() + m_randomSeed) & 8;
+		bool force = (m_randomSeed + CTimer::GetFrameCounter()) & 8;
 		if(m_bTestRight){
 			if(force || CWorld::TestSphereAgainstWorld(GetPosition() + 4.0f*GetRight(), 2.0f, this, true, false, false, false, false, false) == nil){
 				if(m_heliStatus == HELI_STATUS_SHOT_DOWN){
@@ -361,11 +357,12 @@ CHeli::ProcessControl()
 	float speedDirX = speedX - m_vecMoveSpeed.x;
 	float speedDirY = speedY - m_vecMoveSpeed.y;
 	float speedDiff = Sqrt(SQR(speedDirX) + SQR(speedDirY));
-	if(speedDiff != 0.0f){
+	if(speedDiff == 0.0f)
+		speedDirX = 1.0f;
+	else{
 		speedDirX /= speedDiff;
 		speedDirY /= speedDiff;
-	}else
-		speedDirX = 1.0f;
+	}
 	float speedInc = CTimer::GetTimeStep()*0.002f;
 	if(speedDiff < speedInc){
 		m_vecMoveSpeed.x = speedX;
@@ -385,7 +382,7 @@ CHeli::ProcessControl()
 	m_fTargetZ += m_nHeliId*5.0f;
 
 	// Find z speed
-	float targetSpeedZ = (m_fTargetZ - GetPosition().z)*0.01f;
+	float targetSpeedZ = (m_fTargetZ - pz)*0.01f;
 	float speedDiffZ = targetSpeedZ - m_vecMoveSpeed.z;
 	float speedIncZ = CTimer::GetTimeStep()*0.001f;
 	if(m_heliStatus == HELI_STATUS_FLY_AWAY)
@@ -407,7 +404,7 @@ CHeli::ProcessControl()
 		float rotationDiff = CGeneral::GetATanOfXY(distX, distY) - m_fRotation;
 		while(rotationDiff < -3.14f) rotationDiff += 6.28f;
 		while(rotationDiff > 3.14f) rotationDiff -= 6.28f;
-		if(Abs(rotationDiff) > 0.4f){
+		if(AbsRef(rotationDiff) > 0.4f){
 			if(rotationDiff < 0.0f)
 				targetAngularSpeed = -0.02f;
 			else
@@ -417,13 +414,13 @@ CHeli::ProcessControl()
 	}
 	float angularSpeedDiff = targetAngularSpeed - m_fAngularSpeed;
 	float angularSpeedInc = CTimer::GetTimeStep()*0.0001f;
-	if(Abs(angularSpeedDiff) < angularSpeedInc)
+	if(AbsRef(angularSpeedDiff) < angularSpeedInc)
 		m_fAngularSpeed = targetAngularSpeed;
 	else if(angularSpeedDiff < 0.0f)
 		m_fAngularSpeed -= angularSpeedInc;
 	else
 		m_fAngularSpeed += angularSpeedInc;
-	m_fRotation += m_fAngularSpeed * CTimer::GetTimeStep();
+	m_fRotation += CTimer::GetTimeStep() * m_fAngularSpeed;
 
 	// Set matrix
 	up.x = 3.0f*m_vecMoveSpeed.x;
@@ -446,13 +443,11 @@ CHeli::ProcessControl()
 	uz = up.z;
 
 	// Search light and shooting
-	if(m_heliStatus == HELI_STATUS_FLY_AWAY || m_heliType == HELI_TYPE_CATALINA || CCullZones::PlayerNoRain())
-		m_fSearchLightIntensity = 0.0f;
-	else {
+	if(m_heliStatus != HELI_STATUS_FLY_AWAY && m_heliType != HELI_TYPE_CATALINA && !CCullZones::PlayerNoRain()){
 		// Update search light history once every 1000ms
 		int timeDiff = CTimer::GetTimeInMilliseconds() - m_nSearchLightTimer;
 		while(timeDiff > 1000){
-			for(i = 5; i > 0; i--){
+			for(int32 i = 5; i > 0; i--){
 				m_aSearchLightHistoryX[i] = m_aSearchLightHistoryX[i - 1];
 				m_aSearchLightHistoryY[i] = m_aSearchLightHistoryY[i - 1];
 			}
@@ -464,10 +459,10 @@ CHeli::ProcessControl()
 		}
 		float f1 = timeDiff / 1000.0f;
 		float f2 = 1.0f - f1;
-		m_fSearchLightX = m_aSearchLightHistoryX[m_nHeliId + 2] * f2 + m_aSearchLightHistoryX[m_nHeliId + 2 - 1] * f1;
-		m_fSearchLightY = m_aSearchLightHistoryY[m_nHeliId + 2] * f2 + m_aSearchLightHistoryY[m_nHeliId + 2 - 1] * f1;
+		m_fSearchLightX = m_aSearchLightHistoryX[m_nHeliId + 1] * f1 + m_aSearchLightHistoryX[m_nHeliId + 2] * f2;
+		m_fSearchLightY = m_aSearchLightHistoryY[m_nHeliId + 1] * f1 + m_aSearchLightHistoryY[m_nHeliId + 2] * f2;
 
-		float searchLightDist = (CVector2D(m_fSearchLightX, m_fSearchLightY) - GetPosition()).Magnitude();
+		float searchLightDist = Sqrt(SQR(m_fSearchLightX - GetPosition().x) + SQR(m_fSearchLightY - GetPosition().y));
 		if(searchLightDist > 60.0f)
 			m_fSearchLightIntensity = 0.0f;
 		else if(searchLightDist < 40.0f)
@@ -478,13 +473,15 @@ CHeli::ProcessControl()
 		float playerDistSq = SQR(FindPlayerCoors().x - m_fSearchLightX) + SQR(FindPlayerCoors().y - m_fSearchLightY);	// four calls in the original
 		if(m_fSearchLightIntensity < 0.9f || playerDistSq > sq(7.0f))
 			m_nShootTimer = CTimer::GetTimeInMilliseconds();
-		else if(CTimer::GetTimeInMilliseconds() > m_nPoliceShoutTimer){
-			DMAudio.PlayOneShot(m_audioEntityId, SOUND_PED_HELI_PLAYER_FOUND, 0.0f);
-			m_nPoliceShoutTimer = CTimer::GetTimeInMilliseconds() + 4500 + (CGeneral::GetRandomNumber() & 0xFFF);
+		else{
+			uint32 time = CTimer::GetTimeInMilliseconds();
+			if(time > m_nPoliceShoutTimer){
+				DMAudio.PlayOneShot(m_audioEntityId, SOUND_PED_HELI_PLAYER_FOUND, 0.0f);
+				m_nPoliceShoutTimer = time + 4500 + (CGeneral::GetRandomNumber() & 0xFFF);
+			}
 		}
 		{
 			// Shoot
-			int shootTimeout;
 			if(m_heliType == HELI_TYPE_RANDOM){
 				switch(FindPlayerPed()->m_Wanted.m_nWantedLevel){
 				case 0:
@@ -501,52 +498,51 @@ CHeli::ProcessControl()
 			else
 				shootTimeout = 1500;
 
-			if(CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted.IsIgnored())
-				m_nShootTimer = CTimer::GetTimeInMilliseconds();
-			else {
+			if(!CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted.m_bIgnoredByCops &&
+			   !CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted.m_bIgnoredByEveryone){
 				// Check if line of sight is clear
 				if(CTimer::GetTimeInMilliseconds() > m_nShootTimer + shootTimeout &&
 					CTimer::GetPreviousTimeInMilliseconds() <= m_nShootTimer + shootTimeout){
-					if(CWorld::GetIsLineOfSightClear(GetPosition(), FindPlayerCoors(), true, false, false, false, false, false)){
-						if(m_heliStatus == HELI_STATUS_HOVER2)
-							m_heliStatus = HELI_STATUS_HOVER;
-					}
-					else {
+					if(!CWorld::GetIsLineOfSightClear(GetPosition(), FindPlayerCoors(), true, false, false, false, false, false)){
 						m_nShootTimer = CTimer::GetTimeInMilliseconds();
 						if(m_heliStatus == HELI_STATUS_HOVER)
 							m_heliStatus = HELI_STATUS_HOVER2;
-					}
+					}else if(m_heliStatus == HELI_STATUS_HOVER2)
+						m_heliStatus = HELI_STATUS_HOVER;
 				}
 
 				// Shoot!
 				if(CTimer::GetTimeInMilliseconds() > m_nShootTimer + shootTimeout &&
 					CTimer::GetTimeInMilliseconds() > m_nLastShotTime + 200){
-					CVector shotTarget = FindPlayerCoors();
+					CVector shotTarget, direction, shotSource;
+					shotTarget = FindPlayerCoors();
 					// some inaccuracy
 					shotTarget.x += ((CGeneral::GetRandomNumber() & 0xFF) - 128) / 50.0f;
 					shotTarget.y += ((CGeneral::GetRandomNumber() & 0xFF) - 128) / 50.0f;
-					CVector direction = FindPlayerCoors() - GetPosition();
+					direction = FindPlayerCoors() - GetPosition();
 					direction.Normalise();
 					shotTarget += 3.0f * direction;
-					CVector shotSource = GetPosition();
+					shotSource = GetPosition();
 					shotSource += 3.0f * direction;
 					FireOneInstantHitRound(&shotSource, &shotTarget, 20);
 					DMAudio.PlayOneShot(m_audioEntityId, SOUND_WEAPON_SHOT_FIRED, 0.0f);
 					m_nLastShotTime = CTimer::GetTimeInMilliseconds();
 				}
-			}
+			}else
+				m_nShootTimer = CTimer::GetTimeInMilliseconds();
 		}
-	}
+	}else
+		m_fSearchLightIntensity = 0.0f;
 
 	// Process ropes
-	for(i = 0; i < 4; i++){
+	for(int32 i = 0; i < 4; i++){
 		if(m_aSwatState[i] == 0)
 			continue;
 
 		m_aSwatState[i]--;
 		CRopes::RegisterRope((uintptr)this + i, GetMatrix()*FindSwatPositionRelativeToHeli(i), false);
 		if(m_aSwatState[i] == 0){
-			CVector speed = Multiply3x3(GetMatrix(), 0.05f*FindSwatPositionRelativeToHeli(i));
+			CVector speed = Multiply3x3(GetMatrix(), FindSwatPositionRelativeToHeli(i)*0.05f);
 			speed.z = 0.0f;
 			CRopes::SetSpeedOfTopNode((uintptr)this + i, speed);
 		}
@@ -650,17 +646,17 @@ CHeli::SpawnFlyingComponent(int32 component)
 	RslMatrix *matrix;
 	CObject *obj;
 
-	if(m_aHeliNodes[component] == nil)
-		return nil;
+	if(m_aHeliNodes[component]){
+		element = nil;
+		RslElement **pElement = &element;
+		RslNodeForAllObjects(m_aHeliNodes[component], GetHeliElementObjectCB, pElement);
+		if(element == nil)
+			return nil;
 
-	element = nil;
-	RslElement **pElement = &element;
-	RslNodeForAllObjects(m_aHeliNodes[component], GetHeliElementObjectCB, pElement);
-	if(element == nil)
-		return nil;
+		obj = new CObject;
+		if(obj == nil)
+			return nil;
 
-	obj = new CObject;
-	if(obj){
 		obj->SetModelIndexNoCreate(MI_CAR_WHEEL);
 		// object needs base model
 		obj->RefModelInfo(GetModelIndex());
@@ -913,7 +909,7 @@ CHeli::UpdateHelis()
 				int f = ++nFrameGen & 3;
 				CParticle::AddParticle(PARTICLE_HELI_DEBRIS, pos, dir,
 					nil, CGeneral::GetRandomNumberInRange(0.1f, 1.0f),
-					colors[nFrameGen&7], rotSpeed, 0, f, 0);
+					colors[nFrameGen&7].rgba, rotSpeed, 0, f, 0);
 			}
 
 			CExplosion::AddExplosion(nil, nil, EXPLOSION_HELI, pos, 0, true, true, false);
@@ -958,7 +954,7 @@ CHeli::UpdateHelis()
 	}
 
 	// Find police helis to remove
-	int32 numHelis = numHelisRequired;
+	int16 numHelis = numHelisRequired;
 	for(int32 i = 0; i < 2; i++)
 		if(pHelis[i] && pHelis[i]->m_heliStatus != HELI_STATUS_FLY_AWAY){
 			if(numHelis > 0)

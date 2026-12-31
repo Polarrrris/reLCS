@@ -117,12 +117,11 @@ CFerry::UpdateFerrys()
 		return;
 
 	for(int32 i = 0; i < NUM_FERRYS; i++){
+		int32 path = i >> 1;
 		if(mspInst->apFerrys[i] == nil)
 			continue;
 
-		int32 path = i >> 1;
-		mspInst->apFerrys[i]->m_nTime += (uint32)(CTimer::GetTimeStep()*20.0f);
-		float speed;
+		mspInst->apFerrys[i]->m_nTime += CTimer::GetTimeStepInMilliseconds();
 		float time = (float)((mspInst->apFerrys[i]->m_nTime + i*0x20000) & (0x40000 - 1))*(1.0f/0x40000);
 		float t = time*mspInst->pPaths[path]->totalDuration;
 		// find current frame
@@ -146,8 +145,10 @@ CFerry::UpdateFerrys()
 			}
 		}
 
-		if(mspInst->apFerrys[i]->m_nSkipState == 1){
-			mspInst->apFerrys[i]->m_nSkipState = 2;
+		uint8 skipState = mspInst->apFerrys[i]->m_nSkipState;
+		if(skipState == 1){
+			skipState = 2;
+			mspInst->apFerrys[i]->m_nSkipState = skipState;
 			float skipTime = 0.0f;
 			while(mspInst->pPaths[path]->aLineBits[j].type != 0){
 				skipTime += mspInst->pPaths[path]->aLineBits[j+1].time - mspInst->pPaths[path]->aLineBits[j].time;
@@ -166,30 +167,28 @@ CFerry::UpdateFerrys()
 			}
 		}
 
+		float dt = 0.0f;
 		switch(mspInst->pPaths[path]->aLineBits[j].type){
 		case 0:	// standing still
 			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position;
 			mspInst->FerrySpeed[i] = 0.0f;
 			break;
 		case 1:	// moving with constant speed
-			t -= mspInst->pPaths[path]->aLineBits[j].time;
-			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position + mspInst->pPaths[path]->aLineBits[j].speed*t;
-			speed = mspInst->pPaths[path]->aLineBits[j].speed*(1000.0f/0x40000);
-			mspInst->FerrySpeed[i] = speed*mspInst->pPaths[path]->totalDuration;
+			dt = t - mspInst->pPaths[path]->aLineBits[j].time;
+			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position + mspInst->pPaths[path]->aLineBits[j].speed*dt;
+			mspInst->FerrySpeed[i] = mspInst->pPaths[path]->aLineBits[j].speed*(mspInst->pPaths[path]->totalDuration*1000.0f/0x40000);
 			break;
 		case 2:	// braking
 			mspInst->apFerrys[i]->m_bArriving = true;
-			t -= mspInst->pPaths[path]->aLineBits[j].time;
-			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position + mspInst->pPaths[path]->aLineBits[j].speed*t + mspInst->pPaths[path]->aLineBits[j].acceleration*t*t;
-			speed = (mspInst->pPaths[path]->aLineBits[j].speed + 2.0f*mspInst->pPaths[path]->aLineBits[j].acceleration*t)*(1000.0f/0x40000);
-			mspInst->FerrySpeed[i] = speed*mspInst->pPaths[path]->totalDuration;
+			dt = t - mspInst->pPaths[path]->aLineBits[j].time;
+			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position + mspInst->pPaths[path]->aLineBits[j].speed*dt + mspInst->pPaths[path]->aLineBits[j].acceleration*dt*dt;
+			mspInst->FerrySpeed[i] = (mspInst->pPaths[path]->aLineBits[j].speed + 2.0f*mspInst->pPaths[path]->aLineBits[j].acceleration*dt)*(mspInst->pPaths[path]->totalDuration*1000.0f/0x40000);
 			break;
 		case 3:	// accelerating
 			mspInst->apFerrys[i]->m_bArriving = false;
-			t -= mspInst->pPaths[path]->aLineBits[j].time;
-			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position + mspInst->pPaths[path]->aLineBits[j].speed*t + mspInst->pPaths[path]->aLineBits[j].acceleration*t*t;
-			speed = (mspInst->pPaths[path]->aLineBits[j].speed + 2.0f*mspInst->pPaths[path]->aLineBits[j].acceleration*t)*(1000.0f/0x40000);
-			mspInst->FerrySpeed[i] = speed*mspInst->pPaths[path]->totalDuration;
+			dt = t - mspInst->pPaths[path]->aLineBits[j].time;
+			mspInst->FerryPosition[i] = mspInst->pPaths[path]->aLineBits[j].position + mspInst->pPaths[path]->aLineBits[j].speed*dt + mspInst->pPaths[path]->aLineBits[j].acceleration*dt*dt;
+			mspInst->FerrySpeed[i] = (mspInst->pPaths[path]->aLineBits[j].speed + 2.0f*mspInst->pPaths[path]->aLineBits[j].acceleration*dt)*(mspInst->pPaths[path]->totalDuration*1000.0f/0x40000);
 			break;
 		}
 	}
@@ -487,11 +486,12 @@ CFerry::ProcessControl()
 	CVector oldUp = GetUp();
 	{
 	CVector rotation(0.0f, 0.0f, 0.0f);
-	float angle = (normal.x - oldUp.x)*0.15f;
+	float angle = 0.0f;
+	angle = (normal.x - oldUp.x)*0.15f;
 	if(angle < rotation.x)
-		angle = MaxF(-0.05f, angle);
+		angle = Max(angle, -0.05f);
 	else
-		angle = MinF(0.05f, angle);
+		angle = Min(angle, 0.05f);
 	rotation.x = angle;
 	CVector pos = GetMatrix().GetPosition();
 	GetMatrix().Translate(-GetPosition());

@@ -145,8 +145,16 @@ static inline bool IsPedFreeToAct_(CPed *pPed)
 	}
 	return !pPed->bIsInTheAir && !pPed->bIsLanding && pPed->m_fHealth > 0.0f;
 }
+static inline void SetRadioChannelCommand(CRunningScript *script)
+{
+	script->CollectParameters(&script->m_nIp, 2);
+	if(!cUserTracks::Instance()->IsActive())
+		DMAudio.SetRadioChannel(ScriptParams[0], ScriptParams[1]);
+}
+
 int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 {
+	uint32 threats;
 	CVector offset, result, unused;
 	float infX, infY, infZ, supX, supY, supZ;
 	float x, y, z;
@@ -220,11 +228,15 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 		return 0;
 	case COMMAND_SET_THREAT_FOR_PED_TYPE:
 		CollectParameters(&m_nIp, 2);
-		CPedType::AddThreat(ScriptParams[0], ScriptParams[1]);
+		threats = CPedType::GetThreats(ScriptParams[0]);
+		threats |= ScriptParams[1];
+		CPedType::SetThreats(ScriptParams[0], threats);
 		return 0;
 	case COMMAND_CLEAR_THREAT_FOR_PED_TYPE:
 		CollectParameters(&m_nIp, 2);
-		CPedType::RemoveThreat(ScriptParams[0], ScriptParams[1]);
+		threats = CPedType::GetThreats(ScriptParams[0]);
+		threats &= ~ScriptParams[1];
+		CPedType::SetThreats(ScriptParams[0], threats);
 		return 0;
 	case COMMAND_GET_CAR_COLOURS:
 	{
@@ -412,10 +424,9 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		pPlayer = &CWorld::Players[ScriptParams[0]];
-		int32 weaponType = ScriptParams[1];
 		ScriptParams[0] = 0;
 		for(int32 i = 0; i < TOTAL_WEAPON_SLOTS; i++){
-			if(pPlayer->m_pPed->m_weapons[i].m_eWeaponType == weaponType)
+			if(pPlayer->m_pPed->m_weapons[i].m_eWeaponType == ScriptParams[1])
 				ScriptParams[0] = pPlayer->m_pPed->m_weapons[i].m_nAmmoTotal;
 		}
 		StoreParameters(&m_nIp, 1);
@@ -437,9 +448,7 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 		TheCamera.SetNearClipScript(GET_FLOAT_PARAM(0));
 		return 0;
 	case COMMAND_SET_RADIO_CHANNEL:
-		CollectParameters(&m_nIp, 2);
-		if(!cUserTracks::Instance()->IsActive())
-			DMAudio.SetRadioChannel(ScriptParams[0], ScriptParams[1]);
+		SetRadioChannelCommand(this);
 		return 0;
 	case COMMAND_DOES_GARAGE_CONTAIN_CAR:
 	{

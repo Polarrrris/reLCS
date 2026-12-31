@@ -616,8 +616,9 @@ void cWorldStream::RemoveOldSectorModels()
 	}
 	Validate();
 	for(uint32 i = 0; i < m_level->numResources; i++){
-		void *&allocation = m_level->GetResource(i)->allocation;
-		if((intptr)allocation < 0)
+		uintptr used = (uintptr)m_level->resources[i].allocation & ALLOCATION_USED;
+		void *&allocation = m_level->resources[i].allocation;
+		if(used)
 			allocation = (void*)((uintptr)allocation & ~ALLOCATION_USED);
 		else if(allocation){
 			m_deleted.push_back(allocation);

@@ -112,12 +112,36 @@ DmaSend(int32 channel, void *chain)	// 0x212810
 	PC_ONLY(PlatformDmaStart(channel);)
 }
 
-// false: still busy after `timeout` looks. The original is written in assembly up to the write to D_PCR and leaves the loop also when the coprocessor condition tells the end of the transfer
+// false: still busy after `timeout` looks. Assembly as in the original, which leaves the loop also when the coprocessor condition tells the end of the transfer
 bool
 DmaWait(int32 channel, int32 timeout)	// 0x2128A8
 {
 	volatile sDmaChannel *c = gDmaChannels[channel];
-	SYNC();
+	volatile uint32 *priority = &D_PCR;
+	uint32 mask = 1;
+	mask <<= channel;
+#ifndef LCS_PC
+	asm volatile(".set noreorder\n"
+				 "sync.l\n"
+				 "sync.p\n"
+				 "addiu %0, %0, -1\n"
+				 "1: lw $8, (%1)\n"
+				 "andi $8, $8, 0x100\n" // CHCR_STR
+				 "beqz $8, 3f\n"
+				 "2: andi $8, %0, 0x7F\n"
+				 "addiu %0, %0, -1\n"
+				 "beqz $8, 1b\n"
+				 "nop\n"
+				 "beqz %0, 3f\n"
+				 "nop\n"
+				 "bc0f 2b\n"
+				 "nop\n"
+				 "3: add %0, %0, $0\n"
+				 ".set reorder"
+		: "+r"(timeout)
+		: "r"(c)
+		: "$8");
+#else
 	timeout--;
 	while(c->chcr & CHCR_STR){
 		int32 rest = timeout & 0x7F;
@@ -125,7 +149,8 @@ DmaWait(int32 channel, int32 timeout)	// 0x2128A8
 		if(rest != 0 && timeout == 0)
 			break;
 	}
-	D_PCR = 1 << channel;
+#endif
+	*priority = mask;
 	if(timeout == 0)
 		return false;
 	while(c->chcr & CHCR_STR) ;

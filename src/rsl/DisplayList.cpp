@@ -276,21 +276,26 @@ cGSDevice::SetTextureStage(C_Texture *texture, int32 stage, int32 isOpaque)
 	if(texture != m_textures[stage]){
 		m_textures[stage] = texture;
 		if(texture){
-			C_Texture info = *texture;
-			uint32 logWidth = info.logWidth;
-			uint32 logHeight = info.logHeight;
-			uint32 size = (info.depth << logWidth >> 3) << logHeight;
+			uint32 logWidth = texture->logWidth;
+			uint32 logHeight = texture->logHeight;
+			uint32 size = (texture->depth << logWidth >> 3) << logHeight;
 			uint32 format = 0x14;	// 4 bits
-			if(info.depth == 8)
+			if(texture->depth == 8)
 				format = 0x13;
-			uint8 *data = (uint8*)info.data;
-			uint8 *colours = data;
-			for(int32 i = 0; i != info.numMipmaps; i++){
+			uint8 *colours = (uint8*)texture->data;
+			uint32 i = 0;
+			uint8 *data = colours;
+			for(; i != texture->numMipmaps; i++){
 				colours += size;
 				size >>= 2;
 			}
-			LoadClut(stage, colours, 0, info.depth == 8 ? 256 : 16, 0);
-			LoadTexture(stage, format, logWidth, logHeight, info.numMipmaps, isOpaque == 0, 0xFF, data, texture->swizzled);
+			int32 numColours = texture->depth == 8 ? 256 : 16;
+			uint32 numMipmaps = texture->numMipmaps;
+			bool alpha = false;
+			if(isOpaque == 0)
+				alpha = true;
+			LoadClut(stage, colours, 0, numColours, 0);
+			LoadTexture(stage, format, logWidth, logHeight, numMipmaps, alpha, 0xFF, data, texture->swizzled);
 		}
 	}
 }

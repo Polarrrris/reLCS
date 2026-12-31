@@ -20,6 +20,8 @@ extern uint8 vuDataView, vuDataProjection, vuDataViewport, vuDataCamera, vuDataT
 extern uint8 vu0TestSphere, vu0TestSphere2, vu0TestBox, vu0TestBox2, vu0SetPlanes, vu0SetView, vu0SetWorld, vu0End;	// 2FA800, 2FA810, 2FA8E8, 2FA8F8, 2FAA30, 2FAA98, 2FAAB8, 2FABB0
 
 extern uint8 StagePosition, StageUV;	// 0x24BC70, 0x24CB50
+// each end has a label of its own, at the address of the next start (loaded twice in InitDisplay)
+extern uint8 vu2D4790End, vu2D4BC0End, vu22F3B0End, vu22F790End, vu146690End, vu146930End;
 extern uint8 vu2D4790, vu2D4BC0, vu2D4FC0, vu2D5110, vu22F3B0, vu22F790, vu22FB40, vu22FC70, vu146690, vu146930, vu146BF0, vu146D20;	// programs for the kinds of primitives, three parts each: names are addresses
 void EnableAlphaTest(bool on);
 void SetAlphaScale(float alpha);
@@ -120,9 +122,9 @@ InitDisplay()	// 0x29CF80
 	gDefaultShader->AddStage(&StagePosition);
 	gDefaultShader->AddStage(&StageUV);
 	gDefaultShader->End();
-	gBatchPrograms[0] = new cBatchProgram(&vu2D4790, &vu2D4BC0, &vu2D4BC0, &vu2D4FC0, &vu2D4FC0, &vu2D5110);
-	gBatchPrograms[1] = new cBatchProgram(&vu22F3B0, &vu22F790, &vu22F790, &vu22FB40, &vu22FB40, &vu22FC70);
-	gBatchPrograms[3] = new cBatchProgram(&vu146690, &vu146930, &vu146930, &vu146BF0, &vu146BF0, &vu146D20);
+	gBatchPrograms[0] = new cBatchProgram(&vu2D4790, &vu2D4790End, &vu2D4BC0, &vu2D4BC0End, &vu2D4FC0, &vu2D5110);
+	gBatchPrograms[1] = new cBatchProgram(&vu22F3B0, &vu22F3B0End, &vu22F790, &vu22F790End, &vu22FB40, &vu22FC70);
+	gBatchPrograms[3] = new cBatchProgram(&vu146690, &vu146690End, &vu146930, &vu146930End, &vu146BF0, &vu146D20);
 	gCullingProgram = new cVu0Program(&vu0TestSphere, &vu0End, 0x180);
 	gWorldMatrix.SetIdentity();
 	gCameraMatrix[0] = CVuVector(1.0f, 0.0f, 0.0f, 0.0f);
@@ -137,12 +139,15 @@ InitDisplay()	// 0x29CF80
 	gViewport.y = 0.0f;
 	gViewport.w = 640.0f;
 	gViewport.h = 480.0f;
-	gDepthBits = 24;
-	gDepthNear[0] = gDepthNear[1] = 0.01f;
-	gDepthFar[0] = gDepthFar[1] = 0.99f;
-	*(float*)&gDepthBits = *(float*)&gBatchMode = 2048.0f;	// as in the original: meant for gViewportOffsetX and Y? Both are set again before use
-	gConstants.primitives[0].tag = gConstants.primitives[1].tag = 3ULL << 60 | 1ULL << 46 | 0x8000;
-	gConstants.primitives[0].regs = gConstants.primitives[1].regs = 0x412;	// ST, RGBAQ, XYZF2
+	gDepthNear[1] = gDepthNear[0] = 0.01f;
+	gDepthFar[1] = gDepthFar[0] = 0.99f;
+	//! @bug behind the end of the array, where gDepthBits and gBatchMode lie
+	gViewportOffset[3] = gViewportOffset[2] = 2048.0f;
+	gDepthBits = 24; // the compiler puts this before the second of the two stores above: 2048.0f stays
+	gConstants.primitives[0].regs = 0x412;
+	gConstants.primitives[0].tag = 3ULL << 60 | 1ULL << 46 | 0x8000;
+	gConstants.primitives[1].regs = 0x412;
+	gConstants.primitives[1].tag = 3ULL << 60 | 1ULL << 46 | 0x8000;
 	gConstants.flags = 0;
 	SetPrimitive(0, 8 | 4);
 	SetPrimitive(1, 8 | 4);
@@ -159,9 +164,9 @@ InitDisplay()	// 0x29CF80
 	gLogCoefficients[1] = 0xBF847A00;	// -1.0349731
 	gLogCoefficients[2] = 0x4041BA98;	// 3.0270138
 	gLogCoefficients[3] = 0xC00958B4;	// -2.1460390
+	gConstants.unk_40 = 0.0f;
 	gConstants.unk_44 = 0.0f;
 	gpConstants = &gConstants;
-	gConstants.unk_40 = 0.0f;
 	gIdentity.SetIdentity();
 	InitTextureQueue(256);
 	InitCharTables();
@@ -1122,8 +1127,7 @@ void
 FlushConstants()	// 0x2A02F0
 {
 	if(gDirty & DIRTY_PROGRAM){
-		gDisplayList.Add(DMA_TAG(DMA_CALL, gStageList->GetList()));
-		gDisplayList.Add((uint64)VIF_FLUSHE << 32);
+		gDisplayList.AddTag(DMA_TAG(DMA_CALL, gStageList->GetList()), (uint64)VIF_FLUSHE << 32);
 		cStageList *stages = gStageList;
 		sStageRing *ring = &stages->m_stages;
 		sStage::iterator end(ring->end());
@@ -1132,15 +1136,13 @@ FlushConstants()	// 0x2A02F0
 				stage->functions.begin(stages, stage->functions.arg1, stage->functions.arg2);
 	}
 	if(gDirty & DIRTY_SHADER){
-		gDisplayList.Add(DMA_TAG(DMA_CALL, gShader));
-		gDisplayList.Add((uint64)VIF_FLUSHE << 32);
+		gDisplayList.AddTag(DMA_TAG(DMA_CALL, gShader), (uint64)VIF_FLUSHE << 32);
 	}
 	if(gDirty & DIRTY_FORMAT){
 		struct sCommands { uint32 v[12]; };
 		cVertexFormat layout;
 		layout.Create(gStageList->m_pVertexProgram, gVertexFormat, gDrawingParts);
-		gDisplayList.Add(DMA_CNT | 3);
-		gDisplayList.Add((uint64)VIF_FLUSHE << 32);
+		gDisplayList.AddTag(DMA_CNT | 3, (uint64)VIF_FLUSHE << 32);
 		*(sCommands*)gDisplayList.Alloc(sizeof(sCommands)) = *(sCommands*)layout.commands;
 	}
 	if(gDirty & DIRTY_PROGRAM){
@@ -1164,49 +1166,43 @@ FlushConstants()	// 0x2A02F0
 			view = VIF_MSCAL(&vuLightsAfterView);
 		if(!(gDirty & DIRTY_WORLD))
 			world = VIF_MSCAL(&vuLightsAfterWorld);
-		gDisplayList.Add(DMA_CNT);
-		gDisplayList.Add(VIF_CODES(view, world));
+		gDisplayList.AddTag(DMA_CNT, VIF_CODES(view, world));
 	}
 	if(gDirty & DIRTY_BATCHMODE){
-		gDisplayList.Add(DMA_TAG(DMA_CALL, gBatchPrograms[gBatchMode]->parts[0]->list));
-		gDisplayList.Add(VIF_FLUSHE);
-		gDisplayList.Add(DMA_TAG(DMA_CALL, gBatchPrograms[gBatchMode]->parts[1]->list));
-		gDisplayList.Add(0);
-		gDisplayList.Add(DMA_TAG(DMA_CALL, gBatchPrograms[gBatchMode]->parts[2]->list));
-		gDisplayList.Add(0);
+		gDisplayList.AddTag(DMA_TAG(DMA_CALL, gBatchPrograms[gBatchMode]->parts[0]->list), VIF_FLUSHE);
+		gDisplayList.AddTag(DMA_TAG(DMA_CALL, gBatchPrograms[gBatchMode]->parts[1]->list), 0);
+		gDisplayList.AddTag(DMA_TAG(DMA_CALL, gBatchPrograms[gBatchMode]->parts[2]->list), 0);
 	}
 	if(gDirty & DIRTY_CONSTANTS){
-		gDisplayList.Add(DMA_CNT | 5);
-		gDisplayList.Add(VIF_CODES(VIF_FLUSHE, VIF_UNPACK(5, &vuDataConstants)));
+		gDisplayList.AddTag(DMA_CNT | 5, VIF_CODES(VIF_FLUSHE, VIF_UNPACK(5, &vuDataConstants)));
 		*(sConstants*)gDisplayList.Alloc(sizeof(sConstants)) = gConstants;
 	}
 	if(gDirty & DIRTY_VIEWPORT){
-		gDisplayList.Add(DMA_CNT);
-		gDisplayList.Add(VIF_FLUSHE);
+		gDisplayList.AddTag(DMA_CNT, VIF_FLUSHE);
 		gDisplayList.Add(DMA_CNT | 5);
 		gDisplayList.Add(VIF_CODES(VIF_STCYCL, VIF_UNPACK(4, &vuDataViewport)));
+		uint32 program = VU_PROGRAM(&vuSetProjection);
 		gDisplayList.Add(gViewportMatrix.right);
 		gDisplayList.Add(gViewportMatrix.up);
 		gDisplayList.Add(gViewportMatrix.at);
 		gDisplayList.Add(gViewportMatrix.pos);
-		gDisplayList.Add32(VIF_MSCAL(&vuSetProjection));
+		gDisplayList.Add32(0x14000000 | program);
 		gDisplayList.Add32(0);
 		gDisplayList.Add32(0);
 		gDisplayList.Add32(0);
-		gDisplayList.Add(DMA_CNT | 1);
-		gDisplayList.Add(VIF_CODES(VIF_FLUSHE, VIF_UNPACK(1, &vuDataGuardBand)));
+		gDisplayList.AddTag(DMA_CNT | 1, VIF_CODES(VIF_FLUSHE, VIF_UNPACK(1, &vuDataGuardBand)));
 		gDisplayList.Add((const CVuVector&)gGuardBand);
 	}
 	if(gDirty & DIRTY_PROJECTION){
-		gDisplayList.Add(DMA_CNT);
-		gDisplayList.Add(VIF_FLUSHE);
+		gDisplayList.AddTag(DMA_CNT, VIF_FLUSHE);
 		gDisplayList.Add(DMA_CNT | 5);
 		gDisplayList.Add(VIF_CODES(VIF_STCYCL, VIF_UNPACK(4, &vuDataProjection)));
+		uint32 program = VU_PROGRAM(&vuSetProjection);
 		gDisplayList.Add(gProjectionMatrix.right);
 		gDisplayList.Add(gProjectionMatrix.up);
 		gDisplayList.Add(gProjectionMatrix.at);
 		gDisplayList.Add(gProjectionMatrix.pos);
-		gDisplayList.Add32(VIF_MSCAL(&vuSetProjection));
+		gDisplayList.Add32(0x14000000 | program);
 		gDisplayList.Add32(0);
 		gDisplayList.Add32(0);
 		gDisplayList.Add32(0);
@@ -1216,26 +1212,25 @@ FlushConstants()	// 0x2A02F0
 		*(sPlanes*)gDisplayList.Alloc(sizeof(sPlanes)) = *(sPlanes*)gFrustumPlanes;
 	}
 	if(gDirty & DIRTY_VIEW){
-		gDisplayList.Add(DMA_CNT | 1);
-		gDisplayList.Add(VIF_CODES(VIF_FLUSHE, VIF_UNPACK(1, &vuDataCamera)));
+		gDisplayList.AddTag(DMA_CNT | 1, VIF_CODES(VIF_FLUSHE, VIF_UNPACK(1, &vuDataCamera)));
 		gDisplayList.Add(gCameraMatrix[3]);
-		gDisplayList.Add(DMA_CNT);
-		gDisplayList.Add(VIF_FLUSHE);
+		gDisplayList.AddTag(DMA_CNT, VIF_FLUSHE);
 		gDisplayList.Add(DMA_CNT | 5);
 		gDisplayList.Add(VIF_CODES(VIF_STCYCL, VIF_UNPACK(4, &vuDataView)));
+		uint32 program = VU_PROGRAM(&vuSetView);
 		gDisplayList.Add(gViewMatrix.right);
 		gDisplayList.Add(gViewMatrix.up);
 		gDisplayList.Add(gViewMatrix.at);
 		gDisplayList.Add(gViewMatrix.pos);
-		gDisplayList.Add32(VIF_MSCAL(&vuSetView));
+		gDisplayList.Add32(0x14000000 | program);
 		gDisplayList.Add32(0);
 		gDisplayList.Add32(0);
 		gDisplayList.Add32(0);
 	}
 	if(gDirty & DIRTY_WORLD && !gDrawingParts){
-		if(gWorldPtr == nil){
-			gDisplayList.Add(DMA_CNT | 5);
-			gDisplayList.Add(VIF_CODES(VIF_STCYCL, 0x6C048000));	// to the start of the buffer that is filled
+		const RslMatrix *world = gWorldPtr;
+		if(world == nil){
+			gDisplayList.AddTag(DMA_CNT | 5, VIF_CODES(VIF_STCYCL, 0x6C048000));	// to the start of the buffer that is filled
 			gDisplayList.Add(gWorldMatrix.right);
 			gDisplayList.Add(gWorldMatrix.up);
 			gDisplayList.Add(gWorldMatrix.at);
@@ -1245,10 +1240,10 @@ FlushConstants()	// 0x2A02F0
 			gDisplayList.Add32(0);
 			gDisplayList.Add32(0);
 		}else{
-			gDisplayList.Add(DMA_TAG(DMA_REF, gWorldPtr) | 4);
-			gDisplayList.Add((uint64)0x6C048000 << 32);
-			gDisplayList.Add(DMA_CNT);
-			gDisplayList.Add(VIF_MSCAL(&vuSetWorld));
+			uint64 tag = DMA_TAG(DMA_REF, world);
+			tag |= 4;
+			gDisplayList.AddTag(tag, (uint64)0x6C048000 << 32);
+			gDisplayList.AddTag(DMA_CNT, VIF_MSCAL(&vuSetWorld));
 		}
 	}
 	CollectTextureRegisters();
@@ -1447,29 +1442,25 @@ void
 SetPositionRange(float x, float y, float z)	// positions are 16 bit numbers for -x to x
 {
 	FlushConstants();
+	gDisplayList.AddTag(DMA_CNT | 3, (uint64)0x6C028000 << 32);
+	float *data = (float *)gDisplayList.Alloc(0x30);
 	float minX = -x, minY = -y, minZ = -z;
 	float steps = 65535.0f;
-	x -= minX;
-	y -= minY;
-	z -= minZ;
-	x /= steps;
-	y /= steps;
-	z /= steps;
-	gDisplayList.Add(DMA_CNT | 3);
-	gDisplayList.Add((uint64)0x6C028000 << 32);
-	sPositionRange *range = (sPositionRange*)gDisplayList.Alloc(sizeof(sPositionRange));
-	range->scale.x = x;
-	range->scale.y = y;
-	range->scale.z = z;
-	range->offset.x = minX - x * -32768.0f;
-	range->offset.y = minY - y * -32768.0f;
-	range->offset.z = minZ - z * -32768.0f;
-	range->offset.w = 1.0f;
-	range->scale.w = 1.0f;
-	range->vif[3] = 0x14000000;	// MSCAL 0
-	range->vif[0] = 0;
-	range->vif[1] = 0;
-	range->vif[2] = 0;
+	float stepX = (x - minX) / steps, stepY = (y - minY) / steps, stepZ = (z - minZ) / steps;
+	float *p = data;
+	*p++ = stepX;
+	*p++ = stepY;
+	*p++ = stepZ;
+	p++;
+	*p++ = minX - stepX * -32768.0f;
+	*p++ = minY - stepY * -32768.0f;
+	*p++ = minZ - stepZ * -32768.0f;
+	p++;
+	data[7] = data[3] = 1.0f;
+	*(uint32 *)p++ = 0;
+	*(uint32 *)p++ = 0;
+	*(uint32 *)p++ = 0;
+	*(uint32 *)p++ = 0x14000000; // MSCAL 0
 }
 
 void

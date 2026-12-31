@@ -264,22 +264,27 @@ void CCam::Init()
 // 278558
 bool CCam::IsTargetInWater(const CVector &camCoors)
 {
-	if(CamTargetEntity){
-		float WaterZ = -6000.0f;
-		CVector pos = EntityPos(CamTargetEntity);
-		if(!CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &WaterZ, false))
-			WaterZ = -6000.0f;
-		if(CamTargetEntity->IsPed()){
-			if(((CPed*)CamTargetEntity)->bIsDrowning)
-				return true;
-			if(((CPed*)CamTargetEntity)->bIsInWater && pos.z < WaterZ)
-				return true;
-		}else{
-			if(((CVehicle*)CamTargetEntity)->bIsDrowning ||
-			   ((CVehicle*)CamTargetEntity)->bIsInWater && pos.z < WaterZ)
-				return true;
-		}
+	if(CamTargetEntity == nil)
+		return false;
+
+	float WaterZ = -6000.0f;
+	CVector pos = EntityPos(CamTargetEntity);
+	if(!CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &WaterZ, false))
+		WaterZ = -6000.0f;
+
+	if(CamTargetEntity->IsPed()){
+		if(((CPed*)CamTargetEntity)->bIsDrowning)
+			return true;
+		if(((CPed*)CamTargetEntity)->bIsInWater && pos.z < WaterZ)
+			return true;
+		m_vecLastAboveWaterCamPosition = Source;
+		return false;
 	}
+
+	if(((CVehicle*)CamTargetEntity)->bIsDrowning)
+		return true;
+	if(((CVehicle*)CamTargetEntity)->bIsInWater && pos.z < WaterZ)
+		return true;
 	m_vecLastAboveWaterCamPosition = Source;
 	return false;
 }
@@ -1144,8 +1149,8 @@ void CCam::Process_M16_1stPerson(const CVector &cameraTarget, float, float, floa
 	}
 	if(CamTargetEntity->IsPed()){
 		CVector TargetCoors;
-		float MinAlpha = DEGTORAD(89.5f);
 		float MaxAlpha = DEGTORAD(60.0f);
+		float MinAlpha = DEGTORAD(89.5f);
 		if(Mode == MODE_HELICANNON_1STPERSON)
 			MinAlpha = DEGTORAD(30.5f);
 		float BetaInput = 0.0f, AlphaInput = 0.0f;
@@ -1184,12 +1189,12 @@ void CCam::Process_M16_1stPerson(const CVector &cameraTarget, float, float, floa
 				FOVSpeed = 0.0f;
 			if(FOV > DEFAULT_FOV)
 				FOV = DEFAULT_FOV;
-			else{
-				float MinFOV = 15.0f;
-				if(Mode == MODE_CAMERA)
-					MinFOV = 3.0f;
-				if(FOV < MinFOV)
-					FOV = MinFOV;
+			else if(Mode == MODE_CAMERA){
+				if(FOV < 3.0f)
+					FOV = 3.0f;
+			}else{
+				if(FOV < 15.0f)
+					FOV = 15.0f;
 			}
 			TheCamera.m_mblur.BlurType = MOTION_BLUR_SNIPER;
 		}else
@@ -1213,11 +1218,11 @@ void CCam::Process_M16_1stPerson(const CVector &cameraTarget, float, float, floa
 			float ydir = 1.0f, xdir = 1.0f;
 			if(LookLeftRight < 0.0f) xdir = -1.0f;
 			if(LookUpDown < 0.0f) ydir = -1.0f;
-			float b2 = LookLeftRight / 100.0f;
-			float a2 = LookUpDown / 150.0f;
 			float b = xdir / 100.0f;
+			float b2 = LookLeftRight / 100.0f;
 			float b3 = LookLeftRight * b2;
 			float a = ydir / 150.0f;
+			float a2 = LookUpDown / 150.0f;
 			float a3 = LookUpDown * a2;
 			b *= b3;
 			a *= a3;

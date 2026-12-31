@@ -630,21 +630,23 @@ CTrain::OpenTrainDoor(float ratio)
 	CVector posL = doorL.GetPosition();
 	CVector posR = doorR.GetPosition();
 
-	CTrainDoor &door0 = Doors[0];
-	CTrainDoor &door1 = Doors[1];
-	bool isClosed = Doors[0].IsClosed();	// useless
-
+	bool isClosed = false;
+	if(Doors[0].IsClosed())
+		isClosed = true;
 	Doors[0].Open(ratio);
 	Doors[1].Open(ratio);
 
-	if(isClosed)
-		door0.RetTranslationWhenClosed();	// useless
+	//! GUESS: only the tests are left in the machine code; Vice City plays the sounds of the door here
+	if(isClosed && Doors[0].GetPosn() != Doors[0].RetTranslationWhenClosed()){
+	}
+	if(!isClosed && ratio == 0.0f){
+	}
 
-	posL.y = door0.m_fPosn;
-	posR.y = door1.m_fPosn;
+	posL.y = Doors[0].GetPosn();
+	posR.y = Doors[1].GetPosn();
 
-	doorL.SetTranslate(posL.x, posL.y, posL.z);
-	doorR.SetTranslate(posR.x, posR.y, posR.z);
+	doorL.SetTranslate(posL);
+	doorR.SetTranslate(posR);
 
 	doorL.UpdateRW();
 	doorR.UpdateRW();

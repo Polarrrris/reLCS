@@ -343,7 +343,7 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 				case PICKUP_NAUTICAL_MINE_ARMED:
 					if(CWaterLevel::GetWaterLevel(m_pObject->px, m_pObject->py, m_pObject->pz + 5.0f, &waterLevel, false))
 						m_pObject->pz = waterLevel + 0.6f;
-					m_pObject->UpdateRW();
+					m_pObject->GetMatrix().UpdateRW();
 					m_pObject->UpdateRslNode();
 					// fall through
 				case PICKUP_MINE_ARMED:
@@ -365,7 +365,7 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 				case PICKUP_NAUTICAL_MINE_INACTIVE:
 					if(CWaterLevel::GetWaterLevel(m_pObject->px, m_pObject->py, m_pObject->pz + 5.0f, &waterLevel, false))
 						m_pObject->pz = waterLevel + 0.6f;
-					m_pObject->UpdateRW();
+					m_pObject->GetMatrix().UpdateRW();
 					m_pObject->UpdateRslNode();
 					{
 						bool touched = false;
@@ -385,7 +385,7 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 				case PICKUP_FLOATINGPACKAGE:
 					m_pObject->m_vecMoveSpeed.z -= CTimer::GetTimeStep() * 0.01f;
 					m_pObject->SetPosition(m_pObject->GetPosition() + CTimer::GetTimeStep() * m_pObject->m_vecMoveSpeed);
-					m_pObject->UpdateRW();
+					m_pObject->GetMatrix().UpdateRW();
 					m_pObject->UpdateRslNode();
 					if(CWaterLevel::GetWaterLevel(m_pObject->px, m_pObject->py, m_pObject->pz + 5.0f, &waterLevel, false) && m_pObject->pz <= waterLevel)
 						m_eType = PICKUP_FLOATINGPACKAGE_FLOATING;
@@ -393,7 +393,7 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 				case PICKUP_FLOATINGPACKAGE_FLOATING:
 					if(CWaterLevel::GetWaterLevel(m_pObject->px, m_pObject->py, m_pObject->pz + 5.0f, &waterLevel, false))
 						m_pObject->pz = waterLevel;
-					m_pObject->UpdateRW();
+					m_pObject->GetMatrix().UpdateRW();
 					m_pObject->UpdateRslNode();
 					if(vehicle != nil && vehicle->IsSphereTouchingVehicle(m_pObject->GetPosition().x, m_pObject->GetPosition().y, m_pObject->GetPosition().z, 2.0f)){
 						Remove();
@@ -433,7 +433,7 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 							CWeaponInfo *playerInfo = CWeaponInfo::GetWeaponInfo(FindPlayerPed()->m_weapons[slot].m_eWeaponType);
 							eWeaponType playerWeapon = FindPlayerPed()->m_weapons[slot].m_eWeaponType;
 							if(playerWeapon != weaponType){
-								if(info->m_nWeaponSlot == playerInfo->m_nWeaponSlot && FindPlayerPed()->m_weapons[slot].m_nAmmoTotal <= 0)
+								if(info->m_nWeaponSlot == playerInfo->m_nWeaponSlot && FindPlayerPed()->m_weapons[slot].GetAmmoTotal() <= 0)
 									isPickupTouched = true;
 								else if(!CStreaming::HasModelLoaded(m_pObject->GetModelIndex()))
 									isPickupTouched = false;
@@ -488,9 +488,10 @@ CPickup::Update(CPlayerPed *player, CVehicle *vehicle, int32 playerId)
 		}
 	}
 	else{
+		int32 shopType = PICKUP_IN_SHOP;	//! GUESS: the original has the 1 in a register before the time is looked at
 		if(CTimer::GetTimeInMilliseconds() > m_nTimer){
 			float dist = (FindPlayerCoors().x - m_vecPos.x) * (FindPlayerCoors().x - m_vecPos.x) + (FindPlayerCoors().y - m_vecPos.y) * (FindPlayerCoors().y - m_vecPos.y);
-			if(dist > 100.0f || m_eType == PICKUP_IN_SHOP && dist > 2.4f){
+			if(dist > 100.0f || m_eType == shopType && dist > 2.4f){
 				GiveUsAPickUpObject(&m_pObject, &m_pExtraObject, -1, -1);
 				if(m_pObject){
 					CWorld::Add(m_pObject);
@@ -578,11 +579,10 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 				m_nTimer = CTimer::GetTimeInMilliseconds() + 360000;
 			break;
 		}
-		result = true;
 		GetRidOfObjects();
+		result = true;
 		m_bRemoved = true;
 		DebugPrintf("REMOVED WEAPON FROM WORLD\n");
-		return true;
 		break;
 	case PICKUP_ONCE:
 	case PICKUP_ONCE_TIMEOUT:
@@ -620,9 +620,10 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 		} else
 			CGarages::TriggerMessage("CO_ONE", CWorld::Players[CWorld::PlayerInFocus].m_nCollectedPackages, 5000,
 				CWorld::Players[CWorld::PlayerInFocus].m_nTotalPackages);
+		result = true;
 		Remove();
 		DMAudio.PlayFrontEndSound(SOUND_PICKUP_HIDDEN_PACKAGE, 0);
-		return true;
+		break;
 	case PICKUP_MONEY:
 		CWorld::Players[playerId].m_nMoney += m_nQuantity;
 		sprintf(gString, "$%d", m_nQuantity);
@@ -630,7 +631,7 @@ CPickup::PickupTheDamnPickup(CPlayerPed *player, CVehicle *vehicle, int32 player
 		Remove();
 		DMAudio.PlayFrontEndSound(SOUND_PICKUP_MONEY, 0);
 		player->Say(122);
-		return true;
+		break;
 	case PICKUP_ASSET_REVENUE:
 		CWorld::Players[playerId].m_nMoney += m_fRevenue;
 		m_fRevenue = 0.0f;

@@ -1035,6 +1035,7 @@ void cAudioManager::ProcessEscalators() {}
 void cAudioManager::ProcessBridge()
 {
 	float distSquared;
+	uint32 counter = 0;
 	if(CBridge::State == STATE_BRIDGE_LOCKED || CBridge::State == STATE_LIFT_PART_IS_DOWN || CBridge::State == STATE_BRIDGE_ALWAYS_UNLOCKED) return;
 	m_sQueueSample.m_vecPos.x = -123.0f;
 	m_sQueueSample.m_vecPos.y = -627.0f;
@@ -1046,7 +1047,7 @@ void cAudioManager::ProcessBridge()
 		if(m_sQueueSample.m_nVolume > 0){
 			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 			m_sQueueSample.m_nPriority = 3;
-			m_sQueueSample.m_nCounter = 0;
+			m_sQueueSample.m_nCounter = counter;
 			m_sQueueSample.m_bIs2D = FALSE;
 			m_sQueueSample.m_nSampleIndex = 22;
 			m_sQueueSample.m_nFrequency = 12000;
@@ -1059,6 +1060,7 @@ void cAudioManager::ProcessBridge()
 			AudioManager.AddSampleToRequestedQueue();
 		}
 	}
+	counter++;
 	m_sQueueSample.m_vecPos.x = -440.0f;
 	m_sQueueSample.m_vecPos.y = -631.0f;
 	m_sQueueSample.m_vecPos.z = 41.0f;
@@ -1068,17 +1070,17 @@ void cAudioManager::ProcessBridge()
 		m_sQueueSample.m_nVolume = ComputeVolume(70, 300.0f, m_sQueueSample.m_fDistance);
 		if(m_sQueueSample.m_nVolume > 0){
 			m_sQueueSample.m_bReflections = FALSE;
+			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
+			m_sQueueSample.m_nCounter = counter;
 			m_sQueueSample.m_bIs2D = FALSE;
-			m_sQueueSample.m_fSpeedMultiplier = 3.0f;
-			m_sQueueSample.m_nCounter = 1;
 			m_sQueueSample.m_nSampleIndex = 22;
 			m_sQueueSample.m_nFrequency = 12000;
 			m_sQueueSample.m_nLoopCount = 0;
 			m_sQueueSample.m_nPriority = 3;
 			m_sQueueSample.m_bStatic = FALSE;
-			m_sQueueSample.m_MaxDistance = 300.0f;
+			m_sQueueSample.m_fSpeedMultiplier = 3.0f;
 			m_sQueueSample.m_nFramesToPlay = 5;
-			m_sQueueSample.m_nBankIndex = SFX_BANK_0;
+			m_sQueueSample.m_MaxDistance = 300.0f;
 			AudioManager.AddSampleToRequestedQueue();
 		}
 	}

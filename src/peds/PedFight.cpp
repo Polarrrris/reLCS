@@ -1289,7 +1289,8 @@ CPed::StartFightMove(bool fightWithWeapon)
 	return animAssoc;
 }
 
-static inline void SetFireTimes(int32 move, float start, float end) { tFightMoves[move].startFireTime = start; tFightMoves[move].endFireTime = end; }
+static inline void SetStartFireTime(int32 move, float time) { tFightMoves[move].startFireTime = time; }
+static inline void SetEndFireTime(int32 move, float time) { tFightMoves[move].endFireTime = time; }
 void
 CPed::Fight()
 {
@@ -1299,9 +1300,12 @@ CPed::Fight()
 	CWeaponInfo *weaponInfo = CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType);
 	if (weaponInfo->IsFlagSet(WEAPONFLAG_FIGHTMODE) && GetWeapon()->m_eWeaponType != WEAPONTYPE_UNARMED) {
 		fightWithWeapon = true;
-		SetFireTimes(FIGHTMOVE_MELEE1, weaponInfo->m_fAnimFrameFire, weaponInfo->m_fAnimLoopEnd);
-		SetFireTimes(FIGHTMOVE_MELEE2, weaponInfo->m_fAnim2FrameFire, weaponInfo->m_fAnim2LoopEnd);
-		SetFireTimes(FIGHTMOVE_MELEE3, weaponInfo->m_fAnim2FrameFire, weaponInfo->m_fAnim2LoopEnd);
+		SetStartFireTime(FIGHTMOVE_MELEE1, weaponInfo->m_fAnimFrameFire);
+		SetEndFireTime(FIGHTMOVE_MELEE1, weaponInfo->m_fAnimLoopEnd);
+		SetStartFireTime(FIGHTMOVE_MELEE2, weaponInfo->m_fAnim2FrameFire);
+		SetEndFireTime(FIGHTMOVE_MELEE2, weaponInfo->m_fAnim2LoopEnd);
+		SetStartFireTime(FIGHTMOVE_MELEE3, weaponInfo->m_fAnim2FrameFire);
+		SetEndFireTime(FIGHTMOVE_MELEE3, weaponInfo->m_fAnim2LoopEnd);
 	}
 	if (m_curFightMove == FIGHTMOVE_NULL)
 		return;
@@ -1350,7 +1354,7 @@ CPed::Fight()
 				if (IsPlayer() && m_fightButtonPressure != 0 && tFightMoves[m_curFightMove].comboFollowOnTime > 0.0f)
 					StartFightMove(fightWithWeapon);
 			}
-		} else if (tFightMoves[m_curFightMove].startFireTime > 0.0f) {
+		} else if (tFightMoves[m_curFightMove].startFireTime > 0.0f && m_curFightMove == FIGHTMOVE_SHUFFLE_F && currentAssoc->currentTime > tFightMoves[m_curFightMove].startFireTime) {
 			return;
 		}
 	} else if (GetWeapon()->m_eWeaponType != WEAPONTYPE_UNARMED && GetWeapon()->m_eWeaponType != WEAPONTYPE_BRASSKNUCKLE && !fightWithWeapon) {
@@ -1360,7 +1364,7 @@ CPed::Fight()
 	} else if (m_takeAStepAfterAttack && CheckForPedsOnGroundToAttack(this, NULL) == 4 && m_curFightMove != FIGHTMOVE_SHUFFLE_F) {
 		m_lastFightMove = m_curFightMove;
 		m_curFightMove = FIGHTMOVE_SHUFFLE_F;
-		currentAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, tFightMoves[FIGHTMOVE_SHUFFLE_F].animId);
+		currentAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, tFightMoves[m_curFightMove].animId);
 		if (currentAssoc) {
 			currentAssoc->SetCurrentTime(0.0f);
 			currentAssoc->blendDelta = 4.0f;
@@ -1465,6 +1469,13 @@ IsHeadAbovePos(CPhysical *ped, float zOffset)
 	return above;
 }
 
+static inline void
+GetFightDistance(CPed *ped, CPed *target, CVector &offset, float &distance)
+{
+	offset = target->GetPosition() - ped->GetPosition();
+	distance = offset.Magnitude();
+}
+
 int32
 CPed::ChooseAttackPlayer(uint8 buttonPressure, bool fightWithWeapon)
 {
@@ -1475,20 +1486,18 @@ CPed::ChooseAttackPlayer(uint8 buttonPressure, bool fightWithWeapon)
 		curAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, tFightMoves[m_curFightMove].animId);
 	CPed *groundPed = NULL, *farPed = NULL, *deadPed = NULL, *victimPed = NULL;
 	float farAngle, victimAngle, groundAngle, deadAngle;
-	victimAngle = groundAngle = deadAngle = farAngle = m_fRotationCur;
+	deadAngle = groundAngle = victimAngle = farAngle = m_fRotationCur;
 	float maxDist = gfFightMaxRange;
 	float range = gfFightRange;
-	float victimDist;
+	float victimDist, dist;
 	CPed *nearPed;
 	CVector distVec;
-	float dist;
 	int32 state;
 	if (fightWithWeapon)
 		range = weaponInfo->m_fRange;
 	if (m_pPointGunAt) {
 		nearPed = (CPed *)m_pPointGunAt;
-		distVec = nearPed->GetPosition() - GetPosition();
-		dist = distVec.Magnitude();
+		GetFightDistance(this, nearPed, distVec, dist);
 		if (nearPed->IsPed()) {
 			state = ::GetPedState(nearPed);
 			if (dist > range) {
@@ -1509,8 +1518,7 @@ CPed::ChooseAttackPlayer(uint8 buttonPressure, bool fightWithWeapon)
 	} else {
 		for (uint8 i = 0; i < m_numNearPeds; i++) {
 			nearPed = m_nearPeds[i];
-			distVec = nearPed->GetPosition() - GetPosition();
-			float dist = distVec.Magnitude();
+			GetFightDistance(this, nearPed, distVec, dist);
 			if (dist < maxDist) {
 				float angleToVictim = Atan2(-distVec.x, distVec.y);
 				angleToVictim = CGeneral::LimitRadianAngle(angleToVictim);
@@ -1538,7 +1546,11 @@ CPed::ChooseAttackPlayer(uint8 buttonPressure, bool fightWithWeapon)
 					if (angleDiff > DEGTORAD(45.0f))
 						continue;
 					if (dist < range) {
-						if (!victimPed || !nearPed->IsPed() || !victimPed->IsPed() ||
+						if (!victimPed) {
+							victimPed = nearPed;
+							victimAngle = angleToVictim;
+							victimDist = dist;
+						} else if (!nearPed->IsPed() || !victimPed->IsPed() ||
 							(nearPed->m_attackTimer < victimPed->m_attackTimer && nearPed->m_attackTimer > CTimer::GetTimeInMilliseconds() - 100)) {
 							victimPed = nearPed;
 							victimAngle = angleToVictim;

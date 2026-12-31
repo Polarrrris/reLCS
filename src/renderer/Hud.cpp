@@ -471,8 +471,8 @@ CHud::Draw()
 			SpriteBrightness = Min(30, SpriteBrightness + 1);
 			float step = sinf((CTimer::GetTimeInMilliseconds() & 1023) * (6.28f/1024.0f));
 			float bright = 0.25f * step + 0.75f;
-			bright *= 1.0f/30.0f;
-			bright *= SpriteBrightness;
+			float scale = bright * (1.0f / 30.0f);
+			bright = scale * SpriteBrightness;
 			int32 camMode = TheCamera.Cams[TheCamera.ActiveCam].Mode;
 			if(camMode == 34 || camMode == 42){
 				Sprites[HUD_SITEM16].Draw(CRect(WIDESCREEN ? 224.0f : 240.0f - 64.0f/3.0f, 120.0f, WIDESCREEN ? 256.0f : 240.0f + 64.0f/3.0f, 152.0f), CRGBA(255, 255, 255, 255), 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
@@ -584,11 +584,13 @@ CHud::Draw()
 			int32 clipSize = CWeaponInfo::GetWeaponInfo(weapon->m_eWeaponType)->m_nAmountofAmmunition;
 			int32 weaponType = playerPed->GetWeapon()->m_eWeaponType;
 			CWeaponInfo *weaponInfo = CWeaponInfo::GetWeaponInfo((eWeaponType)weaponType);
-			CRect rect((WIDESCREEN ? 468.6f : 470.0f) - (WIDESCREEN ? 48.6f : 54.0f), 16.0f, WIDESCREEN ? 468.6f : 470.0f, 60.0f);
+			float right = WIDESCREEN ? 468.6f : 470.0f;
+			float width = WIDESCREEN ? 48.6f : 54.0f;
+			CRect rect(right - width, 16.0f, right, 60.0f);
 			if(FrontEndMenuManager.unk_3462b0()){
 				int32 modelId = weaponInfo->m_nModelId;
 				if(modelId > 0 && weaponType != 13){
-					RslTexList *texList = GetTexList(CModelInfo::GetModelInfo(modelId)->m_texlistSlot)->texList;
+					RslTexList *texList = CTexListStore::ms_pTexListPool->GetSlot(CModelInfo::GetModelInfo(modelId)->m_texlistSlot)->texList;
 					if(texList){
 						RslTexture *icon = RslTexListFindHashNamedTexture(texList, CModelInfo::GetModelInfo(modelId)->m_nameKey);
 						if(icon){
@@ -620,47 +622,47 @@ CHud::Draw()
 			CFont::SetPropOn();
 			CFont::SetDropShadowPosition(0);
 			CFont::SetFontStyle(FONT_STANDARD);
-			if(Min(9999, totalAmmo - playerPed->GetWeapon()->m_nAmmoInClip) != 9999 && !CDarkel::FrenzyOnGoing() &&
-			   playerPed->GetWeapon()->m_eWeaponType != 0 && playerPed->GetWeapon()->m_eWeaponType != 34 &&
-			   (int32)CWeaponInfo::GetWeaponInfo(playerPed->GetWeapon()->m_eWeaponType)->m_nWeaponSlot >= 2){
-				CFont::SetDropShadowPosition(1);
-				CFont::SetDropColor(CRGBA(0, 0, 0, (uint8)alpha));
-				CFont::SetColor(CRGBA(255, 255, 255, (uint8)alpha));
-				if(FrontEndMenuManager.unk_3462b0()){
-					if(clipSize >= 2 && clipSize < 1000){
-						char sDash[1 PC_ONLY(+ 1)];	// the text has two bytes
-						char sAmmo[16];
-						char sClip[16];
-						CWeapon *current = playerPed->GetWeapon();
-						sprintf(sDash, "-");
-						if(current->m_eWeaponType == 31){
-							sprintf(sAmmo, "%d", Min(9999, (totalAmmo - current->m_nAmmoInClip) / 10));
-							sprintf(sClip, "%d", Min(9999, playerPed->GetWeapon()->m_nAmmoInClip / 10));
-						}else{
-							sprintf(sAmmo, "%d", Min(9999, totalAmmo - current->m_nAmmoInClip));
-							sprintf(sClip, "%d", playerPed->GetWeapon()->m_nAmmoInClip);
+			if(Min(9999, totalAmmo - playerPed->GetWeapon()->m_nAmmoInClip) != 9999)
+				if(!CDarkel::FrenzyOnGoing())
+					if(playerPed->GetWeapon()->m_eWeaponType != 0 && playerPed->GetWeapon()->m_eWeaponType != 34)
+						if((int32)CWeaponInfo::GetWeaponInfo(playerPed->GetWeapon()->m_eWeaponType)->m_nWeaponSlot >= 2){
+							CFont::SetDropShadowPosition(1);
+							CFont::SetDropColor(CRGBA(0, 0, 0, (uint8)alpha));
+							CFont::SetColor(CRGBA(255, 255, 255, (uint8)alpha));
+							if(FrontEndMenuManager.unk_3462b0()){
+								if(clipSize >= 2 && clipSize < 1000){
+									char sDash[1 PC_ONLY(+ 1)];	// the text has two bytes
+									char sAmmo[16];
+									char sClip[16];
+									sprintf(sDash, "-");
+									if(playerPed->GetWeapon()->m_eWeaponType == 31){
+										sprintf(sAmmo, "%d", Min(9999, (totalAmmo - playerPed->GetWeapon()->m_nAmmoInClip) / 10));
+										sprintf(sClip, "%d", Min(9999, playerPed->GetWeapon()->m_nAmmoInClip / 10));
+									}else{
+										sprintf(sAmmo, "%d", Min(9999, totalAmmo - playerPed->GetWeapon()->m_nAmmoInClip));
+										sprintf(sClip, "%d", playerPed->GetWeapon()->m_nAmmoInClip);
+									}
+									CFont::SetCentreOff();
+									CFont::SetRightJustifyOn();
+									AsciiToUnicode(sAmmo, sPrint);
+									CFont::PrintString(WIDESCREEN ? 438.0f : 435.0f, 42.0f, sPrint);
+									CFont::SetRightJustifyOff();
+									AsciiToUnicode(sDash, sPrint);
+									CFont::PrintString(WIDESCREEN ? 439.0f : 436.0f, 42.0f, sPrint);
+									AsciiToUnicode(sClip, sPrint);
+									CFont::PrintString(WIDESCREEN ? 441.0f : 439.0f, 42.0f, sPrint);
+								}else{
+									sprintf(sTemp, "%d", totalAmmo);
+									AsciiToUnicode(sTemp, sPrint);
+									CFont::PrintString(435.0f, 42.0f, sPrint);
+								}
+							}
+							CFont::SetDropShadowPosition(0);
 						}
-						CFont::SetCentreOff();
-						CFont::SetRightJustifyOn();
-						AsciiToUnicode(sAmmo, sPrint);
-						CFont::PrintString(WIDESCREEN ? 438.0f : 435.0f, 42.0f, sPrint);
-						CFont::SetRightJustifyOff();
-						AsciiToUnicode(sDash, sPrint);
-						CFont::PrintString(WIDESCREEN ? 439.0f : 436.0f, 42.0f, sPrint);
-						AsciiToUnicode(sClip, sPrint);
-						CFont::PrintString(WIDESCREEN ? 441.0f : 439.0f, 42.0f, sPrint);
-					}else{
-						sprintf(sTemp, "%d", totalAmmo);
-						AsciiToUnicode(sTemp, sPrint);
-						CFont::PrintString(435.0f, 42.0f, sPrint);
-					}
-				}
-				CFont::SetDropShadowPosition(0);
-			}
 		}
 
 		// health and armour
-		if(m_LastTimeEnergyLost != PLAYERINFO.m_nTimeLastHealthLoss){
+		if(PLAYERINFO.m_nTimeLastHealthLoss != m_LastTimeEnergyLost){
 			DrawFadeState(HUD_ENERGY_FADING, 1);
 			m_LastTimeEnergyLost = PLAYERINFO.m_nTimeLastHealthLoss;
 		}else
@@ -707,9 +709,9 @@ CHud::Draw()
 		}else
 			DrawFadeState(HUD_WANTED_FADING, 0);
 		if(m_WantedState != FADED_OUT){
-			float x = 441.0f;
 			sIcon[0] = 22;
 			sIcon[1] = '\0';
+			float x = 441.0f;
 			for(int32 i = 0; i < 6; i++){
 				if(FrontEndMenuManager.unk_3462b0()){
 					if(wantedLevel > i && (CTimer::GetTimeInMilliseconds() > PLAYERINFO.m_pPed->m_Wanted.m_nLastWantedLevelChange + 2000 || CTimer::GetFrameCounter() & 4))
@@ -802,13 +804,6 @@ CHud::Draw()
 					}
 					zoneAlpha = m_ZoneFadeTimer * 0.001f * 255.0f;
 					break;
-				case 1:
-					m_ZoneFadeTimer = 1000;
-					if(m_ZoneNameTimer > 10000.0f){
-						m_ZoneFadeTimer = 1000;
-						m_ZoneState = 3;
-					}
-					break;
 				case 3:
 					m_ZoneFadeTimer -= CTimer::GetTimeStepInMilliseconds();
 					if(m_ZoneFadeTimer < 0.0f){
@@ -825,6 +820,13 @@ CHud::Draw()
 						m_ZoneState = 2;
 					}
 					zoneAlpha = m_ZoneFadeTimer * 0.001f * 255.0f;
+					break;
+				case 1:
+					m_ZoneFadeTimer = 1000;
+					if(m_ZoneNameTimer > 10000.0f){
+						m_ZoneFadeTimer = 1000;
+						m_ZoneState = 3;
+					}
 					break;
 				}
 				if(!m_Message[0] && BigMessageInUse[1] == 0.0f && BigMessageInUse[6] == 0.0f && BigMessageInUse[2] == 0.0f){
@@ -886,13 +888,6 @@ CHud::Draw()
 					}
 					vehicleAlpha = m_VehicleFadeTimer * 0.001f * 255.0f;
 					break;
-				case 1:
-					if(m_VehicleNameTimer > 10000.0f){
-						m_VehicleState = 3;
-						m_VehicleFadeTimer = 1000;
-					}
-					vehicleAlpha = 255.0f;
-					break;
 				case 3:
 					m_VehicleFadeTimer -= CTimer::GetTimeStepInMilliseconds();
 					if(m_VehicleFadeTimer < 0){
@@ -910,6 +905,13 @@ CHud::Draw()
 						m_VehicleState = 2;
 					}
 					vehicleAlpha = m_VehicleFadeTimer * 0.001f * 255.0f;
+					break;
+				case 1:
+					if(m_VehicleNameTimer > 10000.0f){
+						m_VehicleState = 3;
+						m_VehicleFadeTimer = 1000;
+					}
+					vehicleAlpha = 255.0f;
 					break;
 				}
 				if(!m_Message[0]){
@@ -941,9 +943,10 @@ CHud::Draw()
 
 		// clock and counters of the mission
 		uint8 line = 0;
+		uint8 numBigCounters = 0;
 		uint16 i;
 		int32 y;
-		for(i = 0, y = 76; i < NUMONSCREENCOUNTERS; i++){
+		for(i = 0, y = numBigCounters * 32 + 76; i < NUMONSCREENCOUNTERS; i++){
 			COnscreenCounterEntry &counter = CUserDisplay::OnscnTimer.m_sCounters[i];
 			if(counter.m_bCounterProcessed == true){
 				if(!CounterOnLastFrame[i])
@@ -970,24 +973,25 @@ CHud::Draw()
 		for(i = 0; i < NUMONSCREENCOUNTERS; i++)
 			if(!CUserDisplay::OnscnTimer.m_sCounters[i].m_bCounterProcessed)
 				CounterOnLastFrame[i] = false;
-		if(CUserDisplay::OnscnTimer.m_bProcessed == 1){
-			if(CUserDisplay::OnscnTimer.m_sClocks[0].m_bClockProcessed == true){
-				if(!CUserDisplay::OnscnTimer.m_sClocks[0].m_bHidden){
+		COnscreenTimer &timer = CUserDisplay::OnscnTimer;
+		if(timer.m_bProcessed == 1){
+			if(timer.m_sClocks[0].m_bClockProcessed == true){
+				if(!timer.m_sClocks[0].m_bHidden){
 					if(!TimerOnLastFrame)
 						TimerFlashTimer = 1;
 					TimerOnLastFrame = true;
 					if(CTimer::GetFrameCounter() & 4 || TimerFlashTimer == 0){
-						AsciiToUnicode(CUserDisplay::OnscnTimer.m_sClocks[0].m_aClockBuffer, sPrint);
+						AsciiToUnicode(timer.m_sClocks[0].m_aClockBuffer, sPrint);
 						UseTimerCounterFontSettings();
 						CFont::SetPropOff();
-						CFont::SetColor(CRGBA(CUserDisplay::OnscnTimer.m_sClocks[0].m_colour.r, CUserDisplay::OnscnTimer.m_sClocks[0].m_colour.g, CUserDisplay::OnscnTimer.m_sClocks[0].m_colour.b, m_HudAlpha));
+						CFont::SetColor(CRGBA(timer.m_sClocks[0].m_colour.r, timer.m_sClocks[0].m_colour.g, timer.m_sClocks[0].m_colour.b, m_HudAlpha));
 						float textY = line * 20 + 100;
 						CFont::PrintString(456.0f, textY, sPrint);
-						if(CUserDisplay::OnscnTimer.m_sClocks[0].m_aClockText[0]){
-							uint16 *text = TheText.Get(CUserDisplay::OnscnTimer.m_sClocks[0].m_aClockText);
+						if(timer.m_sClocks[0].m_aClockText[0]){
+							uint16 *text = TheText.Get(timer.m_sClocks[0].m_aClockText);
 							float width = CFont::GetStringWidth(sPrint) + 4.0f;
 							CFont::SetPropOn();
-							CFont::SetColor(CRGBA(CUserDisplay::OnscnTimer.m_sClocks[0].m_colour.r, CUserDisplay::OnscnTimer.m_sClocks[0].m_colour.g, CUserDisplay::OnscnTimer.m_sClocks[0].m_colour.b, m_HudAlpha));
+							CFont::SetColor(CRGBA(timer.m_sClocks[0].m_colour.r, timer.m_sClocks[0].m_colour.g, timer.m_sClocks[0].m_colour.b, m_HudAlpha));
 							CFont::PrintString(456.0f - width, textY, text);
 						}
 					}
@@ -996,16 +1000,15 @@ CHud::Draw()
 							TimerFlashTimer = 0;
 					}
 				}
-				if(CUserDisplay::OnscnTimer.m_sClocks[0].m_bClockProcessed == true)
-					line = 1;
+				if(timer.m_sClocks[0].m_bClockProcessed == true)
+					line++;
 			}
-			int32 base = 83;
+			int32 base = numBigCounters * 32 + 83;
 			for(i = 0; i < NUMONSCREENCOUNTERS; i++){
 				COnscreenCounterEntry &counter = CUserDisplay::OnscnTimer.m_sCounters[i];
 				if(counter.m_bCounterProcessed == true){
 					if(CTimer::GetFrameCounter() & 4 || CounterFlashTimer[i] == 0 || counter.m_aCounterText2[0]){
 						float width;
-						int32 offset;
 						if(counter.m_nType == COUNTER_DISPLAY_NUMBER){
 							AsciiToUnicode(counter.m_aCounterBuffer, sPrint);
 							UseTimerCounterFontSettings();
@@ -1013,23 +1016,23 @@ CHud::Draw()
 							CFont::SetColor(CRGBA(counter.m_colour.r, counter.m_colour.g, counter.m_colour.b, m_HudAlpha));
 							width = CFont::GetStringWidth(sPrint) + 4.0f;
 							CFont::PrintString(456.0f, line * 20 + base + 17, sPrint);
-							offset = 0;
 						}else{
+							float border = 1.0f;
 							int16 value = atoi(counter.m_aCounterBuffer);
 							float top = line * 20 + base + 17;
 							top += 3.0f;
-							CSprite2d::DrawRect(CRect(409.0f, top - 1.0f, 457.0f, top + 8.0f + 1.0f), CRGBA(0, 0, 0, m_HudAlpha), true);
-							CSprite2d::DrawRect(CRect(410.0f, top, 456.0f, top + 8.0f), CRGBA(counter.m_colour2.r, counter.m_colour2.g, counter.m_colour2.b, m_HudAlpha), true);
-							CSprite2d::DrawRect(CRect(410.0f, top, value * (46.0f*0.01f) + 410.0f, top + 8.0f), CRGBA(counter.m_colour.r, counter.m_colour.g, counter.m_colour.b, m_HudAlpha), true);
+							float bottom = top + 8.0f;
+							CSprite2d::DrawRect(CRect(409.0f, top - border, 457.0f, bottom + border), CRGBA(0, 0, 0, m_HudAlpha), true);
+							CSprite2d::DrawRect(CRect(410.0f, top, 456.0f, bottom), CRGBA(counter.m_colour2.r, counter.m_colour2.g, counter.m_colour2.b, m_HudAlpha), true);
+							CSprite2d::DrawRect(CRect(410.0f, top, value * (46.0f*0.01f) + 410.0f, bottom), CRGBA(counter.m_colour.r, counter.m_colour.g, counter.m_colour.b, m_HudAlpha), true);
 							width = 50.0f;
-							offset = 0;
 						}
 						if(counter.m_aCounterText[0]){
 							UnicodeStrcpy(sPrintIcon, TheText.Get(counter.m_aCounterText));
 							UseTimerCounterFontSettings();
 							CFont::SetPropOn();
 							CFont::SetColor(CRGBA(counter.m_colour.r, counter.m_colour.g, counter.m_colour.b, m_HudAlpha));
-							CFont::PrintString(456.0f - width, line * 20 + offset + 100, sPrintIcon);
+							CFont::PrintString(456.0f - width, line * 20 + numBigCounters * 32 + 100, sPrintIcon);
 						}
 					}
 					line++;
@@ -1100,12 +1103,14 @@ CHud::Draw()
 		}
 		for(i = 0; i < 16; i++){
 			if(CTheScripts::IntroRectangles[i].m_bIsUsed && CTheScripts::IntroRectangles[i].m_bBeforeFade){
-				if(CTheScripts::IntroRectangles[i].m_nTextureId < 0){
+				int32 texture = CTheScripts::IntroRectangles[i].m_nTextureId;
+				if(texture < 0){
 					CRect rect(CTheScripts::IntroRectangles[i].m_sRect.left, CTheScripts::IntroRectangles[i].m_sRect.bottom, CTheScripts::IntroRectangles[i].m_sRect.right, CTheScripts::IntroRectangles[i].m_sRect.top);
 					CSprite2d::DrawRect(rect, CTheScripts::IntroRectangles[i].m_sColor, true);
 				}else{
+					CSprite2d *sprite = &CTheScripts::ScriptSprites[texture];
 					CRect rect(CTheScripts::IntroRectangles[i].m_sRect.left, CTheScripts::IntroRectangles[i].m_sRect.bottom, CTheScripts::IntroRectangles[i].m_sRect.right, CTheScripts::IntroRectangles[i].m_sRect.top);
-					CTheScripts::ScriptSprites[CTheScripts::IntroRectangles[i].m_nTextureId].Draw(rect, CTheScripts::IntroRectangles[i].m_sColor);
+					sprite->Draw(rect, CTheScripts::IntroRectangles[i].m_sColor);
 				}
 			}
 		}
@@ -1160,9 +1165,9 @@ CHud::Draw()
 			if(!CMessages::WideStringCompare(m_HelpMessage, m_LastHelpMessage, HELP_MSG_LENGTH)){
 				switch(m_HelpMessageState){
 				case 0:
-					m_HelpMessageState = 2;
 					m_HelpMessageTimer = 0;
 					m_HelpMessageFadeTimer = 0;
+					m_HelpMessageState = 2;
 					CMessages::WideStringCopy(m_HelpMessageToPrint, m_HelpMessage, HELP_MSG_LENGTH);
 					m_HelpMessageDisplayTime = CMessages::GetWideStringLength(m_HelpMessage) * 0.05f + 3.0f;
 					if(TheCamera.m_ScreenReductionPercentage == 0.0f)
@@ -1190,15 +1195,6 @@ CHud::Draw()
 			float helpAlpha = 225.0f;
 			if(m_HelpMessageState != 0){
 				switch(m_HelpMessageState){
-				case 1:
-					m_HelpMessageFadeTimer = 600;
-					if(!m_HelpMessageDisplayForever){
-						if(m_HelpMessageTimer > m_HelpMessageDisplayTime * 1000.0f || m_HelpMessageQuick && m_HelpMessageTimer > 1500.0f){
-							m_HelpMessageFadeTimer = 600;
-							m_HelpMessageState = 3;
-						}
-					}
-					break;
 				case 2:
 					if(TheCamera.m_WideScreenOn && !mAlwaysAllowHelpText)
 						break;
@@ -1226,6 +1222,15 @@ CHud::Draw()
 						CMessages::WideStringCopy(m_HelpMessageToPrint, m_LastHelpMessage, HELP_MSG_LENGTH);
 					}
 					helpAlpha = m_HelpMessageFadeTimer * 0.001f * 225.0f;
+					break;
+				case 1:
+					m_HelpMessageFadeTimer = 600;
+					if(!m_HelpMessageDisplayForever){
+						if(m_HelpMessageTimer > m_HelpMessageDisplayTime * 1000.0f || m_HelpMessageQuick && m_HelpMessageTimer > 1500.0f){
+							m_HelpMessageFadeTimer = 600;
+							m_HelpMessageState = 3;
+						}
+					}
 					break;
 				}
 				if(!TheCamera.m_WideScreenOn || mAlwaysAllowHelpText){
@@ -1255,7 +1260,11 @@ CHud::Draw()
 		// mission passed or failed
 		REPLAY(HudPlace(0, 0);)
 		if(m_BigMessage[0][0]){
-			if(BigMessageInUse[0] != 0.0f){
+			if(BigMessageInUse[0] == 0.0f){
+				BigMessageX[0] = -60.0f;
+				BigMessageInUse[0] = 1.0f;
+				BigMessageAlpha[0] = 0.0f;
+			}else{
 				CFont::SetJustifyOff();
 				CFont::SetBackgroundOff();
 				CFont::SetBackGroundOnlyTextOff();
@@ -1267,25 +1276,28 @@ CHud::Draw()
 				CFont::SetCentreOn();
 				CFont::SetCentreSize(590.0f);
 				CFont::SetFontStyle(FONT_HEADING);
-				if(BigMessageX[0] >= 460.0f){
+				float &messageAlpha = BigMessageAlpha[0];
+				if(BigMessageX[0] < 460.0f){
+					BigMessageX[0] += CTimer::GetTimeStepInMilliseconds() * 0.3f;
+					messageAlpha += CTimer::GetTimeStepInMilliseconds() * 0.4f;
+					if(messageAlpha > 255.0f)
+						messageAlpha = 255.0f;
+				}else{
 					BigMessageInUse[0] += CTimer::GetTimeStep();
 					if(BigMessageInUse[0] >= 120.0f){
 						BigMessageInUse[0] = 120.0f;
-						BigMessageAlpha[0] -= CTimer::GetTimeStepInMilliseconds() * 0.4f;
+						messageAlpha -= CTimer::GetTimeStepInMilliseconds() * 0.4f;
 					}
-					if(BigMessageAlpha[0] <= 0.0f){
-						BigMessageAlpha[0] = 0.0f;
+					if(messageAlpha <= 0.0f){
+						messageAlpha = 0.0f;
 						m_BigMessage[0][0] = 0;
 					}
-				}else{
-					BigMessageX[0] += CTimer::GetTimeStepInMilliseconds() * 0.3f;
-					BigMessageAlpha[0] += CTimer::GetTimeStepInMilliseconds() * 0.4f;
-					if(BigMessageAlpha[0] > 255.0f)
-						BigMessageAlpha[0] = 255.0f;
 				}
 				CFont::DrawFonts();
 				CFont::SetDropShadowPosition(2);
-				uint8 bigAlpha = Min(m_HudAlpha, (uint8)BigMessageAlpha[0]);
+				uint8 bigAlpha = BigMessageAlpha[0];
+				if(m_HudAlpha < bigAlpha)
+					bigAlpha = m_HudAlpha;
 				CFont::SetDropColor(CRGBA(0, 0, 0, bigAlpha));
 				char failed[256], over[256], rampageFailed[256];
 				strcpy(failed, UnicodeToAnsi(TheText.Get("M_FAIL")));
@@ -1296,10 +1308,6 @@ CHud::Draw()
 				else
 					CFont::SetColor(CRGBA(255, 227, 79, bigAlpha));
 				CFont::PrintString(240.0f, 120.0f, m_BigMessage[0]);
-			}else{
-				BigMessageAlpha[0] = 0.0f;
-				BigMessageX[0] = -60.0f;
-				BigMessageInUse[0] = 1.0f;
 			}
 		}else
 			BigMessageInUse[0] = 0.0f;
@@ -1323,7 +1331,14 @@ CHud::Draw()
 		// wasted and busted
 		if(m_BigMessage[2][0]){
 			ClearBigMessagesExcept(2, 0);
-			if(BigMessageInUse[2] != 0.0f){
+			if(BigMessageInUse[2] == 0.0f){
+				BigMessageInUse[2] = 1.0f;
+				BigMessageAlpha[2] = 0.0f;
+				if(m_VehicleState != 0)
+					m_VehicleState = 0;
+				if(m_ZoneState != 0)
+					m_ZoneState = 0;
+			}else{
 				BigMessageAlpha[2] += CTimer::GetTimeStepInMilliseconds() * 0.4f;
 				if(BigMessageAlpha[2] > 255.0f)
 					BigMessageAlpha[2] = 255.0f;
@@ -1337,20 +1352,15 @@ CHud::Draw()
 				CFont::SetCentreOn();
 				CFont::SetFontStyle(FONT_HEADING);
 				CFont::SetDropShadowPosition(2);
-				uint8 bigAlpha = Min(m_HudAlpha, (uint8)BigMessageAlpha[2]);
+				uint8 bigAlpha = BigMessageAlpha[2];
+				if(m_HudAlpha < bigAlpha)
+					bigAlpha = m_HudAlpha;
 				CFont::SetDropColor(CRGBA(0, 0, 0, (uint8)BigMessageAlpha[2]));
 				if(FindPlayerPed()->GetPlayerInfoForThisPlayerPed()->IsRestartingAfterArrest())
 					CFont::SetColor(CRGBA(77, 155, 210, bigAlpha));
 				else
 					CFont::SetColor(CRGBA(174, 0, 0, bigAlpha));
 				CFont::PrintString(240.0f, m_BigMessage[0][0] ? 90.0f : 120.0f, m_BigMessage[2]);
-			}else{
-				BigMessageInUse[2] = 1.0f;
-				BigMessageAlpha[2] = 0.0f;
-				if(m_VehicleState != 0)
-					m_VehicleState = 0;
-				if(m_ZoneState != 0)
-					m_ZoneState = 0;
 			}
 		}else
 			BigMessageInUse[2] = 0.0f;
@@ -1387,9 +1397,9 @@ CHud::Draw()
 						BigMessageAlpha[6] -= CTimer::GetTimeStepInMilliseconds();
 					}
 					if(BigMessageAlpha[6] <= 0.0f){
-						BigMessageInUse[6] = 0.0f;
 						BigMessageAlpha[6] = 0.0f;
 						m_BigMessage[6][0] = 0;
+						BigMessageInUse[6] = 0.0f;
 					}
 				}
 				CFont::SetColor(CRGBA(40, 40, 40, 255));

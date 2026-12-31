@@ -46,6 +46,7 @@ struct cVuUpload {	// size 8
 	uint64 *list;
 	uint32 size;	// in 16 bytes
 	cVuUpload(void *start, void *end, uint32 address, int32 isEnd);	// 0x2BA090
+	void *GetList() { return list; }
 	~cVuUpload();	// 0x2BA1D0
 };
 struct cProgramCode : cVuUpload {	// size 0x10; RSL3D_VuCodePkt in a message of the original
@@ -173,5 +174,5 @@ struct cVertexFormat {	// size 0x40
 	uint32 commands[12];		// 0x00; 0x10: address of each of the 6 streams
 	uint32 numVertices;		// 0x30, of one batch
 	uint32 unk_34, unk_38, unk_3C;
-	void Create(void *program, int32 format, int32);
+	uint32 Create(void *program, int32 format, int32);
 };

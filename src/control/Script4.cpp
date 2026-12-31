@@ -1135,6 +1135,7 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 	float centreX, centreY, centreZ;
 	float x, y, z;
 	float radius;
+	float angle;
 	bool bResult;
 	switch(command){
 	case COMMAND_PRINT_STRING_IN_STRING_NOW:
@@ -1314,11 +1315,10 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 		pVehicle = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
 		pos = pVehicle->GetPosition();
 		dist = pos - CVector(GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), 0.0f);
-		float angle = CGeneral::GetATanOfXY(dist.x, dist.y);
-		infY = angle + HALFPI;
-		if(infY > TWOPI)
-			infY -= TWOPI;
-		pVehicle->SetHeading(infY);
+		angle = CGeneral::GetATanOfXY(dist.x, dist.y) + HALFPI;
+		if(angle > TWOPI)
+			angle -= TWOPI;
+		pVehicle->SetHeading(angle);
 		return 0;
 	}
 	case COMMAND_IS_CRANE_LIFTING_CAR:
@@ -1686,7 +1686,8 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 		z += car->GetHeightAboveRoad();
 		pos = CVector(x, y, z);
 		car->SetPosition(pos);
-		car->SetHeading(DEGTORAD(GET_FLOAT_PARAM(3)));
+		angle = GET_FLOAT_PARAM(3);
+		car->SetHeading(DEGTORAD(angle));
 		CTheScripts::ClearSpaceForMissionEntity(pos, car);
 		car->SetStatus(STATUS_ABANDONED);
 		car->bIsLocked = false;

@@ -969,14 +969,12 @@ void CCarCtrl::UpdateCarOnRails(CVehicle *pVehicle)
 	float nextPathLinkForwardY = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].dirY * nextDirection;
 	float currentLaneOffset = (pVehicle->AutoPilot.m_nCurrentLane + gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nCurrentPathNodeInfo].OneWayLaneOffset()) * LANE_WIDTH;
 	float nextLaneOffset = (pVehicle->AutoPilot.m_nNextLane + gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].OneWayLaneOffset()) * LANE_WIDTH;
-	CVector directionCurrentLink(
-		GetRandomOffsetX(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo) + currentPathLinkForwardX,
-		GetRandomOffsetY(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo) + currentPathLinkForwardY,
-		0.0f);
-	CVector directionNextLink(
-		GetRandomOffsetX(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo) + nextPathLinkForwardX,
-		GetRandomOffsetY(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo) + nextPathLinkForwardY,
-		0.0f);
+	CVector directionCurrentLink, directionNextLink;
+	directionCurrentLink.x = GetRandomOffsetX(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo) + currentPathLinkForwardX;
+	directionCurrentLink.y = GetRandomOffsetY(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo) + currentPathLinkForwardY;
+	directionNextLink.x = GetRandomOffsetX(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo) + nextPathLinkForwardX;
+	directionNextLink.y = GetRandomOffsetY(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo) + nextPathLinkForwardY;
+	directionCurrentLink.z = directionNextLink.z = 0.0f;
 	directionCurrentLink.Normalise();
 	directionNextLink.Normalise();
 	CVector positionOnCurrentLinkIncludingLane(
@@ -1495,27 +1493,28 @@ void CCarCtrl::PickNextNodeRandomly(CVehicle *pVehicle)
 	int32 curNode = pVehicle->AutoPilot.m_nNextRouteNode;
 	int32 prevNode = pVehicle->AutoPilot.m_nCurrentRouteNode;
 	uint8 totalLinks = gpThePaths->m_pathNodes[curNode].numLinks;
-	CCarPathLink *pCurLink = &gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo];
-	int8 lanesOnCurrentPath;
+	int32 curLink = pVehicle->AutoPilot.m_nNextPathNodeInfo;
+	int8 lanes;
 	bool isOnOneWayRoad;
-	if(pCurLink->pathNodeIndex == curNode){
-		lanesOnCurrentPath = pCurLink->numLeftLanes;
-		isOnOneWayRoad = pCurLink->numRightLanes == 0;
+	if(gpThePaths->m_carPathLinks[curLink].pathNodeIndex == curNode){
+		lanes = gpThePaths->m_carPathLinks[curLink].numLeftLanes;
+		isOnOneWayRoad = gpThePaths->m_carPathLinks[curLink].numRightLanes == 0;
 	}else{
-		lanesOnCurrentPath = pCurLink->numRightLanes;
-		isOnOneWayRoad = pCurLink->numLeftLanes == 0;
+		lanes = gpThePaths->m_carPathLinks[curLink].numRightLanes;
+		isOnOneWayRoad = gpThePaths->m_carPathLinks[curLink].numLeftLanes == 0;
 	}
 	uint8 allowedDirections = PATH_DIRECTION_NONE;
 	if(pVehicle->AutoPilot.m_nNextLane == 0)	// we are always allowed to turn left from the leftmost lane
 		allowedDirections |= PATH_DIRECTION_LEFT;
-	if(pVehicle->AutoPilot.m_nNextLane == lanesOnCurrentPath - 1)	// and right from the rightmost lane
+	if(pVehicle->AutoPilot.m_nNextLane == lanes - 1)	// and right from the rightmost lane
 		allowedDirections |= PATH_DIRECTION_RIGHT;
-	if(lanesOnCurrentPath < 3 || allowedDirections == PATH_DIRECTION_NONE)	// straight on small roads or from one of the middle lanes
+	if(lanes < 3 || allowedDirections == PATH_DIRECTION_NONE)	// straight on small roads or from one of the middle lanes
 		allowedDirections |= PATH_DIRECTION_STRAIGHT;
 	pVehicle->AutoPilot.m_nPrevRouteNode = pVehicle->AutoPilot.m_nCurrentRouteNode;
 	pVehicle->AutoPilot.m_nCurrentRouteNode = pVehicle->AutoPilot.m_nNextRouteNode;
 	int16 attempt;
 	int16 nextLink;
+	int32 linkId;
 	bool goingAgainstOneWayRoad;
 	bool nextNodeIsOneWayRoad;
 	uint8 direction;
@@ -1527,13 +1526,13 @@ void CCarCtrl::PickNextNodeRandomly(CVehicle *pVehicle)
 		nextLink = CGeneral::GetRandomNumber() % totalLinks;
 		pVehicle->AutoPilot.m_nNextRouteNode = gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].firstLink + nextLink);
 		direction = FindPathDirection(prevNode, pVehicle->AutoPilot.m_nCurrentRouteNode, pVehicle->AutoPilot.m_nNextRouteNode);
-		CCarPathLink *pNextLink = &gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink]];
-		if(pNextLink->pathNodeIndex == curNode){
-			goingAgainstOneWayRoad = pNextLink->HasNoRightLanes();
-			nextNodeIsOneWayRoad = pNextLink->HasNoLeftLanes();
+		linkId = gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink];
+		if(gpThePaths->m_carPathLinks[linkId].pathNodeIndex == curNode){
+			goingAgainstOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoRightLanes();
+			nextNodeIsOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoLeftLanes();
 		}else{
-			goingAgainstOneWayRoad = pNextLink->HasNoLeftLanes();
-			nextNodeIsOneWayRoad = pNextLink->HasNoRightLanes();
+			goingAgainstOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoLeftLanes();
+			nextNodeIsOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoRightLanes();
 		}
 	}
 	if(attempt >= ATTEMPTS_TO_FIND_NEXT_NODE){
@@ -1544,26 +1543,22 @@ void CCarCtrl::PickNextNodeRandomly(CVehicle *pVehicle)
 			goingAgainstOneWayRoad)); attempt++){
 			nextLink = CGeneral::GetRandomNumber() % totalLinks;
 			pVehicle->AutoPilot.m_nNextRouteNode = gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].firstLink + nextLink);
-			CCarPathLink *pNextLink = &gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink]];
-			if(pNextLink->pathNodeIndex == curNode)
-				goingAgainstOneWayRoad = pNextLink->HasNoRightLanes();
+			linkId = gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink];
+			if(gpThePaths->m_carPathLinks[linkId].pathNodeIndex == curNode)
+				goingAgainstOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoRightLanes();
 			else
-				goingAgainstOneWayRoad = pNextLink->HasNoLeftLanes();
+				goingAgainstOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoLeftLanes();
 		}
 	}
 	if(attempt >= ATTEMPTS_TO_FIND_NEXT_NODE){
 		// if we failed again, remove the U-turn limitation and remove randomness
 		for(nextLink = 0; nextLink < totalLinks; nextLink++){
 			pVehicle->AutoPilot.m_nNextRouteNode = gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].firstLink + nextLink);
-			CCarPathLink *pNextLink = &gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink]];
-			if(pNextLink->pathNodeIndex == curNode){
-				goingAgainstOneWayRoad = false;
-				if(pNextLink->numRightLanes == 0)
-					goingAgainstOneWayRoad = true;
+			linkId = gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink];
+			if(gpThePaths->m_carPathLinks[linkId].pathNodeIndex == curNode){
+				goingAgainstOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoRightLanes();
 			}else{
-				goingAgainstOneWayRoad = false;
-				if(pNextLink->numLeftLanes == 0)
-					goingAgainstOneWayRoad = true;
+				goingAgainstOneWayRoad = gpThePaths->m_carPathLinks[linkId].HasNoLeftLanes();
 			}
 			if(!goingAgainstOneWayRoad &&
 				(!gpThePaths->m_pathNodes[pVehicle->AutoPilot.m_nNextRouteNode].bDisabled || gpThePaths->m_pathNodes[prevNode].bDisabled) &&
@@ -1588,30 +1583,25 @@ void CCarCtrl::PickNextNodeRandomly(CVehicle *pVehicle)
 	pVehicle->AutoPilot.m_nCurrentDirection = pVehicle->AutoPilot.m_nNextDirection;
 	pVehicle->AutoPilot.m_nCurrentLane = pVehicle->AutoPilot.m_nNextLane;
 	pVehicle->AutoPilot.m_nNextPathNodeInfo = gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[curNode].firstLink + nextLink];
-	int8 lanesOnNextNode;
 	if(curNode < pVehicle->AutoPilot.m_nNextRouteNode){
 		pVehicle->AutoPilot.m_nNextDirection = -1;
-		lanesOnNextNode = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].numRightLanes;
+		lanes = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].numRightLanes;
 	}else{
 		pVehicle->AutoPilot.m_nNextDirection = 1;
-		lanesOnNextNode = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].numLeftLanes;
+		lanes = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].numLeftLanes;
 	}
 	float currentDirection = pVehicle->AutoPilot.m_nCurrentDirection / 100.0f;
+	float currentPathLinkForwardX = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nCurrentPathNodeInfo].dirX * currentDirection;
 	float nextDirection = pVehicle->AutoPilot.m_nNextDirection / 100.0f;
-	float nextPathLinkForwardX = nextDirection * gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].dirX;
-	float currentPathLinkForwardX = currentDirection * gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nCurrentPathNodeInfo].dirX;
-	if(lanesOnNextNode < 0)
+	float nextPathLinkForwardX = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].dirX * nextDirection;
+	if(lanes < 0)
 		pVehicle->AutoPilot.m_nNextLane = pVehicle->AutoPilot.m_nCurrentLane;
 	else{
 		if((CGeneral::GetRandomNumber() & 0x600) == 0){
 			// 25% chance the vehicle will try to switch lane
 			CVector2D posCur, posNext;
-			CPathNode *pCur = &gpThePaths->m_pathNodes[pVehicle->AutoPilot.m_nCurrentRouteNode];
-			posCur.x = pCur->GetX();
-			posCur.y = pCur->GetY();
-			CPathNode *pNext = &gpThePaths->m_pathNodes[pVehicle->AutoPilot.m_nNextRouteNode];
-			posNext.x = pNext->GetX();
-			posNext.y = pNext->GetY();
+			gpThePaths->m_pathNodes[pVehicle->AutoPilot.m_nCurrentRouteNode].GetPosition2D(posCur);
+			gpThePaths->m_pathNodes[pVehicle->AutoPilot.m_nNextRouteNode].GetPosition2D(posNext);
 			CVector2D dist(posNext.x - posCur.x, posNext.y - posCur.y);
 			if(dist.MagnitudeSqr() < 14.0f * 14.0f){
 			}else{
@@ -1622,7 +1612,7 @@ void CCarCtrl::PickNextNodeRandomly(CVehicle *pVehicle)
 			}
 		}
 		int32 lane = pVehicle->AutoPilot.m_nNextLane;
-		int32 lastLane = lanesOnNextNode - 1;
+		int32 lastLane = lanes - 1;
 		lane = lane < lastLane ? lane : lastLane;
 		pVehicle->AutoPilot.m_nNextLane = Max(lane, 0);
 	}

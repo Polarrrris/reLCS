@@ -775,8 +775,9 @@ void CMessages::ClearThisBigPrint(uint16 *str)
 			}
 		}
 		if(found){
+			int16 j;
 			if(i == 0){
-				int16 j = 0;
+				j = 0;
 				BIGMessages[style].m_Stack[0].m_pText = nil;
 				while(j < 3 && BIGMessages[style].m_Stack[j + 1].m_pText != nil){
 					BIGMessages[style].m_Stack[j] = BIGMessages[style].m_Stack[j + 1];
@@ -786,7 +787,7 @@ void CMessages::ClearThisBigPrint(uint16 *str)
 				BIGMessages[style].m_Stack[0].m_nStartTime = CTimer::GetTimeInMilliseconds();
 			}else{
 				BIGMessages[style].m_Stack[i].m_pText = nil;
-				int16 j = i;
+				j = i;
 				while(j < 3 && BIGMessages[style].m_Stack[j + 1].m_pText != nil){
 					BIGMessages[style].m_Stack[j] = BIGMessages[style].m_Stack[j + 1];
 					j++;

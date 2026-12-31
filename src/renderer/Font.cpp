@@ -318,8 +318,8 @@ void CFont::PrintString(float x, float y, uint32 id, uint16 *start, uint16 *end,
 		Details.dropShadowPosition = 0;
 		Details.bIsShadow = false;
 		PrintString(x, y, Details.anonymous_25, start, end, spwidth);
-		Details.color = color;
 		Details.outlineOn = 0;
+		Details.color = color;
 	}else{
 		int16 pos = Details.dropShadowPosition;
 		float dropShadowPosition = pos;
@@ -367,8 +367,8 @@ void CFont::PrintString(float x, float y, uint32 id, uint16 *start, uint16 *end,
 	FontRenderStatePointer.pRenderState++;
 	while(start < end){
 		if(*start == '~'){
-			for(uint16 *t = ParseToken(start); start != t; FontRenderStatePointer.pStr++)
-				*FontRenderStatePointer.pStr = *(start++);
+			for(uint16 *t = ParseToken(start); start != t; )
+				*(FontRenderStatePointer.pStr++) = *(start++);
 			if(Details.bFlash){
 				if(CTimer::GetTimeInMilliseconds() - Details.nFlashTimer > 300){
 					Details.nFlashTimer = CTimer::GetTimeInMilliseconds();
@@ -519,27 +519,30 @@ int32 CFont::GetNumberLines(float xstart, float ystart, uint16 *s)
 		}
 		float width = GetStringWidth(s);
 		float xend = !Details.centre ? Details.wrapX : Details.centreSize;
-		if(x + width > xend && !first){
-			if(Details.centre == true || Details.rightJustify == true)
-				x = 0.0f;
-			else
-				x = xstart;
-			n++;
-			first = true;
-		}else{
-			uint16 *t = GetNextSpace(s);
-			if(*t == '\0'){
-				x += GetStringWidth(s);
-				s = t;
+		if(x + width > xend){
+			const CFontDetails &details = Details;
+			if(!first){
+				if(details.centre == true || details.rightJustify == true)
+					x = 0.0f;
+				else
+					x = xstart;
 				n++;
-			}else{
-				x += GetStringWidth(s);
-				s = t;
-				x += GetCharacterSize(*s - ' ');
-				s++;
+				first = true;
+				continue;
 			}
-			first = false;
 		}
+		uint16 *t = GetNextSpace(s);
+		if(*t == '\0'){
+			x += GetStringWidth(s);
+			s = t;
+			n++;
+		}else{
+			x += GetStringWidth(s);
+			s = t;
+			x += GetCharacterSize(*s - ' ');
+			s++;
+		}
+		first = false;
 	}
 	return n;
 }
@@ -892,23 +895,25 @@ uint16 *CheckControlCharacter(uint16 *str)
 {
 	PC_ONLY(static) uint16 buf[2048];	// its address is returned: on the PS2 the stack still holds the text when CFont reads it
 	uint16 prefix[4];
+	int32 i = 0;
 	uint16 *s = str;
 	while(*s != '\0')
 		s++;
-	int32 i = 0;
-	for(s = str; *s != '\0'; s++, i++){
+	uint16 *result = str;
+	for(s = result; *s != '\0'; s++, i++){
 		if(*s == 159){
-			buf[0] = '\0';
+			result = buf;
+			result[0] = '\0';
 			AsciiToUnicode("S", prefix);
-			UnicodeStrcpy(buf, str);
-			buf[i] = '\0';
-			UnicodeStrcat(buf, prefix);
-			UnicodeStrcat(buf, prefix);
-			UnicodeStrcat(buf, s + 1);
-			return buf;
+			UnicodeStrcpy(result, str);
+			result[i] = '\0';
+			UnicodeStrcat(result, prefix);
+			UnicodeStrcat(result, prefix);
+			UnicodeStrcat(result, s + 1);
+			return result;
 		}
 	}
-	return str;
+	return result;
 }
 
 float GetJapaneseWidth(uint16 c, uint8 proportional)

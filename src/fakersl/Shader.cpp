@@ -95,8 +95,4 @@ void sDmaLink::SetPrev(sDmaLink *) {}
 void sDmaLink::SetNext(sDmaLink *) {}
 void sDmaLink::SetNoData() {}
 void sDmaLink::SetReturn() {}
-#ifndef GTA_VCS
-void cVertexFormat::Create(void *program, int32 format, int32) {}
-#else /* GTA_VCS */
 uint32 cVertexFormat::Create(void *program, int32 format, int32) { return numVertices; }	// nobody uses the result
-#endif /* GTA_VCS */

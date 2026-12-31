@@ -1314,6 +1314,12 @@ float GetDistToPlane(const CVector2D &point, int32 plane)
 	}
 	PC_ONLY(return 0.0f;)
 }
+static inline void WrapRadarPoint(CVector2D *&point, CVector2D *first, CVector2D *end)
+{
+	if(point == end)
+		point = first;
+}
+
 int32 CRadar::ClipRadarPoly(CVector2D *poly, const CVector2D *rect)
 {
 	CVector2D tmp[16];
@@ -1332,36 +1338,32 @@ int32 CRadar::ClipRadarPoly(CVector2D *poly, const CVector2D *rect)
 	for(int32 plane = 0; plane != 4; plane++){
 		CVector2D *in = src;
 		CVector2D *out = dst;
-		src = out;
 		dst = in;
+		src = out;
 		CVector2D *end = in + n;
 		CVector2D *p = out;
 		CVector2D *cur = in;
 		while(cur != end){
-			CVector2D *nextRaw = cur + 1;
-			CVector2D *next = in;
-			if(nextRaw != end)
-				next = nextRaw;
+			CVector2D *next = cur + 1;
+			WrapRadarPoint(next, in, end);
 			float d1 = GetDistToPlane(*cur, plane);
 			float d2 = GetDistToPlane(*next, plane);
 			bool out1 = d1 < 0.0f;
 			bool out2 = d2 < 0.0f;
-			if(!out1){
-				if(out2){
-					*p++ = *cur;
-					float t = d1 / (d1 - d2);
-					p->x = cur->x + (next->x - cur->x) * t;
-					p->y = cur->y + (next->y - cur->y) * t;
-					p++;
-				}else
-					*p++ = *cur;
-			}else if(!out2){
+			if(!out1 && out2){
+				*p++ = *cur;
 				float t = d1 / (d1 - d2);
 				p->x = cur->x + (next->x - cur->x) * t;
 				p->y = cur->y + (next->y - cur->y) * t;
 				p++;
-			}
-			cur = nextRaw;
+			}else if(out1 && !out2){
+				float t = d1 / (d1 - d2);
+				p->x = cur->x + (next->x - cur->x) * t;
+				p->y = cur->y + (next->y - cur->y) * t;
+				p++;
+			}else if(!out1 && !out2)
+				*p++ = *cur;
+			cur++;
 		}
 		n = p - out;
 		if(n < 3)

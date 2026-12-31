@@ -667,8 +667,9 @@ CWaterLevel::CalcWaves()
 	msWavyWaterModel->BeginVertices();
 	float fx = 0.0f;
 	for(int32 i = 0; i < 17; i++, fx += step){
+		float stepY = 1.0f / 16.0f;
 		float fy = 0.0f;
-		for(int32 j = 0; j < 17; j++, fy += 1.0f / 16.0f){
+		for(int32 j = 0; j < 17; j++, fy += stepY){
 			msWavyWaterModel->SelectVertex(i, j);
 			int32 y = i;
 			int32 x = j;
@@ -695,7 +696,7 @@ CWaterLevel::CalcWaves()
 			norm.y += fNoiseNormalScale * noise.y;
 			norm.Normalise();
 			msWavyWaterModel->SetNormal(norm.x, norm.y, norm.z);
-			msWavyWaterModel->SetUV(i / 16.0f + TEXTURE_ADDU + fNoiseUVScale * noise.z, j / 16.0f + TEXTURE_ADDV + fNoiseUVScale * noise.w);
+			msWavyWaterModel->SetUV(i * step + TEXTURE_ADDU + fNoiseUVScale * noise.z, j * step + TEXTURE_ADDV + fNoiseUVScale * noise.w);
 		}
 	}
 	msWavyWaterModel->EndVertices();

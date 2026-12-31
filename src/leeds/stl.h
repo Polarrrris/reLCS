@@ -162,8 +162,7 @@ namespace _STL {	// this compiler treats std as the global namespace
 			const uint32 old_size = size();
 			const uint32 len = old_size + max(old_size, fill_len);
 			T *new_start = _M_end_of_storage.allocate(len);
-			T *new_finish = __copy_trivial(_M_start, position, new_start);
-			new_finish = fill_n(new_finish, fill_len, x);
+			T *new_finish = fill_n(__copy_trivial(_M_start, position, new_start), fill_len, x);
 			if(!atend)
 				new_finish = __copy_trivial(position, _M_finish, new_finish);
 			_M_clear();

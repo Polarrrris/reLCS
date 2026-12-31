@@ -1027,6 +1027,8 @@ void CMenuManager::Draw()
 	bool hasLabel;
 	int32 rightX, rightY, rightAlign;
 	int32 centreX;
+	int32 startX = 320, startY = 100;
+	uint32 lineHeight = 29;
 	if(SCREEN.m_aEntries[0].m_Action == MENUACTION_LABEL){	// the text at the top
 		switch(m_nCurrScreen){
 		case MENUPAGE_SAVE_OVERWRITE_CONFIRM:
@@ -1118,8 +1120,8 @@ void CMenuManager::Draw()
 			}
 			if(ENTRY.m_X == 0 && ENTRY.m_Y == 0){	// no position given: under the one before
 				if(i == 0 || (i == 1 && hasLabel == true)){
-					ENTRY.m_X = 320;
-					ENTRY.m_Y = 100;
+					ENTRY.m_X = startX;
+					ENTRY.m_Y = startY;
 				}else{
 					ENTRY.m_X = aScreens[m_nCurrScreen].m_aEntries[i - 1].m_X;
 					ENTRY.m_Y = aScreens[m_nCurrScreen].m_aEntries[i - 1].m_Y + 30;
@@ -1324,7 +1326,8 @@ void CMenuManager::Draw()
 					case MENUACTION_USERTRACKS:{
 						float width = CFont::GetStringWidth(rightText, true);
 						fLeft = left;
-						fRight = right + width + 10.0f;
+						fRight = right + width;
+						fRight += 10.0f;
 						fTop = top;
 						fBottom = bottom;
 						break;
@@ -1428,7 +1431,7 @@ void CMenuManager::Draw()
 						DrawVolumeBar(2, selected, 252.0f, 59.0f, 2.0f, 15.0f, 60.0f, m_PrefsSfxVolume/128.0f);
 						break;
 					}
-					y += CFont::GetNumberLines(60.0f, y, text)*29u;
+					y += lineHeight * CFont::GetNumberLines(60.0f, y, text);
 					if(m_nCurrScreen == MENUPAGE_SOUND){	// the radio stations: the chosen one is bright
 						float x = 120.0f;
 						CRGBA color;
@@ -1533,51 +1536,51 @@ void CMenuManager::Draw()
 		int32 x = 0;
 		if(m_PrefsLanguage == LANGUAGE_SPANISH){
 			{
-				MenuBarEntry *bar = MenuBarSpanish;
+				int32 index = 0;
 				for(int32 j = 0; j < 4; j++)
-					x += DrawBarEntry(bar[j], x, 232, true);
+					x += DrawBarEntry(MenuBarSpanish[index++], x, 232, true);
 			}
 			x = (480 - x) / 2;
 			{
-				MenuBarEntry *bar = MenuBarSpanish;
+				int32 index = 0;
 				for(int32 j = 0; j < 4; j++)
-					x += DrawBarEntry(bar[j], x, 232, false);
+					x += DrawBarEntry(MenuBarSpanish[index++], x, 232, false);
 			}
 			x = 0;
 			{
-				MenuBarEntry *bar = MenuBarSpanish;
+				int32 index = 4;
 				for(int32 j = 0; j < 3; j++)
-					x += DrawBarEntry(bar[4 + j], x, 249, true);
+					x += DrawBarEntry(MenuBarSpanish[index++], x, 249, true);
 			}
 			x = (480 - x) / 2;
 			{
-				MenuBarEntry *bar = MenuBarSpanish;
+				int32 index = 4;
 				for(int32 j = 0; j < 3; j++)
-					x += DrawBarEntry(bar[4 + j], x, 249, false);
+					x += DrawBarEntry(MenuBarSpanish[index++], x, 249, false);
 			}
 		}else{
 			{
-				MenuBarEntry *bar = MenuBar;
+				int32 index = 0;
 				for(int32 j = 0; j < 4; j++)
-					x += DrawBarEntry(bar[j], x, 232, true);
+					x += DrawBarEntry(MenuBar[index++], x, 232, true);
 			}
 			x = (480 - x) / 2;
 			{
-				MenuBarEntry *bar = MenuBar;
+				int32 index = 0;
 				for(int32 j = 0; j < 4; j++)
-					x += DrawBarEntry(bar[j], x, 232, false);
+					x += DrawBarEntry(MenuBar[index++], x, 232, false);
 			}
 			x = 0;
 			{
-				MenuBarEntry *bar = MenuBar;
+				int32 index = 4;
 				for(int32 j = 0; j < 3; j++)
-					x += DrawBarEntry(bar[4 + j], x, 249, true);
+					x += DrawBarEntry(MenuBar[index++], x, 249, true);
 			}
 			x = (480 - x) / 2;
 			{
-				MenuBarEntry *bar = MenuBar;
+				int32 index = 4;
 				for(int32 j = 0; j < 3; j++)
-					x += DrawBarEntry(bar[4 + j], x, 249, false);
+					x += DrawBarEntry(MenuBar[index++], x, 249, false);
 			}
 		}
 	}
@@ -1875,14 +1878,15 @@ void CMenuManager::PrintBriefs()
 	CFont::SetPropOn();
 	CFont::SetDropShadowPosition(0);
 	CFont::SetScale(SCALE_X(TEXT_WIDTH), TEXT_HEIGHT);
-	for(i = 0; i < NUMPREVIOUSBRIEFS; i++){
+	int32 *lines = numLines;
+	for(i = 0; i < NUMPREVIOUSBRIEFS; lines++, i++){
 		if(CMessages::PreviousBriefs[i].m_pText){
 			numBriefs++;
 			CMessages::InsertNumberInString(CMessages::PreviousBriefs[i].m_pText, CMessages::PreviousBriefs[i].m_nNumber[0], CMessages::PreviousBriefs[i].m_nNumber[1], CMessages::PreviousBriefs[i].m_nNumber[2], CMessages::PreviousBriefs[i].m_nNumber[3], CMessages::PreviousBriefs[i].m_nNumber[4], CMessages::PreviousBriefs[i].m_nNumber[5], gUString);
 			CMessages::InsertStringInString(gUString, CMessages::PreviousBriefs[i].m_pString);
 			CMessages::InsertPlayerControlKeysInString(gUString);
-			numLines[i] = CFont::GetNumberLines(20.0f, 210.0f, gUString);
-			moreLines += -1 + numLines[i];
+			*lines = CFont::GetNumberLines(20.0f, 210.0f, gUString);
+			moreLines += -1 + *lines;
 		}
 	}
 	if(m_fBriefsScrollSpeed > 0.0f){
@@ -1902,11 +1906,12 @@ void CMenuManager::PrintBriefs()
 		if(y > 32.0f && y + (numLines[i] - 1)*11.0f < 206.0f){
 			float alpha = 255.0f;
 			if(y < 52.0f){
-				if((y - 32.0f) / 20.0f < 1.0f)	// both ways are the same in the machine code
-					alpha = (int32)((y - 32.0f) * (255.0f/20.0f));
-				else
-					alpha = (int32)((y - 32.0f) * (255.0f/20.0f));
-				}
+				float fade = y - 32.0f;
+				fade /= 20.0f;
+				if(fade < 1.0f && fade > 0.0f)
+					alpha = fade * 255.0f;
+				alpha = (int32)((y - 32.0f) / 20.0f * 255.0f);
+			}
 			float bottom = y + (numLines[i] - 1)*11.0f;
 			if(bottom > 186.0f){
 				float fade = (bottom - 186.0f) / 20.0f;
@@ -1934,6 +1939,14 @@ void CMenuManager::PrintBriefs()
 	CFont::SetRightJustifyWrap(10.0f);
 }
 
+//! GUESS: an answer chosen by a parameter, because the original keeps the constant apart
+static inline int8 GetMemCardAnswer(bool proceed)
+{
+	if(proceed)
+		return 1;
+	return 2;
+}
+
 // the check of the memory card when the game is started
 void CMenuManager::CheckMemoryCard(bool noCheck)
 {
@@ -1956,27 +1969,27 @@ void CMenuManager::CheckMemoryCard(bool noCheck)
 		case CMemoryCard::MCSTATE_NOCARD:
 			message = "MCDNSP";
 			m_nCurrScreen = MENUPAGE_NO_MEMORY_CARD;
+			m_nMenuFadeAlpha = 255;
 			m_nTextAlpha = 255;
 			m_bPageActive = true;
-			m_nMenuFadeAlpha = 255;
 			m_nCurrOption = 0;
 			m_nFrameStep = 0;
 			break;
 		case CMemoryCard::MCSTATE_NEED_500KB:
 			message = "MCGNDP";
 			m_nCurrScreen = MENUPAGE_NO_MEMORY_CARD;
+			m_nMenuFadeAlpha = 255;
 			m_nTextAlpha = 255;
 			m_bPageActive = true;
-			m_nMenuFadeAlpha = 255;
 			m_nCurrOption = 0;
 			m_nFrameStep = 0;
 			break;
 		case CMemoryCard::MCSTATE_NEED_200KB:
 			message = "MCGNSP";
 			m_nCurrScreen = MENUPAGE_NO_MEMORY_CARD;
+			m_nMenuFadeAlpha = 255;
 			m_nTextAlpha = 255;
 			m_bPageActive = true;
-			m_nMenuFadeAlpha = 255;
 			m_nCurrOption = 0;
 			m_nFrameStep = 0;
 			break;
@@ -1985,9 +1998,9 @@ void CMenuManager::CheckMemoryCard(bool noCheck)
 		}
 	}else{
 		m_nCurrScreen = MENUPAGE_NO_MEMORY_CARD;
+		m_nMenuFadeAlpha = 255;
 		m_nTextAlpha = 255;
 		m_bPageActive = true;
-		m_nMenuFadeAlpha = 255;
 		m_nCurrOption = 0;
 		m_nFrameStep = 0;
 	}
@@ -2023,10 +2036,10 @@ void CMenuManager::CheckMemoryCard(bool noCheck)
 		CRGBA color(255, 255, 255, 255);
 		CSprite2d::DrawRect(CRect(0.0f, 0.0f, 640.0f, 448.0f), CRGBA(0, 0, 0, 255), true);
 		if(m_nFrameStep == 255){
-			if(m_nTextAlpha == 255)
-				m_nTextAlpha = 255;
-			else
+			if(m_nTextAlpha != 255)
 				m_nTextAlpha = 0;
+			else
+				m_nTextAlpha = 255;
 		}
 		if(CPad::bDisplayNoControllerMessage || CPad::bObsoleteControllerMessage || noController){
 			if(CPad::bDisplayNoControllerMessage || CPad::bObsoleteControllerMessage)
@@ -2034,7 +2047,7 @@ void CMenuManager::CheckMemoryCard(bool noCheck)
 			if(noController){
 				if(--noControllerTime <= 0){
 					noController = false;
-					m_nMemCardAnswer = 2;
+					m_nMemCardAnswer = GetMemCardAnswer(false);
 					unk_3d8b5a = false;
 				}
 			}else{
@@ -2157,10 +2170,10 @@ void CMenuManager::Process()
 			RsSetScreenOffset(m_PrefsScreenOffsetX, m_PrefsScreenOffsetY);
 			ProcessButtonPresses();
 		}else if(m_nCurrScreen == MENUPAGE_MAP && m_bPageActive){
-			static CVector2D zoomStart(0.0f, 0.0f);	// 3d9b28: the place under the cross when the map was opened
-			static int32 centreX = 240;	// 3d8ecc
+			int32 centreX = 240;
 			int32 centreY = 114;
 			bool zoomOut = false, zoomIn = false;
+			static CVector2D zoomStart(0.0f, 0.0f);	// 3d9b28: the place under the cross when the map was opened
 			if(!m_bMapZoomInitialised){
 				if(FindPlayerPed())
 					m_nMapZoomTime = CTimer::m_snTimeInMillisecondsPauseMode;
@@ -2182,14 +2195,15 @@ void CMenuManager::Process()
 				// the map slides from the first place to the player
 				uint32 start = CTimer::m_snTimeInMillisecondsPauseMode - 1200;
 				float t = 1.0f - GetZoomStep((m_nMapZoomTime - start) / 1200.0f);
-				if(m_fMapSize > 400.0f)
+				if(400.0f < m_fMapSize)
 					zoomOut = true;
-				else if(m_fMapSize < 400.0f)
+				else if(400.0f > m_fMapSize)
 					zoomIn = true;
 				CRadar::TransformScreenSpaceToRadarPoint(radar, CROSS_HAIR, false);
 				CRadar::TransformRadarPointToRealWorldSpace(point, radar);
+				CVector2D target = zoomStart + t*(CVector2D(FindPlayerCentreOfWorld_NoSniperShift()) - zoomStart);
 				CVector2D radar2, screen;
-				CRadar::TransformRealWorldPointToRadarSpace(radar2, zoomStart + (CVector2D(FindPlayerCentreOfWorld_NoSniperShift()) - zoomStart)*t);
+				CRadar::TransformRealWorldPointToRadarSpace(radar2, target);
 				CRadar::TransformRadarPointToScreenSpace(screen, radar2, true);
 				move = screen - CROSS_HAIR;
 				zoomStep = (400 - GetMinMapSize())*t + GetMinMapSize() - m_fMapSize;
@@ -2216,14 +2230,13 @@ void CMenuManager::Process()
 				if(zoomIn)
 					step = zoomStep;
 				if((m_fMapSize + step)*GetMapScaleY() < 450.0f){
-					float midX = centreX, midY = centreY;
 					bool movedX = false, movedY = false;
 					CRadar::TransformScreenSpaceToRadarPoint(radar, CROSS_HAIR, false);
 					m_fMapSize += step;
-					float maxX = midX + (m_fMapSize - 130.0f);
-					float minX = midX - (m_fMapSize - 130.0f);
-					float minY = midY - (m_fMapSize*GetMapScaleY() - 130.0f);
-					float maxY = midY + (m_fMapSize*GetMapScaleY() - 130.0f);
+					float minX = centreX - (m_fMapSize - 130.0f);
+					float maxX = centreX + (m_fMapSize - 130.0f);
+					float minY = centreY - (m_fMapSize*GetMapScaleY() - 130.0f);
+					float maxY = centreY + (m_fMapSize*GetMapScaleY() - 130.0f);
 					if(m_fMapCursorY != 0.0f){
 						if(m_fMapCursorY < 0.0f)
 							m_fMapCenterY = maxY;
@@ -2231,8 +2244,8 @@ void CMenuManager::Process()
 							m_fMapCenterY = minY;
 						movedY = true;
 					}else{
-						if(m_fMapCenterY > midY || m_fMapCenterY < midY)
-							m_fMapCenterY = midY + (m_fMapCenterY - midY)*((m_fMapSize + 8.0f)/m_fMapSize);
+						if(m_fMapCenterY > centreY || m_fMapCenterY < centreY)
+							m_fMapCenterY = centreY + (m_fMapCenterY - centreY)*((m_fMapSize + 8.0f)/m_fMapSize);
 					}
 					if(m_fMapCursorX != 0.0f){
 						if(m_fMapCursorX < 0.0f)
@@ -2241,8 +2254,8 @@ void CMenuManager::Process()
 							m_fMapCenterX = minX;
 						movedX = true;
 					}else{
-						if(m_fMapCenterX > midX || m_fMapCenterX < midX)
-							m_fMapCenterX = midX + (m_fMapCenterX - midX)*((m_fMapSize + 8.0f)/m_fMapSize);
+						if(m_fMapCenterX > centreX || m_fMapCenterX < centreX)
+							m_fMapCenterX = centreX + (m_fMapCenterX - centreX)*((m_fMapSize + 8.0f)/m_fMapSize);
 					}
 					// keep the cross on the same place
 					CRadar::TransformRadarPointToScreenSpace(point, radar, false);
@@ -2256,8 +2269,8 @@ void CMenuManager::Process()
 						m_fMapCursorY = 0.0f;
 					else if(movedY)
 						m_fMapCursorY = newY;
-					m_fMapCursorY = min(112.0f, max(-111.0f, m_fMapCursorY));
-					m_fMapCursorX = min(239.0f, max(-239.0f, m_fMapCursorX));
+					m_fMapCursorY = Min(Max(m_fMapCursorY, -111.0f), 112.0f);
+					m_fMapCursorX = Min(Max(m_fMapCursorX, -239.0f), 239.0f);
 				}
 			}
 			if((CPad::GetPad(0)->NewState.LeftShoulder1 && !CPad::GetPad(0)->NewState.RightShoulder1 && !zoomIn) || zoomOut){
@@ -2265,14 +2278,13 @@ void CMenuManager::Process()
 				if(zoomOut)
 					step = zoomStep;
 				if(m_fMapSize*GetMapScaleY() > 130.0f){
-					float midX = centreX, midY = centreY;
 					bool movedX = false, movedY = false;
 					CRadar::TransformScreenSpaceToRadarPoint(radar, CROSS_HAIR, false);
 					m_fMapSize += step;
-					float maxX = midX + (m_fMapSize - 130.0f);
-					float minX = midX - (m_fMapSize - 130.0f);
-					float minY = midY - (m_fMapSize*GetMapScaleY() - 130.0f);
-					float maxY = midY + (m_fMapSize*GetMapScaleY() - 130.0f);
+					float minX = centreX - (m_fMapSize - 130.0f);
+					float maxX = centreX + (m_fMapSize - 130.0f);
+					float minY = centreY - (m_fMapSize*GetMapScaleY() - 130.0f);
+					float maxY = centreY + (m_fMapSize*GetMapScaleY() - 130.0f);
 					if(m_fMapCursorY != 0.0f){
 						if(m_fMapCursorY < 0.0f)
 							m_fMapCenterY = maxY;
@@ -2280,10 +2292,10 @@ void CMenuManager::Process()
 							m_fMapCenterY = minY;
 						movedY = true;
 					}else{
-						if(m_fMapCenterY > midY || m_fMapCenterY < midY)
-							m_fMapCenterY = midY + (m_fMapCenterY - midY)*((m_fMapSize - 8.0f)/m_fMapSize);
+						if(m_fMapCenterY > centreY || m_fMapCenterY < centreY)
+							m_fMapCenterY = centreY + (m_fMapCenterY - centreY)*((m_fMapSize - 8.0f)/m_fMapSize);
 						if(m_fMapCenterY > maxY || m_fMapCenterY < minY){
-							m_fMapCenterY = min(maxY, max(minY, m_fMapCenterY));
+							m_fMapCenterY = Min(Max(m_fMapCenterY, minY), maxY);
 							movedY = true;
 						}
 					}
@@ -2294,10 +2306,10 @@ void CMenuManager::Process()
 							m_fMapCenterX = minX;
 						movedX = true;
 					}else{
-						if(m_fMapCenterX > midX || m_fMapCenterX < midX)
-							m_fMapCenterX = midX + (m_fMapCenterX - midX)*((m_fMapSize - 8.0f)/m_fMapSize);
+						if(m_fMapCenterX > centreX || m_fMapCenterX < centreX)
+							m_fMapCenterX = centreX + (m_fMapCenterX - centreX)*((m_fMapSize - 8.0f)/m_fMapSize);
 						if(m_fMapCenterX > maxX || m_fMapCenterX < minX){
-							m_fMapCenterX = min(maxX, max(minX, m_fMapCenterX));
+							m_fMapCenterX = Min(Max(m_fMapCenterX, minX), maxX);
 							movedX = true;
 						}
 					}
@@ -2313,8 +2325,8 @@ void CMenuManager::Process()
 						m_fMapCursorY = 0.0f;
 					else if(movedY)
 						m_fMapCursorY = newY;
-					m_fMapCursorY = min(112.0f, max(-111.0f, m_fMapCursorY));
-					m_fMapCursorX = min(239.0f, max(-239.0f, m_fMapCursorX));
+					m_fMapCursorY = Min(Max(m_fMapCursorY, -111.0f), 112.0f);
+					m_fMapCursorX = Min(Max(m_fMapCursorX, -239.0f), 239.0f);
 				}
 			}
 			// move the map until its end is reached, then the cross
@@ -2332,14 +2344,17 @@ void CMenuManager::Process()
 				moved = true;
 				float limit = centreY + (m_fMapSize*GetMapScaleY() - 130.0f);
 				float pos = m_fMapCursorY;
-				if(pos == 0.0f && m_fMapCenterY < limit)
-					m_fMapCenterY += speed;
-				else{
+				if(pos == 0.0f){
+					if(m_fMapCenterY < limit)
+						m_fMapCenterY += speed;
+					else
+						m_fMapCursorY = Max(pos - speed, -111.0f);
+				}else{
 					float newPos = pos - speed;
 					if(pos > 0.0f && newPos < 0.0f && m_fMapSize > 130.0f)
 						m_fMapCursorY = 0.0f;
 					else
-						m_fMapCursorY = max(-111.0f, newPos);
+						m_fMapCursorY = Max(newPos, -111.0f);
 				}
 			}
 			if(((CPad::GetPad(0)->GetDPadDown() || CPad::GetPad(0)->GetAnalogueUpDown() > 0) && move.y >= 0.0f) || move.y > 0.0f){
@@ -2354,14 +2369,17 @@ void CMenuManager::Process()
 				moved = true;
 				float limit = centreY - (m_fMapSize*GetMapScaleY() - 130.0f);
 				float pos = m_fMapCursorY;
-				if(pos == 0.0f && m_fMapCenterY > limit)
-					m_fMapCenterY -= speed;
-				else{
+				if(pos == 0.0f){
+					if(m_fMapCenterY > limit)
+						m_fMapCenterY -= speed;
+					else
+						m_fMapCursorY = Min(pos + speed, 112.0f);
+				}else{
 					float newPos = pos + speed;
 					if(pos < 0.0f && newPos > 0.0f && m_fMapSize > 130.0f)
 						m_fMapCursorY = 0.0f;
 					else
-						m_fMapCursorY = min(112.0f, newPos);
+						m_fMapCursorY = Min(newPos, 112.0f);
 				}
 			}
 			if(((CPad::GetPad(0)->GetDPadLeft() || CPad::GetPad(0)->GetAnalogueLeftRight() < 0) && move.x <= 0.0f) || move.x < 0.0f){
@@ -2374,16 +2392,20 @@ void CMenuManager::Process()
 						speed = CPad::GetPad(0)->GetAnalogueLeftRight() / -16.0f;
 				}
 				moved = true;
-				float limit = centreX + (m_fMapSize - 130.0f);
+				float size = m_fMapSize;
+				float limit = centreX + (size - 130.0f);
 				float pos = m_fMapCursorX;
-				if(pos == 0.0f && m_fMapCenterX < limit)
-					m_fMapCenterX += speed;
-				else{
+				if(pos == 0.0f){
+					if(m_fMapCenterX < limit)
+						m_fMapCenterX += speed;
+					else
+						m_fMapCursorX = Max(pos - speed, -239.0f);
+				}else{
 					float newPos = pos - speed;
-					if(pos > 0.0f && newPos < 0.0f && m_fMapSize > 130.0f)
+					if(pos > 0.0f && newPos < 0.0f && size > 130.0f)
 						m_fMapCursorX = 0.0f;
 					else
-						m_fMapCursorX = max(-239.0f, newPos);
+						m_fMapCursorX = Max(newPos, -239.0f);
 				}
 			}
 			if(((CPad::GetPad(0)->GetDPadRight() || CPad::GetPad(0)->GetAnalogueLeftRight() > 0) && move.x >= 0.0f) || move.x > 0.0f){
@@ -2396,16 +2418,20 @@ void CMenuManager::Process()
 						speed = CPad::GetPad(0)->GetAnalogueLeftRight() / 16.0f;
 				}
 				moved = true;
-				float limit = centreX - (m_fMapSize - 130.0f);
+				float size = m_fMapSize;
+				float limit = centreX - (size - 130.0f);
 				float pos = m_fMapCursorX;
-				if(pos == 0.0f && m_fMapCenterX > limit)
-					m_fMapCenterX -= speed;
-				else{
+				if(pos == 0.0f){
+					if(m_fMapCenterX > limit)
+						m_fMapCenterX -= speed;
+					else
+						m_fMapCursorX = Min(pos + speed, 239.0f);
+				}else{
 					float newPos = pos + speed;
-					if(pos < 0.0f && newPos > 0.0f && m_fMapSize > 130.0f)
+					if(pos < 0.0f && newPos > 0.0f && size > 130.0f)
 						m_fMapCursorX = 0.0f;
 					else
-						m_fMapCursorX = min(239.0f, newPos);
+						m_fMapCursorX = Min(newPos, 239.0f);
 				}
 			}
 			// not further than the ends of the world
@@ -2413,14 +2439,14 @@ void CMenuManager::Process()
 			CRadar::TransformRadarPointToScreenSpace(point, radar, false);
 			point.x -= 241.0f;
 			point.y -= 112.0f;
-			m_fMapCursorX = max(point.x, m_fMapCursorX);
-			m_fMapCursorY = min(point.y, m_fMapCursorY);
+			m_fMapCursorX = max(m_fMapCursorX, point.x);
+			m_fMapCursorY = min(m_fMapCursorY, point.y);
 			CRadar::TransformRealWorldPointToRadarSpace(radar, CVector2D(1900.0f, 975.0f));
 			CRadar::TransformRadarPointToScreenSpace(point, radar, false);
 			point.x -= 241.0f;
 			point.y -= 112.0f;
-			m_fMapCursorX = min(point.x, m_fMapCursorX);
-			m_fMapCursorY = max(point.y, m_fMapCursorY);
+			m_fMapCursorX = min(m_fMapCursorX, point.x);
+			m_fMapCursorY = max(m_fMapCursorY, point.y);
 			PlayMapSound(moved);
 			ProcessButtonPresses();
 		}else if(m_nCurrScreen == MENUPAGE_STATS && m_bPageActive){
@@ -2496,6 +2522,13 @@ void CMenuManager::ChangeScreen(int32 screen)
 	ResetFade();
 }
 
+static inline bool IsLoadConfirmed(int32 screen, int32 option)
+{
+	if(aScreens[screen].m_aEntries[option].m_Action == MENUACTION_YES)
+		return true;
+	return false;
+}
+
 // true: leave the memory card menu
 bool CMenuManager::ProcessButtonPresses()
 {
@@ -2506,11 +2539,11 @@ bool CMenuManager::ProcessButtonPresses()
 		m_bPageActive = true;
 	if(m_nCurrScreen == MENUPAGE_LOAD_SLOT && m_bGameNotLoaded == 1){
 		ChangeScreen(MENUPAGE_NEW_GAME);
-		gbStartNewGame = true;
 		FrontEndMenuManager.m_bGameNotLoaded = false;
 		CRestart::bFadeInAfterNextDeath = false;
 		m_bShutDownFrontEndRequested = true;
 		gMemoryStickLoadOK = true;
+		gbStartNewGame = true;
 	}
 	if(unk_3d8bec) return false;
 	if(unk_3d8bf0) return false;
@@ -2618,8 +2651,8 @@ bool CMenuManager::ProcessButtonPresses()
 					select = true;
 					break;
 				case MENUACTION_NO:
-					select = true;
 					DMAudio.PlayFrontEndSound(197, 0);
+					select = true;
 					break;
 				case MENUACTION_SCREENPOSITION:
 					m_bOptionActive = !m_bOptionActive;
@@ -2675,8 +2708,8 @@ bool CMenuManager::ProcessButtonPresses()
 						ResetFrame();
 					}
 				}else if(m_nCardMessage != 0 && (ENTRY.m_Action == MENUACTION_POPUP_LOAD || ENTRY.m_Action == MENUACTION_POPUP_DELETE)){
-					select = true;
 					DMAudio.PlayFrontEndSound(198, 0);
+					select = true;
 				}else{
 					select = true;
 					DMAudio.PlayFrontEndSound(196, 0);
@@ -2785,10 +2818,10 @@ bool CMenuManager::ProcessButtonPresses()
 				m_nCurrOption = m_nFirstSlotRow;
 		}else{
 			if(m_nCurrOption == NUM_MENUROWS || ENTRY.m_Action == MENUACTION_NOTHING || ENTRY.m_Action == MENUACTION_SLOT){
-				if(SCREEN.m_aEntries[0].m_Action == MENUACTION_LABEL)
-					m_nCurrOption = 1;
-				else
+				if(SCREEN.m_aEntries[0].m_Action != MENUACTION_LABEL)
 					m_nCurrOption = 0;
+				else
+					m_nCurrOption = 1;
 			}
 		}
 		if(m_nSlotAction == 0 && (m_nCurrScreen == MENUPAGE_CHOOSE_LOAD_SLOT || m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT))
@@ -2857,15 +2890,15 @@ bool CMenuManager::ProcessButtonPresses()
 		case MENUACTION_NO:
 		case MENUACTION_CHANGEMENU:
 			if(m_nCurrScreen == MENUPAGE_LOAD_SLOT){
-				if(aScreens[MENUPAGE_LOAD_SLOT].m_aEntries[m_nCurrOption].m_Action == MENUACTION_YES){
-					gbStartNewGame = true;
+				if(IsLoadConfirmed(m_nCurrScreen, m_nCurrOption)){
 					FrontEndMenuManager.m_bGameNotLoaded = false;
 					m_bShutDownFrontEndRequested = true;
 					gMemoryStickLoadOK = true;
+					gbStartNewGame = true;
 				}else
 					ClearLoadBuffer();
 			}
-			if(m_nCurrScreen == MENUPAGE_SAVE && aScreens[MENUPAGE_SAVE].m_aEntries[m_nCurrOption].m_Action == MENUACTION_CHANGEMENU)
+			if(m_nCurrScreen == MENUPAGE_SAVE && ENTRY.m_Action == MENUACTION_CHANGEMENU)
 				DMAudio.PlayFrontEndSound(196, 0);
 			if(!strcmp(ENTRY.m_EntryName, "FEDS_TB")){
 				m_nPrevScreen = m_nCurrScreen;
@@ -3035,12 +3068,13 @@ bool CMenuManager::ProcessButtonPresses()
 				mode--;
 				if(mode < 0)
 					mode += 2;
+				CPad::GetPad(0)->Mode = mode;
 			}else{
 				mode++;
 				if(mode >= 2)
 					mode -= 2;
+				CPad::GetPad(0)->Mode = mode;
 			}
-			CPad::GetPad(0)->Mode = mode;
 			break;
 		}
 		case MENUACTION_RADARMODE:

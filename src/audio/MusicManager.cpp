@@ -420,8 +420,11 @@ void cMusicManager::ServiceFrontEndMode()
 		m_bTrackChangeStarted = TRUE;
 		if(!m_bVerifyNextTrackStartedToPlay && cMusicStreamer::IsFilePlaying()){
 			if(m_nPlayingTrack != NO_TRACK && !bRadioStatsRecorded){
-				tStreamedSample *tracks = m_aTracks;
-				(tracks + m_nPlayingTrack)->m_nPosition = SampleManager.GetStreamedFilePosition();
+				//! GUESS: the original has the size of an element in a register before the call; how it was written is not known
+				uint32 *position = &m_aTracks->m_nPosition;
+				int32 size = sizeof(tStreamedSample);
+				uint32 pos = SampleManager.GetStreamedFilePosition();
+				*(uint32 *)((uint8 *)position + m_nPlayingTrack * size) = pos;
 				m_aTracks[m_nPlayingTrack].m_nLastPosCheckTimer = 0;
 				RecordRadioStats();
 				bRadioStatsRecorded = TRUE;
@@ -758,6 +761,7 @@ void cMusicManager::ComputeAmbienceVol(uint8 reset, uint8 &outVolume)
 {
 	static float fVol = 0.0f;	// 3D07A8
 	float fHeightScale = GetHeightScale();
+	float vol;
 	if(CTheScripts::RiotIntensity > 0){
 		CVector unused, pos = TheCamera.GetPosition();	// the original keeps a slot of 16 bytes that it never writes
 		CVector dist = pos - vecRiotPosition;
@@ -768,14 +772,17 @@ void cMusicManager::ComputeAmbienceVol(uint8 reset, uint8 &outVolume)
 					outVolume = (uint8)(fHeightScale * 127.0f) * CTheScripts::RiotIntensity / 127;
 				else{
 					distSq = Sqrt(distSq);
-					float vol = (1.0f - (distSq - 20.0f) / 45.0f) * 127.0f;
-					outVolume = (uint8)(fHeightScale * vol) * CTheScripts::RiotIntensity / 127;
+					vol = (distSq - 20.0f) / 45.0f;
+					vol = 1.0f - vol;
+					float volume = vol * 127.0f;
+					outVolume = (uint8)(fHeightScale * volume) * CTheScripts::RiotIntensity / 127;
 				}
 			}else{
 				distSq = Sqrt(distSq);
-				float vol = (distSq - 65.0f) / 35.0f;
-				vol *= 127.0f;
-				outVolume = fHeightScale * vol;
+				vol = distSq - 65.0f;
+				vol /= 35.0f;
+				float volume = vol * 127.0f;
+				outVolume = fHeightScale * volume;
 			}
 			return;
 		}
@@ -791,18 +798,17 @@ void cMusicManager::ComputeAmbienceVol(uint8 reset, uint8 &outVolume)
 			fVol = 110.0f;
 	}
 	if(m_nFrontendTrack == STREAMED_SOUND_WATER_AMBIENT){
-		float vol = CWaterLevel::NearWater() / 75.0f;
+		vol = CWaterLevel::NearWater() / 75.0f;
 		outVolume = vol * 110.0f;
 		if(CGame::currArea == 2)
 			outVolume >>= 2;
 	}else if(m_nFrontendTrack == STREAMED_SOUND_CITY_AMBIENT){
-		float vol = gWaterAmbienceCounter / 75.0f;
+		vol = gWaterAmbienceCounter / 75.0f;
 		outVolume = vol * 110.0f;
 		if(CGame::currArea == 2)
 			outVolume >>= 2;
 	}else if(m_nFrontendTrack == 19){
-		outVolume = fVol * fHeightScale;
-		outVolume = outVolume * 0.3f;
+		outVolume = (uint8)(fVol * fHeightScale) * 0.3f;
 	}else
 		outVolume = fVol * fHeightScale;
 }
