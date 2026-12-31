@@ -32,6 +32,8 @@ class CWeaponInfo { public:	// size 0x70 ok
 	float m_fSpread;		// 0x24
 	CVector m_vecFireOffset;	// 0x30
 	CVector GetFireOffset() { return m_vecFireOffset; }	// by value: CWeapon::FireInstantHitFromCar, name ours
+	float GetRange() { return m_fRange; }
+	float GetRadius() { return m_fRadius; }
 	AssocGroupId m_AnimToPlay;	// 0x40
 	float m_fAnimLoopStart;		// 0x44
 	float m_fAnimLoopEnd;		// 0x48

@@ -383,61 +383,68 @@ CGame::InitialiseWhenRestarting()
 	CSprite2d::SetRecipNearClip();
 	TheCamera.Init();
 
-	if(b_FoundRecentSavedGameWantToLoad == true || !FrontEndMenuManager.m_bGameRestarted){
+	if (b_FoundRecentSavedGameWantToLoad == true || !FrontEndMenuManager.m_bGameRestarted) {
 		LoadSplash("splash1");
 		DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 		DoRslStuffEndFrame(true);
 		DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 		DoRslStuffEndFrame(true);
 		gbSplashOnScreen = true;
-		if(FrontEndMenuManager.m_bGameRestarted || b_FoundRecentSavedGameWantToLoad){
+		if (FrontEndMenuManager.m_bGameRestarted || b_FoundRecentSavedGameWantToLoad) {
 			RestoreForStartLoad();
-			for(int32 i = 0; i < 40; i++)
+			for (int32 i = 0; i < 40; i++)
 				FrontEndMenuManager.DrawLoadingText("FELD_WR", true);
-		}else{
-			for(int32 i = 0; i < 40; i++)
+		} else {
+			for (int32 i = 0; i < 40; i++)
 				FrontEndMenuManager.DrawLoadingText("RESTART", true);
 		}
 	}
 	b_FoundRecentSavedGameWantToLoad = false;
 
 	int32 loaded = ReInitGameObjectVariables(FrontEndMenuManager.m_bGameRestarted);
-	if(FrontEndMenuManager.m_bGameRestarted){
+	if (FrontEndMenuManager.m_bGameRestarted) {
 		InitRadioStationPositionList();
-		if(loaded == true){
+		if (loaded == true) {
 			DMAudio.ResetTimers(CTimer::GetTimeInMilliseconds());
 			CFerry::InitFerrys();
 			CTrain::InitTrains();
 			CPlane::InitPlanes();
 			DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
+			int32 i = 0;
 			DoRslStuffEndFrame(true);
 			DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 			DoRslStuffEndFrame(true);
-			for(int32 i = 0; i < 70; i++)
+			for (; i < 70; i++)
 				FrontEndMenuManager.DrawLoadingText("FESZ_LS", true);
-		}else{
-			if(gbLoadCancelled){
+		} else {
+			if (gbLoadCancelled) {
 				gbLoadCancelled = false;
 				DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 				DoRslStuffEndFrame(true);
 				DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 				DoRslStuffEndFrame(true);
-				for(int32 i = 0; i < 70; i++)
+				for (int32 i = 0; i < 70; i++)
 					FrontEndMenuManager.DrawLoadingText("FES_LOQ", true);
-			}else{
+				TheCamera.SetFadeColour(0, 0, 0);
+				ShutDownForRestart();
+				CTimer::Stop();
+				CTimer::Initialise();
+				ReInitGameObjectVariables(false);
+				currLevel = LEVEL_GENERIC;
+			} else {
 				DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 				DoRslStuffEndFrame(true);
 				DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 				DoRslStuffEndFrame(true);
-				for(int32 i = 0; i < 70; i++)
+				for (int32 i = 0; i < 70; i++)
 					FrontEndMenuManager.DrawLoadingText("FES_LOE", true);
+				TheCamera.SetFadeColour(0, 0, 0);
+				ShutDownForRestart();
+				CTimer::Stop();
+				CTimer::Initialise();
+				ReInitGameObjectVariables(false);
+				currLevel = LEVEL_GENERIC;
 			}
-			TheCamera.SetFadeColour(0, 0, 0);
-			ShutDownForRestart();
-			CTimer::Stop();
-			CTimer::Initialise();
-			ReInitGameObjectVariables(false);
-			currLevel = LEVEL_GENERIC;
 		}
 	}
 	FrontEndMenuManager.m_bGameRestarted = true;

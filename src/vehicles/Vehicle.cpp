@@ -1300,7 +1300,8 @@ float ROTOR_DEFAULT_DAMAGE = 100.0f;
 void
 CVehicle::FlyingControl(eFlightModel flightModel)
 {
-	if(pFlyingHandling == 0)
+	tFlyingHandlingData *flyingHandling = pFlyingHandling;
+	if(flyingHandling == nil)
 		return;
 
 	switch(flightModel){
@@ -1309,28 +1310,29 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 		// Move left/right
 		float slip = -DotProduct(m_vecMoveSpeed, GetRight())/m_vecMoveSpeed.Magnitude();
 		CVector tail = GetForward();
-		float fwdSpeed = DotProduct(m_vecMoveSpeed, tail);
-		float magic = fwdSpeed*(m_vecMoveSpeed.MagnitudeSqr()*fwdSpeed);
+		float magic = DotProduct(m_vecMoveSpeed, tail);
+		magic = magic*(m_vecMoveSpeed.MagnitudeSqr()*magic);
 		tail *= -4.0f;
 		CVector force = GetRight();
 		force *= (m_fSteerAngle*0.001f + slip*0.003f)*magic*m_fTurnMass*CTimer::GetTimeStep();
 		ApplyTurnForce(force, tail);
 
 		force = GetRight();
-		force *= magic*(slip*0.2f)*m_fMass*CTimer::GetTimeStep();
+		force *= 0.2f*slip*magic*m_fMass*CTimer::GetTimeStep();
 		ApplyMoveForce(force);
 		ApplyTurnForce(force, 2.0f*GetUp());
 
 		// Move up/down
 		slip = -DotProduct(m_vecMoveSpeed, GetUp())/m_vecMoveSpeed.Magnitude();
-		float turnImpulse = (-(CPad::GetPad(0)->GetSteeringUpDown()/128.0f)*0.001f + slip*0.002f)*magic*m_fTurnMass*CTimer::GetTimeStep();
+		float steer = CPad::GetPad(0)->GetSteeringUpDown()/-128.0f;
+		float turnImpulse = (steer*0.001f + slip*0.002f)*magic*m_fTurnMass*CTimer::GetTimeStep();
 		force = GetUp();
 		force *= turnImpulse;
 		ApplyTurnForce(force, tail);
 
-		magic = magic*((slip*3.5f + 0.5f)*0.05f)*m_fMass*CTimer::GetTimeStep();
-		if(m_fMass*(CTimer::GetTimeStep()*GRAVITY) < magic && GetPosition().z > 100.0f)
-			magic = m_fMass*(CTimer::GetTimeStep()*(0.9f*GRAVITY));
+		magic = 0.05f*(slip*3.5f + 0.5f)*magic*m_fMass*CTimer::GetTimeStep();
+		if(CTimer::GetTimeStep()*GRAVITY*m_fMass < magic && GetPosition().z > 100.0f)
+			magic = CTimer::GetTimeStep()*(0.9f*GRAVITY)*m_fMass;
 		force = magic*GetUp();
 		tail = 2.0f*GetUp() + Multiply3x3(GetMatrix(), m_vecCentreOfMass);
 		ApplyMoveForce(force);
@@ -1340,11 +1342,11 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 
 		float moveSpeedSq = m_vecMoveSpeed.MagnitudeSqr();
 		if(moveSpeedSq > SQR(1.5f))
-			m_vecMoveSpeed = 1.5f*m_vecMoveSpeed/Sqrt(moveSpeedSq);
+			m_vecMoveSpeed = 1.5f*m_vecMoveSpeed*RecipSqrt(moveSpeedSq);
 
-		float turnSpeedSq = m_vecTurnSpeed.MagnitudeSqr();
-		if(turnSpeedSq > 0.04f)
-			m_vecTurnSpeed = 0.2f*m_vecTurnSpeed/Sqrt(turnSpeedSq);
+		moveSpeedSq = m_vecTurnSpeed.MagnitudeSqr();
+		if(moveSpeedSq > 0.04f)
+			m_vecTurnSpeed = 0.2f*m_vecTurnSpeed*RecipSqrt(moveSpeedSq);
 		break;
 	}
 
@@ -1382,7 +1384,7 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 		if(fForwSpeed > 0.0f || fPedalState > 0.0f)
 			fThrustAccel = pFlyingHandling->fThrust*(fPedalState - pFlyingHandling->fThrustFallOff*fForwSpeed);
 		else
-			fThrustAccel = pFlyingHandling->fThrust*MinF(fPedalState - fForwSpeed*(pFlyingHandling->fThrustFallOff*8.0f), 0.0f);
+			fThrustAccel = pFlyingHandling->fThrust*MinF(fPedalState - pFlyingHandling->fThrustFallOff*8.0f*fForwSpeed, 0.0f);
 		if(flightModel == FLIGHT_MODEL_PLANE_UNUSED)
 			fThrustAccel *= 0.3f;
 		else if(flightModel == FLIGHT_MODEL_PLANE)
@@ -1396,8 +1398,8 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 		ApplyMoveForce(m_fMass*force*CTimer::GetTimeStep());
 
 		force = GetRight();
-		float fYaw = -DotProduct(GetSpeed(vecTail), GetRight());
-		force *= (pFlyingHandling->fYaw*fSteerLR*fForwSpeed + pFlyingHandling->fYawStab*fYaw*Abs(fYaw))*m_fTurnMass*CTimer::GetTimeStep();
+		fSideSpeed = -DotProduct(GetSpeed(vecTail), GetRight());
+		force *= (pFlyingHandling->fYaw*fSteerLR*fForwSpeed + pFlyingHandling->fYawStab*fSideSpeed*Abs(fSideSpeed))*m_fTurnMass*CTimer::GetTimeStep();
 		ApplyTurnForce(force, vecTail);
 
 		force = GetRight();
@@ -1422,7 +1424,9 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 			if(GetRight().z > 0.0f)
 				fStabiliseDirection = -1.0f;
 		}
-		float fStabiliseSpeed = pFlyingHandling->fRollStab*(fStabiliseDirection*(1.0f - DotProduct(GetRight(), force))*(1.0f - Abs(GetForward().z)))*m_fTurnMass;
+		fStabiliseDirection *= (1.0f - DotProduct(GetRight(), force));
+		fStabiliseDirection *= (1.0f - Abs(GetForward().z));
+		float fStabiliseSpeed = pFlyingHandling->fRollStab*fStabiliseDirection*m_fTurnMass;
 		ApplyTurnForce(fStabiliseSpeed*GetRight(), GetUp());
 
 		// up/down
@@ -1433,11 +1437,11 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 
 		float fLift = -DotProduct(m_vecMoveSpeed, GetUp())/MaxR(m_vecMoveSpeed.Magnitude(), 0.01f);
 		float fLiftImpulse = (pFlyingHandling->fFormLift + pFlyingHandling->fAttackLift*fLift)*fForwSpeedSq*m_fMass*CTimer::GetTimeStep();
-		if(CTimer::GetTimeStep()*(m_fMass*GRAVITY) < fLiftImpulse){
+		if(GRAVITY*CTimer::GetTimeStep()*m_fMass < fLiftImpulse){
 			if(flightModel == FLIGHT_MODEL_RCPLANE && GetPosition().z > 50.0f)
-				fLiftImpulse = CTimer::GetTimeStep()*(m_fMass*(0.9f*GRAVITY));
+				fLiftImpulse = (0.9f*GRAVITY)*CTimer::GetTimeStep()*m_fMass;
 			else if(flightModel == FLIGHT_MODEL_SEAPLANE && GetPosition().z > 80.0f)
-				fLiftImpulse = CTimer::GetTimeStep()*(m_fMass*(0.9f*GRAVITY));
+				fLiftImpulse = (0.9f*GRAVITY)*CTimer::GetTimeStep()*m_fMass;
 		}
 		force = fLiftImpulse*GetUp();
 		ApplyMoveForce(force);
@@ -1460,7 +1464,7 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 	case FLIGHT_MODEL_RCHELI:
 	case FLIGHT_MODEL_HELI:
 	{
-		float fMoveRes = Pow(pFlyingHandling->fMoveRes, CTimer::GetTimeStep());
+		float fMoveRes = Pow(flyingHandling->fMoveRes, CTimer::GetTimeStep());
 		m_vecMoveSpeed.x *= fMoveRes;
 		m_vecMoveSpeed.y *= fMoveRes;
 		m_vecMoveSpeed.z *= fMoveRes;
@@ -1485,18 +1489,29 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 			fThrust *= 10.0f/(GetPosition().z - 70.0f);
 		ApplyMoveForce(GRAVITY*GetUp()*fThrust*m_fMass*CTimer::GetTimeStep());
 
-		if(GetUp().z > 0.0f){
-			float upRight = -MinF(MaxF(GetRight().z, -pFlyingHandling->fFormLift), pFlyingHandling->fFormLift);
+		float upRight = 0.0f;
+		if(GetUp().z > upRight){
+			upRight = -MinF(MaxF(GetRight().z, -pFlyingHandling->fFormLift), pFlyingHandling->fFormLift);
 			ApplyTurnForce(pFlyingHandling->fAttackLift*upRight*m_fTurnMass*CTimer::GetTimeStep()*GetUp(), GetRight());
 
-			float upFwd = -MinF(MaxF(GetForward().z, -pFlyingHandling->fFormLift), pFlyingHandling->fFormLift);
-			ApplyTurnForce(pFlyingHandling->fAttackLift*upFwd*m_fTurnMass*CTimer::GetTimeStep()*GetUp(), GetForward());
+			upRight = -MinF(MaxOp(fz, -pFlyingHandling->fFormLift), pFlyingHandling->fFormLift);
+			ApplyTurnForce(pFlyingHandling->fAttackLift*upRight*m_fTurnMass*CTimer::GetTimeStep()*GetUp(), GetForward());
 		}else{
-			float upRight = GetRight().z < 0.0f ? pFlyingHandling->fFormLift : -pFlyingHandling->fFormLift;
+			if(GetRight().z < 0.0f)
+				upRight = pFlyingHandling->fFormLift;
+			else
+				upRight = -pFlyingHandling->fFormLift;
 			ApplyTurnForce(pFlyingHandling->fAttackLift*upRight*m_fTurnMass*CTimer::GetTimeStep()*GetUp(), GetRight());
 
-			float upFwd = GetForward().z < 0.0f ? pFlyingHandling->fFormLift : -pFlyingHandling->fFormLift;
-			ApplyTurnForce(pFlyingHandling->fAttackLift*upFwd*m_fTurnMass*CTimer::GetTimeStep()*GetUp(), GetForward());
+			//! FAKE: the pointer is set again in both branches, only for the register
+			if(GetForward().z < 0.0f){
+				upRight = pFlyingHandling->fFormLift;
+				flyingHandling = pFlyingHandling;
+			}else{
+				upRight = -pFlyingHandling->fFormLift;
+				flyingHandling = pFlyingHandling;
+			}
+			ApplyTurnForce(flyingHandling->fAttackLift*upRight*m_fTurnMass*CTimer::GetTimeStep()*GetUp(), GetForward());
 		}
 
 		float fRoll, fPitch, fYaw;

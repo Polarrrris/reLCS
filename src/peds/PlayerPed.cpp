@@ -1424,32 +1424,38 @@ CPlayerPed::ProcessWeaponSwitch(CPad *padUsed)
 	if (CDarkel::FrenzyOnGoing() || m_attachedTo)
 		goto switchDetectDone;
 
-	if (!m_pPointGunAt && !bDontAllowWeaponChange && GetWeapon()->m_eWeaponType != WEAPONTYPE_DETONATOR && m_nPedState != PED_DRIVING) {
+	if (!m_pPointGunAt && !bDontAllowWeaponChange && GetWeapon()->m_eWeaponType != WEAPONTYPE_DETONATOR &&
+		m_nPedState != PED_DRIVING) {
 		if (padUsed->CycleWeaponRightJustDown()) {
-			if (TheCamera.PlayerWeaponMode.Mode != CCam::MODE_M16_1STPERSON
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_M16_1STPERSON_RUNABOUT
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_SNIPER
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_SNIPER_RUNABOUT
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_ROCKETLAUNCHER
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_ROCKETLAUNCHER_RUNABOUT
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_CAMERA) {
-				for (m_nSelectedWepSlot = m_currentWeapon + 1; ; ++m_nSelectedWepSlot) {
-	if (m_nSelectedWepSlot >= 10) { m_nSelectedWepSlot = 0; break; }
-	if (m_weapons[m_nSelectedWepSlot].m_eWeaponType != WEAPONTYPE_UNARMED && m_weapons[m_nSelectedWepSlot].HasWeaponAmmoToBeUsed())
-		break;
-}
+			if (TheCamera.PlayerWeaponMode.Mode != CCam::MODE_M16_1STPERSON &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_M16_1STPERSON_RUNABOUT &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_SNIPER &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_SNIPER_RUNABOUT &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_ROCKETLAUNCHER &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_ROCKETLAUNCHER_RUNABOUT &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_CAMERA) {
+				for (m_nSelectedWepSlot = m_currentWeapon + 1;; ++m_nSelectedWepSlot) {
+					if (m_nSelectedWepSlot >= 10) {
+						m_nSelectedWepSlot = 0;
+						break;
+					}
+					if (m_weapons[m_nSelectedWepSlot].m_eWeaponType != WEAPONTYPE_UNARMED &&
+						m_weapons[m_nSelectedWepSlot].HasWeaponAmmoToBeUsed())
+						break;
+				}
 			}
 		} else if (padUsed->CycleWeaponLeftJustDown()) {
-			if (TheCamera.PlayerWeaponMode.Mode != CCam::MODE_M16_1STPERSON
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_SNIPER
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_ROCKETLAUNCHER
-			 && TheCamera.PlayerWeaponMode.Mode != CCam::MODE_CAMERA) {
-				for (m_nSelectedWepSlot = m_currentWeapon - 1; ; ) {
+			if (TheCamera.PlayerWeaponMode.Mode != CCam::MODE_M16_1STPERSON &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_SNIPER &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_ROCKETLAUNCHER &&
+				TheCamera.PlayerWeaponMode.Mode != CCam::MODE_CAMERA) {
+				for (m_nSelectedWepSlot = m_currentWeapon - 1;;) {
 					if (m_nSelectedWepSlot < 0)
 						m_nSelectedWepSlot = 9;
 					if (m_nSelectedWepSlot == 0)
 						break;
-					if (m_weapons[m_nSelectedWepSlot].m_eWeaponType != WEAPONTYPE_UNARMED && m_weapons[m_nSelectedWepSlot].HasWeaponAmmoToBeUsed())
+					if (m_weapons[m_nSelectedWepSlot].m_eWeaponType != WEAPONTYPE_UNARMED &&
+						m_weapons[m_nSelectedWepSlot].HasWeaponAmmoToBeUsed())
 						break;
 					--m_nSelectedWepSlot;
 					if (m_nSelectedWepSlot == 0)
@@ -1460,12 +1466,13 @@ CPlayerPed::ProcessWeaponSwitch(CPad *padUsed)
 	}
 
 spentAmmoCheck:
-	if ((CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_eWeaponFire != WEAPON_FIRE_MELEE
-	  && (!padUsed->GetWeapon() || GetWeapon()->m_eWeaponType != WEAPONTYPE_MINIGUN) && GetWeapon()->m_nAmmoTotal <= 0)
-	 || (GetWeapon()->m_eWeaponType == WEAPONTYPE_DETONATOR && GetWeapon()->m_nAmmoTotal > 0)) {
-		if (TheCamera.PlayerWeaponMode.Mode == CCam::MODE_M16_1STPERSON
-		 || TheCamera.PlayerWeaponMode.Mode == CCam::MODE_SNIPER
-		 || TheCamera.PlayerWeaponMode.Mode == CCam::MODE_ROCKETLAUNCHER)
+	if ((CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_eWeaponFire != WEAPON_FIRE_MELEE &&
+			(!padUsed->GetWeapon() || GetWeapon()->m_eWeaponType != WEAPONTYPE_MINIGUN) &&
+			GetWeapon()->m_nAmmoTotal <= 0) ||
+		(GetWeapon()->m_eWeaponType == WEAPONTYPE_DETONATOR && GetWeapon()->m_nAmmoTotal > 0)) {
+		if (TheCamera.PlayerWeaponMode.Mode == CCam::MODE_M16_1STPERSON ||
+			TheCamera.PlayerWeaponMode.Mode == CCam::MODE_SNIPER ||
+			TheCamera.PlayerWeaponMode.Mode == CCam::MODE_ROCKETLAUNCHER)
 			return;
 
 		if (GetWeapon()->m_eWeaponType == WEAPONTYPE_DETONATOR) {
@@ -1476,15 +1483,16 @@ spentAmmoCheck:
 			bool hasBomb = false;
 			while (i--) {
 				CVehicle *veh = pool->GetSlot(i);
-				if (veh && veh->IsCar() && ((CAutomobile*)veh)->m_pBombRigger == player) {
+				if (veh && veh->IsCar() && ((CAutomobile *)veh)->m_pBombRigger == player) {
 					hasBomb = true;
 					GetWeapon()->m_nAmmoTotal = Min(GetWeapon()->m_nAmmoTotal + 1, 1);
-					if (veh->m_pBlowUpEntity == player && veh->m_nBombTimer == 0 && veh->bCanBeDamaged && veh->GetStatus() == STATUS_WRECKED) {
+					if (veh->m_pBlowUpEntity == player && veh->m_nBombTimer == 0 && veh->bCanBeDamaged &&
+						veh->GetStatus() == STATUS_WRECKED) {
 						GetWeapon()->m_nAmmoTotal = 0;
 						m_nSelectedWepSlot = 2;
-						((CAutomobile*)veh)->m_pBombRigger = nil;
+						((CAutomobile *)veh)->m_pBombRigger = nil;
 						veh->m_pBlowUpEntity = nil;
-						((CAutomobile*)veh)->m_bombType = 0;
+						((CAutomobile *)veh)->m_bombType = 0;
 					}
 				}
 			}
@@ -1495,17 +1503,21 @@ spentAmmoCheck:
 		}
 
 		for (;; --m_nSelectedWepSlot) {
-	if (m_nSelectedWepSlot < 0) { m_nSelectedWepSlot = 0; break; }
-	if (m_nSelectedWepSlot == WEAPONTYPE_BASEBALLBAT && m_weapons[6].m_eWeaponType == WEAPONTYPE_BASEBALLBAT
-	 || m_weapons[m_nSelectedWepSlot].m_nAmmoTotal > 0
-	  && m_nSelectedWepSlot != 15 && m_nSelectedWepSlot != 14 && m_nSelectedWepSlot != 12)
-		goto switchDetectDone;
-}
+			if (m_nSelectedWepSlot < 0) {
+				m_nSelectedWepSlot = 0;
+				break;
+			}
+			if (m_nSelectedWepSlot == WEAPONTYPE_BASEBALLBAT && GetWeapon(6).GetWeaponType() == WEAPONTYPE_BASEBALLBAT)
+				break;
+			if (0 < m_weapons[m_nSelectedWepSlot].m_nAmmoTotal && m_nSelectedWepSlot != WEAPONTYPE_MOLOTOV &&
+				m_nSelectedWepSlot != WEAPONTYPE_TEARGAS && m_nSelectedWepSlot != WEAPONTYPE_GRENADE)
+				break;
+		}
 	}
 
 switchDetectDone:
-	if (m_attachedTo == nil && m_nSelectedWepSlot != m_currentWeapon && m_nPedState != PED_ATTACK && m_nPedState != PED_AIM_GUN && m_nPedState != PED_FIGHT
-	 && !CSpecialFX::bSnapShotActive) {
+	if (m_attachedTo == nil && m_nSelectedWepSlot != m_currentWeapon && m_nPedState != PED_ATTACK &&
+		m_nPedState != PED_AIM_GUN && m_nPedState != PED_FIGHT && !CSpecialFX::bSnapShotActive) {
 		RemoveWeaponAnims(m_currentWeapon, -1000.0f);
 		MakeChangesForNewWeapon(m_nSelectedWepSlot);
 	}

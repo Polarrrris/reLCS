@@ -41,36 +41,36 @@ float cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &ge
 	static float fCheat;
 
 	fVelocity = velocity;
-	if(fVelocity < fMaxReverseVelocity)
+	if (fVelocity < fMaxReverseVelocity)
 		return 0.0f;
-	if(fVelocity > fMaxVelocity)
+	if (fVelocity > fMaxVelocity)
 		return 0.0f;
 	fCurVelocity = fVelocity;
 
-	if(fVelocity > Gears[gear].fShiftUpVelocity){
-		if(gear != 0 || gasPedal > 0.0f){
+	if (fVelocity > Gears[gear].fShiftUpVelocity) {
+		if (gear != 0 || gasPedal > 0.0f) {
 			gear++;
 			return CalculateDriveAcceleration(gasPedal, gear, gearChangeCount, fVelocity, nil, nil, 0, 0);
 		}
-	}else if(fVelocity < Gears[gear].fShiftDownVelocity && gear != 0){
-		if(gear != 1 || gasPedal < 0.0f){
+	} else if (fVelocity < Gears[gear].fShiftDownVelocity && gear != 0) {
+		if (gear != 1 || gasPedal < 0.0f) {
 			gear--;
 			return CalculateDriveAcceleration(gasPedal, gear, gearChangeCount, fVelocity, nil, nil, 0, 0);
 		}
 	}
 
 	float speedMul, accelMul;
-	if(nNumberOfGears == 1){
+	if (nNumberOfGears == 1) {
 		speedMul = 1.0f;
 		accelMul = 1.0f;
-	}else if(gear == 0){
+	} else if (gear == 0) {
 		accelMul = 1.0f;
 		speedMul = 4.5f;
-	}else{
+	} else {
 		float f = 1.0f - (gear - 1.0f) / (nNumberOfGears - 1.0f);
-		if(Flags & TRANSMISSION_FLAG_1)
+		if (Flags & TRANSMISSION_FLAG_1)
 			speedMul = 5.0f * f * f + 1.0f;
-		else if(Flags & TRANSMISSION_FLAG_2)
+		else if (Flags & TRANSMISSION_FLAG_2)
 			speedMul = 4.0f * f * f + 1.0f;
 		else
 			speedMul = 3.0f * f * f + 1.0f;
@@ -78,31 +78,33 @@ float cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &ge
 	}
 
 	fCheat = 1.0f;
-	if(cheat == 1)
+	if (cheat == 1)
 		fCheat = CHEAT1_SPEED_MULT;
-	else if(cheat == 2)
+	else if (cheat == 2)
 		accelMul *= CHEAT2_ACCELERATION_MULT;
 
 	float acceleration = fEngineAcceleration * accelMul * speedMul * fCheat * 0.4f;
 	fAcceleration = gasPedal * acceleration * CTimer::GetTimeStep();
-	if(engineRev && engineForce){
-		if(nDriveWheels == 0){
-			*engineRev = MinF(*engineRev + ENGINE_FREE_REV_RATE * Abs(gasPedal) * CTimer::GetTimeStep() / fEngineInertia, 1.0f);
+	if (engineRev && engineForce) {
+		if (nDriveWheels == 0) {
+			*engineRev =
+				MinF(*engineRev + ENGINE_FREE_REV_RATE * Abs(gasPedal) * CTimer::GetTimeStep() / fEngineInertia, 1.0f);
 			*engineForce = 0.1f;
-		}else{
+		} else {
 			float f, rev;
-			if(gear == 0){
+			if (gear == 0) {
 				f = fMaxVelocity / nNumberOfGears * 0.3333f;
 				rev = (f - fVelocity) / (f - Gears[gear].fShiftDownVelocity);
-			}else if(gear == 1){
+			} else if (gear == 1) {
 				f = fMaxVelocity / nNumberOfGears * 0.3333f;
 				rev = (fVelocity + f) / (Gears[gear].fShiftUpVelocity + f);
-			}else
-				rev = (fVelocity - Gears[gear].fShiftDownVelocity) / (Gears[gear].fShiftUpVelocity - Gears[gear].fShiftDownVelocity);
+			} else
+				rev = (fVelocity - Gears[gear].fShiftDownVelocity) /
+					(Gears[gear].fShiftUpVelocity - Gears[gear].fShiftDownVelocity);
 			f = rev - *engineRev;
-			if(cheat == 1)
+			if (cheat == 1)
 				f *= CHEAT1_INERTIA_MULT;
-			else if(cheat == 2)
+			else if (cheat == 2)
 				f *= CHEAT2_INERTIA_MULT;
 			f = MaxF(MinF(1.0f - f * fEngineInertia, 1.0f), 0.1f);
 			f = ENGINE_FORCE_SMOOTHING * *engineForce + (1.0f - ENGINE_FORCE_SMOOTHING) * f;
@@ -112,11 +114,10 @@ float cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &ge
 		}
 	}
 
-	float limit;
-	if(Gears[gear].fMaxVelocity < 0.0f && fVelocity < (limit = fCheat * Gears[gear].fMaxVelocity))
-		fAcceleration *= 1.0f - MinF((limit - fVelocity) / GEAR_SPEED_LIMIT_RANGE, 1.0f);
-	else if(Gears[gear].fMaxVelocity > 0.0f && fVelocity > (limit = fCheat * Gears[gear].fMaxVelocity))
-		fAcceleration *= 1.0f - MinF((fVelocity - limit) / GEAR_SPEED_LIMIT_RANGE, 1.0f);
+	if (Gears[gear].fMaxVelocity < 0.0f && fVelocity < fCheat * Gears[gear].fMaxVelocity)
+		fAcceleration *= 1.0f - Min(1.0f, (fCheat * Gears[gear].fMaxVelocity - fVelocity) / GEAR_SPEED_LIMIT_RANGE);
+	else if (Gears[gear].fMaxVelocity > 0.0f && fVelocity > fCheat * Gears[gear].fMaxVelocity)
+		fAcceleration *= 1.0f - Min(1.0f, (fVelocity - fCheat * Gears[gear].fMaxVelocity) / GEAR_SPEED_LIMIT_RANGE);
 	return fAcceleration;
 }
 

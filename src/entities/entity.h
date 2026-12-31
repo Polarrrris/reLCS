@@ -124,3 +124,4 @@ class CEntity : public CPlaceable { public:
 	void SetupBigBuilding();
 };
 const CVector &EntityPos(CEntity *entity);	// 0x2774B0, position of the entity
+inline int32 ModelIndexOf(const CEntity *entity) { return entity->GetModelIndex(); }	// name ours

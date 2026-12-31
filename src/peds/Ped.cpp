@@ -3359,10 +3359,10 @@ CPed::PedGetupCB(CAnimBlendAssociation *animAssoc, void *arg)
 	if(ped->m_nPedState == PED_GETUP)
 		RslAnimBlendElementGroupSetBlendDeltas((RslElementGroup *)ped->m_rslObject, ASSOC_PARTIAL, -1000.0f);
 	ped->bFallenDown = false;
-	if(animAssoc->animId == ANIM_STD_GET_UP)	// both branches the same, the compare is left over in the original
-		animAssoc->blendDelta = -1000.0f;
-	else
-		animAssoc->blendDelta = -1000.0f;
+	//! FAKE: twice the same value; only the first compare is left in the original, which ids follow is a guess
+	animAssoc->blendDelta =
+		(animAssoc->GetAnimId() == ANIM_STD_GET_UP || animAssoc->GetAnimId() == ANIM_STD_GET_UP_LEFT ||
+		 animAssoc->GetAnimId() == ANIM_STD_GET_UP_RIGHT) ? -1000.0f : -1000.0f;
 	if(ped->m_nPedState == PED_GETUP)
 		ped->RestorePreviousState();
 	if(ped->bFleeWhenStanding && ped->m_threatEx){
@@ -6682,29 +6682,28 @@ CPed::LookForInterestingNodes()
 	bool found;
 	int32 numEffects;
 
-	if ((m_randomSeed + CTimer::GetFrameCounter()) & 7)
-		return false;
-	if (CTimer::GetTimeInMilliseconds() <= m_chatTimer)
-		return false;
-	uint32 randVal = (uint8)CGeneral::GetRandomNumber();
-	effect = NULL;
-	found = false;
-	entity = NULL;
-	int32 minX = Max(GetSectorIndexX(GetPosition().x - 15.0f), 0);
-	int32 maxX = Min(GetSectorIndexX(GetPosition().x + 15.0f), 100);
-	int32 minY = Max(GetSectorIndexY(GetPosition().y - 15.0f), 0);
-	int32 maxY = Min(GetSectorIndexY(GetPosition().y + 15.0f), 100);
-	for (int32 curY = minY; curY <= maxY && !found; curY++) {
-		for (int32 curX = minX; curX <= maxX && !found; curX++) {
-			CSector *sector = CWorld::GetSector(curX, curY);
-			node = sector->m_lists[ENTITYLIST_VEHICLES].first;
-			while (node && !found) {
-				entity = (CEntity *)node->item;
-				node = node->next;
-				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
-				numEffects = model->GetNum2dEffects();
-				if (numEffects)
-					for (int16 e = 0; e < numEffects; e++) {
+	if (((m_randomSeed + CTimer::GetFrameCounter()) & 7) == 0) {
+		if (CTimer::GetTimeInMilliseconds() <= m_chatTimer)
+			return false;
+		uint32 randVal = (uint8)CGeneral::GetRandomNumber();
+		effect = NULL;
+		found = false;
+		entity = NULL;
+		int32 minX = Max(GetSectorIndexX(GetPosition().x - 15.0f), 0);
+		int32 maxX = Min(GetSectorIndexX(GetPosition().x + 15.0f), 100);
+		int32 minY = Max(GetSectorIndexY(GetPosition().y - 15.0f), 0);
+		int32 maxY = Min(GetSectorIndexY(GetPosition().y + 15.0f), 100);
+		for (int32 curY = minY; curY <= maxY && !found; curY++) {
+			for (int32 curX = minX; curX <= maxX && !found; curX++) {
+				CSector *sector = CWorld::GetSector(curX, curY);
+				node = sector->m_lists[ENTITYLIST_VEHICLES].first;
+				while (node && !found) {
+					entity = (CEntity *)node->item;
+					node = node->next;
+					model = CModelInfo::GetModelInfo(entity->GetModelIndex());
+					numEffects = model->GetNum2dEffects();
+					if (numEffects)
+						for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
 						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
@@ -6714,15 +6713,15 @@ CPed::LookForInterestingNodes()
 							}
 						}
 					}
-			}
-			node = sector->m_lists[ENTITYLIST_OBJECTS].first;
-			while (node && !found) {
-				entity = (CEntity *)node->item;
-				node = node->next;
-				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
-				numEffects = model->GetNum2dEffects();
-				if (numEffects)
-					for (int16 e = 0; e < numEffects; e++) {
+				}
+				node = sector->m_lists[ENTITYLIST_OBJECTS].first;
+				while (node && !found) {
+					entity = (CEntity *)node->item;
+					node = node->next;
+					model = CModelInfo::GetModelInfo(entity->GetModelIndex());
+					numEffects = model->GetNum2dEffects();
+					if (numEffects)
+						for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
 						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
@@ -6732,15 +6731,15 @@ CPed::LookForInterestingNodes()
 							}
 						}
 					}
-			}
-			node = sector->m_lists[ENTITYLIST_BUILDINGS_OVERLAP].first;
-			while (node && !found) {
-				entity = (CEntity *)node->item;
-				node = node->next;
-				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
-				numEffects = model->GetNum2dEffects();
-				if (numEffects)
-					for (int16 e = 0; e < numEffects; e++) {
+				}
+				node = sector->m_lists[ENTITYLIST_BUILDINGS_OVERLAP].first;
+				while (node && !found) {
+					entity = (CEntity *)node->item;
+					node = node->next;
+					model = CModelInfo::GetModelInfo(entity->GetModelIndex());
+					numEffects = model->GetNum2dEffects();
+					if (numEffects)
+						for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
 						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
@@ -6750,15 +6749,15 @@ CPed::LookForInterestingNodes()
 							}
 						}
 					}
-			}
-			node = sector->m_lists[ENTITYLIST_BUILDINGS].first;
-			while (node && !found) {
-				entity = (CEntity *)node->item;
-				node = node->next;
-				model = CModelInfo::GetModelInfo(entity->GetModelIndex());
-				numEffects = model->GetNum2dEffects();
-				if (numEffects)
-					for (int16 e = 0; e < numEffects; e++) {
+				}
+				node = sector->m_lists[ENTITYLIST_BUILDINGS].first;
+				while (node && !found) {
+					entity = (CEntity *)node->item;
+					node = node->next;
+					model = CModelInfo::GetModelInfo(entity->GetModelIndex());
+					numEffects = model->GetNum2dEffects();
+					if (numEffects)
+						for (int16 e = 0; e < numEffects; e++) {
 						effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
 						if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 							float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
@@ -6768,28 +6767,29 @@ CPed::LookForInterestingNodes()
 							}
 						}
 					}
+				}
 			}
 		}
-	}
-	if (found) {
-		CVector dir = entity->GetMatrix() * CVector(effect->attractor.dir) - entity->GetPosition();
-	float angleToFace = CGeneral::GetRadianAngleBetweenPoints(dir.x, dir.y, 0.0f, 0.0f);
-	if ((uint8)m_randomSeed < (uint8)CGeneral::GetRandomNumber()) {
-		CVector2D effectPos = CVector2D(entity->GetMatrix() * effect->pos);
-		switch (effect->attractor.type) {
-		case ATTRACTORTYPE_ICECREAM: SetInvestigateEvent(EVENT_ICECREAM, effectPos, 0.1f, 15000, angleToFace); break;
-		case ATTRACTORTYPE_STARE:
-			SetInvestigateEvent(EVENT_SHOPSTALL, effectPos, 1.0f,
-				CGeneral::GetRandomNumberInRange(8000, 10 * effect->attractor.probability + 8500), angleToFace);
-			break;
-		case 2: // or another value above 1
-		default: break;
+		if (found) {
+			CVector dir = entity->GetMatrix() * CVector(effect->attractor.dir) - entity->GetPosition();
+			float angleToFace = CGeneral::GetRadianAngleBetweenPoints(dir.x, dir.y, 0.0f, 0.0f);
+			if ((uint8)m_randomSeed < (uint8)CGeneral::GetRandomNumber()) {
+				CVector2D effectPos = CVector2D(entity->GetMatrix() * effect->pos);
+				switch (effect->attractor.type) {
+				case ATTRACTORTYPE_ICECREAM: SetInvestigateEvent(EVENT_ICECREAM, effectPos, 0.1f, 15000, angleToFace); break;
+				case ATTRACTORTYPE_STARE:
+					SetInvestigateEvent(EVENT_SHOPSTALL, effectPos, 1.0f,
+						CGeneral::GetRandomNumberInRange(8000, 10 * effect->attractor.probability + 8500), angleToFace);
+					break;
+				case 2: // or another value above 1
+				default: break;
+				}
+				return true;
+			}
+			m_chatTimer = CTimer::GetTimeInMilliseconds() + 2000;
+			SetLookFlag(angleToFace, true);
+			SetLookTimer(1000);
 		}
-		return true;
-	}
-	m_chatTimer = CTimer::GetTimeInMilliseconds() + 2000;
-	SetLookFlag(angleToFace, true);
-	SetLookTimer(1000);
 	}
 	return false;
 }

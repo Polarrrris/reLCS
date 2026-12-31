@@ -60,7 +60,7 @@ extern cSampleManager SampleManager;
 void SetScissor(int32 x, int32 y, int32 w, int32 h);	// 144dc0, name ours: in the size of the PSP
 void RsSetScreenOffset(int32 x, int32 y);	// 100448
 extern bool4 gbSplashOnScreen;	// 3d505c, as in Game.cpp
-extern uint8 bLegendRed PC_ONLY(, bLegendBlue, bLegendGreen);	// 3d9c80, Radar.cpp
+extern uint8 abLegendShown[4];	// Radar.cpp
 class CRestart { public: static uint8 bFadeInAfterNextDeath; };	// 3d9e0d, class in restart.h of the scripts tree
 #include "genericgamestorage.h"
 #include "statlines.h"
@@ -1787,11 +1787,7 @@ void CMenuManager::PrintMap()
 					y = 70;
 				}
 			}
-#ifndef LCS_PC
-			memset(&bLegendRed, 0, 4);	// all three of them in one word
-#else
-			bLegendRed = bLegendBlue = bLegendGreen = false;
-#endif
+			memset(abLegendShown, 0, sizeof(abLegendShown));
 		}
 	}
 	m_bMenuMapActive = false;
@@ -3236,14 +3232,6 @@ CMenuManager::FilterOutColorMarkersFromString(uint16 *string)
 
 void CMenuManager::SaveSettings() {}
 
-inline void ResetBlur(CMBlur *blur)	// name ours
-{
-	blur->unk_28 = -1;
-	CSpecialFX::bVideoCam = false;
-	blur->unk_8 = -1;
-	blur->unk_4 = -1;
-}
-
 void CMenuManager::DoSettingsBeforeStartingAGame()
 {
 	if(!unk_3d8bc0)
@@ -3261,8 +3249,9 @@ void CMenuManager::DoSettingsBeforeStartingAGame()
 	for(int32 i = 0; i < 10; i++)
 		CStats::FavoriteRadioStationList[i] = 0.0f;
 	DMAudio.ResetTimers(CTimer::m_snTimeInMilliseconds);
-	TheCamera.m_mblur.unk_0 = -1;
-	ResetBlur(&TheCamera.m_mblur);
+	CSpecialFX::bVideoCam = false;
+	CCamera *camera = &TheCamera;
+	camera->m_mblur.SetDrunkBlur(-1, -1, -1, -1);
 	m_bMapTargetSet = false;
 	gClockEventWarning = 0;
 	gClockWarningOn = 0;

@@ -39,13 +39,15 @@ enum
 class CMBlur
 {
 public:
-	int32 unk_0, unk_4, unk_8;	// 0x00 red, green, blue in place of the set below; -1: not used
+	int32 m_DrunkBlurRed, m_DrunkBlurGreen, m_DrunkBlurBlue;	// 0x00 red, green, blue in place of the set below; -1: not used
 	RslPixelData *pFrontBuffer;	// 0x0C
 	float Drunkness;		// 0x10
 	int32 ms_bJustInitialised;	// 0x14
 	int32 pBufVertCount;		// 0x18
-	int32 m_BlurRed, m_BlurGreen, m_BlurBlue, unk_28;	// 0x1C red -1: not used; unk_28 is the alpha
+	int32 m_BlurRed, m_BlurGreen, m_BlurBlue, m_BlurAlpha;	// 0x1C red -1: not used
 	int32 BlurType;			// 0x2C MOTION_BLUR_*
+
+	void SetDrunkBlur(int32 red, int32 green, int32 blue, int32 alpha) { m_DrunkBlurRed = red; m_DrunkBlurBlue = blue; m_DrunkBlurGreen = green; m_BlurAlpha = alpha; }	// name ours
 
 	static int32 BlurOn;
 
@@ -53,8 +55,13 @@ public:
 	void SetColour(int32 r, int32 g, int32 b) { m_BlurRed = 255 - r; m_BlurGreen = 255 - g; m_BlurBlue = 255 - b; }
 	void ClearSniperBlur() { if(BlurType == MOTION_BLUR_SNIPER) BlurType = MOTION_BLUR_NONE; }	// inline in CCamera::ClearPlayerWeaponMode, name ours
 	float GetDrunkness() { return Drunkness; }	// inline in CCamera::Process, the three names are ours
-	void SetShakeBlur(int32 alpha) { if(alpha > 150) alpha = 150; BlurType = 11; unk_28 = alpha; }
-	void ClearShakeBlur() { if(BlurType == 11){ BlurType = MOTION_BLUR_NONE; unk_28 = -1; } }
+	// The setters give the colour along with the rest, as in SetMotionBlur of Vice City; here it is the colour that is
+	// set already. The compiler takes such stores out after it has given out the registers, so only the registers show
+	// them. Names of the setters ours
+	void SetBlurColour(int32 red, int32 green, int32 blue) { m_BlurRed = red; m_BlurBlue = blue; m_BlurGreen = green; }
+	void SetMotionBlur(int32 red, int32 green, int32 blue, int32 alpha, int32 type) { SetBlurColour(red, green, blue); m_BlurAlpha = alpha; BlurType = type; }
+	void SetShakeBlur(int32 alpha) { BlurType = 11; m_BlurAlpha = alpha; SetBlurColour(m_BlurRed, m_BlurGreen, m_BlurBlue); }
+	void ClearShakeBlur() { if(BlurType == 11) SetMotionBlur(m_BlurRed, m_BlurGreen, m_BlurBlue, -1, MOTION_BLUR_NONE); }
 	void Reset();
 	static void CreateImmediateModeData(RslCamera *cam, RslRect *rect);
 	void CreateImmediateModeData(RslCamera *cam, RslRect *rect, cVertex2D *verts, RslRGBA color, float u1Off, float v1Off, float u2Off, float v2Off, float z, int32 fullTexture);	// empty on the PS2

@@ -523,6 +523,7 @@ class CPed : public CPhysical { public:	// size 0x7F0 ok
 	inline CVector GetNodePosition(int32 node);
 	bool IsNotInWreckedVehicle() { return m_pMyVehicle != NULL && ((CEntity *)m_pMyVehicle)->GetStatus() != STATUS_WRECKED; }
 	eObjective GetObjective() const { return m_objective; }	// name ours; keeps compares apart
+	CAnimBlendAssociation *GetVehicleAnim() { return m_pVehicleAnim; }
 	bool IsUseAttractorObjective(eObjective obj) {
 		return obj == OBJECTIVE_GOTO_ATM_ON_FOOT || obj == OBJECTIVE_GOTO_ICE_CREAM_VAN_ON_FOOT || obj == OBJECTIVE_GOTO_PIZZA_ON_FOOT ||
 			obj == OBJECTIVE_GOTO_SEAT_ON_FOOT || obj == OBJECTIVE_GOTO_SHELTER_ON_FOOT || obj == OBJECTIVE_GOTO_BUS_STOP_ON_FOOT;
@@ -967,3 +968,4 @@ class CEmergencyPed : public CPed { public:	// offsets from the constructor (0x2
 CPlayerPed *FindPlayerPed();
 CVector FindPlayerCoors();
 inline bool CWeaponInfo::IsFlagSet(uint32 flag) const { return (m_Flags & flag) != 0; }	// must follow CPed, see weapon.h
+inline void GetPedMidPosition(CPed *ped, CVector &pos) { ped->m_pedIK.GetComponentPosition(pos, PED_MID); }	//! MAYBE: a helper of ours

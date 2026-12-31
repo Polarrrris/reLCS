@@ -176,6 +176,7 @@ class CVehicle : public CPhysical { public:
 	uint32 GetModelIndex() const { return m_modelIndex; }	// CVehicle code wants uint32, Physical.cpp the int16 of CEntity; how the original spelled it is open
 	int32 GetVehicleAppearance();
 	bool IsCar() { return m_vehType == VEHICLE_TYPE_CAR; }
+	CPed *GetDriver() { return pDriver; }	// read before a call on the other side of a comparison
 	bool IsTaxi() { return GetModelIndex() == MI_TAXI || GetModelIndex() == MI_CABBIE || GetModelIndex() == MI_BORGNINE || GetModelIndex() == MI_KAUFMAN; }
 	bool IsBoat() { return m_vehType == VEHICLE_TYPE_BOAT; }
 	bool IsTrain() { return m_vehType == VEHICLE_TYPE_TRAIN; }

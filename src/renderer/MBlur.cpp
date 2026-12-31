@@ -48,9 +48,9 @@ CMBlur::CMBlur()
 void
 CMBlur::Reset()
 {
-	unk_28 = 0;
+	m_BlurAlpha = 0;
 	BlurType = MOTION_BLUR_NONE;
-	unk_0 = unk_4 = unk_8 = -1;
+	m_DrunkBlurRed = m_DrunkBlurGreen = m_DrunkBlurBlue = -1;
 	m_BlurRed = m_BlurGreen = m_BlurBlue = -1;
 }
 
@@ -310,7 +310,7 @@ CMBlur::MotionBlurRender(RslCamera *cam)
 	WaitForVU1();
 	MakeEnvironmentTexture();
 	if(BlurOn && pFrontBuffer){
-		RslRGBA color = { unk_0, unk_4, unk_8, unk_28 };
+		RslRGBA color = { m_DrunkBlurRed, m_DrunkBlurGreen, m_DrunkBlurBlue, m_BlurAlpha };
 		if(ms_bJustInitialised)
 			ms_bJustInitialised = false;
 		else
@@ -420,7 +420,7 @@ CMBlur::GetFinalColour()
 	int32 r = 255;
 	int32 g = 255;
 	int32 b = 255;
-	int32 a = unk_28;
+	int32 a = m_BlurAlpha;
 
 	if(unk_3D0E54)
 		if(a < unk_3D0E58)
@@ -433,10 +433,10 @@ CMBlur::GetFinalColour()
 		if(a < 0)
 			a = 0;
 	}
-	if(unk_0 >= 0){
-		r = unk_0;
-		g = unk_4;
-		b = unk_8;
+	if(m_DrunkBlurRed >= 0){
+		r = m_DrunkBlurRed;
+		g = m_DrunkBlurGreen;
+		b = m_DrunkBlurBlue;
 	}
 
 	switch(BlurType){

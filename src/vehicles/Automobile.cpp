@@ -47,12 +47,10 @@ enum { RADIO_OFF = 10, V_ROCK = 4 };
 // inline in the original (CCollision::TestSphereBox in Vice City)
 static inline bool TestSphereBox(const CSphere &sph, const CBox &box)
 {
-	if(sph.center.x + sph.radius < box.min.x) return false;
-	if(sph.center.x - sph.radius > box.max.x) return false;
-	if(sph.center.y + sph.radius < box.min.y) return false;
-	if(sph.center.y - sph.radius > box.max.y) return false;
-	if(sph.center.z + sph.radius < box.min.z) return false;
-	return sph.center.z - sph.radius <= box.max.z;
+	if(sph.center.x + sph.radius < box.min.x || sph.center.x - sph.radius > box.max.x) return false;
+	if(sph.center.y + sph.radius < box.min.y || sph.center.y - sph.radius > box.max.y) return false;
+	if(sph.center.z + sph.radius < box.min.z || sph.center.z - sph.radius > box.max.z) return false;
+	return true;
 }
 class CWindModifiers { public: static void RegisterOne(CVector pos, int32 power); };
 
@@ -5033,7 +5031,6 @@ CAutomobile::RcbanditCheckHitWheels()
 int32
 CAutomobile::RcbanditCheck1CarWheels(CPtrList &list)
 {
-	static CMatrix matW2B;
 	int i;
 	CPtrNode *node;
 	CAutomobile *car;
@@ -5041,27 +5038,28 @@ CAutomobile::RcbanditCheck1CarWheels(CPtrList &list)
 	CVehicleModelInfo *mi;
 
 	node = list.first;
-	while(node){
-		car = (CAutomobile*)node->item;
+	static CMatrix matW2B;
+	while (node) {
+		car = (CAutomobile *)node->item;
 		node = node->next;
-		if(car != this && car->IsCar() && car->GetModelIndex() != MI_RCBANDIT &&
-		   car->m_scanCode != CWorld::GetCurrentScanCode()){
+		if (car != this && car->IsCar() && car->GetModelIndex() != MI_RCBANDIT &&
+			car->m_scanCode != CWorld::GetCurrentScanCode()) {
 			car->m_scanCode = CWorld::GetCurrentScanCode();
 
 			bool isNear = Abs(this->GetPosition().x - car->GetPosition().x) < 10.0f &&
 				Abs(this->GetPosition().y - car->GetPosition().y) < 10.0f;
-			if(isNear){
-				mi = (CVehicleModelInfo*)CModelInfo::GetModelInfo(car->GetModelIndex());
+			if (isNear) {
+				mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(car->GetModelIndex());
 
-				for(i = 0; i < 4; i++){
-					if(car->m_aSuspensionSpringRatioPrev[i] < 1.0f || car->GetStatus() == STATUS_SIMPLE){
+				for (i = 0; i < 4; i++) {
+					if (car->m_aSuspensionSpringRatioPrev[i] < 1.0f || car->GetStatus() == STATUS_SIMPLE) {
 						CVector wheelPos;
 						CColSphere sph;
 						mi->GetWheelPosn(i, wheelPos);
 						matW2B = Invert(GetMatrix(), matW2B);
 						sph.center = matW2B * (car->GetMatrix() * wheelPos);
-						sph.radius = mi->m_wheelScale*0.25f;
-						if(TestSphereBox(sph, colModel->boundingBox))
+						sph.radius = mi->m_wheelScale * 0.25f;
+						if (TestSphereBox(sph, colModel->boundingBox))
 							return 1;
 					}
 				}

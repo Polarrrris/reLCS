@@ -6,6 +6,7 @@
 enum { MI_MALE01 = 7, MI_TAXI_D = 9, MI_SPECIAL01 = 109, MI_NIGHTSTICK = 262, MI_WEAPON_292 = 292 };
 enum { NUM_DEFAULT_MODELS = 300 };
 enum { MI_PLAYER = 0, MI_COP = 1, MI_SWAT = 2, MI_FBI = 3, MI_ARMY = 4, MI_MEDIC = 5, MI_FIREMAN = 6 };	// fixed ids; ok, tested by CWanted::WorkOutPolicePresence
+enum { MI_VICE1 = 97, MI_VICE2, MI_VICE3, MI_VICE4, MI_VICE5, MI_VICE6, MI_VICE7, MI_VICE8 };	// ok (CCopPed, CEmergencyPed)
 struct CModelIndices {
 	uint16 MI_TRAFFICLIGHTS;	// 0x00
 	uint16 MI_TRAFFICLIGHTS_PART[4];	// 0x02, name ours: the four pieces of a broken traffic light (CObject::ObjectDamage)

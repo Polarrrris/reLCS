@@ -160,7 +160,7 @@ int16
 CGarages::AddOne(float X1, float Y1, float Z1, float X2, float Y2, float X3, float Y3, float Z2, uint8 type, uint32 targetId)
 {
 	CGarage *pGarage = &aGarages[NumGarages];
-	pGarage->m_fInfX = MinOp(X2 + X3 - X1, MinOp(X3, MinOp(X2, X1)));
+	pGarage->m_fInfX = MinOp(X2 + X3 - X1, MinA(MinOp(X2, X1), X3));
 	pGarage->m_fSupX = MaxOp(X2 + X3 - X1, MaxOp(X3, MaxOp(X2, X1)));
 	pGarage->m_fInfY = MinOp(Y2 + Y3 - Y1, MinOp(Y3, MinOp(Y2, Y1)));
 	pGarage->m_fSupY = MaxOp(Y2 + Y3 - Y1, MaxOp(Y3, MaxOp(Y2, Y1)));

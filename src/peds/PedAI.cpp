@@ -3619,21 +3619,23 @@ CPed::unk_312B88()
 void
 CPed::DoBumpNoiseWhenPassengerPulledOut()
 {
-	if(!m_pVehicleAnim || unk_7E0)
+	if (!m_pVehicleAnim || unk_7E0)
 		return;
-	if(m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_RHS && m_pVehicleAnim->currentTime > 0.6f){
+	CAnimBlendAssociation *anim = m_pVehicleAnim;
+	float animTime = anim->currentTime;
+	if (anim->animId == ANIM_STD_JACKEDCAR_RHS && animTime > 0.6f) {
 		unk_7E0 = 1;
 		DMAudio.PlayOneShot(m_audioEntityId, 186, 3.0f);
-	}else if(m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LO_RHS && m_pVehicleAnim->currentTime > 1.2f){
+	}else if (m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LO_RHS && m_pVehicleAnim->currentTime > 1.2f) {
 		unk_7E0 = 1;
 		DMAudio.PlayOneShot(m_audioEntityId, 187, 3.0f);
-	}else if(m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LHS && m_pVehicleAnim->currentTime > 1.8f){
+	}else if (m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LHS && m_pVehicleAnim->currentTime > 1.8f) {
 		unk_7E0 = 1;
 		DMAudio.PlayOneShot(m_audioEntityId, 187, 3.0f);
-	}else if(m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LO_LHS && m_pVehicleAnim->currentTime > 1.2f){
+	}else if (m_pVehicleAnim->animId == ANIM_STD_JACKEDCAR_LO_LHS && m_pVehicleAnim->currentTime > 1.2f) {
 		unk_7E0 = 1;
 		DMAudio.PlayOneShot(m_audioEntityId, 187, 3.0f);
-	}else if(m_pVehicleAnim->animId == ANIM_STD_QUICKJACKED && m_pVehicleAnim->currentTime > 1.6f){
+	}else if (m_pVehicleAnim->animId == ANIM_STD_QUICKJACKED && m_pVehicleAnim->currentTime > 1.6f) {
 		unk_7E0 = 1;
 		DMAudio.PlayOneShot(m_audioEntityId, 206, 3.0f);
 		DMAudio.PlayOneShot(m_audioEntityId, 33, 1.0f);

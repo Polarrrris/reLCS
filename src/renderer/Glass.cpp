@@ -382,6 +382,8 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 	fwdNorm = object->GetForward();
 	fwdNorm.Normalise();
 	uint8 alpha = CalcAlphaWithNormal(&fwdNorm);	// not used here, as in Vice City
+	if(distToCamera > 30.0f)
+		alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * alpha);
 
 	CBaseModelInfo **models = CModelInfo::ms_modelInfoPtrs;
 	CColModel *col = models[object->GetModelIndex()]->GetColModel();
@@ -481,6 +483,7 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 		TempBufferVerticesStoredReflection += 6;
 	}
 }
+
 
 int32 CGlass::CalcAlphaWithNormal(CVector *normal)	// the calculation of Vice City has become a constant; it still reserves its 0x50 bytes
 {

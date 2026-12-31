@@ -43,7 +43,7 @@ sLegend CRadar::MapLegendList[NUM_MAP_LEGENDS];
 int32 gRadarTexListIds[64];
 bool4 gRadarSectionNeeded[64];	// a reference is held
 uint8 CRadar::m_RadarAlpha;
-uint8 bLegendRed, bLegendBlue, bLegendGreen;	// 3d9c80..82, names ours
+uint8 abLegendShown[4];	// 3d9c80, name ours: the lines without a sprite that the legend has already
 uint16 CRadar::MapLegendCounter = 1;
 CVector2D vec2DRadarOrigin;
 float CRadar::cachedSin, CRadar::cachedCos, CRadar::cachedAngle;
@@ -491,56 +491,49 @@ bool CRadar::DrawLegend(int32 x, int32 y, sLegend legend)
 		CSprite2d::mbAspectScalingEnabled = false;
 		CSprite2d::SetScaleValues();
 		pRadarSprites[legend.sprite]->Draw(CRect(x, y, x + AdjustForWideScreen(12.0f), y + 12), color);
+		CSprite2d::mbAspectScalingEnabled = true;
+		CSprite2d::SetScaleValues();
 	}else{
 		color = legend.colour;
 		argb = ((color.r << 24) + (color.g << 16) + (color.b << 8) + color.a) | 0xFF;
-		if(legend.sprite == RADAR_SPRITE_COORD_BLIP && bLegendBlue){
-			if(argb == 0x484DFFFF || argb == 0x7FFF)
-				return false;
-		}
-		if(legend.sprite == RADAR_SPRITE_ENTITY_BLIP){
-			if(bLegendRed){
-				if(argb == 0xFF484DFF || argb == 0x7F0000FF)
-					return false;
+		if(!((legend.sprite == RADAR_SPRITE_COORD_BLIP && abLegendShown[LEGEND_BLUE] && (argb == 0x484DFFFF || argb == 0x7FFF)) ||
+		     (legend.sprite == RADAR_SPRITE_ENTITY_BLIP &&
+		      ((abLegendShown[LEGEND_RED] && (argb == 0xFF484DFF || argb == 0x7F0000FF)) ||
+		       abLegendShown[LEGEND_BLUE] ||
+		       (abLegendShown[LEGEND_GREEN] && (argb == 0x5FA06AFF || argb == 0x7F00FF)))))){
+			static uint32 lastChange = 0;
+			static uint8 blipMode = 0;
+			if(CTimer::m_snTimeInMillisecondsPauseMode - lastChange > 600){
+				lastChange = CTimer::m_snTimeInMillisecondsPauseMode;
+				if(blipMode == 2)
+					blipMode = 0;
+				else
+					blipMode++;
 			}
-			if(bLegendBlue)
-				return false;
-			if(bLegendGreen){
-				if(argb == 0x5FA06AFF || argb == 0x7F00FF)
-					return false;
+			CSprite2d::mbAspectScalingEnabled = false;
+			CSprite2d::SetScaleValues();
+			color.a = 255;
+			y--;
+			switch(blipMode){
+			case BLIP_MODE_TRIANGULAR_UP:
+				CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(14.0f), y + 13, x + AdjustForWideScreen(2.0f), y + 13, x + AdjustForWideScreen(8.0f), y + 2, x + AdjustForWideScreen(8.0f), y + 2, CRGBA(0, 0, 0, m_RadarAlpha));
+				CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(12.0f), y + 12, x + AdjustForWideScreen(4.0f), y + 12, x + AdjustForWideScreen(8.0f), y + 4, x + AdjustForWideScreen(8.0f), y + 4, color);
+				break;
+			case BLIP_MODE_TRIANGULAR_DOWN:
+				CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(8.0f), y + 14, x + AdjustForWideScreen(8.0f), y + 14, x + AdjustForWideScreen(14.0f), y + 3, x + AdjustForWideScreen(2.0f), y + 3, CRGBA(0, 0, 0, m_RadarAlpha));
+				CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(8.0f), y + 12, x + AdjustForWideScreen(8.0f), y + 12, x + AdjustForWideScreen(12.0f), y + 4, x + AdjustForWideScreen(4.0f), y + 4, color);
+				break;
+			case BLIP_MODE_SQUARE:
+				CSprite2d::DrawRect(CRect(x + AdjustForWideScreen(5.0f) - 1.0f, y + 4, x + AdjustForWideScreen(11.0f) + 1.0f, y + 12), CRGBA(0, 0, 0, m_RadarAlpha), true);
+				CSprite2d::DrawRect(CRect(x + AdjustForWideScreen(5.0f), y + 5, x + AdjustForWideScreen(11.0f), y + 11), color, true);
+				break;
 			}
-		}
-		static uint32 lastChange = 0;
-		static uint8 blipMode = 0;
-		if(CTimer::m_snTimeInMillisecondsPauseMode - lastChange > 600){
-			lastChange = CTimer::m_snTimeInMillisecondsPauseMode;
-			if(blipMode == 2)
-				blipMode = 0;
-			else
-				blipMode++;
-		}
-		CSprite2d::mbAspectScalingEnabled = false;
-		CSprite2d::SetScaleValues();
-		color.a = 255;
-		y--;
-		switch(blipMode){
-		case BLIP_MODE_TRIANGULAR_UP:
-			CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(14.0f), y + 13, x + AdjustForWideScreen(2.0f), y + 13, x + AdjustForWideScreen(8.0f), y + 2, x + AdjustForWideScreen(8.0f), y + 2, CRGBA(0, 0, 0, m_RadarAlpha));
-			CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(12.0f), y + 12, x + AdjustForWideScreen(4.0f), y + 12, x + AdjustForWideScreen(8.0f), y + 4, x + AdjustForWideScreen(8.0f), y + 4, color);
-			break;
-		case BLIP_MODE_TRIANGULAR_DOWN:
-			CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(8.0f), y + 14, x + AdjustForWideScreen(8.0f), y + 14, x + AdjustForWideScreen(14.0f), y + 3, x + AdjustForWideScreen(2.0f), y + 3, CRGBA(0, 0, 0, m_RadarAlpha));
-			CSprite2d::Draw2DPolygon(x + AdjustForWideScreen(8.0f), y + 12, x + AdjustForWideScreen(8.0f), y + 12, x + AdjustForWideScreen(12.0f), y + 4, x + AdjustForWideScreen(4.0f), y + 4, color);
-			break;
-		case BLIP_MODE_SQUARE:
-			CSprite2d::DrawRect(CRect(x + AdjustForWideScreen(5.0f) - 1.0f, y + 4, x + AdjustForWideScreen(11.0f) + 1.0f, y + 12), CRGBA(0, 0, 0, m_RadarAlpha), true);
-			CSprite2d::DrawRect(CRect(x + AdjustForWideScreen(5.0f), y + 5, x + AdjustForWideScreen(11.0f), y + 11), color, true);
-			break;
-		}
-		y++;
+			y++;
+			CSprite2d::mbAspectScalingEnabled = true;
+			CSprite2d::SetScaleValues();
+		}else
+			return false;
 	}
-	CSprite2d::mbAspectScalingEnabled = true;
-	CSprite2d::SetScaleValues();
 	uint16 *text = nil;
 	switch(legend.sprite){
 	case 2: text = TheText.Get("LG_01"); break;
@@ -581,18 +574,18 @@ bool CRadar::DrawLegend(int32 x, int32 y, sLegend legend)
 		text = TheText.Get("LG_35");
 		if(argb == 0x484DFFFF || argb == 0x7FFF){
 			text = TheText.Get("LG_52");
-			bLegendBlue = true;
+			abLegendShown[LEGEND_BLUE] = true;
 		}
 		break;
 	case RADAR_SPRITE_ENTITY_BLIP:
 		text = TheText.Get("LG_52");
-		bLegendBlue = true;
+		abLegendShown[LEGEND_BLUE] = true;
 		if(argb == 0xFF484DFF || argb == 0x7F0000FF){
 			text = TheText.Get("LG_51");
-			bLegendRed = true;
+			abLegendShown[LEGEND_RED] = true;
 		}else if(argb == 0x5FA06AFF || argb == 0x7F00FF){
 			text = TheText.Get("LG_53");
-			bLegendGreen = true;
+			abLegendShown[LEGEND_GREEN] = true;
 		}
 		break;
 	case 26: text = TheText.Get("LG_36"); break;

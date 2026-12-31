@@ -64,7 +64,6 @@ uint32 CCarCtrl::LastTimeMiamiViceGenerated = 0;
 bool CCarCtrl::bMadDriversCheat = false;
 
 enum { POOR = 1, EXEC = 3, BIG = 5, FIRST_BOAT_RATING = 9, COPS = 11, COPS_BOAT = 21, FIRST_GANG_CAR_RATING = 12, NUM_GANG_CAR_CLASSES = 9 };
-enum { MI_VICE1 = 97, MI_VICE2, MI_VICE3, MI_VICE4, MI_VICE5, MI_VICE6, MI_VICE7, MI_VICE8 };
 
 void CCarCtrl::GenerateRandomCars()
 {

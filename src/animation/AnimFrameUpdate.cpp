@@ -121,13 +121,14 @@ NodeUpdateCallBackSkinned(AnimBlendNodeData *node, void *arg)
 	}
 
 	RslTAnimInterpFrame *xform = node->hanimFrame;
-	CAnimBlendNode **anim = updateData->nodes;
+	CAnimBlendNode **anim;
 	CVector vec, pos(0.0f, 0.0f, 0.0f);
 	CQuaternion q, rot(0.0f, 0.0f, 0.0f, 0.0f);
 	float transBlend = 0.0f;
 	float totalBlend = 0.0f;
 
 	SUM_PARTIAL_UNCHECKED
+	anim = updateData->nodes;
 
 	if(updateData->nodes[0]){
 		do{

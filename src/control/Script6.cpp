@@ -73,12 +73,34 @@ void LoadSplash(const char *name);
 
 bool CRunningScript::ThisIsAValidRandomCop(uint32 mi, int cop, int swat, int fbi, int army, int miami)
 {
-	switch(mi){
-	case MI_COP: if(cop) return true; break;
-	case MI_SWAT: if(swat) return true; break;
-	case MI_FBI: if(fbi) return true; break;
-	case MI_ARMY: if(army) return true; break;
-	default: if(mi >= 97 && mi <= 104 && miami) return true; break;	// the eight MI_VICE models of Vice City
+	switch (mi) {
+	case MI_COP:
+		if (cop)
+			return true;
+		break;
+	case MI_SWAT:
+		if (swat)
+			return true;
+		break;
+	case MI_FBI:
+		if (fbi)
+			return true;
+		break;
+	case MI_ARMY:
+		if (army)
+			return true;
+		break;
+	case MI_VICE1:
+	case MI_VICE2:
+	case MI_VICE3:
+	case MI_VICE4:
+	case MI_VICE5:
+	case MI_VICE6:
+	case MI_VICE7:
+	case MI_VICE8:
+		if (miami)
+			return true;
+		break;
 	}
 	return false;
 }

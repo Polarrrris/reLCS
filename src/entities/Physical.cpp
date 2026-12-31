@@ -837,7 +837,7 @@ bool CPhysical::ApplyCollision(CPhysical *B, CColPoint &colpoint, float &impulse
 						AddPropertyDestroyed(30, 60);
 					}
 				}else{
-					float mA = A->GetMassAt(pointposA, colpoint.GetNormal(), comA);
+					float mA = 1.0f / (1.0f / A->m_fMass + CrossProduct(pointposA - comA, colpoint.GetNormal()).MagnitudeSqr() / A->m_fTurnMass);
 					if(A->bHasHitWall)
 						impulseA = speed * -mA;
 					else
@@ -868,10 +868,10 @@ bool CPhysical::ApplyCollision(CPhysical *B, CColPoint &colpoint, float &impulse
 							CParticleObject::AddObject(POBJECT_FIRE_HYDRANT, pos, true);
 							CParticleObject::AddObject(POBJECT_FIRE_HYDRANT_STEAM, pos, true);
 							Bobj->bHasBeenDamaged = true;
-						}else if(((int16)model == gpModelIndices->MI_PARKINGMETER || (int16)model == gpModelIndices->MI_PARKINGMETER2) && !Bobj->bHasBeenDamaged){
+						}else if((B->GetModelIndex() == gpModelIndices->MI_PARKINGMETER || B->GetModelIndex() == gpModelIndices->MI_PARKINGMETER2) && !Bobj->bHasBeenDamaged){
 							CPickups::CreateSomeMoney(B->GetPosition(), CGeneral::GetRandomNumber() % 100);
 							Bobj->bHasBeenDamaged = true;
-						}else if(B->IsObject() && !IsExplosiveThingModel(model))
+						}else if(B->IsObject() && !IsExplosiveThingModel(B->GetModelIndex()))
 							Bobj->bHasBeenDamaged = true;
 					}else{
 						if(IsGlass(B->GetModelIndex()))
@@ -1022,7 +1022,7 @@ bool CPhysical::ApplyCollision(CPhysical *B, CColPoint &colpoint, float &impulse
 		speedVecB = B->GetSpeed(pointposB);
 		speedA = DotProduct(speedVecA, colpoint.GetNormal());
 		speedB = DotProduct(speedVecB, colpoint.GetNormal());
-		mA = A->GetMassTweak(pointposA, colpoint.GetNormal(), comA, massFactorA);
+		mA = 1.0f / (1.0f / (A->m_fMass * massFactorA) + CrossProduct(pointposA - comA, colpoint.GetNormal()).MagnitudeSqr() / (A->m_fTurnMass * massFactorA));
 		mB = B->GetMassTweak(pointposB, colpoint.GetNormal(), comB, massFactorB);
 		speedSum = (mA * speedA + mB * speedB) / (mA + mB);
 		if(speedA - speedSum < 0.0f){
