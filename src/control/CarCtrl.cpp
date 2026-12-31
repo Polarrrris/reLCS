@@ -1100,7 +1100,7 @@ void CCarCtrl::SlowCarDownForPedsSectorList(CPtrList &lst, CVehicle *pVehicle, f
 		if(vecPedPos.x > x_inf && vecPedPos.x < x_sup && vecPedPos.y > y_inf && vecPedPos.y < y_sup && Abs(vecPedPos.z - pVehicle->GetPosition().z) < 4.0f){
 			vecToPed = vecPedPos - pVehicle->GetPosition();
 			float dotDirection = DotProduct(pVehicle->GetForward(), vecToPed);
-			float dotVelocity = DotProduct(pVehicle->GetForward(), pVehicle->GetMoveSpeed());
+			float dotVelocity = DotProduct(pVehicle->GetForward(), pVehicle->m_vecMoveSpeed);
 			// if already run him over, don't care
 			if(dotDirection > frontOffset){
 				// if car isn't projected to hit a ped in 4 seconds, don't care
@@ -1135,8 +1135,7 @@ void CCarCtrl::SlowCarDownForPedsSectorList(CPtrList &lst, CVehicle *pVehicle, f
 										angleCarToPed = CGeneral::LimitRadianAngle(angleCarToPed);
 										pPed->m_fRotationCur = CGeneral::LimitRadianAngle(pPed->m_fRotationCur);
 										float visibilityAngle = Abs(angleCarToPed - pPed->m_fRotationCur);
-										if(visibilityAngle > PI)
-											visibilityAngle = TWOPI - visibilityAngle;
+										visibilityAngle = visibilityAngle > PI ? TWOPI - visibilityAngle : visibilityAngle;
 										if(visibilityAngle < HALFPI || pVehicle->m_nCarHornTimer){
 											// if ped sees the danger or if car horn is on
 											pPed->SetFlee(pVehicle, 2000);

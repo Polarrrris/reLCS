@@ -650,11 +650,17 @@ void CShadows::CastPlayerShadowSectorList(CPtrList &list, float startX, float st
 	outTex[n].y = inTex[j].y; \
 	outList[n].x = inList[j].x; \
 	outList[n++].y = inList[j].y;
+
+static inline float Interpolate(float cur, float prev, const float &scale, const float &rest)
+{
+	return cur * scale + prev * rest;
+}
+
 #define SPLIT_EDGE(n, prev, cur) \
-	outTex[n].x = inTex[cur].x * scale + inTex[prev].x * rest; \
-	outTex[n].y = inTex[cur].y * scale + inTex[prev].y * rest; \
-	outList[n].x = inList[cur].x * scale + inList[prev].x * rest; \
-	outList[n++].y = inList[cur].y * scale + inList[prev].y * rest;
+	outTex[n].x = Interpolate(inTex[cur].x, inTex[prev].x, scale, rest); \
+	outTex[n].y = Interpolate(inTex[cur].y, inTex[prev].y, scale, rest); \
+	outList[n].x = Interpolate(inList[cur].x, inList[prev].x, scale, rest); \
+	outList[n++].y = Interpolate(inList[cur].y, inList[prev].y, scale, rest);
 // clip the polygon at the edge from START to END: in and out swap their places every time
 #define CLIP_POLYGON(START, END) \
 	{ \
@@ -674,10 +680,11 @@ void CShadows::CastPlayerShadowSectorList(CPtrList &list, float startX, float st
 				case 0: COPY_VERTEX(numVerts, j) break; \
 				case 1: COPY_VERTEX(numVerts, j) break; \
 				case 2: { \
-					prevcp = CROSS(inList[j - 1], START); \
+					int32 prev = j - 1; \
+					prevcp = CROSS(inList[prev], START); \
 					scale = Abs(prevcp) / (Abs(prevcp) + Abs(cp)); \
 					float rest = 1.0f - scale; \
-					SPLIT_EDGE(numVerts, j - 1, j) \
+					SPLIT_EDGE(numVerts, prev, j) \
 					COPY_VERTEX(numVerts, j) \
 					break; \
 				} \
@@ -686,10 +693,11 @@ void CShadows::CastPlayerShadowSectorList(CPtrList &list, float startX, float st
 			} else { \
 				switch (state) { \
 				case 1: { \
-					prevcp = CROSS(inList[j - 1], START); \
+					int32 prev = j - 1; \
+					prevcp = CROSS(inList[prev], START); \
 					scale = Abs(prevcp) / (Abs(prevcp) + Abs(cp)); \
 					float rest = 1.0f - scale; \
-					SPLIT_EDGE(numVerts, j - 1, j) \
+					SPLIT_EDGE(numVerts, prev, j) \
 					break; \
 				} \
 				} \

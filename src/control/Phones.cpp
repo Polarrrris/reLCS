@@ -97,10 +97,7 @@ void CPhoneInfo::Initialise()
 	}
 }
 
-void CPhoneInfo::Shutdown()
-{
-	m_nMax = 0;	// m_nScriptPhonesMax stays, as opposed to Vice City
-}
+// CPhoneInfo::Shutdown (m_nMax = 0) stands in the class: at 0x2715B0 only its store is left, without a return, and nothing calls it
 
 int32 CPhoneInfo::FindNearestFreePhone(CVector *pos)
 {

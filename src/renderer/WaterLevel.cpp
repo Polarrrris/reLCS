@@ -208,7 +208,7 @@ inline void
 _GetCamBounds(bool *bUseCamStartY, bool *bUseCamEndY, bool *bUseCamStartX, bool *bUseCamEndX)
 {
 	if(TheCamera.GetMatrix().GetForward().z > -0.8f){
-		if(Abs(TheCamera.GetMatrix().GetForward().y) < Abs(TheCamera.GetMatrix().GetForward().x)){
+		if(Abs(TheCamera.GetMatrix().fx) > Abs(TheCamera.GetMatrix().fy)){
 			if(TheCamera.GetMatrix().GetForward().x > 0.0f)
 				*bUseCamStartX = true;
 			else

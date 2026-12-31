@@ -366,17 +366,16 @@ CBulletTraces::Render()
 			TraceVertices[8].SetV(10.0f);
 			TraceVertices[9].SetV(10.0f);
 
-			nAlphaValue /= 2;
-			TraceVertices[0].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[1].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[2].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[3].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[4].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[5].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[6].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[7].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[8].SetRGBA(127, 76, 17, nAlphaValue);
-			TraceVertices[9].SetRGBA(127, 76, 17, nAlphaValue);
+			TraceVertices[0].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[1].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[2].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[3].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[4].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[5].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[6].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[7].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[8].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
+			TraceVertices[9].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), GS_COLOUR(nAlphaValue));
 
 #define SET_TRACE(a, b) \
 		TraceVertices[0].SetPos(a.x, a.y, a.z); \
@@ -401,11 +400,11 @@ CBulletTraces::Render()
 			TraceVertices[7].SetV(2.0f);
 			TraceVertices[8].SetV(2.0f);
 			TraceVertices[9].SetV(2.0f);
-			TraceVertices[0].SetRGBA(127, 76, 17, 0);
-			TraceVertices[1].SetRGBA(127, 76, 17, 0);
-			TraceVertices[2].SetRGBA(127, 76, 17, 0);
-			TraceVertices[3].SetRGBA(127, 76, 17, 0);
-			TraceVertices[4].SetRGBA(127, 76, 17, 0);
+			TraceVertices[0].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), 0);
+			TraceVertices[1].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), 0);
+			TraceVertices[2].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), 0);
+			TraceVertices[3].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), 0);
+			TraceVertices[4].SetRGBA(GS_COLOUR(255), GS_COLOUR(152), GS_COLOUR(34), 0);
 			SET_TRACE(start, start2)
 			if(Draw3DBegin(TraceVertices, 10, nil, 1)){
 				Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, TraceIndexList, 48);

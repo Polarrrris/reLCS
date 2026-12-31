@@ -3,6 +3,7 @@
 #include "rsl.h"
 // 16 bytes, 16-byte aligned; w is copied but never set. Every copy is four float loads and stores (written-out copy constructor and operator=)
 struct CompressedAnimVector; class CVector; void UncompressVector(CVector &v, const CompressedAnimVector &c);	// 0x22E648, name ours
+class CVector2D;
 class CVector : public RslV3 { public:
 	float w;
 	CVector() {}
@@ -20,6 +21,7 @@ class CVector : public RslV3 { public:
 	float Magnitude2D() const { return sqrtf(x * x + y * y); }
 	bool operator==(const CVector &right) const { return x == right.x && y == right.y && z == right.z; }
 	bool operator!=(const CVector &right) const { return !(*this == right); }	// CAutomobile::PreRender
+	CVector2D To2D() const;	// name ours
 	CVector &operator+=(const CVector &v) { x += v.x; y += v.y; z += v.z; return *this; }
 	CVector &operator-=(const CVector &v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
 	void Invert() { x = -x; y = -y; z = -z; }	// CPedAttractorManager::IsApproachable, name ours
@@ -69,6 +71,7 @@ class CVector2D { public:
 	CVector2D(float a, float b) { x = a; y = b; }
 	CVector2D &operator=(const CVector2D &v) { x = v.x; y = v.y; return *this; }	// ok, two float copies
 	CVector2D(const CVector &v) { x = v.x; y = v.y; }
+	void Set(const CVector &v) { x = v.x; y = v.y; }	// name ours
 	float Heading() const { return Atan2(-x, y); }
 	CVector2D &operator/=(float f) { x /= f; y /= f; return *this; }
 	float MagnitudeSqr() const { return x * x + y * y; }
@@ -81,7 +84,9 @@ class CVector2D { public:
 	CVector2D &operator*=(float f);
 	CVector2D &operator+=(const CVector2D &b) { x += b.x; y += b.y; return *this; }
 	bool operator==(const CVector2D &b) const { return x == b.x && y == b.y; }
+	bool operator!=(const CVector2D &b) const { return !(*this == b); }	// CPed::ProcessControl
 };
+inline CVector2D CVector::To2D() const { return CVector2D(x, y); }
 inline CVector2D operator*(float f, const CVector2D &a) { return CVector2D(f * a.x, f * a.y); }
 // The scaling is used before its definition and so stays a call (0x14c278, copy in PathFind.o)
 inline void CVector2D::Normalise() { float sq = MagnitudeSqr(); if(sq <= 0.0f) x = 1.0f; else *this *= RecipSqrt(sq); }

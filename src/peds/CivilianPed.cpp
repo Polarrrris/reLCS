@@ -439,7 +439,8 @@ CCivilianPed::EnterVacantNearbyCars()
 void
 CCivilianPed::CivilianAI()
 {
-	if (CTimer::GetTimeInMilliseconds() > m_fleeTimer && (m_objective == OBJECTIVE_NONE || bRespondsToThreats) && IsPedInControl()) {
+	if (CTimer::GetTimeInMilliseconds() > m_fleeTimer && (m_objective == OBJECTIVE_NONE || bRespondsToThreats) &&
+		IsPedInControl()) {
 		ScanForDelayedResponseThreats();
 		CheckThreatValidity();
 		int32 closestThreatFlag = m_threatFlags;
@@ -450,22 +451,26 @@ CCivilianPed::CivilianAI()
 		m_threatFlags = 0;
 		m_threatCheckTimer = 0;
 		switch (closestThreatFlag) {
-		case PED_FLAG_GUN:
-		{
+		case PED_FLAG_GUN: {
 			if (!m_threatEntity || m_threatEntity->GetType() != ENTITY_TYPE_PED)
 				return;
-			threatPed = (CPed*)m_threatEntity;
-			distSqr = SQR(threatPed->GetPosition().x - GetPosition().x) + SQR(threatPed->GetPosition().y - GetPosition().y);
+			threatPed = (CPed *)m_threatEntity;
+			distSqr =
+				SQR(threatPed->GetPosition().x - GetPosition().x) + SQR(threatPed->GetPosition().y - GetPosition().y);
 			if (CharCreatedBy == MISSION_CHAR && bCrouchWhenScared) {
 				SetDuck(10000, true);
 			} else if (m_pedStats->m_fear > m_pedStats->m_lawfulness) {
 				if (distSqr < sq(30.0f)) {
-					SetFindPathAndFlee(m_threatEntity, 10000);
+					SetFlee(m_threatEntity, 10000);
+					bUsePedNodeSeek = true;
 					bMakeFleeScream = true;
+					m_pNextPathNode = NULL;
 					SetMoveState(PEDMOVE_SPRINT);
 				} else {
-					SetFindPathAndFlee(m_threatEntity, 5000);
+					SetFlee(m_threatEntity, 5000);
+					bUsePedNodeSeek = true;
 					bMakeFleeScream = false;
+					m_pNextPathNode = NULL;
 					SetMoveState(PEDMOVE_RUN);
 				}
 			} else if (m_pedStats->m_temper > m_pedStats->m_fear) {
@@ -494,16 +499,17 @@ CCivilianPed::CivilianAI()
 				if (distSqr < sq(30.0f)) {
 					SetFindPathAndFlee(m_threatEntity, 10000);
 					bMakeFleeScream = true;
+
 				} else {
-					SetFindPathAndFlee(CVector2D(m_threatEntity->GetPosition().x, m_threatEntity->GetPosition().y), 5000, true);
+					SetFindPathAndFlee(
+						CVector2D(m_threatEntity->GetPosition().x, m_threatEntity->GetPosition().y), 5000, true);
 				}
 			}
 			SetLookFlag(m_threatEntity, false);
 			SetLookTimer(500);
 			break;
 		}
-		case PED_FLAG_EXPLOSION:
-		{
+		case PED_FLAG_EXPLOSION: {
 			CVector2D eventDistVec(m_eventOrThreat.x - GetPosition().x, m_eventOrThreat.y - GetPosition().y);
 			distSqr = eventDistVec.MagnitudeSqr();
 			if (CharCreatedBy == MISSION_CHAR && bCrouchWhenScared && distSqr < sq(20.0f)) {
@@ -511,7 +517,9 @@ CCivilianPed::CivilianAI()
 			} else if (distSqr < sq(20.0f)) {
 				bMakeFleeScream = true;
 				SetFlee(m_eventOrThreat, 2000);
-				SetLookFlag(CGeneral::GetRadianAngleBetweenPoints(m_eventOrThreat.x, m_eventOrThreat.y, GetPosition().x, GetPosition().y), true);
+				SetLookFlag(CGeneral::GetRadianAngleBetweenPoints(
+								m_eventOrThreat.x, m_eventOrThreat.y, GetPosition().x, GetPosition().y),
+					true);
 				SetLookTimer(500);
 			} else if (bGonnaInvestigateEvent && distSqr < sq(40.0f)) {
 				if (CharCreatedBy != MISSION_CHAR && !IsGangMember())
@@ -524,18 +532,18 @@ CCivilianPed::CivilianAI()
 			}
 			break;
 		}
-		case PED_FLAG_DEADPEDS:
-		{
+		case PED_FLAG_DEADPEDS: {
 			if (!m_pEventEntity)
 				return;
 			CVector2D eventPos = m_pEventEntity->GetPosition();
 			distSqr = SQR(eventPos.x - GetPosition().x) + SQR(eventPos.y - GetPosition().y);
 			if (CharCreatedBy == MISSION_CHAR && bCrouchWhenScared && distSqr < sq(5.0f)) {
 				SetDuck(10000, true);
-			} else if (!((CPed*)m_pEventEntity)->bIsDrowning && !(IsGangMember() && m_nPedType == ((CPed*)m_pEventEntity)->m_nPedType)) {
+			} else if (!((CPed *)m_pEventEntity)->bIsDrowning &&
+				!(IsGangMember() && m_nPedType == ((CPed *)m_pEventEntity)->m_nPedType)) {
 				if (IsGangMember() || distSqr > sq(5.0f)) {
 					bool investigateDeadPed = true;
-					CEntity *killerOfDeadPed = ((CPed*)m_pEventEntity)->m_threatEntity;
+					CEntity *killerOfDeadPed = ((CPed *)m_pEventEntity)->m_threatEntity;
 					if (killerOfDeadPed && killerOfDeadPed->GetType() == ENTITY_TYPE_PED) {
 						CVector2D killerPos;
 						killerPos = CVector2D(killerOfDeadPed->GetPosition().x, killerOfDeadPed->GetPosition().y);
@@ -550,16 +558,19 @@ CCivilianPed::CivilianAI()
 					SetMoveState(PEDMOVE_RUN);
 				}
 			} else if (distSqr < sq(5.0f)) {
-				SetFindPathAndFlee(m_pEventEntity, 2000);
+				SetFlee(m_pEventEntity, 2000);
+				bUsePedNodeSeek = true;
+				m_pNextPathNode = NULL;
 				SetMoveState(PEDMOVE_RUN);
 			}
 			break;
 		}
 		default:
-			threatPed = (CPed*)m_threatEntity;
+			threatPed = (CPed *)m_threatEntity;
 			if (!threatPed || threatPed->GetType() != ENTITY_TYPE_PED)
 				return;
-			if ((m_pedStats->m_fear > 100 - threatPed->m_pedStats->m_temper || threatPed->m_nPedType == PEDTYPE_COP) && !bKindaStayInSamePlace && !m_attachedTo) {
+			if ((m_pedStats->m_fear > 100 - threatPed->m_pedStats->m_temper || threatPed->m_nPedType == PEDTYPE_COP) &&
+				!bKindaStayInSamePlace && !m_attachedTo) {
 				SetFindPathAndFlee(threatPed, 10000, true);
 			} else if (threatPed->GetWeapon()->IsTypeMelee() || !GetWeapon()->IsTypeMelee()) {
 				if (threatPed->IsPlayer() && IsGangMember() && bCanAttackPlayerWithCops) {
@@ -597,7 +608,9 @@ CCivilianPed::CivilianAI()
 			}
 			break;
 		case PED_FLAG_EXPLOSION:
-			SetLookFlag(CGeneral::GetRadianAngleBetweenPoints(m_eventOrThreat.x, m_eventOrThreat.y, GetPosition().x, GetPosition().y), true);
+			SetLookFlag(CGeneral::GetRadianAngleBetweenPoints(
+							m_eventOrThreat.x, m_eventOrThreat.y, GetPosition().x, GetPosition().y),
+				true);
 			SetLookTimer(500);
 			break;
 		}

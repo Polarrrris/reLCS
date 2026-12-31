@@ -41,7 +41,7 @@ class CPhoneInfo { public:
 	void SetPhoneMessage_JustOnce(int32 phoneId, uint16 *msg1, uint16 *msg2, uint16 *msg3, uint16 *msg4, uint16 *msg5, uint16 *msg6);
 	int32 GrabPhone(float xPos, float yPos);
 	void Initialise();
-	void Shutdown();
+	void Shutdown() { m_nMax = 0; }	// m_nScriptPhonesMax stays, as opposed to Vice City
 	void Update();
 };
 extern CPhoneInfo gPhoneInfo;

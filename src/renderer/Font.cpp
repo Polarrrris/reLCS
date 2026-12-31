@@ -570,26 +570,29 @@ void CFont::GetTextRect(CRect *rect, float xstart, float ystart, uint16 *s)
 		}
 		float width = GetStringWidth(s);
 		float xend = !Details.centre ? Details.wrapX : Details.centreSize;
-		if(x + width > xend && maxlength != 0.0f){
-			if(Details.centre == true || Details.rightJustify == true)
-				x = 0.0f;
-			else
-				x = xstart;
-			maxlength = 0.0f;
-			numLines++;
-		}else{
-			uint16 *t = GetNextSpace(s);
-			if(*t == '\0'){
-				x += GetStringWidth(s);
+		if(x + width > xend){
+			const CFontDetails &details = Details;
+			if(maxlength != 0.0f){
+				if(details.centre == true || details.rightJustify == true)
+					x = 0.0f;
+				else
+					x = xstart;
+				maxlength = 0.0f;
 				numLines++;
-				s = t;
-			}else{
-				x += GetStringWidth(s);
-				s = t;
-				x += GetCharacterSize(*s - ' ');
-				s++;
-				maxlength = x;
+				continue;
 			}
+		}
+		uint16 *t = GetNextSpace(s);
+		if(*t == '\0'){
+			x += GetStringWidth(s);
+			numLines++;
+			s = t;
+		}else{
+			x += GetStringWidth(s);
+			s = t;
+			x += GetCharacterSize(*s - ' ');
+			s++;
+			maxlength = x;
 		}
 	}
 	if(Details.centre == true){

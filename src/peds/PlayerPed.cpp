@@ -906,12 +906,15 @@ CPlayerPed::PlayIdleAnimations(CPad *padUsed)
 {
 	CAnimBlendAssociation *assoc;
 
-	if(TheCamera.m_WideScreenOn || bIsDucking){
+	if (TheCamera.m_WideScreenOn || bIsDucking) {
 		padUsed->LastTimeTouched = CTimer::GetTimeInMilliseconds();
 		return;
 	}
 
-	struct animAndGroup { AnimationId animId; AssocGroupId groupId; };
+	struct animAndGroup {
+		AnimationId animId;
+		AssocGroupId groupId;
+	};
 	const animAndGroup idleAnims[] = {
 		{ (AnimationId)211, (AssocGroupId)27 },
 		{ (AnimationId)212, (AssocGroupId)27 },
@@ -926,43 +929,45 @@ CPlayerPed::PlayIdleAnimations(CPad *padUsed)
 	int32 sinceLastInput = padUsed->InputHowLongAgo();
 	bool hasIdleAnim = false;
 	int32 weaponType = 0;
-	if(GetWeapon())
+	if (GetWeapon())
 		weaponType = GetWeapon()->m_eWeaponType;
-	if(sinceLastInput > 30000 && (weaponType == 0 || weaponType == 12 || weaponType == 13 || weaponType == 1)){
+	if (sinceLastInput > 30000 && (weaponType == 0 || weaponType == 12 || weaponType == 13 || weaponType == 1)) {
 		CStreaming::RequestAnim(idleAnimBlockIndex, STREAMFLAGS_DONT_REMOVE);
-		if(idleAnimBlock->isLoaded){
-			for(assoc = RslAnimBlendElementGroupGetFirstAssociation(GetClump()); assoc; assoc = RslAnimBlendGetNextAssociation(assoc)){
-				int firstIdle = idleAnimBlock->firstIndex;
-				int index = assoc->hierarchy - CAnimManager::mspInst->trees;
-				if(index >= firstIdle && index < firstIdle + idleAnimBlock->numAnims){
+		if (idleAnimBlock->isLoaded) {
+			for (assoc = RslAnimBlendElementGroupGetFirstAssociation(GetClump()); assoc;
+				assoc = RslAnimBlendGetNextAssociation(assoc))
+				if ((assoc->hierarchy - CAnimManager::mspInst->trees) >= idleAnimBlock->firstIndex &&
+					(assoc->hierarchy - CAnimManager::mspInst->trees) <
+						idleAnimBlock->firstIndex + idleAnimBlock->numAnims) {
 					hasIdleAnim = true;
 					break;
 				}
-			}
-			if(!hasIdleAnim && !bIsLooking && !bIsRestoringLook && sinceLastInput - lastTime > 25000){
+			if (!hasIdleAnim && !bIsLooking && !bIsRestoringLook && sinceLastInput - lastTime > 25000) {
 				int anim;
 				do
 					anim = CGeneral::GetRandomNumberInRange(0, 5);
-				while(lastAnim == anim);
+				while (lastAnim == anim);
 				assoc = CAnimManager::BlendAnimation(GetClump(), idleAnims[anim].groupId, idleAnims[anim].animId, 8.0f);
 				assoc->flags |= ASSOC_IDLE;
 				lastTime = sinceLastInput;
 				lastAnim = anim;
 			}
 		}
-	}else{
-		if(idleAnimBlock->isLoaded){
-			for(assoc = RslAnimBlendElementGroupGetFirstAssociation(GetClump()); assoc; assoc = RslAnimBlendGetNextAssociation(assoc)){
-				if(assoc->flags & ASSOC_IDLE){
+	} else {
+		if (idleAnimBlock->isLoaded) {
+			for (assoc = RslAnimBlendElementGroupGetFirstAssociation(GetClump()); assoc;
+				assoc = RslAnimBlendGetNextAssociation(assoc)) {
+				if (assoc->flags & ASSOC_IDLE) {
 					hasIdleAnim = true;
 					assoc->blendDelta = -8.0f;
 				}
 			}
-			if(!hasIdleAnim){
-				CStreaming::RemoveAnim(idleAnimBlockIndex);
-				AnimBlockRemoved(idleAnimBlockIndex);
+			if (!hasIdleAnim) {
+				int32 block = idleAnimBlockIndex;
+				CStreaming::RemoveAnim(block);
+				AnimBlockRemoved(block);
 			}
-		}else
+		} else
 			lastTime = 0;
 	}
 }
