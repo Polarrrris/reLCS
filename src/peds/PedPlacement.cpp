@@ -63,7 +63,7 @@ CPedPlacement::FindZCoorForPed(CVector *pos, bool checkObjects)
 	float foundColZ = -100.0f;
 	float foundColZ2 = -100.0f;
 	CColPoint foundCol;
-	CVector vec, unused;	// a second vector takes room on the stack of the original, nothing uses it
+	CVector vec, unused;	//! GUESS: the second one is unused, inferred from the size of the frame
 	vec = *pos + CVector(0.0f, 0.0f, 1.0f);
 	CEntity *foundEnt;
 	if (CWorld::ProcessVerticalLine(vec, pos->z - 100.0f, foundCol, foundEnt, true, false, false, checkObjects, true, false, NULL))

@@ -24,7 +24,7 @@ CRouteNode::RemoveRoute(int16 route)
 	if(first == NUM_ROUTE_POINTS)
 		return;
 	for(last = first; last < NUM_ROUTE_POINTS; last++)
-		if(gaRoutes[first].m_route != route)	// a mistake of the original: always the first point, so everything behind it goes
+		if(gaRoutes[first].m_route != route)	//! @bug always the first point, so everything behind it goes
 			break;
 	uint16 num = last - first;
 	i = last;

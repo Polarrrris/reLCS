@@ -9,7 +9,7 @@ void AnimBlockRemoved(int32 animBlock);	// 0x18A0F8, empty
 void
 LoadScriptAnimBlock(int32 id)
 {
-	int32 block;	// not set for other numbers, as in the original
+	int32 block;	//! @bug not set for other numbers
 	switch(id){
 	case 36: case 37:
 		block = CAnimManager::GetAnimationBlockIndex("MPNote");

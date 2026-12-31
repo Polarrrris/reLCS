@@ -1894,9 +1894,9 @@ CWeapon::DoShotgunFire(eWeaponType weaponType, float shooterAngle, CEntity *shoo
 bool
 CWeapon::FireShotgun(CEntity *shooter, CVector *fireSource)
 {
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	CVector source;
-	CVector unused2[4];
+	CVector unused2[4];	//! GUESS: unused, inferred from the size of the frame
 	CWeaponInfo *info = GetInfo();
 	source = *fireSource;
 
@@ -1938,7 +1938,7 @@ CWeapon::FireShotgun(CEntity *shooter, CVector *fireSource)
 		1.0f, 0.8f, 0.0f, CPointLights::FOG_NONE, false);
 
 	float shooterAngle;
-	CVector unused3, targetPos;	// not used
+	CVector unused3, targetPos;	//! GUESS: unused3: inferred from the size of the frame
 	if (shooter->IsPed() && ((CPed*)shooter)->m_pPointGunAt != NULL) {
 		CEntity *threatAttack = ((CPed*)shooter)->m_pPointGunAt;
 		shooterAngle = CGeneral::GetAngleBetweenPoints(threatAttack->GetPosition().x, threatAttack->GetPosition().y, source.x, source.y);
@@ -2211,7 +2211,7 @@ CWeapon::TakePhotograph(CEntity *shooter)
 		if ( !ped )
 			continue;
 
-		CVector unused1, unused2;
+		CVector unused1, unused2;	//! GUESS: unused, inferred from the size of the frame
 		CVector pos, pedPos;
 		CColPoint foundCol;
 		float w, h;
@@ -2801,7 +2801,7 @@ FireOneInstantHitRound(CVector *source, CVector *target, int32 damage)
 {
 	CColPoint point;
 	CEntity *victim = nil;
-	CVector unused;	// 16 bytes of the frame that nothing uses
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 
 	CParticle::AddParticle(PARTICLE_GUNFLASH, *source, CVector(0.0f, 0.0f, 0.0f));
 	CPointLights::AddLight(CPointLights::LIGHT_POINT, *source, CVector(0.0f, 0.0f, 0.0f), 5.0f, 1.0f, 0.8f, 0.0f, CPointLights::FOG_NONE, false);

@@ -140,7 +140,7 @@ CTrain::Render(void)
 }
 
 void
-CTrain::SetData(CTrainData *data)
+CTrain::Init(CTrainData *data)
 {
 	mspInst = data;
 }
@@ -152,7 +152,7 @@ CTrain::InitTrains()
 	CTrain *train;
 
 	if(mspInst == nil)
-		SetData(nil);
+		Init(nil);
 
 	// El-Train wagons
 	float wagonPositions[] = { 0.0f, 20.0f, 0.0f, 20.0f };
@@ -178,7 +178,8 @@ CTrain::InitTrains()
 		train->m_nWagonGroup = wagonGroup[i];
 		train->m_nCurTrackNode = 0;
 #ifdef LCS_PC
-		train->m_isFarAway = i < 2;	// no value in the original: the first two vehicles of the pool lie on old data of the heap, 0xB4 and 3, the others on 0
+		//! @bug no value in the original: the first two vehicles of the pool lie on old data of the heap, 0xB4 and 3, the others on 0
+		train->m_isFarAway = i < 2;
 #endif
 		CWorld::Add(train);
 	}

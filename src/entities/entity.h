@@ -42,7 +42,7 @@ class CEntity : public CPlaceable { public:
 	virtual void Add();			// vtable 0x08
 	virtual void Remove();			// 0x10
 	virtual ~CEntity();			// 0x18
-	virtual bool unk_vt20() { return false; }	// 0x20
+	virtual bool UpdatesInCutscene() const { return false; }	// 0x20
 	virtual void SetModelIndex(uint32 id);	// 0x28
 	virtual void SetModelIndexNoCreate(uint32 id);	// 0x30
 	virtual void CreateRslObject();		// 0x38

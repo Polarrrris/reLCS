@@ -281,8 +281,7 @@ CTheZones::GetZoneInfoForTimeOfDay(const CVector *pos, CZoneInfo *info)
 			d = (uint8)(CClock::GetHours() - 5) / 3.0f;
 			n = 1.0f - d;
 		}
-		// Only the first line blends day and night (and does it the wrong way round); the rest uses the night values twice.
-		// This is how the game does it, Vice City has the same mistake.
+		//! @bug only the first line blends day and night (and does it the wrong way round); the rest uses the night values twice. Vice City has the same mistake
 		info->carDensity = day->carDensity * n + night->carDensity * d;
 		for(i = 0; i < NUM_CAR_CLASSES; i++)
 			info->carThreshold[i] = night->carThreshold[i] * n + night->carThreshold[i] * d;

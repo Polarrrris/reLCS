@@ -29,23 +29,23 @@ class WaterBlock { public:	// 0x90 bytes
 	uint32 m_nColour;		// 0x80
 	uint8 m_nAlphaRef;		// 0x84
 	WaterBlock(uint32 numX, uint32 numY, uint32 maxInstances, bool lit);
-	void BeginVertices();			// empty; name ours
-	void SelectVertex(uint32 x, uint32 y);	// name ours: the calls below write to this vertex
+	void Open();			// empty;
+	void SetVertex(uint32 x, uint32 y);	// the calls below write to this vertex
 	void SetPosition(float x, float y, float z);
 	void SetPositionComponent(float value, uint32 component);
 	void SetUV(float u, float v);
 	void SetNormal(float x, float y, float z);
-	void EndVertices();			// name ours
+	void Close();
 	void SetBoundingBox(CVector &min, CVector &max);
 	void Begin();
 	void RegisterInstance(CMatrix &matrix);
 	void End();
 	void FlipBuffers();
 	void SetColour(uint32 colour);		// name ours, 0xAABBGGRR
-	void SetAlphaRef(uint8 value);		// name ours, always 255
-	void SetAmbient(uint32 colour);		// name ours, 0xRRGGBB
-	void SetLight(float a, float b, float c);	// name ours
-	void SetEnvironment(const CVuVector &right, const CVuVector &up);	// 0x154618, name ours
+	void SetAlphaValue(uint8 value);		// always 255
+	void SetEnvMapColour(uint32 colour);		// 0xRRGGBB
+	void SetEnvMapFade(float a, float b, float c);
+	void SetEnvMapUVVectors(const CVuVector &right, const CVuVector &up);	// 0x154618
 } __attribute__((aligned(16)));
 
 // Noise that moves with time; four values for each point. Names ours

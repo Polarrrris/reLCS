@@ -779,7 +779,7 @@ void CPad::Update(int16 pad)
 	if(pad != 0)
 		return;
 	bObsoleteControllerMessage = false;
-	DeviceManager.Update();
+	DeviceManager.Refresh();
 	float x = DeviceManager.m_controllers[0]->GetLeftStick().x;
 	float y = DeviceManager.m_controllers[0]->GetLeftStick().y;
 	if(gTopsyTurvyCheat){
@@ -1090,11 +1090,11 @@ void CPad::DoCheats(int16)
 		AddToCheatString('S');
 	if(DPadUpJustDown())
 		AddToCheatString('U');
-	if(GetDPadDownJustDown())
+	if(DPadDownJustDown())
 		AddToCheatString('D');
-	if(GetDPadLeftJustDown())
+	if(DPadLeftJustDown())
 		AddToCheatString('L');
-	if(GetDPadRightJustDown_())
+	if(DPadRightJustDown())
 		AddToCheatString('R');
 	if(GetLeftShoulder1JustDown())
 		AddToCheatString('1');
@@ -1545,7 +1545,7 @@ bool CPad::CycleCameraModeDownJustDown()
 	case 4:
 		return false;
 	case 1:
-		return GetDPadDownJustDown();
+		return DPadDownJustDown();
 	default:
 		unk_16c7b0();
 		break;
@@ -1785,13 +1785,13 @@ int16 CPad::LookAroundUpDown()
 }
 bool CPad::GuiSelect()
 {
-	if(GetAnaloguePadLeft() || GetDPadLeftJustDown())
+	if(GetAnaloguePadLeft() || DPadLeftJustDown())
 		return true;
 	return false;
 }
 bool CPad::GuiBack()
 {
-	if(GetAnaloguePadRight() || GetDPadRightJustDown_())
+	if(GetAnaloguePadRight() || DPadRightJustDown())
 		return true;
 	return false;
 }
@@ -1803,7 +1803,7 @@ bool CPad::GuiUp()
 }
 bool CPad::GetSkipCutscene()
 {
-	if(GetAnaloguePadDown() || GetDPadDownJustDown())
+	if(GetAnaloguePadDown() || DPadDownJustDown())
 		return true;
 	return false;
 }
@@ -1961,31 +1961,31 @@ bool CPad::DPadUpJustDown()
 		return NewState.LeftStickUp && !OldState.LeftStickUp;
 	return NewState.DPadUp && !OldState.DPadUp;
 }
-bool CPad::GetDPadDownJustDown()
+bool CPad::DPadDownJustDown()
 {
 	if(m_bSwapNippleAndDPad)
 		return NewState.LeftStickDown && !OldState.LeftStickDown;
 	return NewState.DPadDown && !OldState.DPadDown;
 }
-bool CPad::GetDPadLeftJustDown()
+bool CPad::DPadLeftJustDown()
 {
 	if(m_bSwapNippleAndDPad)
 		return NewState.LeftStickLeft && !OldState.LeftStickLeft;
 	return NewState.DPadLeft && !OldState.DPadLeft;
 }
-bool CPad::GetDPadLeftJustUp()
+bool CPad::DPadLeftJustUp()
 {
 	if(m_bSwapNippleAndDPad)
 		return !NewState.LeftStickLeft && OldState.LeftStickLeft;
 	return !NewState.DPadLeft && OldState.DPadLeft;
 }
-bool CPad::GetDPadRightJustDown_()
+bool CPad::DPadRightJustDown()
 {
 	if(m_bSwapNippleAndDPad)
 		return NewState.LeftStickRight && !OldState.LeftStickRight;
 	return NewState.DPadRight && !OldState.DPadRight;
 }
-bool CPad::GetDPadRightJustUp()
+bool CPad::DPadRightJustUp()
 {
 	if(m_bSwapNippleAndDPad)
 		return !NewState.LeftStickRight && OldState.LeftStickRight;

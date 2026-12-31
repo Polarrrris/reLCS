@@ -58,7 +58,7 @@ RslfRead(void *buf, uint32 size, uint32 count, void *f)	// 2daa90
 				file->buffer = new uint8[RSLFILE_BUFFERSIZE];
 			file->bufferPosition = file->position & ~(RSLFILE_BUFFERSIZE - 1);
 			UmdSeek(file->file, file->bufferPosition, 0);
-			int32 left = UmdGetSize(file->file) - file->bufferPosition;
+			int32 left = UmdLength(file->file) - file->bufferPosition;
 			file->bufferLength = UmdRead(file->file, file->buffer, RSLFILE_BUFFERSIZE < left ? RSLFILE_BUFFERSIZE : left);
 		}
 		int32 offset = file->position - file->bufferPosition;
@@ -84,8 +84,8 @@ RslfSeek(void *f, long offset, int32 origin)
 	else if(origin == 1)
 		file->position += offset;
 	else if(origin == 2)
-		file->position = UmdGetSize(file->file) - offset;
-	int32 size = UmdGetSize(file->file);
+		file->position = UmdLength(file->file) - offset;
+	int32 size = UmdLength(file->file);
 	int32 position = file->position;
 	int32 result = 0;
 	if(position >= 0)
@@ -144,7 +144,7 @@ RslStreamClose(RslStream *stream, void *data)
 		int32 type = stream->type;
 		if(type == rslSTREAMFILE)
 			RslfClose(stream->file);
-		if(type != rslSTREAMFILE && type != rslSTREAMMEMORY)
+		if(type != rslSTREAMFILE && type != rslSTREAMMEMORY)	//! FAKE: the type is tested for rslSTREAMFILE a second time
 			return false;
 		delete stream;
 	}

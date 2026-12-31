@@ -76,13 +76,13 @@ class CFont { public:
 	static void PrintString(float x, float y, uint32 id, uint16 *start, uint16 *end, float spwidth);
 	static int32 GetNumberLines(float x, float y, uint16 *str);
 	static void GetTextRect(CRect *rect, float x, float y, uint16 *str);
-	static bool IsNewLine(uint16 *str);	// 166630, name ours
+	static bool CheckNewLine(uint16 *str);	// 166630
 	static uint16 *GetNextSpace(uint16 *str);	// 1666a0
 	static uint16 *ParseToken(uint16 *str, CRGBA &color, bool &flash, bool &bold);
 	static uint16 *ParseToken(uint16 *str);
 	static void SetFlashOff();
 	static void SetOutlineOn(int32 on);	// 166e30, name ours
-	static void SetLineSpacing(int32 spacing);	// 166e40, name ours
+	static void SetNewLineAdd(int32 spacing);	// 166e40
 	static int16 FindNewCharacter(int16 c);
 	static float GetCharacterSize(uint16 c);
 	static void SetScale(float x, float y);

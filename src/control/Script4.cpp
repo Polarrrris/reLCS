@@ -1535,7 +1535,7 @@ int8 CRunningScript::ProcessCommands900To999(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPlayerInfo *pPlayer = &CWorld::Players[ScriptParams[0]];
-		if(pPlayer->m_pPed->bInVehicle){	// if not, the original does not step over the variable
+		if(pPlayer->m_pPed->bInVehicle){	//! @bug if not, the variable of the command is not stepped over
 			ScriptParams[0] = CPools::GetVehiclePool()->GetIndex(pPlayer->m_pPed->m_pMyVehicle);
 			StoreParameters(&m_nIp, 1);
 		}

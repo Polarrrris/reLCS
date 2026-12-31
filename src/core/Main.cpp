@@ -488,7 +488,7 @@ void InitialiseLanguage()
 		CText::GetInstance()->Load();
 		gbInitialisingLanguage = true;
 		GameInit(true);
-		FrontEndMenuManager.LoadTextures();
+		FrontEndMenuManager.LoadAllTextures();
 		RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDINVSRCALPHA);
 		FrontEndMenuManager.CheckMemoryCard(noPad);
 		gbInitialisingLanguage = false;
@@ -794,7 +794,7 @@ CSprite2d *LoadSplash(const char *name)
 		file += ".CHK";
 		cUmdFile *f = UmdOpen(file.m_data);
 		if(f){
-			uint32 size = UmdGetSize(f);
+			uint32 size = UmdLength(f);
 			CStreaming::MakeSpaceFor(size);
 			void *data = cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(size));
 			UmdRead(f, data, size);
@@ -850,7 +850,7 @@ void setLoadingScreenMsg(int32 msg) { gLoadingScreenMsg = msg; }
 // the tables call it CMenuManager::MessageScreen. text1: not nil = with the bar; text2 is not read; final: 11 steps instead of 12
 void LoadingScreen(const char *text1, const char *text2, const char *splash, int32 final)
 {
-	uint8 unused[0xA0];	// takes room in the original
+	uint8 unused[0xA0];	//! GUESS: unused, inferred from the size of the frame
 	CSprite2d *splashSprite = LoadSplash(splash);
 	DebugPrintf("SPLASH SCREEN LOADED : %s\n", splash);
 	if(RslGlobal.quit)

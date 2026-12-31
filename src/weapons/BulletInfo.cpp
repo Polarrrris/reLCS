@@ -255,7 +255,7 @@ bool CBulletInfo::TestForSniperBullet(float x1, float x2, float y1, float y2, fl
 
 			float minY = Min(PlayerSniperBulletStart.y, PlayerSniperBulletEnd.y);
 			float maxY = Max(PlayerSniperBulletStart.y, PlayerSniperBulletEnd.y);
-			if(minY < y2 || maxY > y1){	// no else here, in the original too
+			if(minY < y2 || maxY > y1){	//! @bug no else here
 				if(minY < y1)
 					minP = Max(minP, (y1 - minY) / (maxY - minY));
 				if(maxY > y2)

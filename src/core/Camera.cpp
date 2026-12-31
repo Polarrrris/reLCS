@@ -969,7 +969,7 @@ void CCamera::LoadTrainCamNodes(const char *name)
 				break;
 			case 12:
 				TheCamera.m_arrTrainCamNode[m_uiNumberOfTrainCamNodes].m_fDesiredFOV = atof(token);
-				// sic: no break here in the original, only above
+			//! @bug a break is missing here
 			case 13:
 				TheCamera.m_arrTrainCamNode[m_uiNumberOfTrainCamNodes].m_fNearClip = atof(token);
 				m_uiNumberOfTrainCamNodes++;
@@ -1132,7 +1132,7 @@ void CCamera::Process()
 		WasPreviouslyInterSyhonFollowPed = false;
 	} else {
 		// Process transition
-		CVector unused2; // likewise not touched
+		CVector unused2;	//! GUESS: unused, inferred from the size of the frame
 		uint32 currentTime = Min(CTimer::GetTimeInMilliseconds() - m_uiTimeTransitionStart, m_uiTransitionDuration);
 		float fractionInter = (float)currentTime / m_uiTransitionDuration;
 		float fractionInterTarget = (float)currentTime / m_uiTransitionDurationTargetCoors;
@@ -1228,7 +1228,7 @@ void CCamera::Process()
 				}
 			}
 
-			if (m_fFOVWhenInterPol != 0.0f)
+			if (m_fFOVWhenInterPol != 0.0f)	//! @bug FOV was already interpolated but m_fFOVWhenInterPol was not
 				FOV = m_fFOVWhenInterPol + (Cams[ActiveCam].FOV - m_fFOVWhenInterPol) * inter;
 			else
 				FOV = Cams[ActiveCam].FOV;
@@ -1671,7 +1671,7 @@ void CCamera::Process_Train_Camera_Control()
 			if(target->Doors[0].IsFullyOpen())
 				SetWideScreenOff();
 		}else{
-			CVector unused;	// the frame has room for a vector that no instruction touches
+			CVector unused;	//! GUESS: unused, inferred from the size of the frame
 			SetCamPositionForFixedMode(m_arrTrainCamNode[m_iCurrentTrainCamNode].m_cvecCamPosition, CVector(0.0f, 0.0f, 0.0f));
 			if(m_arrTrainCamNode[m_iCurrentTrainCamNode].m_cvecPointToLookAt.x == 999.0f &&
 			   m_arrTrainCamNode[m_iCurrentTrainCamNode].m_cvecPointToLookAt.y == 999.0f &&
@@ -3333,7 +3333,7 @@ void CCamera::CamControl()
 						} else {
 							garageDoorPos1 = Cams[ActiveCam].Source;
 							whichDoor = 1;
-							if (stairsZone) { // always true
+							if (stairsZone) {	//! @bug probably: always true
 								garageCenter = CVector((stairsZone->minx + stairsZone->maxx) / 2,
 									(stairsZone->miny + stairsZone->maxy) / 2, 0.0f);
 								if ((garageCenter - garageDoorPos1).Magnitude2D() > 15.0f) {

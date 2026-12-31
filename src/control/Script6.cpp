@@ -155,7 +155,7 @@ static inline void SetRadioChannelCommand(CRunningScript *script)
 int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 {
 	uint32 threats;
-	CVector offset, result, unused;
+	CVector offset, result, unused;	//! GUESS: unused: inferred from the size of the frame
 	float infX, infY, infZ, supX, supY, supZ;
 	float x, y, z;
 	CPlayerInfo *pPlayer;
@@ -734,7 +734,7 @@ int8 CRunningScript::ProcessCommands1000To1099(int32 command)
 //@@1100
 int8 CRunningScript::ProcessCommands1100To1199(int32 command)
 {
-	CVector unused1, unused2;
+	CVector unused1, unused2;	//! GUESS: unused, inferred from the size of the frame
 	char tmp[64];
 	int32 i;
 	uint32 j;

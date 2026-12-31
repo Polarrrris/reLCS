@@ -55,7 +55,7 @@ int32 CFireManager::GetNextFreeFire()
 
 void CFireManager::Update()
 {
-	CVector pos;	// not used: 16 bytes of the frame are free in the original
+	CVector pos;	//! GUESS: unused, inferred from the size of the frame
 	for(int i = 0; i < NUM_FIRES; i++){
 		if(m_aFires[i].m_bIsOngoing)
 			m_aFires[i].ProcessFire();
@@ -386,7 +386,7 @@ int16 CFireManager::StartScriptFire(const CVector &pos, CEntity *target, float s
 		}
 	}
 
-	CFire *fire = &m_aFires[GetNextFreeFire()];	// not checked for -1, in the original too
+	CFire *fire = &m_aFires[GetNextFreeFire()];	//! @bug not checked for -1
 	fire->m_bIsOngoing = true;
 	fire->m_bIsScriptFire = true;
 	fire->m_bPropagationFlag = propagation;

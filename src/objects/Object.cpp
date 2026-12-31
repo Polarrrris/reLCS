@@ -365,7 +365,7 @@ void CObject::DettachObjectFromEntity()
 void CObject::PositionAttachedObject()
 {
 	if(m_attachedTo){
-		CMatrix matrix, unused;
+		CMatrix matrix, unused;	//! GUESS: unused: inferred from the size of the frame
 		matrix = m_attachedTo->GetMatrix();
 		CVector pos = Multiply3x3(matrix, m_vecAttachOffset) + m_attachedTo->GetPosition();
 		matrix.px = pos.x;

@@ -112,7 +112,7 @@ CEmergencyPed::ProcessControl()
 void
 CEmergencyPed::MedicAI()
 {
-	CVector unused1, unused2, unused3;	// 0x30 bytes of the frame that the code does not touch
+	CVector unused1, unused2, unused3;	//! GUESS: unused, inferred from the size of the frame
 	CVector revivedPedPos, midPos, headPos;
 	float distToEmergency;
 	if (!bInVehicle && IsPedInControl()) {

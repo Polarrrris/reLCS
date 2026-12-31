@@ -1313,7 +1313,7 @@ void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle
 				SampleManager.SetChannelVolume(nChannel, vol, false);
 				SampleManager.SetChannelPan(nChannel, pan);
 				if (m_bIsSurround)
-					SampleManager.SetChannelFrontRearPan(nChannel, frontRearPan);
+					SampleManager.SetChannelFRMix(nChannel, frontRearPan);
 				if (engineSoundType == SFX_BANK_TRUCK) {
 					int32 baseFreq = wheelSpinFreq + 22050;
 					freq = (freqModifier + baseFreq + GearFreqAdj[CurrentPretendGear]) >> 1;

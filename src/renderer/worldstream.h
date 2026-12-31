@@ -197,7 +197,7 @@ class cWorldStream : public base::cSingleton<cWorldStream> { public:
 	bool IsStreamingComplete() const;
 	void *GrabFrontendMemory();
 	const sDynamic *HasInstanceOfModel(int32 id, int32 damaged);	// 0x2043D0, name ours: nil if the model is not in the level data
-	void ClearForFrame();	// 0x2044B8 (the table calls it CRenderer::ClearForFrame)
+	void ClearDynamics();	// 0x2044B8
 	void AddDynamic(const sDynamic *dynamic, const CMatrix *matrix);
 
 	// names of the inline functions are ours

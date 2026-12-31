@@ -86,7 +86,7 @@ bool CDamageManager::ProgressDoorDamage(uint8 door)
 // emptied for LCS; the stack frame shows that a local array was left behind
 bool CDamageManager::ProgressEngineDamage(float unused)
 {
-	int32 unusedArray[4];
+	int32 unusedArray[4];	//! GUESS: unused, inferred from the size of the frame
 	return false;
 }
 

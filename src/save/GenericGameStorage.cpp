@@ -185,7 +185,7 @@ void SetSaveData(SaveDataType *data)
 	data->m_vecMapTarget = target;
 	data->m_bUserTracks = cUserTracks::Instance()->IsActive();
 	data->m_bHasPlayerCheated = CPad::bHasPlayerCheated;
-	data->m_date.SetToCurrentTime();
+	data->m_date.GetCurrentSystemTimeStamp();
 }
 
 void LoadSaveData(const SaveDataType *data)
@@ -265,7 +265,7 @@ void CDate::Clear()
 	m_nYear = 0;
 }
 
-bool CDate::IsClear() const
+bool CDate::IsZero() const
 {
 	if(m_nSecond == 0 && m_nMinute == 0 && m_nHour == 0 && m_nDay == 0 && m_nMonth == 0 && m_nYear == 0) return true;
 	return false;
@@ -279,7 +279,7 @@ bool CDate::IsValid() const
 
 #define ROUNDHACK(a) (((a) >> 4) * 10 + ((a) & 15))
 
-bool CDate::SetToCurrentTime()
+bool CDate::GetCurrentSystemTimeStamp()
 {
 	sceMcTblGetDir info;
 	sceCdCLOCK rtc;
@@ -558,7 +558,7 @@ int32 ReadSlotDate(int32 slotID)
 		debug("Game save is of the wrong size\n");
 		return TheMemoryCard.nError;
 	}
-	if(!saveData.m_date.IsClear() && saveData.m_date.IsValid())
+	if(!saveData.m_date.IsZero() && saveData.m_date.IsValid())
 		TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dates[slotID] = saveData.m_date;
 	else
 		TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dates[slotID] = noDate;
@@ -571,7 +571,7 @@ int32 ReadSlotDate(int32 slotID)
 bool CheckDataNotCorrupt(int32 slotID, char *filename)
 {
 	char path[100];
-	uint8 unused[16];
+	uint8 unused[16];	//! GUESS: unused, inferred from the size of the frame
 	int32 part = 0;
 	uint32 bytes = 0;
 	uint32 size = SAVE_BUFFER_SIZE;
@@ -621,7 +621,7 @@ bool RestoreForStartLoad()
 	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
 	TheMemoryCard.ReadFromMemCard(file, buffer, sizeof(buffer));
 	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
-	uint8 *buf = buffer + 0x38;	// place in the file of Vice City; here these are m_fTimeStep2 and what follows (bug of the original)
+	uint8 *buf = buffer + 0x38;	//! @bug the place in the file of Vice City; here these are m_fTimeStep2 and what follows
 	memcpy(&CGame::currLevel, buf, sizeof(CGame::currLevel));
 	buf += 4;
 	memcpy(&((CVector*)&TheCamera.px)->x, buf, sizeof(float));

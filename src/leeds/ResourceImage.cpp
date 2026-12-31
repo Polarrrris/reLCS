@@ -171,8 +171,8 @@ bool LoadResourceImage()
 	gpResourceImage = memory;
 	cUmdFile *file = UmdOpen("cdrom0:\\CHK\\PS2\\GAME.DTZ");
 	// the packed file is read to the end of the memory for the unpacked one
-	uint8 *packed = memory - (((UmdGetSize(file) + 15) & ~15) - RESOURCE_IMAGE_SIZE);
-	UmdRead(file, packed, UmdGetSize(file));
+	uint8 *packed = memory - (((UmdLength(file) + 15) & ~15) - RESOURCE_IMAGE_SIZE);
+	UmdRead(file, packed, UmdLength(file));
 	UmdClose(file);
 	Inflate(memory, packed, RESOURCE_IMAGE_SIZE);
 
@@ -231,11 +231,11 @@ bool LoadResourceImage()
 	CCutsceneMgr::Initialise(image->cutsceneMgr);
 	CModelInfo::Load(image->numModelInfos, image->modelInfos);
 	if(!gbInitialisingLanguage){
-		CFerry::SetData(image->ferries);
-		CTrain::SetData(image->trains);
+		CFerry::Init(image->ferries);
+		CTrain::Init(image->trains);
 	}
 	if(!gbInitialisingLanguage)
-		CPlane::SetData(image->planes);
+		CPlane::Init(image->planes);
 	CMenuManager::ms_pCompressedTextures = image->frontendTextures;
 	gFontTexListSize = image->fontTexListSize;
 	CFont::mspCompressedTexList = image->fontTexList;

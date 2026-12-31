@@ -175,7 +175,7 @@ CBike::CBike(int32 id, uint8 CreatedBy)
 		colModel->numLines = 4;
 		colModel->lines = new CColLine[4];
 	}
-	// BUG? this would make more sense in the if above
+	//! @bug probably: this would make more sense in the if above
 	colModel->lines[0].p0.z = FAKESUSPENSION;
 
 	SetupSuspensionLines();
@@ -221,7 +221,7 @@ CBike::SetupModelNodes()
 }
 
 
-static inline RslNode *
+static inline RslNode *	//! MAYBE: this helper and the next two are ours, whether the original had them is not known
 GetSuspensionNode(CBike *bike, CVehicleModelInfo *mi, int16 i, RslNode *node, float &suspOffset)
 {
 	switch(i){
@@ -1154,7 +1154,7 @@ CBike::ProcessControl()
 		m_pDamageEntity = nil;
 		m_vecTurnFriction = CVector(0.0f, 0.0f, 0.0f);
 		m_vecMoveFriction = CVector(0.0f, 0.0f, 0.0f);
-		// missing. BUG?
+		//! @bug probably: this is missing
 		//		m_fTireTemperature = 1.0f;
 
 		if (bIsStanding && m_fWheelAngle < DEGTORAD(20.0f))
@@ -1556,6 +1556,7 @@ CBike::ProcessControl()
 			} else if (m_doingBurnout) {
 				rearBrake = 0.0f;
 				rearTraction = 0.0f;
+				//! @bug this clamp makes no sense and the arguments seem swapped too
 				ApplyTurnForce(contactPoints[BIKESUSP_R1], m_fSteerAngle * m_fTurnMass * -0.003f * GetRight());
 			} else if (m_fTireTemperature < 1.0f && m_fGasPedal > 0.75f) {
 				rearTraction *= m_fTireTemperature;
@@ -2774,7 +2775,7 @@ CBike::BlowUpCar(CEntity *culprit)
 bool
 CBike::SetUpWheelColModel(CColModel *colModel)
 {
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	RslMatrix matrix;
 	RslMatrix *mat = &matrix;
 	RslNode *chassis = m_aBikeNodes[BIKE_CHASSIS];

@@ -101,7 +101,7 @@ SetLightsWithTimeOfDayColour()
 		AmbientLightColourForFrame_PedsCarsAndObjects.red = Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.red * f1);
 		AmbientLightColourForFrame_PedsCarsAndObjects.green = Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.green * f1);
 		AmbientLightColourForFrame_PedsCarsAndObjects.blue = Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.blue * f1);
-		// bug as in Vice City: takes the ambient colour
+		//! @bug takes the ambient colour, as in Vice City
 		DirectionalLightColourForFrame.red = Min(1.0f, AmbientLightColourForFrame.red * f1);
 		DirectionalLightColourForFrame.green = Min(1.0f, AmbientLightColourForFrame.green * f1);
 		DirectionalLightColourForFrame.blue = Min(1.0f, AmbientLightColourForFrame.blue * f1);

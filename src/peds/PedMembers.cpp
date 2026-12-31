@@ -13,7 +13,7 @@ GetPedState(CPhysical *ped)	// 0x1BA200
 {
 	if(ped->IsPed())
 		return ((CPed*)ped)->m_nPedState;
-	PC_ONLY(return 0;)	// no value for others in the original
+	PC_ONLY(return 0;)	//! @bug no value for others
 }
 
 CVector &

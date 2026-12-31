@@ -108,7 +108,7 @@ CVehicle::CVehicle(uint8 CreatedBy)
 	bCreatedAsPoliceVehicle = false;
 	bRestingOnPhysical = false;
 	bParking = false;
-	bCanPark = CGeneral::GetRandomNumberInRange(0.0f, 1.0f) < 0.0f;	// never true
+	bCanPark = CGeneral::GetRandomNumberInRange(0.0f, 1.0f) < 0.0f;	//! @bug never true
 	bIsVan = false;
 	bIsBig = false;
 	bIsBus = false;
@@ -1361,7 +1361,8 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 		float fSteerUD = CPad::GetPad(0)->GetSteeringUpDown()/128.0f;
 
 		float fSteerAngle = Atan2(fSteerUD, fSteerLR);
-		float fSteerMult PC_ONLY(= 1.41421354f);	// the original does not set it for exactly -45 degrees (32b894: smaller, not smaller or equal)
+		//! @bug not set for exactly -45 degrees (32b894: smaller, not smaller or equal)
+		float fSteerMult PC_ONLY(= 1.41421354f);
 		if(fSteerAngle > -PI/4.0f && fSteerAngle <= PI/4.0f)
 			fSteerMult = 1.0f/Cos(fSteerAngle);
 		else if(fSteerAngle > PI/4.0f && fSteerAngle <= PI*3.0f/4.0f)

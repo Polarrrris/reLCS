@@ -221,7 +221,7 @@ UnicodeToAnsi(uint16 *src)
 	return aStr;
 }
 
-// 0x3325B0. 256 characters and the end are one byte more than the buffer holds: a bug of the original
+//! @bug 256 characters and the end are one byte more than the buffer holds (0x3325B0)
 char*
 UnicodeToAsciiForSaveLoad(uint16 *src)
 {

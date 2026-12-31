@@ -292,7 +292,7 @@ void CParticle::Initialise() {
 	gpFlame1Tex = RslTextureRead("flame1", nil);
 	gpFlame1Raster = RslTextureGetRaster(gpFlame1Tex);
 	gpFlame5Tex = RslTextureRead("flame5", nil);
-	gpFlame5Raster = RslTextureGetRaster(gpFlame1Tex);	// the bug of the original: the raster of flame1
+	gpFlame5Raster = RslTextureGetRaster(gpFlame1Tex);	//! @bug the raster of flame 1, should be that of flame 5
 	gpRainDropSmallTex = RslTextureRead("rainsmall", nil);
 	gpRainDropSmallRaster = RslTextureGetRaster(gpRainDropSmallTex);
 	gpBloodTex = RslTextureRead("blood", nil);

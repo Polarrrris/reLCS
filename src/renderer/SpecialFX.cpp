@@ -324,7 +324,7 @@ CBulletTraces::AddTrace(CVector *start, CVector *end, float thickness, uint32 li
 void
 CBulletTraces::Render()
 {
-	CVector unused1, unused2;	// the original has room for two vectors that it does not use
+	CVector unused1, unused2;	//! GUESS: unused, inferred from the size of the frame
 	for(int32 i = 0; i < NUMBULLETTRACES; i++){
 		if(!aTraces[i].m_bInUse)
 			continue;
@@ -435,7 +435,7 @@ CBulletTraces::Update()
 void
 CBulletTrace::Update()
 {
-	CVector unused;	// the original has room for a local variable that it does not use
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	if(CTimer::GetTimeInMilliseconds() - m_nCreationTime >= m_nLifeTime)
 		m_bInUse = false;
 }

@@ -57,7 +57,7 @@ sDisplayState::sDisplayState()
 	DebugPrintf("VuMemLeft : Static %d, Vehicle %d, Peds %d\n", 0x400 - (uint32)stages->m_pVertexProgram, 0x400 - (uint32)litStages->m_pVertexProgram, 0x400 - (uint32)skinStages->m_pVertexProgram);
 }
 
-sDisplayState::~sDisplayState()	// environment and environmentShader are forgotten
+sDisplayState::~sDisplayState()	//! @bug environment and environmentShader are not released
 {
 	if(skinShader)
 		delete (cShader*)skinShader;

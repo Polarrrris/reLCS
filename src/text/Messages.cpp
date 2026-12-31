@@ -308,6 +308,7 @@ void CMessages::AddBigMessageQ(uint16 *msg, uint32 time, uint16 style)
 void CMessages::AddToPreviousBriefArray(uint16 *text, int32 n1, int32 n2, int32 n3, int32 n4, int32 n5, int32 n6, uint16 *string)
 {
 	uint16 i;
+	//! @bug reads behind the array before it tests the index
 	for(i = 0; PC_ONLY(i < NUMPREVIOUSBRIEFS &&) PreviousBriefs[i].m_pText != nil && i < NUMPREVIOUSBRIEFS; i++){
 		if(PreviousBriefs[i].m_pText == text && PreviousBriefs[i].m_pString == string){
 			if(i != 0){
@@ -519,7 +520,7 @@ int32 CMessages::GetTokenPadKeyString(const uint16 *str, uint16 *out)
 
 void CMessages::InsertPlayerControlKeysInString(uint16 *str)
 {
-	uint16 unused[32];
+	uint16 unused[32];	//! GUESS: unused, inferred from the size of the frame
 	uint16 outstr[256];
 	uint16 keybuf[256];
 	if(str == nil)

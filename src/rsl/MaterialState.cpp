@@ -51,7 +51,7 @@ sMaterialState::SetAlpha(uint8 a)
 void
 sMaterialState::SetColour(uint8 r, uint8 g, uint8 b, uint8 a)
 {
-	colour[0] = g;	// as in the original: one place too far
+	colour[0] = g;	//! @bug the colours are one place too far
 	colour[1] = b;
 	colour[2] = a;
 	colour[3] = r;

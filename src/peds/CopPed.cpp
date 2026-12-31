@@ -342,7 +342,7 @@ CCopPed::CopAI()
 {
 	CWanted *wanted = &CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted;
 	int wantedLevel = wanted->GetWantedLevel();
-	CVector2D unused;	// not used, but it has a place in the original frame
+	CVector2D unused;	//! GUESS: unused, inferred from the size of the frame
 	CPhysical *playerOrHisVeh;
 	if (FindPlayerVehicle())
 		playerOrHisVeh = FindPlayerVehicle();
@@ -617,7 +617,7 @@ CCopPed::CopAI()
 void
 CCopPed::ScanForCrimes()
 {
-	CVector unused;	// 16 bytes at sp0 that nothing uses
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 
 	// Look for car alarms
 	if (FindPlayerVehicle() && FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_CAR && FindPlayerVehicle()->IsAlarmOn()) {

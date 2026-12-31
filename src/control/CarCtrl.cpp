@@ -846,7 +846,7 @@ void CCarCtrl::RemoveCarsIfThePoolGetsFull()
 
 void CCarCtrl::PossiblyRemoveVehicle(CVehicle *pVehicle)
 {
-	CVector vecPlayerPos, pos;	// vecPlayerPos is set in the block below only, but used outside of it
+	CVector vecPlayerPos, pos;	//! @bug vecPlayerPos is set in the block below only, but used outside of it
 	if(!IsThisVehicleInteresting(pVehicle) && !pVehicle->bIsLocked && pVehicle->CanBeDeleted() && !CCranes::IsThisCarBeingTargettedByAnyCrane(pVehicle)){
 		if(pVehicle->bFadeOut && CVisibilityComponents::GetElementGroupAlpha((RslElementGroup*)pVehicle->m_rslObject) == 0){
 			CWorld::Remove(pVehicle);
@@ -944,7 +944,7 @@ void CCarCtrl::UpdateCarOnRails(CVehicle *pVehicle)
 {
 	CVector positionIncludingCurve;
 	CVector directionIncludingCurve;
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	if(pVehicle->AutoPilot.m_nTempAction == TEMPACT_WAIT){
 		pVehicle->SetMoveSpeed(CVector(0.0f, 0.0f, 0.0f));
 		pVehicle->AutoPilot.ModifySpeed(0.0f);

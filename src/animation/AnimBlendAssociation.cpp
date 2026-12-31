@@ -105,7 +105,7 @@ CAnimBlendAssociation::FreeAnimBlendNodeArray()
 
 	if(nodes){
 		for(i = 0; i < numNodes; i++)
-			nodes[i].Shutdown();
+			nodes[i].Deinit();
 		MainMemoryFree(nodes);
 	}
 }

@@ -414,7 +414,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
-		// error of the original: only two parameters are read, the third is an older value
+		//! @bug only two parameters are read, the third is an older value
 		if(ScriptParams[2] != 0)
 			pPed->bCanBeTargettedByLeader = ScriptParams[2];
 		else

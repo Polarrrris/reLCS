@@ -37,7 +37,7 @@ SetEnvironmentVectors()	// once for each frame
 	sEnvironmentRight.Normalise();
 	GetDisplayState()->environment->SetVectors(CVuVector(sEnvironmentRight.x, sEnvironmentRight.y, sEnvironmentRight.z, 1.0f), CVuVector(sEnvironmentUp.x, sEnvironmentUp.y, sEnvironmentUp.z, 1.0f));
 	if(!gbInitialisingLanguage)
-		CWaterLevel::msWavyWaterModel->SetEnvironment(CVuVector(-0.2266876f, 0.97396755f, 0.0f, 1.0f), CVuVector(0.0f, 0.0f, -1.0f, 1.0f));
+		CWaterLevel::msWavyWaterModel->SetEnvMapUVVectors(CVuVector(-0.2266876f, 0.97396755f, 0.0f, 1.0f), CVuVector(0.0f, 0.0f, -1.0f, 1.0f));
 }
 
 void

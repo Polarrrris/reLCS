@@ -153,7 +153,7 @@ CPlane::RenderAllRemaning()
 }
 
 void
-CPlane::SetData(CPlaneData *data)
+CPlane::Init(CPlaneData *data)
 {
 	mspInst = data;
 }
@@ -163,7 +163,7 @@ CPlane::InitPlanes()
 {
 	DebugPrintf("init planes\n");
 	if(mspInst == nil)
-		SetData(nil);
+		Init(nil);
 	for(int32 i = 0; i < 3; i++)
 		mspInst->apPlanes[i] = nil;
 
@@ -511,7 +511,7 @@ CPlane::ProcessControl()
 			else
 				m_isFarAway = true;
 		}else{
-			// for another model than the air train the original goes on with these unset (262890)
+			//! @bug these have no value for another model than the air train
 			PC_ONLY(position = mspInst->PlanePathPosition[m_nPlaneId];)
 			PC_ONLY(totalLengthOfFlightPath = mspInst->TotalLengthOfFlightPath;)
 			PC_ONLY(pathNodes = mspInst->pPathNodes;)

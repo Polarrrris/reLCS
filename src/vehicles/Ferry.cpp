@@ -77,7 +77,7 @@ CFerry::~CFerry()
 }
 
 void
-CFerry::SetData(CFerryData *data)
+CFerry::Init(CFerryData *data)
 {
 	mspInst = data;
 }
@@ -86,7 +86,7 @@ void
 CFerry::InitFerrys()
 {
 	if(mspInst == nil)
-		SetData(nil);
+		Init(nil);
 	for(int32 i = 0; i < NUM_FERRYS; i++)
 		mspInst->apFerrys[i] = nil;
 	CStreaming::LoadAllRequestedModels(false);

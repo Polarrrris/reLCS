@@ -636,7 +636,7 @@ CHud::Draw()
 							CFont::SetColor(CRGBA(255, 255, 255, (uint8)alpha));
 							if(FrontEndMenuManager.unk_3462b0()){
 								if(clipSize >= 2 && clipSize < 1000){
-									char sDash[1 PC_ONLY(+ 1)];	// the text has two bytes
+									char sDash[1 PC_ONLY(+ 1)];	//! @bug one byte too short for the 0 that sprintf writes behind the dash
 									char sAmmo[16];
 									char sClip[16];
 									sprintf(sDash, "-");
@@ -1425,7 +1425,7 @@ CHud::Draw()
 void
 CHud::unk_2437c8(int32)
 {
-	uint8 unused[16];	// frame of 16 bytes without use
+	uint8 unused[16];	//! GUESS: unused, inferred from the size of the frame
 }
 
 void
@@ -1803,10 +1803,10 @@ void CHud::NAME(int16 VALUE) \
 		CFont::SetCentreOn(); \
 		if(max > 125.0f){ \
 			float scaleX = WIDESCREEN ? 0.45f*0.75f : 0.45f; \
-			CFont::SetScale(FrontEndMenuManager.unk_342c30(scaleX), FrontEndMenuManager.unk_342c38(0.75f)); \
+			CFont::SetScale(FrontEndMenuManager.StretchX(scaleX), FrontEndMenuManager.StretchY(0.75f)); \
 		}else{ \
 			float scaleX = WIDESCREEN ? 0.35f*0.75f : 0.35f; \
-			CFont::SetScale(FrontEndMenuManager.unk_342c30(scaleX), FrontEndMenuManager.unk_342c38(0.6f)); \
+			CFont::SetScale(FrontEndMenuManager.StretchX(scaleX), FrontEndMenuManager.StretchY(0.6f)); \
 		} \
 		CFont::PrintString(BAR_LEFT + (WIDESCREEN ? 12.0f : 15.0f), TOP - 4.0f, (uint16*)L"+"); \
 	} \

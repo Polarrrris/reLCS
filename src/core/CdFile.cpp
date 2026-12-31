@@ -75,7 +75,7 @@ int32 UmdSeek(cUmdFile *file, int32 offset, int32 origin)
 	return CdFileSeek((intptr)file, offset, origin);
 }
 
-int32 UmdGetSize(cUmdFile *file)
+int32 UmdLength(cUmdFile *file)
 {
 	return CdFileGetSize((intptr)file);
 }

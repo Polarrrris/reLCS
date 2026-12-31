@@ -94,7 +94,7 @@ static sUploadNode gUploadRoot;		// 0x633C50
 void
 InitTextureQueue(uint32 size)	// 0x321C28
 {
-	uint64 key;	// the key of the root is not set
+	uint64 key;	//! @bug the key of the root is not set
 	gUploadRoot.sortKey = key;
 	gUploadPool = new sUploadNode[size];
 	gUploadPoolSize = size;

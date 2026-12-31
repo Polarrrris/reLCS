@@ -236,7 +236,7 @@ class CMenuManager { public:	// 0x5B8
 
 	CMenuManager();
 	void InitMenu();	// 338978
-	void LoadTextures();	// 338b90
+	void LoadAllTextures();	// 338b90
 	void UnloadTextures(bool keepBackground);	// 338f38, name ours
 	void InitialiseChangedLanguageSettings();
 	void ProcessMemoryCard();	// 339200
@@ -265,15 +265,15 @@ class CMenuManager { public:	// 0x5B8
 	void FilterOutColorMarkersFromString(uint16 *string);
 	void SaveSettings();	// 342b18: empty
 	void DoSettingsBeforeStartingAGame();
-	float unk_342c30(float x);	// 342c30: returns x
-	float unk_342c38(float y);
+	float StretchX(float x);	// 342c30: returns x
+	float StretchY(float y);
 	int32 FadeIn(int32 alpha);	// 342c40, name after Vice City
 	void ProcessOnOffMenuOptions();
 	void CheckSliderMovement(int32 value);
 	void unk_343098();
 	void DrawLoadingText(const char *key, bool fade);	// 3430a8, name ours
 	void DrawMessage(const char *key);	// 343228
-	void ResetFade();	// 343498
+	void ResetFades();	// 343498
 	bool GetUp(); bool GetDown(); bool GetLeft(); bool GetRight();	// 343518, 343578, 3435d8, 3436b8
 	void unk_343990();
 	void ResetFrame();	// 343998

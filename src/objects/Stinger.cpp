@@ -229,7 +229,7 @@ void CStinger::CheckForBurstTyres()
 
 void CStinger::Deploy(CPed *pPed)
 {
-	CVector unused1, unused2;
+	CVector unused1, unused2;	//! GUESS: unused, inferred from the size of the frame
 	if(NumOfStingerSegments < NUM_STINGER_SEGMENTS * 2 && !pPed->bInVehicle && pPed->IsPedInControl()){
 		CAnimBlendAssociation *assoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup*)pPed->m_rslObject, ANIM_STD_THROW_UNDER);
 		if(!bIsDeployed && assoc == nil){

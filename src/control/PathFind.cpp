@@ -281,7 +281,7 @@ bool CPathFind::GenerateCarCreationCoors(float x, float y, float dirX, float dir
 				}
 				if(d1 * d2 < 0.0f){
 					// The nodes are on different sides of the spawn distance
-					dist1 = sqrtf(dist1);	// the next link then compares a root with squares (as in the original)
+					dist1 = sqrtf(dist1);	//! @bug the next link then compares a root with squares
 					dist2 = sqrtf(dist2);
 					if(m_pathNodes[node1].bWaterPath){
 						d1 = dist1 - spawnDist * 1.5f;
@@ -621,7 +621,8 @@ void CPathFind::FindNodePairClosestToCoors(CVector coors, uint8 type, int32 *nod
 						int32 connectedNode = ConnectedNode(m_pathNodes[node].firstLink + j);
 						if(ignoreDisabled && m_pathNodes[connectedNode].bDisabled) continue;
 						if(ignoreBetweenLevels && m_pathNodes[connectedNode].bBetweenLevels) continue;
-						if(bWaterPath != m_pathNodes[node].bWaterPath) continue;	// not the connected node (as in the original)
+						//! @bug tests the node itself, not the connected one
+						if(bWaterPath != m_pathNodes[node].bWaterPath) continue;
 						CVector linkDir = m_pathNodes[node].GetPosition() - m_pathNodes[connectedNode].GetPosition();
 						if(linkDir.Magnitude() > minDist){
 							closestDist = dist;
@@ -686,7 +687,7 @@ void CPathFind::SwitchPedRoadsOffInArea(float x1, float x2, float y1, float y2, 
 void CPathFind::SwitchRoadsInAngledArea(float x1, float y1, float z1, float x2, float y2, float z2, float length, uint8 type, uint8 enable)
 {
 	int32 firstNode, lastNode;
-	if(type != PATH_CAR){	// the wrong way round, as in Vice City
+	if(type != PATH_CAR){	//! @bug the wrong way round, as in Vice City
 		firstNode = 0;
 		lastNode = m_numCarPathNodes;
 	}else{

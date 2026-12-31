@@ -40,7 +40,7 @@ class CMemoryCard { public:	// 0xA40
 
 	CMemoryCard();
 	bool FindFile(int32 cardID, const char *name);	// name ours
-	int32 CompareDates(const CDate *date1, const CDate *date2);	// name ours
+	int32 CompareMemoryCardDates(const CDate &date1, const CDate &date2);
 	int32 CheckCardFormatted(int32 cardID);	// name ours
 	int32 CheckCardInserted(int32 cardID);
 	int32 PopulateCardFlags(int32 cardID, bool bSlotFlag, bool bTypeFlag, bool bFreeFlag, bool bFormatFlag);

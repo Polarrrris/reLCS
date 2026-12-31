@@ -33,7 +33,7 @@ class cJoyPad { public:	// size 0x64
 	cJoyPad(int32 port);	// 0x2B7890
 	bool Open();	// 0x2B78A8
 	void Close();	// 0x2B7918, name ours
-	void Update();	// 0x2B7920, name ours
+	void Poll();	// 0x2B7920
 	void ClearAll();	// 0x2B7B08
 	// accessors: the original shifts the bit down before it tests it
 	uint32 Get_select() { return select; }
@@ -58,6 +58,6 @@ class cDeviceManager : public base::cSingleton<cDeviceManager> { public:	// size
 	virtual ~cDeviceManager();	// 0x144ED8
 	bool Open();
 	void Close();		// 0x144FA0, name ours
-	void Update();		// 0x144ff0, no name in the table
+	void Refresh();		// 0x144ff0
 };
 #define DeviceManager (*cDeviceManager::Instance())

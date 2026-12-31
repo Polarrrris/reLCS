@@ -86,7 +86,7 @@ void CNoise::GetOctave(tNoise *current, tNoise *next, uint32 octave, float x, fl
 	tNoise corners[4];
 	weights.x = (1.0f - u) * (1.0f - v);
 	weights.y = u * (1.0f - v);
-	weights.z = u * v;	// should be (1 - u) * v: a mistake of the original
+	weights.z = u * v;	//! @bug should be (1 - u) * v
 	weights.w = u * v;
 	tNoise **field = m_fields[0];
 	corners[0] = field[ix][iy];

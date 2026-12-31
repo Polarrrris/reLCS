@@ -39,7 +39,7 @@ cJoyPad::Close()
 }
 
 void
-cJoyPad::Update()
+cJoyPad::Poll()
 {
 	if(!m_isOpen)
 		return;

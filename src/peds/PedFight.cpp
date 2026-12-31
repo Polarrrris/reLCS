@@ -907,7 +907,7 @@ CPed::Attack()
 			} else {
 				ClearAimFlag();
 
-				// Echoes of bullets, at the end of the attack. (Bug: doesn't play while reloading)
+				//! @bug the echoes of bullets at the end of the attack don't play while reloading
 				if (weaponAnimAssoc->currentTime - weaponAnimAssoc->timeStep < animLoopEnd)
 					DMAudio.PlayOneShot(m_audioEntityId, SOUND_WEAPON_AK47_BULLET_ECHO, GetWeapon()->m_eWeaponType);
 
@@ -1732,7 +1732,7 @@ CPed::FightStrike(CVector &touchedNodePos, bool fightWithWeapon)
 	CVector attackDistance;
 	float maxDistanceToBeat;
 	CPed *nearPed;
-	CVector unused, extendedTouchPoint;
+	CVector unused, extendedTouchPoint;	//! GUESS: unused: inferred from the size of the frame
 	CWeaponInfo *weaponInfo = CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType);
 	float radius = tFightMoves[m_curFightMove].strikeRadius;
 	if(fightWithWeapon)

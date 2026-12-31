@@ -91,7 +91,7 @@ void CPlayerInfo::Clear()
 void CPlayerInfo::Process()
 {
 	// Unused taxi feature. Gives you a dollar for every second with a passenger. Can be toggled via 0x29A opcode.
-	CVector unk_00, unk_10;	// two vectors at the start of the frame that are not used
+	CVector unk_00, unk_10;	//! GUESS: unused, inferred from the size of the frame
 	bool startTaxiTimer = true;
 	if(m_bUnusedTaxiThing && m_pPed->bInVehicle){
 		if((m_pPed->m_pMyVehicle->GetModelIndex() == MI_TAXI || m_pPed->m_pMyVehicle->GetModelIndex() == MI_CABBIE || m_pPed->m_pMyVehicle->GetModelIndex() == MI_BORGNINE) &&

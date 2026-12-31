@@ -279,7 +279,7 @@ CEntity::ProcessLightsForEntity()
 			// Light shadow
 			if(effect->light.shadowSize != 0.0f){
 				if(lightOn){
-					// the original limits a value to 1.0 here and does not use it; which one is not known any more
+					//! GUESS: a value is limited to 1.0 here and not used; which one is not known any more
 					float wetness = CWeather::WetRoads;
 					if(wetness > 1.0f)
 						wetness = 1.0f;

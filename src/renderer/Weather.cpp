@@ -362,7 +362,7 @@ void CWeather::AddRain()
 
 	if(Rain > 0.1f){
 		int32 numDrops = 5.0f * Rain;
-		CVector pos, dir, unused1, unused2, unused3, unused4, unused5;	// the original also reserves 80 bytes that nothing uses
+		CVector pos, dir, unused1, unused2, unused3, unused4, unused5;	//! GUESS: unused1, unused2, unused3, unused4, unused5: inferred from the size of the frame
 		RslRGBA colour = { 0, 0, 0, 0 };
 		int32 frame;
 		for(int32 i = 0; i < numDrops; i++){

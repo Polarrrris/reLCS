@@ -48,13 +48,13 @@ class cSampleManager { public:
 	void InitialiseChannel(uint32 nChannel, uint32 nSfx, uint8 nBank, int32 nLoop, int32 nType);	// 114D70
 	int32 LoadMissionAudio(uint8 nSlot, uint32 nSample);	// 114DA8
 	int32 IsMissionAudioLoaded(uint8 nSlot, uint32 nSample);	// 114DE8
-	void SetChannelFrontRearPan(uint32 nChannel, uint32 nPan);	// 114E20
+	void SetChannelFRMix(uint32 nChannel, uint32 nPan);	// 114E20
 	void Terminate();	// 114E28
 	void UnloadSampleBank(uint8 nBank);	// 114E50
 	void Service();	// 114E88
 	void PreloadStreamedFile(uint8 nFile);	// 114F40
 	void StartPreloadedStreamedFile();	// 114F70, no arguments are passed
-	void SetStreamLoop(uint8 bLoop);	// 114F98
+	void SetStreamedFileLoopFlag(uint8 bLoop);	// 114F98
 	int32 StartStreamedFile(uint8 nFile, uint32 nPos);	// 114FE0
 	void StopStreamedFile();	// 115018
 	uint32 GetStreamedFilePosition();	// 115050

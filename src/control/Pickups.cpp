@@ -1026,7 +1026,7 @@ CPickups::DoMineEffects(CEntity *entity)
 void
 CPickups::RenderPickUpText()
 {
-	uint16 *strToPrint;	// not initialised in the original either (used so when the first message has a quantity above 13)
+	uint16 *strToPrint;	//! @bug no value when the first message has a quantity above 13
 	for(int16 i = 0; i < NumMessages; i++){
 
 		if(aMessages[i].money != 0){
@@ -1143,7 +1143,7 @@ CPacManPickups::Init()
 void
 CPed::CreateDeadPedMoney()
 {
-	CVector pos;	// not used, but the original has room for it
+	CVector pos;	//! GUESS: unused, inferred from the size of the frame
 
 	if(!CGame::nastyGame)
 		return;
@@ -1188,7 +1188,7 @@ void
 CPed::CreateDeadPedWeaponPickups()
 {
 	CVector pickupPos;
-	CVector unused1, unused2;	// 0x20 bytes of the stack that the code does not touch
+	CVector unused1, unused2;	//! GUESS: unused, inferred from the size of the frame
 
 	if(bInVehicle)
 		return;

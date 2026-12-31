@@ -205,7 +205,7 @@ int32 StreamRpcInit()
 
 int32 StreamCommand(uint32 command, int32 arg)
 {
-	if((command & 0xFFF00) == 0x80200){
+	if((command & 0xFFF00) == 0x80200){	//! FAKE: both branches are the same
 		gStreamBuffer.data[0] = arg;
 		sceSifCallRpc(&gStreamClient, command, 0, &gStreamBuffer, 16, &gStreamBuffer, 64, nil, nil);
 	}else{
@@ -322,7 +322,7 @@ int32 cSampleManager::IsMissionAudioLoaded(uint8 nSlot, uint32 nSample)
 {
 	return nSlot < 5 ? IsCommentLoaded(nSample, nSlot) : FALSE;
 }
-void cSampleManager::SetChannelFrontRearPan(uint32 nChannel, uint32 nPan) {}
+void cSampleManager::SetChannelFRMix(uint32 nChannel, uint32 nPan) {}
 void cSampleManager::Terminate() { SampManCommand(0xA0200, 0); }
 void cSampleManager::UnloadSampleBank(uint8 nBank) {}
 int32 IsCommentLoaded(uint32 sample, uint32 slot) { return (int8)SampManCommand(0xB0200, sample << 8 | slot); }
@@ -349,7 +349,7 @@ void cSampleManager::Service()
 
 void cSampleManager::PreloadStreamedFile(uint8 nFile) { StreamCommand(nFile | 0x90200, 0); }
 void cSampleManager::StartPreloadedStreamedFile() { StreamCommand(0x90300, 0); }
-void cSampleManager::SetStreamLoop(uint8 bLoop)
+void cSampleManager::SetStreamedFileLoopFlag(uint8 bLoop)
 {
 	if(bLoop)
 		StreamCommand(0x90500, 1);

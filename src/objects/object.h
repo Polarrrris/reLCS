@@ -70,7 +70,7 @@ class CCutsceneObject : public CObject { public:	// size 0x220
 	CVector m_vecMoved;	// 0x210, name ours: sum of the movements of the animation
 	CCutsceneObject();
 	virtual ~CCutsceneObject();
-	virtual bool unk_vt20();
+	virtual bool UpdatesInCutscene() const;
 	virtual void SetModelIndex(uint32 id);
 	virtual void ProcessControl();
 	virtual void PreRender();

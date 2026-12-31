@@ -326,7 +326,7 @@ uint8 cAudioManager::ComputeVolume(uint8 emittingVolume, float maxDistance, floa
 
 void cAudioManager::TranslateEntity(CVector *in, CVector *out)
 {
-	CVector vec, unused;	// 16 bytes of the stack are not used
+	CVector vec, unused;	//! GUESS: the second one is unused, inferred from the size of the frame
 	CMatrix mat;
 	vec = *in - TheCamera.GetPosition();
 	mat = TheCamera;
@@ -720,7 +720,7 @@ void cAudioManager::ProcessActiveQueues()
 								mix = Clamp2(newMix, mix, 10);
 								act->m_nFrontRearPan = mix;
 							}
-							SampleManager.SetChannelFrontRearPan(j, (uint8)mix);
+							SampleManager.SetChannelFRMix(j, (uint8)mix);
 						}
 					}
 					break;
@@ -785,7 +785,7 @@ void cAudioManager::ProcessActiveQueues()
 						}
 						SampleManager.SetChannelPan(k, act->m_nPan);
 						if (m_bIsSurround)
-							SampleManager.SetChannelFrontRearPan(k, act->m_nFrontRearPan);
+							SampleManager.SetChannelFRMix(k, act->m_nFrontRearPan);
 						SampleManager.StartChannel(k);
 						channelOffset++;
 						act->m_bIsBeingPlayed = TRUE;

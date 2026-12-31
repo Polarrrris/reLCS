@@ -1314,7 +1314,7 @@ void CRunningScript::LocateCollectiveCommand(int32 command, uint32 *pIp)
 	X = *(float*)ScriptParams[1];	// the & is missing in the original
 	Y = *(float*)ScriptParams[2];
 #else
-	X = GET_FLOAT_PARAM(1);	// the & is missing in the original: it reads from address 0 and up, which only the PS2 has
+	X = GET_FLOAT_PARAM(1);	//! @bug the & is missing: reads from address 0 and up, which only the PS2 has
 	Y = GET_FLOAT_PARAM(2);
 #endif
 	if(b3D){

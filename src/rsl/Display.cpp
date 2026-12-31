@@ -758,7 +758,7 @@ Log2(float x)
 {
 	int32 bits = *(int32*)&x;
 	*(int32*)&x = bits & ~0x3F800000 | 0x3F800000;
-	int32 exponent = (bits >> 23 & 0x7F) - 127;	// only 7 bits: wrong for 2.0 and more (its exponent is 128)
+	int32 exponent = (bits >> 23 & 0x7F) - 127;	//! @bug only 7 bits: wrong for 2.0 and more (its exponent is 128)
 	CVuVector powers;
 	powers.w = 1.0f;
 	powers.z = x;
@@ -1407,7 +1407,7 @@ void unk_2A1920() {}
 void
 RslCameraProjectPoint(float x, float y, float z, float *outX, float *outY, float *outW, float *outZ)	// 0x2A1928 (the tables call it Multiply4x4)
 {
-	CVuVector unused;	// the original has room for it on the stack
+	CVuVector unused;	//! GUESS: unused, inferred from the size of the frame
 	CVuVector v;
 	v.x = x;
 	v.y = y;

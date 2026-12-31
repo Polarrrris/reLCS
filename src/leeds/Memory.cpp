@@ -33,7 +33,7 @@ cMemoryManager::cMemoryManager()
 // the pools: sizes up to 16 in steps of 4, up to 64 in steps of 8, up to 256 in steps of 16
 void cMemoryManager::Init(void *memory, uint32 size, uint32 maxPoolSize)
 {
-	uint8 *start = (uint8*)MakeHeap((uint8*)memory, size, m_tree);
+	uint8 *start = (uint8*)cMemoryBlock::MakeHeap((uint8*)memory, size, m_tree);
 	m_start = start;
 	m_size = size - (start - (uint8*)memory);
 	m_end = (uint8*)((cMemoryBlock*)start)->GetNext();
@@ -79,7 +79,7 @@ uint32 cMemoryManager::GetBlockSize(void *p)
 {
 	uint32 size;
 	if(p < m_end){
-		((cMemoryBlock*)((uint8*)p - 8))->Check(m_end);
+		((cMemoryBlock*)((uint8*)p - 8))->Validate(m_end);
 		size = ((uint32*)p)[-2];
 	}else
 		size = m_pages[(uint32)(m_poolsEnd - (uint8*)p - 1) >> 10]->size;
@@ -90,14 +90,14 @@ uint32 cMemoryManager::GetUsableSize(void *p)
 {
 	uint32 size;
 	if(p < m_end){
-		((cMemoryBlock*)((uint8*)p - 8))->Check(m_end);
+		((cMemoryBlock*)((uint8*)p - 8))->Validate(m_end);
 		size = ((uint32*)p)[-2] - 8;
 	}else
 		size = m_pages[(uint32)(m_poolsEnd - (uint8*)p - 1) >> 10]->size;
 	return size;
 }
 
-cMemoryBlock *cMemoryManager::MakeHeap(uint8 *memory, uint32 size, cMemoryBlock *&tree)
+cMemoryBlock *cMemoryBlock::MakeHeap(uint8 *memory, uint32 size, cMemoryBlock *&tree)
 {
 	DebugPrintf("MakeHeap at %8x, size %i bytes\n", memory, size);
 	uint32 rest = (uintptr)(memory + 8) & 63;	// the data of a block is aligned to 64 bytes
@@ -144,7 +144,7 @@ cMemoryBlock *cMemoryBlock::FindFree(uint32 size)
 	return found;
 }
 
-cMemoryBlock *cMemoryBlock::GetLargest()
+cMemoryBlock *cMemoryBlock::FindLargest()
 {
 	cMemoryBlock *block = this;
 	while(block->notSmaller)
@@ -155,11 +155,11 @@ cMemoryBlock *cMemoryBlock::GetLargest()
 uint32 cMemoryManager::GetLargestFreeBlock()
 {
 	if(m_tree)
-		return m_tree->GetLargest()->size - 8;
+		return m_tree->FindLargest()->size - 8;
 	return 0;
 }
 
-void cMemoryBlock::InsertInTree(cMemoryBlock *&tree)
+void cMemoryBlock::AddToFreeList(cMemoryBlock *&tree)
 {
 	notSmaller = nil;
 	smaller = nil;
@@ -191,7 +191,7 @@ void cMemoryBlock::InsertInTree(cMemoryBlock *&tree)
 	}
 }
 
-void cMemoryBlock::RemoveFromTree()
+void cMemoryBlock::RemoveFromFreeList()
 {
 	cMemoryBlock *block = smaller;
 	if(block == nil){
@@ -227,7 +227,7 @@ void cMemoryBlock::RemoveFromTree()
 	}
 }
 
-void cMemoryBlock::Check(uint8 *end) {}
+void cMemoryBlock::Validate(void *end) {}
 void cMemoryManager::CheckHeap() {}
 
 void *cMemoryBlock::AllocateAligned(uint32 size, uint32 alignment, cMemoryBlock *&tree)
@@ -240,9 +240,9 @@ void *cMemoryBlock::AllocateAligned(uint32 size, uint32 alignment, cMemoryBlock 
 		Resize(rest - 8, tree);
 		return GetNext()->Allocate(size, tree);
 	}else{	// too little for a block of its own: give it to the one before
-		Check(0);
+		Validate(0);
 		cMemoryBlock *prev = GetPrev();
-		prev->Check(0);
+		prev->Validate(0);
 		prev->Resize(prev->GetDataSize() + rest, tree);
 		return prev->GetNext()->Allocate(size, tree);
 	}
@@ -250,13 +250,13 @@ void *cMemoryBlock::AllocateAligned(uint32 size, uint32 alignment, cMemoryBlock 
 
 void *cMemoryBlock::Allocate(uint32 size, cMemoryBlock *&tree)
 {
-	RemoveFromTree();
+	RemoveFromFreeList();
 	flags &= ~(MEMBLOCK_FREE | MEMBLOCK_MOVABLE);
 	GetNext()->flags &= ~MEMBLOCK_PREV_FREE;
 	if(flags & MEMBLOCK_PREV_OFFSET)
 		GetPrev()->flags &= ~MEMBLOCK_NEXT_FREE;
 	Resize(size, tree);
-	Check(0);
+	Validate(0);
 	return (uint8*)this + 8;
 }
 
@@ -274,7 +274,7 @@ void cMemoryBlock::Resize(uint32 newSize, cMemoryBlock *&tree)
 	if(rest < sizeof(cMemoryBlock))
 		return;
 	if(flags < 0)
-		RemoveFromTree();
+		RemoveFromFreeList();
 	cMemoryBlock *next = GetNext();
 	size -= rest;
 	GetNext()->size = rest;
@@ -283,9 +283,9 @@ void cMemoryBlock::Resize(uint32 newSize, cMemoryBlock *&tree)
 	GetNext()->flags = flags < 0 ? restFlags | MEMBLOCK_PREV_FREE : restFlags;
 	flags |= MEMBLOCK_NEXT_FREE;
 	next->flags = next->flags - size | MEMBLOCK_PREV_FREE;
-	GetNext()->InsertInTree(tree);
+	GetNext()->AddToFreeList(tree);
 	if(flags < 0)
-		InsertInTree(tree);
+		AddToFreeList(tree);
 }
 
 void cMemoryBlock::JoinWithNext()
@@ -300,12 +300,12 @@ void cMemoryBlock::JoinWithNext()
 		GetNext()->flags |= MEMBLOCK_PREV_FREE;
 	else
 		GetNext()->flags &= ~MEMBLOCK_PREV_FREE;
-	next->RemoveFromTree();
+	next->RemoveFromFreeList();
 }
 
 void cMemoryBlock::Free(cMemoryBlock *&tree)
 {
-	Check(0);
+	Validate(0);
 	flags = (flags | MEMBLOCK_FREE) & ~MEMBLOCK_MOVABLE;
 	if(flags >> 30 & 1)
 		JoinWithNext();
@@ -318,14 +318,14 @@ void cMemoryBlock::Free(cMemoryBlock *&tree)
 		prev->size += GetSize();
 		if(flags >> 30 & 1)
 			prev->flags |= MEMBLOCK_NEXT_FREE;
-		prev->RemoveFromTree();
-		prev->InsertInTree(tree);
-		prev->Check(0);
+		prev->RemoveFromFreeList();
+		prev->AddToFreeList(tree);
+		prev->Validate(0);
 	}else{
 		if(flags & MEMBLOCK_PREV_OFFSET)
 			GetPrev()->flags |= MEMBLOCK_NEXT_FREE;
-		InsertInTree(tree);
-		Check(0);
+		AddToFreeList(tree);
+		Validate(0);
 	}
 }
 
@@ -553,7 +553,7 @@ void cMemoryManager::Free(void *p)
 	}
 }
 
-void *cMemoryManager::Reallocate(void *p, uint32 size, bool copy)
+void *cMemoryManager::Realloc(void *p, uint32 size, bool copy)
 {
 	if(p == nil)
 		return Allocate(size);
@@ -576,8 +576,8 @@ void *cMemoryManager::Reallocate(void *p, uint32 size, bool copy)
 			block->Resize(size, m_tree);
 			if(m_clear)
 				memset(block->GetData() + size, 0, block->GetDataSize() - size);
-			block->Check(0);
-			block->GetNext()->Check(0);
+			block->Validate(0);
+			block->GetNext()->Validate(0);
 			if((int32)(block->GetDataSize() - oldSize) > 0){
 				if(m_clear)
 					memset(block->GetData() + oldSize, 0, block->GetDataSize() - oldSize);
@@ -669,7 +669,7 @@ uint32 cMemoryManager::MoveBlocks(cMemoryBlock *block, uint32 size)
 		moved.from = next->GetData();
 		moved.size = next->GetDataSize();
 		gMovedBlocks[gNumBlocksMoved++] = moved;
-		block->RemoveFromTree();
+		block->RemoveFromFreeList();
 		block->flags &= ~(MEMBLOCK_FREE | MEMBLOCK_MOVABLE);
 		next->flags &= ~MEMBLOCK_PREV_FREE;
 		if(block->flags & MEMBLOCK_PREV_OFFSET)

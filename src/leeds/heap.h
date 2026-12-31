@@ -23,10 +23,11 @@ class cMemoryBlock { public:
 	int32 flags;
 	struct tTreeLinks { cMemoryBlock *smaller, *notSmaller, **parent; };
 	cMemoryBlock *smaller, *notSmaller, **parent;	// 0x8, only in free blocks
-	void Check(uint8 *end);	// 0x14F920
-	void InsertInTree(cMemoryBlock *&tree);	// 0x14F7B8
-	void RemoveFromTree();		// 0x14F828
-	cMemoryBlock *GetLargest();	// 0x14F758
+	static cMemoryBlock *MakeHeap(uint8 *memory, uint32 size, cMemoryBlock *&tree);	// 0x14F600
+	void Validate(void *end);	// 0x14F920
+	void AddToFreeList(cMemoryBlock *&tree);	// 0x14F7B8
+	void RemoveFromFreeList();		// 0x14F828
+	cMemoryBlock *FindLargest();	// 0x14F758
 	cMemoryBlock *FindFree(uint32 size);	// 0x14F6D0
 	void *AllocateAligned(uint32 size, uint32 alignment, cMemoryBlock *&tree);
 	void *Allocate(uint32 size, cMemoryBlock *&tree);
@@ -40,7 +41,7 @@ class cMemoryBlock { public:
 	uint32 GetSize() { return size; }
 };
 class cMemoryManager;
-struct cMemoryPool { uint32 size; void **free; uint32 total;	// blocks of one small size, names ours
+struct cMemoryPool { uint32 size; void **free; uint32 total;	// blocks of one small size
 	void *Allocate(cMemoryManager *manager) { void **p = free; if(p){ free = (void**)*p; return p; } return Grow(manager); }
 	void *Grow(cMemoryManager *manager); };	// 0x2BB238
 }
@@ -61,10 +62,9 @@ namespace base { class cMemoryManager { public:
 	cMemoryManager();	// 0x14F3A0
 	void *Allocate(uint32 size);
 	void Free(void *p);
-	uint32 GetLargestFreeBlock();	// 0x14F788, name ours (the table calls it CStreaming::_MoveMemory, which is 0x1916A8)
-	uint32 GetFreeMemory();		// 0x14FE30, name ours (the table calls it lglIsRenderQueueBound)
-	void Init(void *memory, uint32 size, uint32 maxPoolSize);	// 0x14F3C8, name ours (the table calls it inflateInit_)
-	static cMemoryBlock *MakeHeap(uint8 *memory, uint32 size, cMemoryBlock *&tree);	// 0x14F600
+	uint32 GetLargestFreeBlock();	// 0x14F788 (the table calls it CStreaming::_MoveMemory, which is 0x1916A8)
+	uint32 GetFreeMemory();		// 0x14FE30 (the table calls it lglIsRenderQueueBound)
+	void Init(void *memory, uint32 size, uint32 maxPoolSize);	// 0x14F3C8 (the table calls it inflateInit_)
 	uint32 GetUsableSize(void *p);	// 0x14F598
 	typedef void *(*tFailureHandler)(cMemoryManager *manager, uint32 size);
 	void SetFailureHandler(tFailureHandler handler);	// 0x150998 (the table calls it GetTexture), nil: DefaultFailureHandler
@@ -80,7 +80,7 @@ namespace base { class cMemoryManager { public:
 	void *AllocateFromHeap(uint32 size);	// 0x150530
 	void *AllocateFromHeapAligned(uint32 size, uint32 alignment);	// 0x150660
 	void *AllocateAligned(uint32 size, uint32 alignment);	// 0x1505D8
-	void *Reallocate(void *p, uint32 size, bool copy);	// 0x1507B8 (the table calls it cStringT<char>::Reserve)
+	void *Realloc(void *p, uint32 size, bool copy);	// 0x1507B8
 	uint32 MoveBlocks(cMemoryBlock *block, uint32 size);	// 0x150AF0
 	void DefragmentAll();		// 0x150D30
 	uint32 GetBlockSize(void *p);	// 0x14F538, name ours

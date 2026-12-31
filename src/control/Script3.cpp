@@ -1145,7 +1145,8 @@ int8 CRunningScript::ProcessCommands600To699(int32 command)
 	{
 		CollectParameters(&m_nIp, 4);
 		int32 model = ScriptParams[0] >= 0 ? ScriptParams[0] : CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
-		do{ }while(0);	// inferred: the original has a barrier for the first cse pass here, as an empty statement macro (debug output of another build) leaves it
+		//! GUESS: an empty macro (debug output of another build?): the original has a barrier for the first cse pass here
+		do{ }while(0);
 		CObject *pObject = new CObject(model, false);
 		pObject->ObjectCreatedBy = MISSION_OBJECT;
 		x = GET_FLOAT_PARAM(1);
@@ -1474,7 +1475,7 @@ int8 CRunningScript::ProcessCommands700To799(int32 command)
 		x = GET_FLOAT_PARAM(1);
 		y = GET_FLOAT_PARAM(2);
 		z = GET_FLOAT_PARAM(3);
-		float level;	// not set if z is given, the original uses it all the same
+		float level;	//! @bug not set if z is given, but used all the same
 		if(z <= MAP_Z_LOW_LIMIT)
 			CWaterLevel::GetWaterLevel(x, y, z, &level, false);
 		z = level;

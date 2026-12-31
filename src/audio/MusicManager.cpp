@@ -127,7 +127,7 @@ uint8 cMusicManager::Initialise()
 {
 	if(!m_bIsInitialised){
 		base::Random();
-		cMusicStreamer::Initialise();
+		cMusicStreamer::Init();
 		for(uint8 i = 0; i < TOTAL_STREAMED_SOUNDS; i++){
 			bool8 isRadio = i < NUM_RADIOS;
 			uint32 random = CGeneral::GetRandomNumberInRange(0, 0xFFFF) << 10;
@@ -180,7 +180,7 @@ void cMusicManager::Terminate()
 {
 	if(m_bIsInitialised){
 		if(cMusicStreamer::IsFilePlaying())
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 		m_bIsInitialised = FALSE;
 	}
 }
@@ -278,7 +278,7 @@ void cMusicManager::ChangeMusicMode(uint8 mode)
 			}
 		}
 		while(cMusicStreamer::IsFilePlaying()){
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 			DelayThread(1000);
 		}
 		m_nMusicMode = m_nUpcomingMusicMode;
@@ -360,7 +360,7 @@ void cMusicManager::Service()
 						m_aTracks[m_nPlayingTrack].m_nLastPosCheckTimer = 0;
 						bRadioStatsRecorded = TRUE;
 					}
-					cMusicStreamer::StopFile(false);
+					cMusicStreamer::StopPlayFile(false);
 				}else{
 					bRadioStatsRecorded = FALSE;
 					m_nMusicMode = m_nMusicModeToBeSet;
@@ -393,7 +393,7 @@ void cMusicManager::ServiceFrontEndMode()
 {
 	static bool8 bRadioStatsRecorded = FALSE;	// 3D07A1
 	if(m_bAnnouncementInProgress){
-		cMusicStreamer::StopFile(false);
+		cMusicStreamer::StopPlayFile(false);
 		m_nAnnouncementPos = SampleManager.GetStreamedFilePosition();
 		if(cMusicStreamer::IsFilePlaying()){
 			UpdateTrackTimers();
@@ -430,7 +430,7 @@ void cMusicManager::ServiceFrontEndMode()
 				bRadioStatsRecorded = TRUE;
 			}
 			cMusicStreamer::SetVolumeAndPan(0, 63, 30, FALSE);
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 		}else{
 			bRadioStatsRecorded = FALSE;
 			if(cMusicStreamer::IsFilePlaying() || m_nNextTrack == NO_TRACK){
@@ -440,7 +440,7 @@ void cMusicManager::ServiceFrontEndMode()
 			}else{
 				uint32 trackStartPos = m_nNextTrack < STREAMED_SOUND_RADIO_POLICE ? GetTrackStartPos(m_nNextTrack) : 0;
 				if(m_nNextTrack != NO_TRACK){
-					SampleManager.SetStreamLoop(m_nNextLoopFlag != FALSE);
+					SampleManager.SetStreamedFileLoopFlag(m_nNextLoopFlag != FALSE);
 					cMusicStreamer::PlayFile(unk_4, m_nNextTrack, trackStartPos, false, 1);
 					m_nVolumeLatency = 3;
 					bool effect = FALSE;
@@ -668,7 +668,7 @@ void cMusicManager::ServiceGameMode()
 		}
 	}else{
 		if(m_bAnnouncementInProgress){
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 			if(cMusicStreamer::IsFilePlaying()){
 				UpdateTrackTimers();
 				return;
@@ -841,13 +841,13 @@ bool cMusicManager::ServiceAnnouncement(uint32 pos)
 			m_aTracks[m_nPlayingTrack].m_nLastPosCheckTimer = 0;
 			g_bAnnouncementReadPosAlready = TRUE;
 		}
-		cMusicStreamer::StopFile(false);
+		cMusicStreamer::StopPlayFile(false);
 		unk_39C = TRUE;
 	}else{
 		g_bAnnouncementReadPosAlready = FALSE;
 		m_nNextTrack = m_nAnnouncement;
 		m_nPlayingTrack = NO_TRACK;
-		SampleManager.SetStreamLoop(FALSE);
+		SampleManager.SetStreamedFileLoopFlag(FALSE);
 		if(m_nAnnouncementPos != 0){
 			pos = m_nAnnouncementPos;
 			m_nAnnouncementPos = 0;
@@ -875,7 +875,7 @@ void cMusicManager::ServiceTrack(CVehicle *veh, CPed *ped)
 				bRadioStatsRecorded = TRUE;
 			}
 			cMusicStreamer::SetVolumeAndPan(0, 63, 30, FALSE);
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 		}
 		return;
 	}
@@ -903,7 +903,7 @@ void cMusicManager::ServiceTrack(CVehicle *veh, CPed *ped)
 				debug("m_nPlayingTrack == NO_TRACK, yet track playing - tidying up\n");
 			cMusicStreamer::SetVolumeAndPan(0, 63, 30, FALSE);
 			if(cMusicStreamer::IsFilePlaying())
-				cMusicStreamer::StopFile(false);
+				cMusicStreamer::StopPlayFile(false);
 		}else{
 			bRadioStatsRecorded2 = FALSE;
 			if(cMusicStreamer::IsFilePlaying()){
@@ -919,7 +919,7 @@ void cMusicManager::ServiceTrack(CVehicle *veh, CPed *ped)
 			}else{
 				uint32 pos = GetTrackStartPos(m_nNextTrack);
 				if(m_nNextTrack != NO_TRACK){
-					SampleManager.SetStreamLoop(TRUE);
+					SampleManager.SetStreamedFileLoopFlag(TRUE);
 					cMusicStreamer::PlayFile(unk_4, m_nNextTrack, pos, false, 1);
 					if(m_nFrontendTrack >= STREAMED_SOUND_CITY_AMBIENT && m_nFrontendTrack <= 22){
 						ComputeAmbienceVol(TRUE, volume);
@@ -1038,7 +1038,7 @@ void cMusicManager::PreloadCutSceneMusic(uint8 track)
 	if(m_bIsInitialised && !m_bDisabled && track < TOTAL_STREAMED_SOUNDS && m_nMusicMode == MUSICMODE_CUTSCENE){
 		AudioManager.ResetPoliceRadio();
 		while(cMusicStreamer::IsFilePlaying()){
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 			DelayThread(1000);
 		}
 		cMusicStreamer::PlayFile(unk_4, track, 0, true, 1);
@@ -1068,7 +1068,7 @@ void cMusicManager::StopCutSceneMusic()
 	DebugPrintf("***StopCutSceneMusic\n");
 	if(m_bIsInitialised && !m_bDisabled && m_nMusicMode == MUSICMODE_CUTSCENE){
 		while(cMusicStreamer::IsFilePlaying()){
-			cMusicStreamer::StopFile(false);
+			cMusicStreamer::StopPlayFile(false);
 			DelayThread(1000);
 		}
 		m_nPlayingTrack = NO_TRACK;
@@ -1081,7 +1081,7 @@ void cMusicManager::PlayFrontEndTrack(uint8 track, uint8 loopFlag, uint8 unk)
 	if(cUserTracks::Instance()->IsActive()){
 		if(unk){
 			if(cMusicStreamer::IsFilePlaying())
-				cMusicStreamer::StopFile(false);
+				cMusicStreamer::StopPlayFile(false);
 			cUserTracks::Instance()->SetActive(false);
 			unk_394 = TRUE;
 		}else{
@@ -1415,9 +1415,9 @@ void cMusicManager::DisplayRadioStationName()
 
 }
 
-void cMusicStreamer::Initialise() {}
+void cMusicStreamer::Init() {}
 bool cMusicStreamer::IsFilePlaying() { return SampleManager.IsStreamPlaying() != 0; }
-void cMusicStreamer::StopFile(bool unk) { SampleManager.StopStreamedFile(); }
+void cMusicStreamer::StopPlayFile(bool unk) { SampleManager.StopStreamedFile(); }
 void cMusicStreamer::SetVolumeAndPan(uint8 volume, uint8 pan, uint8 unk, uint8 effect) { SampleManager.SetStreamedVolumeAndPan(volume, pan, unk, effect); }
 void cMusicStreamer::PlayFile(uint8 &unk1, int32 file, uint32 pos, bool preload, int32 unk2)
 {

@@ -294,7 +294,7 @@ void CPhysical::ApplyTurnForce(float jx, float jy, float jz, float px, float py,
 
 void CPhysical::ApplyMoveSpeed()
 {
-	if(bIsFrozen || GetMoveSpeed() != GetMoveSpeed()){	// true for a speed that is not a number; the compiler dropped the compare, its jump is left
+	if(bIsFrozen || GetMoveSpeed() != GetMoveSpeed()){	//! MAYBE: probably a test for NaN; the compiler dropped the comparison, its jump is left
 		m_vecMoveSpeed.x = m_vecMoveSpeed.y = m_vecMoveSpeed.z = 0.0f;
 	}else{
 		px += m_vecMoveSpeed.x * CTimer::GetTimeStep();
@@ -1055,7 +1055,7 @@ bool CPhysical::ApplyCollision(CPhysical *B, CColPoint &colpoint, float &impulse
 					forceB.z *= 0.3f;
 				if(B->IsPlayerStatus())
 					pointposB *= 0.8f;
-				if(CWorld::bNoMoreCollisionTorque){	// applied to A in the original too, not to B
+				if(CWorld::bNoMoreCollisionTorque){	//! @bug applied to A, not to B
 					speedVecB = forceB * -0.3f;
 					A->ApplyFrictionMoveForce(speedVecB);
 					A->ApplyFrictionTurnForce(speedVecB, pointposB);
@@ -1117,7 +1117,7 @@ bool CPhysical::ApplyCollisionAlt(CEntity *B, CColPoint &colpoint, float &impuls
 
 			if(elasticityType == 1 && !bHasContacted && Abs(m_vecMoveSpeed.x) < minspeed && Abs(m_vecMoveSpeed.y) < minspeed && Abs(m_vecMoveSpeed.z) < 2.0f * minspeed)
 				impulse = -0.98f * normalSpeed * mass;
-			// no else here in the original either: the value above is always overwritten
+			//! @bug an else is missing: the value above is always overwritten
 			if(elasticityType == 3 && Abs(m_vecMoveSpeed.x) < minspeed && Abs(m_vecMoveSpeed.y) < minspeed && Abs(m_vecMoveSpeed.z) < 2.0f * minspeed)
 				impulse = -0.8f * normalSpeed * mass;
 			else if(elasticityType == 2 && Abs(m_vecMoveSpeed.x) < minspeed && Abs(m_vecMoveSpeed.y) < minspeed && Abs(m_vecMoveSpeed.z) < 2.0f * minspeed)
@@ -1277,7 +1277,7 @@ bool CPhysical::ApplyFriction(CPhysical *B, float adhesiveLimit, CColPoint &colp
 			adhesiveLimit *= CTimer::GetTimeStep();
 			if(impulseA < -adhesiveLimit)
 				impulseA = -adhesiveLimit;
-			if(impulseA < -adhesiveLimit)	// written twice in the original too; the second one was meant for impulseB
+			if(impulseA < -adhesiveLimit)	//! @bug written twice, the second one was meant for impulseB
 				impulseA = -adhesiveLimit;
 			CVector frictionA = frictionDir * impulseA;
 			CVector frictionB = frictionDir * impulseB;
@@ -1513,7 +1513,7 @@ bool CPhysical::ProcessCollisionSectorList(CPtrList *lists)
 					if(!A->unk_144){
 						skipCollision = true;
 						A->bSkipLineCol = true;
-						Aobj->m_pCollidingEntity = A;	// A, not B, in the original too
+						Aobj->m_pCollidingEntity = A;	//! @bug A, should be B
 					}
 				}else if(B->IsObject() && !A->IsBuilding()){
 					if(!B->unk_144){
@@ -1738,7 +1738,8 @@ bool CPhysical::ProcessCollisionSectorList(CPtrList *lists)
 					}else if(A->IsObject() && A->bUsesCollision && B->IsVehicle()){
 						if(Aobj->m_nCollisionDamageEffect && maxImpulseB > 20.0f)
 							Aobj->ObjectDamage(maxImpulseB, 0);
-						else if(Bobj->m_nCollisionDamageEffect >= DAMAGE_EFFECT_SMASH_COMPLETELY){	// Bobj, not Aobj, in the original too
+						//! @bug Bobj, should be Aobj
+						else if(Bobj->m_nCollisionDamageEffect >= DAMAGE_EFFECT_SMASH_COMPLETELY){
 							CMatrix inv;
 							CVector size = CModelInfo::GetModelInfo(A->GetModelIndex())->GetColModel()->boundingBox.max - CModelInfo::GetModelInfo(A->GetModelIndex())->GetColModel()->boundingBox.min;
 							size = A->GetMatrix() * size;
@@ -1975,7 +1976,7 @@ bool CPhysical::ProcessCollisionSectorList_SimpleCar(CSector *sector)
 				continue;
 
 			B->m_scanCode = CWorld::GetCurrentScanCode();
-			A->ProcessEntityCollision(B, colpoints);	// called twice in the original too
+			A->ProcessEntityCollision(B, colpoints);	//! @bug probably: called twice
 			int32 numCollisions = A->ProcessEntityCollision(B, colpoints);
 			if(numCollisions <= 0)
 				continue;

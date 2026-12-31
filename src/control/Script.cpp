@@ -391,7 +391,8 @@ void CUpsideDownCarCheck::UpdateTimers()
 void CUpsideDownCarCheck::AddCarToCheck(int32 id)
 {
 	uint16 index;
-	for(index = 0; index < MAX_UPSIDEDOWN_CAR_CHECKS; )	// the original has this loop without a body, probably a check of the debug build
+	//! GUESS: a loop without a body, probably a check of the debug version
+	for(index = 0; index < MAX_UPSIDEDOWN_CAR_CHECKS; )
 		index++;
 	index = 0;
 	while(index < MAX_UPSIDEDOWN_CAR_CHECKS && m_sCars[index].m_nVehicleIndex >= 0)
@@ -1414,7 +1415,7 @@ int8 CRunningScript::ProcessCommands0To99(int32 command)
 	case COMMAND_START_NEW_SCRIPT:
 	{
 		CollectParameters(&m_nIp, 1);
-		int32 ip;	// never set: the original does not handle mission script labels here
+		int32 ip;	//! @bug never set for a label of a mission script (below 0)
 		if(ScriptParams[0] >= 0)
 			ip = ScriptParams[0];
 		CRunningScript *pNew = CTheScripts::StartNewScript(ip);
@@ -2686,7 +2687,8 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 4);
 		int32 mi = ScriptParams[0] >= 0 ? ScriptParams[0] : CTheScripts::UsedObjectArray[-ScriptParams[0]].index;
-		do{ }while(0);	// inferred: the original has a barrier for the first cse pass here, as an empty statement macro (debug output of another build) leaves it
+		//! GUESS: an empty macro (debug output of another build?): the original has a barrier for the first cse pass here
+		do{ }while(0);
 		CObject *pObject = new CObject(mi, false);
 		pObject->ObjectCreatedBy = MISSION_OBJECT;
 		x = GET_FLOAT_PARAM(1);

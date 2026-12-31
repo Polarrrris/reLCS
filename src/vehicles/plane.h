@@ -38,7 +38,7 @@ class CPlane : public CVehicle { public:	// size 0x370
 	virtual void Render();
 	virtual void FlagToDestroyWhenNextProcessed() { bRemoveFromWorld = true; }
 	static void RenderAllRemaning();
-	static void SetData(CPlaneData *data);	// 0x261BB8, name ours
+	static void Init(CPlaneData *data);	// 0x261BB8
 	static void InitPlanes();
 	static void UpdatePlanes();
 	static bool TestRocketCollision(CVector *rocketPos);

@@ -798,6 +798,7 @@ void
 CAutomobile::ProcessOpenDoor(uint32 component, uint32 anim, float time)
 {
 	eDoors door;
+	//! MAYBE: probably a macro in the original, it is written out for every animation here
 	float openStart, openEnd, closeStart, closeEnd, openDuration, closeDuration, ratio;
 
 	// both rear doors of a van move together
@@ -2701,7 +2702,7 @@ CAutomobile::ProcessControl()
 			float distSq = camDist.MagnitudeSqr();
 			if (distSq < SQR(20.0f) && Abs(m_fPropellerRotation - m_aWheelRotation[1]) > DEGTORAD(30.0f)) {
 				CMatrix mat;
-				CMatrix unused;
+				CMatrix unused;	//! GUESS: unused, inferred from the size of the frame
 				mat.Attach(RslNodeGetMatrix(m_aCarNodes[CAR_BONNET]));
 				CVector blade = mat.GetRight();
 				blade = Multiply3x3(GetMatrix(), blade);
@@ -2949,7 +2950,7 @@ CAutomobile::ProcessControl()
 
 	// Turn the wheels
 	CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(GetModelIndex());
-	CVector unused[4];
+	CVector unused[4];	//! GUESS: unused, inferred from the size of the frame
 	CVector contactSpeeds[4];
 	CVector contactPoints[4];
 	float s = Sin(m_fSteerAngle);
@@ -3666,6 +3667,7 @@ CAutomobile::PreRender()
 				// reversing
 				intensity += 0.4f;
 				size += 0.3f;
+				//! @bug probably: LODDistMultiplier is missing (in front of the car)
 				if(Damage.GetLightStatus(VEHLIGHT_REAR_LEFT) == LIGHT_STATUS_OK)
 					CCoronas::RegisterCorona((uintptr)this + 14, 128*intensity, 128*intensity, 128*intensity, 255,
 						lightL, size, 50.0f*TheCamera.LODDistMultiplier,
@@ -4959,7 +4961,7 @@ CAutomobile::ScanForCrimes()
 	if(FindPlayerVehicle() && FindPlayerVehicle()->IsCar())
 		if(FindPlayerVehicle()->IsAlarmOn()){
 			// if player's alarm is on, increase wanted level
-			CVector unused, dist;
+			CVector unused, dist;	//! GUESS: unused: inferred from the size of the frame
 			dist = FindPlayerVehicle()->GetPosition() - GetPosition();
 			if(dist.MagnitudeSqr() < sq(20.0f))
 				CWorld::Players[CWorld::PlayerInFocus].m_pPed->SetWantedLevelNoDrop(1);

@@ -700,7 +700,7 @@ void CWorld::Process()
 			if(e->bRemoveFromWorld == true)
 				RemoveEntityInsteadOfProcessingIt(e);
 			else{
-				if(!CCutsceneMgr::IsCutsceneProcessing() || e->unk_vt20())
+				if(!CCutsceneMgr::IsCutsceneProcessing() || e->UpdatesInCutscene())
 					e->ProcessControl();
 				if(e->GetIsStatic())
 					e->RemoveFromMovingList();
@@ -1188,7 +1188,7 @@ void CWorld::FindObjectsIntersectingCubeSectorList(CPtrList &list, const CVector
 		node = node->next;
 		if(e->m_scanCode != GetCurrentScanCode()){
 			e->m_scanCode = GetCurrentScanCode();
-			CVector unused;
+			CVector unused;	//! GUESS: unused, inferred from the size of the frame
 			float radius = e->GetBoundRadius();
 			const CVector &pos = e->GetPosition();
 			if(pos.x + radius >= start.x && pos.x - radius <= end.x &&
@@ -1291,7 +1291,7 @@ void CWorld::FindMissionEntitiesIntersectingCubeSectorList(CPtrList &list, const
 		node = node->next;
 		if(e->m_scanCode != GetCurrentScanCode()){
 			e->m_scanCode = GetCurrentScanCode();
-			CVector unused;
+			CVector unused;	//! GUESS: unused, inferred from the size of the frame
 			bool isMissionEntity = false;
 			if(isVehicleList){
 				if(((CVehicle*)e)->VehicleCreatedBy == MISSION_VEHICLE)

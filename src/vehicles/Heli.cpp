@@ -616,7 +616,7 @@ CHeli::PreRenderAlways()
 				CCoronas::FLARE_HEADLIGHTS, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
 	}
 
-	CVector back, unused;
+	CVector back, unused;	//! GUESS: unused: inferred from the size of the frame
 	back = GetMatrix() * CVector(0.0f, -9.0f, 0.0f);
 	if(CTimer::GetTimeInMilliseconds() & 0x100)
 		CCoronas::RegisterCorona((uintptr)this + 2, 255, 0, 0, 255,

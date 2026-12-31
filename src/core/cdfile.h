@@ -7,7 +7,7 @@ struct cUmdRequest;
 cUmdFile *UmdOpen(const char *name);		// 0x2E5D18, nil: not there
 void UmdClose(cUmdFile *file);			// 0x2E5D38
 int32 UmdSeek(cUmdFile *file, int32 offset, int32 origin);	// 0x2E5D58
-int32 UmdGetSize(cUmdFile *file);		// 0x2E5D78
+int32 UmdLength(cUmdFile *file);		// 0x2E5D78
 int32 UmdRead(cUmdFile *file, void *buffer, uint32 size);	// 0x2E5DA0 (the table calls it UmdLength): waits
 void UmdCancel(cUmdRequest *request);		// 0x2E5E68, empty
 int32 UmdWait(cUmdRequest *request, int32 *result);	// 0x2E5E70: the size of the last read, does not wait

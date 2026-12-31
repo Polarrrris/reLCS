@@ -235,7 +235,8 @@ SendReflection(uint32 data, cLightingStage *stage)
 	else
 		SetTextureFunction(context, 1);
 	SetGSRegister(GS_CLAMP_2, 0);
-	SetGSRegister(0x17, 0x60);	// as in the original: TEX2_2; 0x60 is a value for TEX1_2 (0x15), smooth textures
+	//! @bug probably: register 0x17 is TEX2_2; 0x60 is a value for TEX1_2 (0x15), smooth textures
+	SetGSRegister(0x17, 0x60);
 	if(stage->m_flags & 2)
 		SetTextureInMemory(context, stage->m_format, context << (stage->m_logWidth - 6), stage->m_logWidth,
 			stage->m_logHeight, false, stage->m_address);

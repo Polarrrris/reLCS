@@ -2,7 +2,7 @@
 
 GTA: Liberty City Stories, decompiled from the PlayStation 2 version to C++, running natively on Linux (x86-64 and ARM64) and Windows with a Vulkan renderer.
 
-This is a decompilation of the original executable, not a modification of reVC or of the earlier reLCS projects. The code was written from the machine code of the American version (SLUS-21423) and compared with it: **4,012 of 4,779 functions compile to the same instructions as the original** (289,990 of 582,411 instructions). The others were written from the same machine code, but still differ in their instructions. Names of functions and variables that the executable doesn't contain follow reVC where the game has the same thing.
+This is a decompilation of the original executable, not a modification of reVC or of the earlier reLCS projects. The code was written from the machine code of the American version (SLUS-21423) and compared with it: **4,012 of 4,779 functions compile to the same instructions as the original** (289,990 of 582,411 instructions). The others were written from the same machine code, but still differ in their instructions. The executable has no list of names. Most names of functions come from the Android version of the same game, which still has them; others come from reVC and public libraries, and about one in eight is ours. [tools/names.csv](tools/names.csv) says which is which. Names of variables follow reVC where the game has the same thing.
 
 - **Vulkan** through [librw](https://github.com/aap/librw), with the Vulkan backend of [librw-vulkan](https://github.com/Polarrrris/librw-vulkan)
 - **The game at its original 30 Hz, the picture at the rate of the screen**: camera, people, vehicles and moving parts are interpolated
@@ -92,6 +92,17 @@ The menu has two pages for the picture, both in Display. "Graphics": the shape o
 | `vendor/` | librw and glslang |
 
 `package/` builds the downloads. `cmake/game_files.txt` lists the decompiled files; the others were written for this port. Addresses in comments are those of the original executable.
+
+Most functions give the same instructions as the original, but the same instructions can come from different source. Where the source is in doubt, a mark says how much:
+
+| Mark | Meaning |
+|---|---|
+| `//! FAKE:` | not natural, only there to get the same instructions; the original surely or probably looked different |
+| `//! GUESS:` | something certainly stood here, but what it was is guessed |
+| `//! MAYBE:` | plausible, but not proved, for example a small helper function of ours |
+| `//! @bug` | a mistake of the original game, kept as it is ("probably" where that is not certain) |
+
+"name ours" in a comment means that only the name is not known.
 
 ## Origin and credits
 

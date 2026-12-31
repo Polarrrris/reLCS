@@ -360,7 +360,7 @@ void CCam::LookBehind()
 void CCam::LookLeft()
 {
 	float Dist, TargetOrientation;
-	CVector unused1, unused2;
+	CVector unused1, unused2;	//! GUESS: unused, inferred from the size of the frame
 	CColPoint colPoint;
 
 	if((Mode == MODE_CAM_ON_A_STRING || Mode == MODE_BEHINDBOAT || Mode == MODE_BEHINDCAR) && CamTargetEntity->IsVehicle()){
@@ -1051,7 +1051,7 @@ void CCam::Process_Fixed(const CVector &cameraTarget, float, float, float)
 // 27cb58
 void CCam::Process_FlyBy(const CVector &, float, float, float)
 {
-	CVector Left, unused;
+	CVector Left, unused;	//! GUESS: unused: inferred from the size of the frame
 	float UpAngle = 0.0f;
 	static float FirstFOVValue = 0.0f;
 	static uint32 ArrayMarkerSource;
@@ -1503,7 +1503,7 @@ bool CCam::Process_WheelCam(const CVector &, float, float, float)
 // 27f698
 bool CCam::ProcessArrestCamOne()
 {
-	CVector CamSource, TargetPos, unused1, unused2, unused3, unused4, unused5, unused6;
+	CVector CamSource, TargetPos, unused1, unused2, unused3, unused4, unused5, unused6;	//! GUESS: unused1, unused2, unused3, unused4, unused5, unused6: inferred from the size of the frame
 	bool foundPos = false;
 	CPed *cop = nil;
 	int ArrestModes[5] = { -1, -1, -1, -1, -1 };
@@ -1811,7 +1811,7 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 			Beta = player->m_fRotationCur - HALFPI + BetaOffset;
 	}
 
-	CVector unused1;
+	CVector unused1;	//! GUESS: unused, inferred from the size of the frame
 	CVector TargetCoors = cameraTarget;
 	CVector unused2(0.0f, 0.0f, 0.0f);
 	float HeightDiff = cameraTarget.z;
@@ -1853,7 +1853,7 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 			TargetAlpha *= Cos(BetaOffset);
 		else{
 			CVector ToSource = TargetCoors - Source;
-			CVector unused3, unused4, unused5, unused6;
+			CVector unused3, unused4, unused5, unused6;	//! GUESS: unused, inferred from the size of the frame
 			float Dist = ToTarget.Magnitude();
 			float ratio = Min(ToSource.Magnitude(), gAimCamData[melee].distBase) + Dist;
 			ratio /= Dist;
@@ -1975,7 +1975,7 @@ void CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 	ClampSourceInArea();
 	FixSourceAboveWaterLevel(cameraTarget);
 	ShrinkCamUntilItFits(0.1f);
-	CVector unused4;
+	CVector unused4;	//! GUESS: unused, inferred from the size of the frame
 	Front = TargetCoors - Source;
 	GetVectorsReadyForRsl();
 	MakePedsCloseToCamVanish();
@@ -3182,7 +3182,7 @@ bool CCam::GetLookFromLampPostPos(CEntity *target, CPed *cop, CVector &targetCoo
 // 298ab8
 void CCam::Process_Circle(const CVector &cameraTarget, float, float, float)
 {
-	CVector unused;	// only seen in the frame size
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	FOV = DEFAULT_FOV;
 
 	Front = CVector(Cos(0.7f) * Sin((CTimer::GetTimeInMilliseconds() & 0xFFF) * (TWOPI / 0x1000)),
@@ -3209,7 +3209,7 @@ void CCam::ShrinkCamUntilItFits(float minNear)
 		float nearClip = RslCameraGetNearClipPlane(Scene.camera);
 		if(nearClip < minNear)
 			break;
-		// the offset is copied once more through its RslV3 part (seen in the frame), how it was written is not known
+		//! GUESS: the offset is copied once more through its RslV3 part (seen in the frame), how it was written is not known
 		if(!CWorld::TestSphereAgainstWorld(Source + (const RslV3&)(nearClip * Front), (nearClip * t) * CamSphereRadiusMult, CamTargetEntity, true, false, false, false, false, false, false, false))
 			break;
 		RslCameraSetNearClipPlane(Scene.camera, nearClip * 0.75f);

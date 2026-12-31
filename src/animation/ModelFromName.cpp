@@ -8,7 +8,7 @@ CBaseModelInfo *
 GetModelFromName(const char *name)
 {
 	//! GUESS: 16 bytes of the stack are not used; type and purpose are not known
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	uint32 key = CKeyGen::GetUppercaseKey(name);
 	if(key == CKeyGen::GetUppercaseKey("cstoni_a")){
 		for(int32 i = 0; *CSnames[i] != '\0'; i++){

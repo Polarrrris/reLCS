@@ -85,14 +85,14 @@ WaterBlock::WaterBlock(uint32 numX, uint32 numY, uint32 maxInstances, bool lit)
 	m_apInside = new cMatrixState*[maxInstances];
 	m_apClipped = new cMatrixState*[maxInstances];
 	m_nMaxInstances = maxInstances;
-	SetAlphaRef(255);
+	SetAlphaValue(255);
 	SetColour(0xFFFFFFFF);
 }
 
-void WaterBlock::BeginVertices() {}
+void WaterBlock::Open() {}
 
 // The grid is one strip: numX - 1 rows of numY pairs with two more vertices between them
-void WaterBlock::SelectVertex(uint32 x, uint32 y)
+void WaterBlock::SetVertex(uint32 x, uint32 y)
 {
 	// Both buffers have the same layout, so get the vertex indices from the first one.
 	if(x == 0){
@@ -155,7 +155,7 @@ void WaterBlock::SetNormal(float x, float y, float z)
 }
 
 // the pair between two rows: the last vertex of one and the first of the next
-void WaterBlock::EndVertices()
+void WaterBlock::Close()
 {
 	tWaterVertexPair *positions = m_apPositions[m_nCurrent] + m_nNumY;
 	tWaterVertexPair *uvs = m_apUVs[m_nCurrent] + m_nNumY;
@@ -252,18 +252,18 @@ void WaterBlock::SetColour(uint32 colour)
 	m_nColour = colour;
 }
 
-void WaterBlock::SetAlphaRef(uint8 value)
+void WaterBlock::SetAlphaValue(uint8 value)
 {
 	m_nAlphaRef = value;
 }
 
-void WaterBlock::SetAmbient(uint32 colour)
+void WaterBlock::SetEnvMapColour(uint32 colour)
 {
 	if(m_pFade)
 		m_pFade->SetColour((int32)colour << 24 >> 24, (int32)colour << 16 >> 24, (int32)colour << 8 >> 24);
 }
 
-void WaterBlock::SetLight(float a, float b, float c)
+void WaterBlock::SetEnvMapFade(float a, float b, float c)
 {
 	if(m_pFade){
 		m_pFade->SetRange(b, a, c, 0.0f);
@@ -271,7 +271,7 @@ void WaterBlock::SetLight(float a, float b, float c)
 	}
 }
 
-void WaterBlock::SetEnvironment(const CVuVector &right, const CVuVector &up)
+void WaterBlock::SetEnvMapUVVectors(const CVuVector &right, const CVuVector &up)
 {
 	if(m_pLighting)
 		m_pLighting->SetVectors(right, up);

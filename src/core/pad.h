@@ -56,7 +56,7 @@ class CPad { public:	// 0xBC
 	bool GetRightShoulder1JustDown() { return NewState.RightShoulder1 && !OldState.RightShoulder1; }
 	bool GuiUp();		// 172650, name ours
 	bool GetCross(); bool GetTriangle(); bool GetTriangleJustUp(); bool GetCrossJustDown();	// 1726d0..172710, names ours
-	bool GetDPadDownJustDown(); bool GetDPadLeftJustDown(); bool GetDPadLeftJustUp(); bool GetDPadRightJustDown_(); bool GetDPadRightJustUp();	// 172b30..172c30
+	bool DPadDownJustDown(); bool DPadLeftJustDown(); bool DPadLeftJustUp(); bool DPadRightJustDown(); bool DPadRightJustUp();	// 172b30..172c30
 	bool CycleCameraModeJustDown();	// 171cd8, not in the tables
 	bool GetLeftShockJustDown() { return NewState.RightShock && !OldState.RightShock; }	// 0x30, so really the right one
 	bool GetDPadRightJustDown() { return NewState.Cross && !OldState.Cross; }	// 0x2A, so really the cross

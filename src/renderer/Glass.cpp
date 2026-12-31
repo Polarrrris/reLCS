@@ -487,7 +487,7 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 
 int32 CGlass::CalcAlphaWithNormal(CVector *normal)	// the calculation of Vice City has become a constant; it still reserves its 0x50 bytes
 {
-	CVector unused1, unused2, unused3, unused4, unused5;
+	CVector unused1, unused2, unused3, unused4, unused5;	//! GUESS: unused, inferred from the size of the frame
 	return 245;
 }
 

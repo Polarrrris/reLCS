@@ -59,7 +59,7 @@ class CAnimBlendNode { public:	// size 0x1C
 	CAnimBlendSequence *sequence;	// 0x14 ok
 	CAnimBlendAssociation *association;	// 0x18 ok
 	void Init();		// 0x22DB40, name of Vice City
-	void Shutdown();	// 0x22E598, name ours
+	void Deinit();	// 0x22E598
 	bool Update(CVector &trans, CQuaternion &rot, float weight);
 	bool NextKeyFrame();
 	void CalcDeltas();

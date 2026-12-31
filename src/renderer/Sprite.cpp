@@ -57,7 +57,7 @@ CSprite::CalcScreenCoors(const CVector &in, CVector *out, float *outw, float *ou
 float
 CSprite::CalcHorizonCoors()
 {
-	CVector p, unused, out;	// one vector more on the stack than used
+	CVector p, unused, out;	//! GUESS: unused is inferred from the size of the frame
 	float w;
 	p.y = TheCamera.GetPosition().y + TheCamera.CamFrontYNorm * 3000.0f;
 	p.x = TheCamera.GetPosition().x + TheCamera.CamFrontXNorm * 3000.0f;

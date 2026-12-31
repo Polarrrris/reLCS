@@ -1532,7 +1532,7 @@ spentAmmoCheck:
 			m_nSelectedWepSlot = m_currentWeapon - 1;
 		}
 
-		for (;; --m_nSelectedWepSlot) {
+		for (;; --m_nSelectedWepSlot) {	//! @bug the slot is compared with weapon numbers
 			if (m_nSelectedWepSlot < 0) {
 				m_nSelectedWepSlot = 0;
 				break;
@@ -2258,7 +2258,7 @@ CPlayerPed::GetInitialFreeAimPosition() const
 	Invert(ped->GetMatrix(), invPlayer);
 
 	if (dot >= Cos(DEGTORAD(110.0f))) {
-		CMatrix unused;
+		CMatrix unused;	//! GUESS: unused, inferred from the size of the frame
 		pos = invPlayer * m_pPointGunAt->GetPosition();
 		pos.Normalise();
 		pos = pos * 15.0f;

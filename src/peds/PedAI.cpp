@@ -158,7 +158,8 @@ CPed::SetObjective(eObjective newObj)
 				return;
 			}
 			// fall through
-		case OBJECTIVE_FLEE_CAR:	// a third case value above 38 must exist here (shape of the tree), which one is a guess
+		//! GUESS: a third case value above 38 must exist here (shape of the tree), which one is a guess
+		case OBJECTIVE_FLEE_CAR:
 		default:
 			m_objective = newObj;
 			m_prevObjective = OBJECTIVE_NONE;
@@ -303,7 +304,7 @@ CPed::SetObjective(eObjective newObj, void *entity)
 			if(!bInVehicle)
 				return;
 			break;
-		case OBJECTIVE_WAIT_IN_CAR_THEN_GET_OUT:	// a third case value below 16, which one is a guess
+		case OBJECTIVE_WAIT_IN_CAR_THEN_GET_OUT:	//! GUESS: a third case value below 16, which one is a guess
 		default:
 			break;
 		}
@@ -1398,8 +1399,7 @@ CPed::ProcessObjective()
 					int16 lastVehicle;
 					CEntity *vehicles[8];
 					CVector vehDistVec;
-					// NB: 25.0f in here is prolly a forgotten setting, all other places now use 50.0f
-					// (ENTER_CAR_MAX_DIST)
+					//! @bug probably: 25.0f looks like a forgotten setting, all other places use 50.0f (ENTER_CAR_MAX_DIST)
 					CWorld::FindObjectsInRange(CVector(GetPosition()), 25.0f, true, &lastVehicle, 6, vehicles, false,
 						true, false, false, false);
 					CVehicle *foundVeh = NULL;
@@ -2025,8 +2025,7 @@ CPed::ProcessObjective()
 								Say(SOUND_PED_MUGGING);
 								bRichFromMugging = true;
 								ClearObjective();
-								// ClearObjective() usually clears m_pedInObjective: the original reads it all the
-								// same
+								//! @bug ClearObjective() usually clears m_pedInObjective, it is read all the same
 								if (m_pedInObjective->GetObjective() == OBJECTIVE_KILL_CHAR_ON_FOOT &&
 									m_pedInObjective->m_pedInObjective == this) {
 									SetObjective(OBJECTIVE_FLEE_CHAR_ON_FOOT_TILL_SAFE, m_pedInObjective);
@@ -3390,7 +3389,7 @@ CPed::LineUpPedWithCar(uint32 phase)
 	if(stillGettingInOut){
 		float limitedDest = CGeneral::LimitRadianAngle(m_fRotationDest);
 		float currentRot = m_fRotationCur;
-		CVector unused;
+		CVector unused;	//! GUESS: unused, inferred from the size of the frame
 		uint32 timeLeft = m_nPedStateTimer - CTimer::GetTimeInMilliseconds();
 		animLength = 600.0f;
 		animTime = timeLeft;
@@ -3849,7 +3848,8 @@ CPed::EnterCar()
 	}
 	CVector posForDoor;
 	posForDoor = GetPositionToOpenCarDoor(veh, m_vehDoor, this);
-	float zDiff = posForDoor.z - GetPosition().z;	// inferred from SetEnterCar_AllClear; the clamped height is no longer used
+	//! GUESS: inferred from SetEnterCar_AllClear; the clamped height is no longer used
+	float zDiff = posForDoor.z - GetPosition().z;
 	if(zDiff < 0.0f)
 		zDiff = 0.0f;	// not used
 	if(veh->CanPedOpenLocks(this) && m_vehDoor && m_pVehicleAnim){
@@ -4607,7 +4607,7 @@ CPed::GetNearestPassengerDoor(CVehicle *veh, CVector &posToOpen)
 			return true;
 		}
 		return false;
-	case 162:	// a third case value above 161 must exist here (shape of the tree), which one is a guess
+	case 162:	//! GUESS: a third case value above 161 must exist here (shape of the tree), which one is a guess
 	default:
 		break;
 	}
@@ -6158,7 +6158,8 @@ CPed::KillCharOnFootArmed(CVector &ourPos, CVector &targetPos, CVector &distWith
 		if(!bKindaStayInSamePlace && !bStopAndShoot && m_nPedState != PED_ATTACK && !bDuckAndCover && !killPlayerInNoPoliceZone){
 			if(distWithTargetSc > wepRange || m_pedInObjective->m_getUpTimer > CTimer::GetTimeInMilliseconds() ||
 			   m_pedInObjective->GetPedState() == PED_ARRESTED ||
-			   ((m_pedInObjective->GetPedState() == PED_ENTER_CAR || m_pedInObjective->GetPedState() == PED_CARJACK) && distWithTargetSc < 3.0f) || CGeneral::GetRandomNumber() < 0u){	// the last one is never true
+			   //! @bug the last one is never true
+			   ((m_pedInObjective->GetPedState() == PED_ENTER_CAR || m_pedInObjective->GetPedState() == PED_CARJACK) && distWithTargetSc < 3.0f) || CGeneral::GetRandomNumber() < 0u){
 				if(m_pedInObjective->GetPedState() == PED_ENTER_CAR || m_pedInObjective->GetPedState() == PED_CARJACK)
 					wepRangeAdjusted = 2.0f;
 				if(bUsePedNodeSeek){

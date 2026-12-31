@@ -70,7 +70,7 @@ class CFerry : public CVehicle { public:	// size 0x480 ok
 	void PruneWakeTrail();
 	void AddWakePoint(CVector point);
 	void PlayArrivedHorn();
-	static void SetData(CFerryData *data);	// 0x13CF38, name ours
+	static void Init(CFerryData *data);	// 0x13CF38
 	static void InitFerrys();
 	static void UpdateFerrys();
 	static void SwitchFerryCollision(int32 type);

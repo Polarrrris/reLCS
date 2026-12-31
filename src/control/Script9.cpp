@@ -157,7 +157,7 @@ int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 		CollectParameters(&m_nIp, 1);
 		CFerry *ferry = CFerry::mspInst->apFerrys[ScriptParams[0]];
 		float heading = Atan2(-ferry->GetForward().x, ferry->GetForward().y);
-		// error of the original: only the first parameter is stored, the number of the ferry
+		//! @bug only the first parameter is stored, the number of the ferry
 		SET_FLOAT_PARAM(1, heading);
 		StoreParameters(&m_nIp, 1);
 		return 0;

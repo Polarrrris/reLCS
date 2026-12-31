@@ -9,7 +9,7 @@ template<> void cStringT<char>::SetImpl(const char *s, uint32 length)
 	if(length != 0){
 		if(m_data != msEmptyString){
 			if(cMainMemoryManager::Instance()->GetUsableSize(m_data) < length + 1)
-				m_data = (char*)cMainMemoryManager::Instance()->Reallocate(m_data, (length + 32) & ~31, true);
+				m_data = (char*)cMainMemoryManager::Instance()->Realloc(m_data, (length + 32) & ~31, true);
 		}else{
 			m_data = (char*)cMainMemoryManager::Instance()->Allocate(GetSize(length));
 			m_data[0] = '\0';
@@ -43,7 +43,7 @@ template<> void cStringT<char>::operator+=(const char *s)
 	uint32 length = m_length + add;
 	if(m_data != msEmptyString){
 		if(cMainMemoryManager::Instance()->GetUsableSize(m_data) < length + 1)
-			m_data = (char*)cMainMemoryManager::Instance()->Reallocate(m_data, (length + 32) & ~31, true);
+			m_data = (char*)cMainMemoryManager::Instance()->Realloc(m_data, (length + 32) & ~31, true);
 	}else{
 		m_data = (char*)cMainMemoryManager::Instance()->Allocate(GetSize(length));
 		m_data[0] = '\0';

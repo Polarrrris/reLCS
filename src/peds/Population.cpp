@@ -160,7 +160,7 @@ void CPopulation::ManagePopulation()
 	CPool<CPed, CPlayerPed> *pedPool = CPools::GetPedPool();
 	CPool<CDummy> *dummyPool = CPools::GetDummyPool();
 	CVector playerPos = FindPlayerCentreOfWorld(CWorld::PlayerInFocus);
-	CVector vecDist, vecDist2, unk_30;	// the last one is not used
+	CVector vecDist, vecDist2, unk_30;	//! GUESS: the last one is unused, inferred from the size of the frame
 
 	// Delete temporary objects when they are too far away and turn the others into dummies (lamp posts and so on)
 #ifdef LCS_LIBRW	// the same share in the same frame as without the reserve (pools.h), which comes with the last one
@@ -378,7 +378,8 @@ bool CPopulation::TestSafeForRealObject(CDummyObject *dummy)
 	float radius = dummyCol->boundingSphere.radius;
 	int32 minX = Max(CWorld::GetSectorIndex(dummy->GetPosition().x - radius), 0);
 	int32 minY = Max(CWorld::GetSectorIndex(dummy->GetPosition().y - radius), 0);
-	int32 maxX = Min(CWorld::GetSectorIndex(dummy->GetPosition().x + radius), NUMSECTORS_X);	// one too many, as in Vice City
+	//! @bug one too many, as in Vice City
+	int32 maxX = Min(CWorld::GetSectorIndex(dummy->GetPosition().x + radius), NUMSECTORS_X);
 	int32 maxY = Min(CWorld::GetSectorIndex(dummy->GetPosition().y + radius), NUMSECTORS_Y);
 	float colRadius = dummy->GetBoundRadius();
 	CVector colCentre;
@@ -421,7 +422,7 @@ bool CPopulation::AddToPopulation(float minDist, float maxDist, float minDistOff
 	CVector playerCentreOfWorld;
 	CVector generatedCoors;
 	CZoneInfo zoneInfo;
-	CVector unk_90, unk_A0; // two vectors of the frame that are not used
+	CVector unk_90, unk_A0;	//! GUESS: both are unused, inferred from the size of the frame
 	int32 pedTypeToAdd;
 	int32 modelToAdd;
 	int32 man = -1, woman = -1;

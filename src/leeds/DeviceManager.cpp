@@ -29,10 +29,10 @@ cDeviceManager::Close()
 }
 
 void
-cDeviceManager::Update()
+cDeviceManager::Refresh()
 {
 	for(int32 i = 0; i < 2; i++)
-		m_controllers[i]->Update();
+		m_controllers[i]->Poll();
 }
 
 namespace base {

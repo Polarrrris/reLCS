@@ -129,7 +129,7 @@ cWorldStream::cWorldStream() :
 	m_streamPosition = nil;
 	m_numStreamedSectors = 0;
 	m_numQueued = 0;
-	ClearForFrame();
+	ClearDynamics();
 	m_memoryUsed = 0;
 	cVolatileRam *volatileRam = &cVolatileRam::msInstance;
 	volatileRam->AddCallback(MakeVolatileCallback2(&cWorldStream::Suspend, this));
@@ -326,8 +326,8 @@ void cWorldStream::LoadLevel(eLevelName level)
 	}
 
 	cUmdFile *file = UmdOpen(lvz);
-	uint8 *buffer = m_levelBuffer + m_levelSize - (UmdGetSize(file) + 15 & ~15);
-	UmdRead(file, buffer, UmdGetSize(file));
+	uint8 *buffer = m_levelBuffer + m_levelSize - (UmdLength(file) + 15 & ~15);
+	UmdRead(file, buffer, UmdLength(file));
 	UmdClose(file);
 	Inflate(m_levelBuffer, buffer, m_levelSize);
 	base::cRelocatableChunk chunk(CHUNK_LEVEL);
@@ -1743,7 +1743,7 @@ const sDynamic *cWorldStream::HasInstanceOfModel(int32 id, int32 damaged)
 	return first->model == id && first->damaged == damaged ? first : nil;
 }
 
-void cWorldStream::ClearForFrame()
+void cWorldStream::ClearDynamics()
 {
 	_STL::fill(m_dynamicLists, m_dynamicLists + WORLDSTREAM_NUM_PASSES, -1);
 	m_numDynamics = 0;

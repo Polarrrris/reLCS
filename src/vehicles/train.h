@@ -52,7 +52,7 @@ class CTrain : public CVehicle { public:	// size 0x3C0
 	void AddPassenger(CPed *ped);
 	void OpenTrainDoor(float ratio);
 	void TrainHitStuff(CPtrList &list);
-	static void SetData(CTrainData *data);	// 0x322840, name ours
+	static void Init(CTrainData *data);	// 0x322840
 	static void InitTrains();
 	static void UpdateTrains();
 	static CTrainNode *GetNearestTrainNode(CVector pos);

@@ -181,7 +181,7 @@ CAnimBlendNode::SetSequence(CAnimBlendSequence *seq)
 }
 
 void
-CAnimBlendNode::Shutdown()
+CAnimBlendNode::Deinit()
 {
 	if(cSmallHeap::msInstance.IsInside(sequence))
 		CStreaming::UnregisterPointer(&sequence, 0);

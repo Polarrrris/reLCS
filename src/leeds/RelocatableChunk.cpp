@@ -44,7 +44,7 @@ cRelocatableChunkClassInfo::cRelocatableChunkClassInfo(const char *name, const v
 #endif
 }
 
-void cRelocatableChunk::ReleaseRelocations(sChunkHeader *header) { cMainMemoryManager::Instance()->Reallocate(header, header->dataSize, false); }	// 0x22C698, name ours
+void cRelocatableChunk::ReleaseRelocations(sChunkHeader *header) { cMainMemoryManager::Instance()->Realloc(header, header->dataSize, false); }	// 0x22C698
 
 void RegisterRelocatableChunkFunc(const void *func) { gChunkFunctions[gNumChunkFunctions++] = (void*)func; }	// 0x22C4B8
 

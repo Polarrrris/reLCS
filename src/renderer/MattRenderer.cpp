@@ -77,7 +77,7 @@ CMattRenderer::Render()
 	RenderWater();
 	CClock::ms_EnvMapTimeMultiplicator = 1.0f;
 	gbLighting = true;
-	WorldStream.ClearForFrame();
+	WorldStream.ClearDynamics();
 	CRenderer::ConstructRenderList();
 	WorldStream.Render(0);
 	ResetRenderStates();

@@ -134,7 +134,7 @@ void CCarGenerator::DoInternalProcessing()
 	}
 	CVisibilityComponents::SetElementGroupAlpha((RslElementGroup *)pVehicle->m_rslObject, 0);
 	m_nVehicleHandle = CPools::GetVehiclePool()->GetIndex(pVehicle);
-	if (m_nUsesRemaining < ~0) // never true (bug of the original): the number of uses does not go down
+	if (m_nUsesRemaining < ~0)	//! @bug never true: the number of uses does not go down
 		--m_nUsesRemaining;
 	m_nTimer = CalcNextGen();
 	if (m_nUsesRemaining == 0)

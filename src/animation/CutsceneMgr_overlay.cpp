@@ -408,7 +408,7 @@ CCutsceneMgr::LoadCutsceneData_loading()
 			return;
 
 	LoadCutsceneData_postload();
-	CCutsceneObject *object PC_ONLY(= nil);	// no value in the original if the first entry has only an animation
+	CCutsceneObject *object PC_ONLY(= nil);	//! @bug no value if the first entry has only an animation
 	for(i = 0; i < ms_numLoadObjectNames; i++){
 		if(!ms_bAnimOnly[i])
 			object = CreateCutsceneObject(ms_iModelIndex[i]);

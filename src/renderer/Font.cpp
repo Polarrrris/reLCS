@@ -119,8 +119,8 @@ void CFont::Initialise()
 	SetDropShadowPosition(0);
 	SetOutlineColor(CRGBA(0, 0, 0, 0));
 	SetOutlineOn(0);
-	SetLineSpacing(0);
-	SetLineSpacing(2);
+	SetNewLineAdd(0);
+	SetNewLineAdd(2);
 	if(mspCompressedTexList){
 		cVolatileRam *volatileRam = &cVolatileRam::msInstance;
 		volatileRam->AddCallback(MakeVolatileCallback(SuspendHandler));
@@ -465,7 +465,7 @@ void CFont::PrintString(float xstart, float ystart, uint16 *s, int32 *yEnd)
 			lineLength = 0.0f;
 			first = true;
 		}else{
-			NewLine = IsNewLine(s);
+			NewLine = CheckNewLine(s);
 			uint16 *t = GetNextSpace(s);
 			if(t[0] == '\0' || t[1] == '\0' && t[0] == ' '){
 				if(t[1] == '\0' && t[0] == ' ')
@@ -485,7 +485,7 @@ void CFont::PrintString(float xstart, float ystart, uint16 *s, int32 *yEnd)
 				x += GetStringWidth(s);
 				first = false;
 				s = t;
-				NewLine = IsNewLine(s);
+				NewLine = CheckNewLine(s);
 				if(!NewLine)
 					x += GetCharacterSize(*s - ' ');
 				lineLength = x;
@@ -506,7 +506,7 @@ int32 CFont::GetNumberLines(float xstart, float ystart, uint16 *s)
 	else
 		x = xstart;
 	while(*s != '\0'){
-		if(IsNewLine(s)){
+		if(CheckNewLine(s)){
 			n++;
 			while(*s == ' ')
 				s++;
@@ -557,7 +557,7 @@ void CFont::GetTextRect(CRect *rect, float xstart, float ystart, uint16 *s)
 	else
 		x = xstart;
 	while(*s != '\0'){
-		if(IsNewLine(s)){
+		if(CheckNewLine(s)){
 			numLines++;
 			while(*s == ' ')
 				s++;
@@ -661,7 +661,7 @@ float CFont::GetStringWidth(uint16 *s, bool spaces)
 	return w;
 }
 
-bool CFont::IsNewLine(uint16 *s)
+bool CFont::CheckNewLine(uint16 *s)
 {
 	while(*s == ' ')
 		s++;
@@ -872,7 +872,7 @@ void CFont::SetOutlineColor(CRGBA col)
 }
 
 void CFont::SetOutlineOn(int32 on) { Details.outlineOn = on; }
-void CFont::SetLineSpacing(int32 spacing) { Details.lineSpacing = spacing; }
+void CFont::SetNewLineAdd(int32 spacing) { Details.lineSpacing = spacing; }
 void CFont::SetDropShadowPosition(int16 pos) { Details.dropShadowPosition = pos; }
 
 int16 CFont::FindNewCharacter(int16 c)

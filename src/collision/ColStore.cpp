@@ -105,7 +105,8 @@ CColRect &CColStore::GetBoundingBox(int32 slot)
 CVector &LevelPos(eLevelName level)
 {
 	static CVector levelPos[4] = { CVector(1060.0f, -800.0f, 0.0f), CVector(1060.0f, -800.0f, 0.0f), CVector(350.0f, -624.0f, 0.0f), CVector(-670.0f, -511.0f, 0.0f) };
-	PC_ONLY(if(level == LEVEL_ANY) return secondPosition;)	// the tunnel: the original reads past the end and finds this
+	//! @bug reads behind the end of the table for the tunnel and finds this
+	PC_ONLY(if(level == LEVEL_ANY) return secondPosition;)
 	return levelPos[level];
 }
 

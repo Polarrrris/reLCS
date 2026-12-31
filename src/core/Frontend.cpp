@@ -457,7 +457,7 @@ void CMenuManager::InitMenu()
 			m_PrefsRadioStation = CGeneral::GetRandomNumber() % 10;
 		CFileMgr::SetDir("");
 		CFileMgr::SetDir("");
-		LoadTextures();
+		LoadAllTextures();
 	}
 }
 
@@ -485,12 +485,12 @@ static void *gBackgroundMemory;
 #endif
 #define RASTER_SIZE(raster) ((((raster)->depth << (raster)->width) >> 3) << (raster)->height)
 
-void CMenuManager::LoadTextures()
+void CMenuManager::LoadAllTextures()
 {
 	int32 none = -1;
 	if(m_bTexturesLoaded) return;
 	DebugPrintf("loading front end textures\n");
-	unk_564 = unk_342c30(85.0f);
+	unk_564 = StretchX(85.0f);
 	CTimer::Stop();
 	CStreaming::ImGonnaUseStreamingMemory();
 	CTexListStore::PushCurrentTexList();
@@ -629,7 +629,7 @@ void CMenuManager::ProcessMemoryCard()
 		if(TheMemoryCard.PopulateSlotInfo(0)){
 			m_nMenuFadeAlpha = 0;
 			m_nCurrScreen = MENUPAGE_CHOOSE_LOAD_SLOT;
-			ResetFade();
+			ResetFades();
 			m_nCurrOption = 9;
 		}
 		break;
@@ -637,7 +637,7 @@ void CMenuManager::ProcessMemoryCard()
 		if(TheMemoryCard.PopulateSlotInfo(0)){
 			m_nMenuFadeAlpha = 0;
 			m_nCurrScreen = MENUPAGE_CHOOSE_DELETE_SLOT;
-			ResetFade();
+			ResetFades();
 			m_nCurrOption = 9;
 		}
 		break;
@@ -645,7 +645,7 @@ void CMenuManager::ProcessMemoryCard()
 		if(TheMemoryCard.PopulateSlotInfo(0)){
 			m_nMenuFadeAlpha = 0;
 			m_nCurrScreen = MENUPAGE_SAVE_CHECK;
-			ResetFade();
+			ResetFades();
 			m_nCurrOption = 0;
 		}
 		break;
@@ -666,7 +666,7 @@ void CMenuManager::ProcessMemoryCard()
 				break;
 			m_nMenuFadeAlpha = 0;
 			m_nCurrScreen = MENUPAGE_CHOOSE_SAVE_SLOT;
-			ResetFade();
+			ResetFades();
 			m_nCurrOption = 0;
 		}
 		// fall through
@@ -688,7 +688,7 @@ void CMenuManager::ProcessMemoryCard()
 			m_nCurrOption = 0;
 			m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
 			m_nMenuFadeAlpha = 0;
-			ResetFade();
+			ResetFades();
 		}
 		break;
 	case MENUPAGE_SAVE_OVERWRITE_CONFIRM:
@@ -699,7 +699,7 @@ void CMenuManager::ProcessMemoryCard()
 			m_nCurrOption = 1;
 			m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
 			m_nMenuFadeAlpha = 0;
-			ResetFade();
+			ResetFades();
 		}
 		break;
 	case MENUPAGE_CHOOSE_LOAD_SLOT:
@@ -751,7 +751,7 @@ void CMenuManager::ProcessMemoryCard()
 		}else if(CTimer::m_snTimeInMillisecondsPauseMode >= m_nScreenChangeTime){
 			m_nPrevScreen = m_nCurrScreen;
 			ResetFrame();
-			ResetFade();
+			ResetFades();
 			m_nCurrScreen = MENUPAGE_DELETE_SUCCESSFUL;
 			m_nCurrOption = 1;
 			wasDrawn = false;
@@ -767,7 +767,7 @@ void CMenuManager::ProcessMemoryCard()
 			CTimer::Stop();
 			if(TheMemoryCard.FormatCard(0) == CMemoryCard::NO_ERR_SUCCESS){
 				m_nMenuFadeAlpha = 0;
-				ResetFade();
+				ResetFades();
 				m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode + 1500;
 				m_nCurrScreen = MENUPAGE_FORMAT_SUCCESSFUL;
 				m_nCurrOption = 0;
@@ -786,7 +786,7 @@ void CMenuManager::ProcessMemoryCard()
 			m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
 			m_nCurrOption = 0;
 			m_nMenuFadeAlpha = 0;
-			ResetFade();
+			ResetFades();
 		}
 		break;
 	case MENUPAGE_SAVING_IN_PROGRESS:{
@@ -801,7 +801,7 @@ void CMenuManager::ProcessMemoryCard()
 			gbSplashOnScreen = false;
 			if((int8)TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS){
 				m_nMenuFadeAlpha = 0;
-				ResetFade();
+				ResetFades();
 				m_nCurrOption = 0;
 				m_nCurrScreen = MENUPAGE_SAVE_SUCCESSFUL;
 			}else{
@@ -1068,7 +1068,7 @@ void CMenuManager::Draw()
 		CFont::SetDropShadowPosition(0);
 		CFont::SetDropColor(CRGBA(120, 64, 20, FadeIn(255)));
 		CFont::SetCentreSize(435.0f);
-		CFont::SetLineSpacing(6);
+		CFont::SetNewLineAdd(6);
 		if(m_nCurrScreen == MENUPAGE_CHOOSE_LOAD_SLOT || m_nCurrScreen == MENUPAGE_CHOOSE_DELETE_SLOT){
 			if(m_nSlotAction != 0){
 				CFont::SetCentreOff();
@@ -1078,7 +1078,7 @@ void CMenuManager::Draw()
 			CFont::SetCentreOn();
 			CFont::PrintString(240.0f, 60.0f, text);
 		}
-		CFont::SetLineSpacing(2);
+		CFont::SetNewLineAdd(2);
 		CFont::SetCentreOff();
 		CFont::SetCentreSize(480.0f);
 		CFont::SetWrapx(630.0f);
@@ -1676,7 +1676,7 @@ void CMenuManager::SetErrorScreen(const char *title, const char *text, int32 scr
 {
 	m_nPrevScreen = m_nCurrScreen;
 	ResetFrame();
-	ResetFade();
+	ResetFades();
 	m_nCurrScreen = screen;
 	m_nCurrOption = 0;
 	m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
@@ -1828,7 +1828,7 @@ void CMenuManager::CheckCard()
 	switch(result){
 	case 0:
 		m_nMenuFadeAlpha = 0;
-		ResetFade();
+		ResetFades();
 		m_nPrevScreen = m_nCurrScreen;
 		m_nCurrScreen = MENUPAGE_NO_CARD;
 		m_nCurrOption = 0;
@@ -1836,7 +1836,7 @@ void CMenuManager::CheckCard()
 	case 1:
 		if(TheMemoryCard.CheckCardFormatted(0) == 1){
 			m_nMenuFadeAlpha = 0;
-			ResetFade();
+			ResetFades();
 			m_nPrevScreen = m_nCurrScreen;
 			m_nCurrScreen = MENUPAGE_UNFORMATTED;
 			m_nCurrOption = 0;
@@ -1850,14 +1850,14 @@ void CMenuManager::CheckCardSpace()
 	switch(TheMemoryCard.CheckCardStateAtGameStartUp(0)){
 	case CMemoryCard::MCSTATE_NEED_200KB:
 		m_nMenuFadeAlpha = 0;
-		ResetFade();
+		ResetFades();
 		m_nPrevScreen = m_nCurrScreen;
 		m_nCurrScreen = MENUPAGE_NO_SPACE;
 		m_nCurrOption = 0;
 		break;
 	case CMemoryCard::MCSTATE_NEED_500KB:
 		m_nMenuFadeAlpha = 0;
-		ResetFade();
+		ResetFades();
 		m_nPrevScreen = m_nCurrScreen;
 		m_nCurrScreen = MENUPAGE_NO_ROOTDIR;
 		m_nCurrOption = 0;
@@ -2519,7 +2519,7 @@ void CMenuManager::ChangeScreen(int32 screen)
 	m_nCurrOption = 0;
 	m_nScreenChangeTime = CTimer::m_snTimeInMillisecondsPauseMode;
 	m_nMenuFadeAlpha = 0;
-	ResetFade();
+	ResetFades();
 }
 
 //! GUESS: result (nothing uses it) and reference, the original keeps both the 1 and the option of the switch
@@ -2615,7 +2615,7 @@ bool CMenuManager::ProcessButtonPresses()
 		}
 		if(changed && !m_bSaveMenu){
 			unk_5B0 = 0;
-			ResetFade();
+			ResetFades();
 			if(m_PrefsLanguage != LANGUAGE_SPANISH){
 				switch(m_nMenuBar){
 				case 1: m_nCurrScreen = MENUPAGE_MAP; break;
@@ -2639,7 +2639,7 @@ bool CMenuManager::ProcessButtonPresses()
 			}
 		}
 	}else{
-		if((CPad::GetPad(0)->GetDPadLeftJustUp() || CPad::GetPad(0)->GetDPadRightJustUp()) && m_bOptionActive){
+		if((CPad::GetPad(0)->DPadLeftJustUp() || CPad::GetPad(0)->DPadRightJustUp()) && m_bOptionActive){
 			switch(ENTRY.m_Action){
 			case MENUACTION_SFXVOLUME: DMAudio.PlayFrontEndSound(199, 0); break;
 			case MENUACTION_BRIGHTNESS: DMAudio.PlayFrontEndSound(196, 0); break;
@@ -2897,7 +2897,7 @@ bool CMenuManager::ProcessButtonPresses()
 				ResetFrame();
 				m_nMenuFadeAlpha = 0;
 				m_nCurrScreen = MENUPAGE_SOUND;
-				ResetFade();
+				ResetFades();
 				m_nCurrOption = 2;
 				break;
 			case MENUACTION_YES:
@@ -2928,7 +2928,7 @@ bool CMenuManager::ProcessButtonPresses()
 				m_nMenuFadeAlpha = 0;
 				if(m_nPrevScreen == MENUPAGE_LOAD_FAILED)
 					m_nCurrOption = 9;
-				ResetFade();
+				ResetFades();
 				break;
 			case MENUACTION_MUSIC:
 				m_nPrevScreen = m_nCurrScreen;
@@ -2971,19 +2971,19 @@ bool CMenuManager::ProcessButtonPresses()
 				break;
 			case MENUACTION_FORMATCARD:
 				m_nMenuFadeAlpha = 0;
-				ResetFade();
+				ResetFades();
 				m_nCurrScreen = MENUPAGE_FORMATTING;
 				break;
 			case MENUACTION_POPUP_LOAD:
 				m_nCurrScreen = ENTRY.m_TargetMenu;
-				ResetFade();
+				ResetFades();
 				m_nCurrOption = m_nFirstSlotRow;
 				ResetFrame();
 				m_nSlotAction = 1;
 				break;
 			case MENUACTION_POPUP_DELETE:
 				m_nCurrScreen = ENTRY.m_TargetMenu;
-				ResetFade();
+				ResetFades();
 				m_nCurrOption = m_nFirstSlotRow;
 				ResetFrame();
 				m_nSlotAction = 2;
@@ -3009,7 +3009,7 @@ bool CMenuManager::ProcessButtonPresses()
 				if(ENTRY.m_SaveSlot >= 2 && ENTRY.m_SaveSlot <= 9){
 					m_nCurrSaveSlot = m_nCurrOption;
 					m_nMenuFadeAlpha = 0;
-					ResetFade();
+					ResetFades();
 					m_nCurrOption = 0;
 					m_nCurrScreen = MENUPAGE_SAVE_OVERWRITE_CONFIRM;
 				}
@@ -3040,7 +3040,7 @@ bool CMenuManager::ProcessButtonPresses()
 				CPad::bInvertLook4Pad = false;
 				m_nPrevScreen = m_nCurrScreen;
 				m_nCurrScreen = MENUPAGE_NEW_GAME;
-				ResetFade();
+				ResetFades();
 				cUserTracks::Instance()->SetActive(false);
 				m_nCurrOption = 3;
 				break;
@@ -3298,9 +3298,9 @@ void CMenuManager::DoSettingsBeforeStartingAGame()
 	gClockWarningOn = 0;
 }
 
-float CMenuManager::unk_342c30(float x) { return x; }
+float CMenuManager::StretchX(float x) { return x; }
 
-float CMenuManager::unk_342c38(float y) { return y; }
+float CMenuManager::StretchY(float y) { return y; }
 
 int32 CMenuManager::FadeIn(int32 alpha)
 {
@@ -3318,11 +3318,11 @@ void CMenuManager::ProcessOnOffMenuOptions()
 		if(cUserTracks::Instance()->HasTracks()){
 			cUserTracks::Instance()->SetActive(!cUserTracks::Instance()->IsActive());
 			if(cUserTracks::Instance()->IsActive()){
-				cMusicStreamer::StopFile(false);
+				cMusicStreamer::StopPlayFile(false);
 				DMAudio.SetRadioInCar(65);
 				DMAudio.PlayFrontEndTrack(65, 1, 0);
 			}else{
-				cMusicStreamer::StopFile(false);
+				cMusicStreamer::StopPlayFile(false);
 				DMAudio.SetRadioInCar(m_PrefsRadioStation);
 				DMAudio.PlayFrontEndTrack(m_PrefsRadioStation, 1, 0);
 			}
@@ -3445,15 +3445,15 @@ void CMenuManager::DrawMessage(const char *key)
 	CFont::SetScale(SCALE_X(TEXT_WIDTH), TEXT_HEIGHT);
 	int32 x = 240;
 	int32 y;
-	int32 lines = CFont::GetNumberLines(unk_342c30(x), unk_342c38(135.0f), TheText.Get(key));
+	int32 lines = CFont::GetNumberLines(StretchX(x), StretchY(135.0f), TheText.Get(key));
 	if(lines > 1)
-		y = unk_342c38(122.0f) - lines * unk_342c38(20.0f);
+		y = StretchY(122.0f) - lines * StretchY(20.0f);
 	else
-		y = unk_342c38(112.0f);
-	CFont::PrintString(unk_342c30(x), y, TheText.Get(key));
+		y = StretchY(112.0f);
+	CFont::PrintString(StretchX(x), y, TheText.Get(key));
 }
 
-void CMenuManager::ResetFade()
+void CMenuManager::ResetFades()
 {
 	m_nMenuFadeAlpha = 0;
 	m_bOptionActive = false;
@@ -3477,7 +3477,7 @@ bool CMenuManager::GetUp()
 bool CMenuManager::GetDown()
 {
 	if(m_bNoController || !m_bButtonSeen) return false;
-	if(CPad::GetPad(0)->GetAnaloguePadDown() || CPad::GetPad(0)->GetDPadDownJustDown()) return true;
+	if(CPad::GetPad(0)->GetAnaloguePadDown() || CPad::GetPad(0)->DPadDownJustDown()) return true;
 	return false;
 }
 
@@ -3485,11 +3485,11 @@ bool CMenuManager::GetLeft()
 {
 	if(m_bNoController || !m_bButtonSeen) return false;
 	if(m_bWaitForRelease){
-		if(CPad::GetPad(0)->GetAnaloguePadLeft() || CPad::GetPad(0)->GetDPadLeftJustDown()) return false;
-		if(CPad::GetPad(0)->GetAnaloguePadRight() || CPad::GetPad(0)->GetDPadRightJustDown_()) return false;
+		if(CPad::GetPad(0)->GetAnaloguePadLeft() || CPad::GetPad(0)->DPadLeftJustDown()) return false;
+		if(CPad::GetPad(0)->GetAnaloguePadRight() || CPad::GetPad(0)->DPadRightJustDown()) return false;
 		m_bWaitForRelease = false;
 	}
-	if(CPad::GetPad(0)->GetAnaloguePadLeft() || CPad::GetPad(0)->GetDPadLeftJustDown()) return true;
+	if(CPad::GetPad(0)->GetAnaloguePadLeft() || CPad::GetPad(0)->DPadLeftJustDown()) return true;
 	return false;
 }
 
@@ -3497,11 +3497,11 @@ bool CMenuManager::GetRight()
 {
 	if(m_bNoController || !m_bButtonSeen) return false;
 	if(m_bWaitForRelease){
-		if(CPad::GetPad(0)->GetAnaloguePadRight() || CPad::GetPad(0)->GetDPadRightJustDown_()) return false;
-		if(CPad::GetPad(0)->GetAnaloguePadLeft() || CPad::GetPad(0)->GetDPadLeftJustDown()) return false;
+		if(CPad::GetPad(0)->GetAnaloguePadRight() || CPad::GetPad(0)->DPadRightJustDown()) return false;
+		if(CPad::GetPad(0)->GetAnaloguePadLeft() || CPad::GetPad(0)->DPadLeftJustDown()) return false;
 		m_bWaitForRelease = false;
 	}
-	if(CPad::GetPad(0)->GetAnaloguePadRight() || CPad::GetPad(0)->GetDPadRightJustDown_()) return true;
+	if(CPad::GetPad(0)->GetAnaloguePadRight() || CPad::GetPad(0)->DPadRightJustDown()) return true;
 	return false;
 }
 
@@ -3895,7 +3895,7 @@ void CMenuManager::DrawControllerTexts(uint8 onFoot)
 	switch(CPad::GetPad(0)->Mode){
 	case 0: layout = 0; break;
 	case 1: layout = 2; break;
-	case 3: layout = 4; break;	// these two are behind the end of the table; the menu knows only 0 and 1
+	case 3: layout = 4; break;	//! @bug these two are behind the end of the table; the menu knows only 0 and 1
 	case 4: layout = 6; break;
 	}
 	for(ControllerText *text = ControllerTexts[layout + onFoot]; text->x != -1; text++){

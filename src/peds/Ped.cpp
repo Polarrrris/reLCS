@@ -442,7 +442,7 @@ CPed::BuildPedLists()
 		CVector2D pos(GetPosition().x, GetPosition().y);
 		CVector2D dist;
 		CPed *tempList[100];
-		CVector2D unused;
+		CVector2D unused;	//! GUESS: unused, inferred from the size of the frame
 		int32 numPeds = 0;
 		int32 numDead = 0;
 		for(int32 y = ystart; y <= yend; y++)
@@ -499,7 +499,7 @@ CPed::BuildPedLists()
 bool
 CPed::OurPedCanSeeThisOne(CEntity *target, bool shootablesDoBlock)
 {
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	CVector2D dist(target->GetPosition().x - GetPosition().x, target->GetPosition().y - GetPosition().y);
 	if(GetForward().x * dist.x + GetForward().y * dist.y >= 0.0f){
 		if(dist.Magnitude() < 40.0f){
@@ -2894,7 +2894,7 @@ CPed::SetDirectionToWalkAroundObject(CEntity *obj)
 	CVector objColCenter = (objColMin + objColMax) / 2.0f;
 	CVector localPosToHead;
 	CMatrix objMat(obj->GetMatrix());
-	CVector cornerToGo;	// not used, takes room on the stack of the original (1dd430, sp+0xc0)
+	CVector cornerToGo;	//! GUESS: unused, inferred from the size of the frame
 	float dirToSet = obj->GetForward().Heading();
 	bool goingToEnterCar = false;
 	bool objUpsideDown = false;
@@ -3417,7 +3417,7 @@ CPed::PedSetOutCarCB(CAnimBlendAssociation *animAssoc, void *arg)
 	CPed *ped = (CPed*)arg;
 	CVehicle *veh = ped->m_pMyVehicle;
 	bool startedToRun = false;
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	ped->SetUsesCollision(true);
 	ped->unk_144 = 1;
 	ped->m_action = CVector2D(0.0f, 0.0f);
@@ -3573,7 +3573,7 @@ CPed::PedSetDraggedOutCarCB(CAnimBlendAssociation *dragAssoc, void *arg)
 {
 	CPed *ped = (CPed*)arg;
 	uint8 exitFlags = 0;
-	int32 side;	// name ours, not set for other doors
+	int32 side;	//! @bug not set for other doors (name ours)
 	CAnimBlendAssociation *quickJackedAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)ped->m_rslObject, ANIM_STD_QUICKJACKED);
 	ped->HoldPosition();
 	bool quickJacked = quickJackedAssoc != NULL;
@@ -4744,7 +4744,7 @@ CPed::SetShootTimer(uint32 time)
 	if(unk_4C4 != 0){
 		int32 t = CGeneral::GetRandomNumberInRange((int32)unk_4C4, (int32)(unk_4C4 * 1.5f));
 		if(CTimer::GetTimeInMilliseconds() > m_shootTimer)
-			m_shootTimer = CTimer::GetTimeInMilliseconds() + t;	// overwritten below, the same in the original
+			m_shootTimer = CTimer::GetTimeInMilliseconds() + t;	//! @bug overwritten below
 	}else if(CTimer::GetTimeInMilliseconds() > m_shootTimer){
 		if(bCrouchWhenShooting)
 			time *= 1.5f;
@@ -5265,7 +5265,7 @@ CPed::Avoid()
 			CPed *nearestPed = m_nearPeds[0];
 			if(nearestPed && nearestPed->m_nPedState != PED_DEAD && nearestPed != m_pSeekTarget && nearestPed != m_pedInObjective){
 				if(CPedType::GetAvoid(m_nPedType) & CPedType::GetFlag(nearestPed->m_nPedType)){
-					CVector unused;
+					CVector unused;	//! GUESS: unused, inferred from the size of the frame
 					CVector2D forward(0.0f, 0.0f), distToPed(0.0f, 0.0f);
 					forward.x = -Sin(m_fRotationCur * 0.9999956f);	// degrees and back in Vice City
 					forward.y = Cos(m_fRotationCur * 0.9999956f);
@@ -6527,7 +6527,7 @@ CPed::CheckForExplosions(CVector2D &area)
 CPed *
 CPed::CheckForGunShots()
 {
-	CVector unused;
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	int event = 0;
 	if(CEventList::FindClosestEvent(EVENT_GUNSHOT, GetPosition(), &event)){
 		int32 type = gaEvent[event].entityType;
@@ -7904,7 +7904,7 @@ CPed::SetBuyIceCream()
 void
 CPed::BuyIceCream()
 {
-	CVector unused;	// not used, but the frame has room for it
+	CVector unused;	//! GUESS: unused, inferred from the size of the frame
 	if (m_carInObjective) {
 		if (m_carInObjective->pDriver && CTimer::GetTimeInMilliseconds() > m_chatTimer) {
 			SetChat(m_carInObjective->pDriver, 8000);

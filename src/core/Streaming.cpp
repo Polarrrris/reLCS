@@ -1713,7 +1713,7 @@ uint32 CStreaming::GetCdImageOffset(int32 lastPosn)
 
 void CStreaming::RequestModelStream(int32 ch)
 {
-	uint32 posn, size, unused;
+	uint32 posn, size, unused;	//! GUESS: unused: inferred from the size of the frame
 	int32 streamId;
 	int32 totalSize;
 	int32 lastPosn;

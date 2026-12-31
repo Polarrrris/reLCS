@@ -47,10 +47,10 @@ bool CMemoryCard::FindFile(int32 cardID, const char *name)
 	return false;
 }
 
-int32 CMemoryCard::CompareDates(const CDate *date1, const CDate *date2)
+int32 CMemoryCard::CompareMemoryCardDates(const CDate &date1, const CDate &date2)
 {
-	if(*date1 > *date2) return 1;
-	if(*date1 < *date2) return 2;
+	if(date1 > date2) return 1;
+	if(date1 < date2) return 2;
 	return 0;
 }
 
@@ -703,16 +703,16 @@ bool CMemoryCard::FindMostRecentFileName(int32 cardID, char *filename)
 		date = Cards[cardID].dates[i];
 		if(date.IsValid()){
 			found = true;
-			if(CompareDates(&date, &mostRecent) == 1){
+			if(CompareMemoryCardDates(date, mostRecent) == 1){
 				mostRecent = date;
 				strncpy(filename, UnicodeToAsciiForSaveLoad(SlotFileName[i]), 28);
-			}else if(CompareDates(&date, &mostRecent) == 0){
+			}else if(CompareMemoryCardDates(date, mostRecent) == 0){
 				mostRecent = date;
 				strncpy(filename, UnicodeToAsciiForSaveLoad(SlotFileName[i]), 28);
 			}
 		}
 	}
-	if(mostRecent.IsClear()) return false;
+	if(mostRecent.IsZero()) return false;
 	return found;
 }
 
@@ -853,7 +853,7 @@ int32 CMemoryCard::PopulateSlotInfo(int32 cardID)
 	for(slot = 0; slot < MAX_SLOTS; slot++){
 		Slots[slot] = SLOT_NOTPRESENT;
 		SlotFileName[slot][k] = 0;
-		SlotSaveDate[slot][j] = 0;		// j is still the length of the text before: bug of the original without effect
+		SlotSaveDate[slot][j] = 0;	//! @bug j is still the length of the text before; without effect
 		uint16 *text = TheText.Get("DEFDT");
 		j = 0;
 		uint16 c;
@@ -929,7 +929,7 @@ int32 CMemoryCard::PopulateSlotInfo(int32 cardID)
 // PopulateSlotInfo without the texts
 int32 CMemoryCard::PopulateSlotDates(int32 cardID)
 {
-	sceMcTblGetDir unused[7];	// 0x1C0 bytes that nothing uses; the type is a guess
+	sceMcTblGetDir unused[7];	//! GUESS: 0x1C0 bytes that nothing uses; the type is a guess
 	CDate date0;
 	char slotnum[30];
 	int32 j = 0;

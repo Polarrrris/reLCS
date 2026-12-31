@@ -123,7 +123,7 @@ SetEnvironmentVectors()	// 0x2E8248, name ours; once for each frame
 	waterUp.z = -1.0f;
 	waterUp.w = 1.0f;
 	if(!gbInitialisingLanguage)
-		CWaterLevel::msWavyWaterModel->SetEnvironment(*(CVuVector*)&waterRight, *(CVuVector*)&waterUp);
+		CWaterLevel::msWavyWaterModel->SetEnvMapUVVectors(*(CVuVector*)&waterRight, *(CVuVector*)&waterUp);
 }
 
 void

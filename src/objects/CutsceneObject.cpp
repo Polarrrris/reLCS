@@ -82,4 +82,4 @@ void CCutsceneObject::PreRender()
 	CWorld::ProcessVerticalLine(pos, pos.z - 5.0f, point, entity, true, false, false, false, false, false, nil);	// the result is not used
 }
 
-bool CCutsceneObject::unk_vt20() { return true; }
+bool CCutsceneObject::UpdatesInCutscene() const { return true; }

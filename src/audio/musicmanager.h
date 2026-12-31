@@ -13,9 +13,9 @@ class tStreamedSample { public:	// size 0xC
 	uint32 m_nLastPosCheckTimer;	// 0x8
 };
 class cMusicStreamer { public:	// static functions around the stream part of SampleManager
-	static void Initialise();	// 16AEE0, empty, name ours
+	static void Init();	// 16AEE0, empty
 	static bool IsFilePlaying();	// 16ADF8, no argument is passed (later tables: bool)
-	static void StopFile(bool unk);	// 16AE20
+	static void StopPlayFile(bool unk);	// 16AE20
 	static void SetVolumeAndPan(uint8 volume, uint8 pan, uint8 unk, uint8 effect);	// 16AE40
 	static void PlayFile(uint8 &unk1, int32 file, uint32 pos, bool preload, int32 unk2);	// 16AE80
 	static void PlayPreLoadedFile();	// 16AEC0
