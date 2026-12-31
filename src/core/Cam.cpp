@@ -2841,7 +2841,8 @@ bool CCam::RotCamIfInFrontCar(const CVector &targetCoors, float targetOrientatio
 
 	bool SetBeta = false;
 	if(TheCamera.m_bCamDirectlyBehind == true || TheCamera.m_bCamDirectlyInFront == true || TheCamera.m_bUseTransitionBeta == true)
-		SetBeta = &TheCamera.Cams[TheCamera.ActiveCam] == this;
+		if(&TheCamera.Cams[TheCamera.ActiveCam] == this)
+			SetBeta = true;
 
 	if(m_bFixingBeta || SetBeta){
 		WellBufferMe(targetOrientation, &Beta, &BetaSpeed, BetaMaxSpeed, BetaAcceleration, true);
@@ -2853,8 +2854,8 @@ bool CCam::RotCamIfInFrontCar(const CVector &targetCoors, float targetOrientatio
 		if(TheCamera.m_bUseTransitionBeta && &TheCamera.Cams[TheCamera.ActiveCam] == this)
 			Beta = m_fTransitionBeta;
 
-		offset.x = -Cos(Beta) * Length;
-		offset.y = -Sin(Beta) * Length;
+		offset.x = Length * -Cos(Beta);
+		offset.y = Length * -Sin(Beta);
 		Source.x = targetCoors.x + offset.x;
 		Source.y = targetCoors.y + offset.y;
 
@@ -3185,12 +3186,16 @@ float CCam::CalculateBoundingSphereForCam()
 // 298e98
 void CCam::ShrinkCamUntilItFits(float minNear)
 {
-	CVector unused;	// only seen in the frame size
 	float t, nearClip;
 
-	while(t = Tan(DEGTORAD(FOV * 0.5f)), nearClip = RslCameraGetNearClipPlane(Scene.camera), !(nearClip < minNear)){
-		if(!CWorld::TestSphereAgainstWorld(Source + nearClip * Front, (nearClip * t) * CamSphereRadiusMult, CamTargetEntity, true, false, false, false, false, false, false, false))
-			return;
+	while(true){
+		t = Tan(DEGTORAD(FOV * 0.5f));
+		nearClip = RslCameraGetNearClipPlane(Scene.camera);
+		if(nearClip < minNear)
+			break;
+		// the offset is copied once more through its RslV3 part (seen in the frame), how it was written is not known
+		if(!CWorld::TestSphereAgainstWorld(Source + (const RslV3&)(nearClip * Front), (nearClip * t) * CamSphereRadiusMult, CamTargetEntity, true, false, false, false, false, false, false, false))
+			break;
 		RslCameraSetNearClipPlane(Scene.camera, nearClip * 0.75f);
 	}
 }

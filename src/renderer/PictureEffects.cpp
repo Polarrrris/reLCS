@@ -25,8 +25,8 @@ struct sGsRegister { uint64 value, reg; };
 struct sGsList { uint64 dma; uint32 vif0, vif1; uint64 gif, regs; sGsRegister data[1]; };	// DMA tag with the code DIRECT, GIF tag A+D
 
 inline uint64 PackXY(uint32 x, uint32 y) { return (uint64)y << 16 | (uint64)x; }
-inline uint64 PackColour(uint32 r, uint32 g, uint32 b) { return (uint64)r | ((uint64)b << 16 | (uint64)g << 8); }
-inline uint64 PackGifTag(uint32 num, uint32 eop) { return (uint64)num | (uint64)1 << 60 | (uint64)eop << 15; }
+inline uint64 PackColour(uint8 r, uint8 g, uint8 b) { return (uint64)r | ((uint64)b << 16 | (uint64)g << 8); }
+inline uint64 PackGifTag(uint32 num, uint32 eop, uint32 numRegs = 1) { return (uint64)num | (uint64)numRegs << 60 | (uint64)eop << 15; }
 
 enum { GS_PRIM = 0, GS_RGBAQ = 1, GS_UV = 3, GS_XYZ2 = 5, GS_XYOFFSET_2 = 0x19 };
 
@@ -129,7 +129,7 @@ MakeRectangle(uint32 width, uint32 height, uint32 x, uint32 y, uint32 *(*alloc)(
 	}
 	list->gif = PackGifTag(numVertices + 2, 1);
 	list->regs = 0xE;
-	list->data[0].value = 0x14C;	// strip of triangles, IIP, ABE
+	list->data[0].value = 0x10C;	// strip of triangles, IIP, FST
 	list->data[0].reg = GS_PRIM;
 	list->data[1].reg = GS_RGBAQ;
 	list->data[1].value = 0x80808080;	// the caller puts the colour here
@@ -207,7 +207,7 @@ void
 DrawLastPicture(CRGBA colour)	// 0x272348
 {
 	uint32 logWidth = 0, logHeight = 0;
-	uint8 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1, a = colour.a >> 1;
+	uint32 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1, a = colour.a >> 1;
 	int32 source = GetShownPictureAddress();
 	GetDrawnPictureAddress();
 	int32 width = GetScreenWidth();
@@ -229,29 +229,31 @@ DrawLastPicture(CRGBA colour)	// 0x272348
 	uint32 numStrips = width >> 5;
 	uint32 num = (numStrips + 1) * 6;
 	sGsList *list = (sGsList*)gDisplayList.Alloc(num * 16 + 0x20);
-	list->dma = (uint32)((num + 1) | 0x10000000);
+	uint32 direct = (num + 1) | 0x51000000;	// DIRECTHL
+	list->dma = (num + 1) | 0x10000000;
 	list->vif0 = 0;
-	list->vif1 = (num + 1) | 0x51000000;	// DIRECTHL
+	list->vif1 = direct;
 	list->gif = PackGifTag(num, 1);
 	list->regs = 0xE;
-	uint64 rgba = PackColour(r, g, b);
+	int32 left = 0x800 - (width >> 1);
 	int32 top = 0x800 - (height >> 1);
+	sGsRegister *p = list->data;
+	uint32 v1 = 8;
 	uint32 y1 = top << 4;
 	uint32 y2 = (top + height) << 4;
 	uint32 v2 = (height << 4) + 8;
-	uint32 x = (0x800 - (width >> 1)) << 4;
+	uint32 x = left << 4;
+	uint64 rgba = PackColour(r, g, b);
 	uint32 u = 8;
-	sGsRegister *p = list->data;
 	for(uint32 i = 0; i <= numStrips; i++){
-		p[0].value = PackXY(u, 8);	p[0].reg = GS_UV;
-		p[1].value = rgba;			p[1].reg = GS_RGBAQ;
-		p[2].value = PackXY(x, y1);	p[2].reg = GS_XYZ2;
-		p[3].value = PackXY(u, v2);	p[3].reg = GS_UV;
-		p[4].value = rgba;			p[4].reg = GS_RGBAQ;
-		p[5].value = PackXY(x, y2);	p[5].reg = GS_XYZ2;
+		p[i * 6 + 0].reg = GS_UV;	p[i * 6 + 0].value = PackXY(u, v1);
+		p[i * 6 + 1].reg = GS_RGBAQ;	p[i * 6 + 1].value = rgba;
+		p[i * 6 + 2].reg = GS_XYZ2;	p[i * 6 + 2].value = PackXY(x, y1);
+		p[i * 6 + 3].reg = GS_UV;	p[i * 6 + 3].value = PackXY(u, v2);
+		p[i * 6 + 4].reg = GS_RGBAQ;	p[i * 6 + 4].value = rgba;
+		p[i * 6 + 5].reg = GS_XYZ2;	p[i * 6 + 5].value = PackXY(x, y2);
 		x += 32 << 4;
 		u += 32 << 4;
-		p += 6;
 	}
 	SetZBuffer(0, depth << 11, depthFormat, 0);
 	SetGSRegister(GS_TEST_1, 0x50003);
@@ -291,9 +293,9 @@ void
 SoftenPicture(CRGBA colour)	// 0x2BA280
 {
 	uint32 logWidth = 0, logHeight = 0;
-	uint8 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1;
-	GetDrawnPictureAddress();
+	uint32 r = colour.r >> 1, g = colour.g >> 1, b = colour.b >> 1;
 	int32 source = GetDrawnPictureAddress();
+	GetDrawnPictureAddress();
 	int32 width = GetScreenWidth();
 	int32 height = GetScreenHeight();
 	uint32 format = GetPictureFormat();
@@ -315,29 +317,32 @@ SoftenPicture(CRGBA colour)	// 0x2BA280
 	uint32 numStrips = width >> 5;
 	uint32 num = (numStrips + 1) * 6;
 	sGsList *list = (sGsList*)gDisplayList.Alloc(num * 16 + 0x20);
-	list->dma = (uint32)((num + 1) | 0x10000000);
+	uint32 direct = (num + 1) | 0x51000000;
+	list->dma = (num + 1) | 0x10000000;
 	list->vif0 = 0;
-	list->vif1 = (num + 1) | 0x51000000;
+	list->vif1 = direct;
 	list->gif = PackGifTag(num, 1);
 	list->regs = 0xE;
+	int32 left = 0x800 - (width >> 1);
 	int32 top = 0x800 - (height >> 1);
-	float step = 512.0f + (float)gSoftenStretch / (float)numStrips;
+	sGsRegister *p = list->data;
+	float step = 512.0f;
+	step += (float)gSoftenStretch / (float)numStrips;
 	uint32 v1 = gSoftenV;
 	uint32 v2 = gSoftenV + (height << 4) + gSoftenBottom;
 	uint32 y1 = top << 4;
 	uint32 y2 = (top + height) << 4;
+	uint32 x = left << 4;
 	uint64 rgba = PackColour(r, g, b);
-	uint32 x = (0x800 - (width >> 1)) << 4;
 	float u = gSoftenU;
-	sGsRegister *p = list->data;
 	for(uint32 i = 0; i <= numStrips; i++){
 		uint32 iu = (int32)u;
-		p[0].value = PackXY(iu, v1);	p[0].reg = GS_UV;
-		p[1].value = rgba;				p[1].reg = GS_RGBAQ;
-		p[2].value = PackXY(x, y1) | (uint64)1 << 32;	p[2].reg = GS_XYZ2;
-		p[3].value = PackXY(iu, v2);	p[3].reg = GS_UV;
-		p[4].value = rgba;				p[4].reg = GS_RGBAQ;
-		p[5].value = PackXY(x, y2) | (uint64)1 << 32;	p[5].reg = GS_XYZ2;
+		p[0].reg = GS_UV;	p[0].value = PackXY(iu, v1);
+		p[1].reg = GS_RGBAQ;	p[1].value = rgba;
+		p[2].reg = GS_XYZ2;	p[2].value = PackXY(x, y1) | (uint64)1 << 32;
+		p[3].reg = GS_UV;	p[3].value = PackXY(iu, v2);
+		p[4].reg = GS_RGBAQ;	p[4].value = rgba;
+		p[5].reg = GS_XYZ2;	p[5].value = PackXY(x, y2) | (uint64)1 << 32;
 		x += 32 << 4;
 		u += step;
 		p += 6;
@@ -484,7 +489,7 @@ NextStrip(uint32 end, int32 *atEnd, float x)	// 0x2E7E78
 	return next;
 }
 
-inline uint64 HalfColour(const CRGBA &c) { return (uint64)(c.a >> 1) << 24 | (uint64)(c.b >> 1) << 16 | (uint64)(c.g >> 1) << 8 | (uint64)(c.r >> 1); }
+inline uint64 HalfColour(const CRGBA &c) { uint64 b = c.b; return (uint64)(c.a >> 1) << 24 | (b >> 1) << 16 | (uint64)(c.g >> 1) << 8 | (uint64)(c.r >> 1); }
 
 // Draws a part of a texture into a rectangle; a new strip begins where the page of the texture or of the picture changes
 static sGsList *

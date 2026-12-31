@@ -114,22 +114,22 @@ cStageList::Add(void *code, void *codeEnd, uint32 dataSize, void **functions, co
 void
 cStageList::SetLit(bool basicLoaded)
 {
-	sEntry *entry = m_entries;
+	sEntry *entries = m_entries;
 	uint32 address = (uint32)m_pVertexProgram;
 	uint32 offset = (0x400 - address) >> 1;
 	m_chain.m_first.m_tags[m_chain.m_first.m_data].vif[0] = 0x03000000 | address;	// VIF: base
 	m_chain.m_first.m_tags[m_chain.m_first.m_data].vif[1] = 0x02000000 | offset;	// offset
 	m_offset = offset;
 	m_base = (uint32)m_pVertexProgram;
-	uint32 nothing = VU_ADDRESS(&vuDefaultRoutine);
 	for(int32 i = 0; i < 4; i++){
-		m_entries[i].routine2 = nothing;
-		m_entries[i].routine3 = nothing;
-		m_entries[i].routine = nothing;
+		m_entries[i].routine2 = VU_ADDRESS(&vuDefaultRoutine);
+		m_entries[i].routine3 = VU_ADDRESS(&vuDefaultRoutine);
+		m_entries[i].routine = VU_ADDRESS(&vuDefaultRoutine);
 		m_entries[i].data = 0;
 	}
-	sDmaLink *link = new sDmaLink[m_stages.count];
-	m_links = link;
+	m_links = new sDmaLink[m_stages.size()];
+	sDmaLink *link = m_links;
+	sEntry *entry = entries;
 	sStage::iterator end(m_stages.end());
 	for(sStage::iterator stage(m_stages.begin()); !(stage == end); ++stage, link++){
 		if(stage.p == m_stages.begin()){
@@ -152,7 +152,7 @@ cStageList::SetLit(bool basicLoaded)
 			entry++;
 		}
 	}
-	m_chain.m_last.SetData(m_entries, 4, 0x01000101, VIF_UNPACK(4, &vuDataStages));
+	m_chain.m_last.SetData(entries, 4, 0x01000101, VIF_UNPACK(4, &vuDataStages));
 	m_chain.m_last.m_tags[m_chain.m_last.m_link].vif[0] = 0;
 	m_chain.m_last.m_tags[m_chain.m_last.m_link].vif[1] = 0x14000000 | VU_ADDRESS(&vuStart);	// VIF: run
 }

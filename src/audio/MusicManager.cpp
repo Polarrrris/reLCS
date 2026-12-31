@@ -196,22 +196,28 @@ void cMusicManager::SetRadioChannelByScript(uint8 station, int32 pos)
 
 uint8 cMusicManager::GetRadioInCar()
 {
-	if(!m_bIsInitialised)
-		return 0;
-	if(PlayerInCar()){
-		CVehicle *veh = AudioManager.FindVehicleOfPlayer();
-		if(veh){
-			if(UsesNoRadio(veh) || UsesPoliceRadio(veh)){
-				uint8 radio = m_nRadioInCar;
-				return radio != NO_TRACK ? radio : 23;
+	if(m_bIsInitialised){
+		if(PlayerInCar()){
+			CVehicle *veh = AudioManager.FindVehicleOfPlayer();
+			if(veh){
+				if(UsesNoRadio(veh) || UsesPoliceRadio(veh)){
+					if(m_nRadioInCar != NO_TRACK)
+						return m_nRadioInCar;
+					return 23;
+				}
+				if(cUserTracks::Instance()->IsActive())
+					return STREAMED_SOUND_CUSTOM_TRACK;
+				return veh->m_nRadioStation;
 			}
-			if(cUserTracks::Instance()->IsActive())
-				return STREAMED_SOUND_CUSTOM_TRACK;
-			return veh->m_nRadioStation;
+			if(m_nRadioInCar != NO_TRACK)
+				return m_nRadioInCar;
+			return RADIO_OFF;
 		}
+		if(m_nRadioInCar != NO_TRACK)
+			return m_nRadioInCar;
+		return RADIO_OFF;
 	}
-	uint8 radio = m_nRadioInCar;
-	return radio != NO_TRACK ? radio : RADIO_OFF;
+	return 0;
 }
 
 bool cMusicManager::IsChannelPlaying(uint8 station)

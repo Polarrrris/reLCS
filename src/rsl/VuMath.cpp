@@ -222,7 +222,7 @@ VU_FUNCTION(GetClipFlags__FRC9CVuVector,
 	"jr $31\n"
 	"nop\n")
 
-VU_FUNCTION(__ml__FRC9CVuVectorf,
+VU_FUNCTION(__ml__FfRC9CVuVector,
 	"mfc1 $2,$f12\n"
 	"lqc2 vf01,0($5)\n"
 	"qmtc2 $2,vf02\n"
@@ -400,13 +400,12 @@ void
 cVuMatrix::SetProjection(float nearZ, float farZ, float width, float height)
 {
 	SetIdentity();
-	float depth = nearZ - farZ;
-	pos.w = 0.0f;
-	at.w = 1.0f;
-	up.y = height / width;
-	at.z = -(farZ + nearZ) / depth;
-	pos.z = (farZ + farZ) * nearZ / depth;
 	right.x = 1.0f / width;
+	up.y = height / width;
+	at.z = -(farZ + nearZ) / (nearZ - farZ);
+	at.w = 1.0f;
+	pos.z = 2.0f * farZ * nearZ / (nearZ - farZ);
+	pos.w = 0.0f;
 }
 
 #ifdef LCS_PC
@@ -510,7 +509,7 @@ GetClipFlags(const CVuVector &v)	// against the absolute value of w; the origina
 
 #ifdef LCS_PC
 CVuVector
-operator*(const CVuVector &v, float f)
+operator*(float f, const CVuVector &v)
 {
 	CVuVector r;
 	r.x = v.x * f;

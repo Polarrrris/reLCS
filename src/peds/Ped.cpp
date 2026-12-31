@@ -5679,14 +5679,20 @@ void
 CPed::FollowPath()
 {
 	m_pCurPathNode = m_pathNodesToGo[m_nCurPathNodeId];
-	if((m_pathNodeTimer && CTimer::GetTimeInMilliseconds() > m_pathNodeTimer) || !m_pCurPathNode){
+	if(m_pathNodeTimer && CTimer::GetTimeInMilliseconds() > m_pathNodeTimer){
+		RestorePreviousState();
+		ClearFollowPath();
+		m_pathNodeTimer = 0;
+		return;
+	}
+	if(!m_pathNodesToGo[m_nCurPathNodeId]){
 		RestorePreviousState();
 		ClearFollowPath();
 		m_pathNodeTimer = 0;
 		return;
 	}
 	CVector2D pos;
-	m_pCurPathNode->GetPosition2D(pos);
+	m_pathNodesToGo[m_nCurPathNodeId]->GetPosition2D(pos);
 	m_vecSeekPos.x = pos.x;
 	m_vecSeekPos.y = pos.y;
 	m_vecSeekPos.z = GetPosition().z;

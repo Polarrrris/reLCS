@@ -65,7 +65,9 @@ void CWeaponEffects::MarkTarget(CVector pos, uint8 red, uint8 green, uint8 blue,
 			gCrossHair.m_colour.g = 255;
 			gCrossHair.m_colour.b = 0;
 			gCrossHair.m_colour.a = 225;
-			health = ((CPed*)entity)->m_fHealth / ((CPed*)entity)->m_fMaxHealth;
+			CPed *ped = (CPed*)entity;
+			float maxHealth = ped->m_fMaxHealth;
+			health = ped->m_fHealth / maxHealth;
 		}
 		gCrossHair.m_fHealth = FMax(health, 0.0f);
 		cHSV hsv(gCrossHair.m_colour);

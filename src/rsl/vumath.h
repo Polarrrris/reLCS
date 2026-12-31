@@ -18,7 +18,10 @@ class cVuMatrix { public:	// name ours; v' = right * x + up * y + at * z + pos *
 cVuMatrix operator*(const cVuMatrix &a, const cVuMatrix &b);	// 0x192B28, b is applied first
 CVuVector operator*(const cVuMatrix &m, const CVuVector &v);	// 0x192BA0
 CVuVector operator+(const CVuVector &a, const CVuVector &b);	// 0x2BABF0
-CVuVector operator*(const CVuVector &v, float f);	// 0x2BAD98
+CVuVector operator*(float f, const CVuVector &v);	// 0x2BAD98
+#ifdef LCS_PC
+CVuVector operator*(const CVuVector &v, float f) = delete;	// else the one of CVector is taken, without w
+#endif
 float DotProduct4(const CVuVector &a, const CVuVector &b);	// 0x2BAC38
 void Normalise3(CVuVector &v);	// 0x2BACA8, w = 0
 

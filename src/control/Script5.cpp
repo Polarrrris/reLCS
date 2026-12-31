@@ -2135,21 +2135,27 @@ int32 CTheScripts::AddPedsInAreaToCollective(float x, float y, float z, float ra
 	int16 numFound;
 	CEntity *pEntities[64];
 	CWorld::FindObjectsInRange(CVector(x, y, z), radius, true, &numFound, 64, pEntities, false, true, true, false, false);
+	CPed *pPed;
 	for(uint32 i = 0; i < numFound; i++){
 		CEntity *pEntity = pEntities[i];
 		switch(pEntity->GetType()){
 		case ENTITY_TYPE_VEHICLE: {
 			CVehicle *pVehicle = (CVehicle*)pEntity;
-			if(pVehicle->pDriver)
-				AddPedToCollective_(colIndex, pVehicle->pDriver);
+			if(pVehicle->pDriver){
+				pPed = pVehicle->pDriver;
+				AddPedToCollective_(colIndex, pPed);
+			}
 			for(uint32 j = 0; j < pVehicle->m_nNumMaxPassengers; j++){
-				if(pVehicle->pPassengers[j])
-					AddPedToCollective_(colIndex, pVehicle->pPassengers[j]);
+				if(pVehicle->pPassengers[j]){
+					pPed = pVehicle->pPassengers[j];
+					AddPedToCollective_(colIndex, pPed);
+				}
 			}
 			break;
 		}
 		case ENTITY_TYPE_PED:
-			AddPedToCollective_(colIndex, (CPed*)pEntity);
+			pPed = (CPed*)pEntity;
+			AddPedToCollective_(colIndex, pPed);
 			break;
 		default: break;
 		}

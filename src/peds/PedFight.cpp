@@ -2658,17 +2658,17 @@ CPed::IsPedHeadAbovePos(float zOffset)
 bool
 CPed::GetPedBoneWorldPosition(CVector &pos, int32 node) const
 {
-	CVector bonePos(0.0f, 0.0f, 0.0f);
-	if((uint32)(node - 1) < 17){
-		RslTAnimTree *tree = GetAnimTreeFromSkinElementGroup((RslElementGroup*)m_rslObject);
-		int32 idx = RslTAnimIDGetIndex(tree, m_pFrames[node]->nodeID);
-		RslMatrix *mats = RslTAnimTreeGetMatrixArray(tree);
-		RslV3TransformPoints(&bonePos, &bonePos, 1, &mats[idx]);
-		pos = bonePos;
-		return true;
-	}else{
-		pos = bonePos;
+	CVector result(0.0f, 0.0f, 0.0f);
+	if (node < 1 || node > 17) {
+		pos = result;
 		return false;
+	} else {
+		RslTAnimTree *hier = GetAnimTreeFromSkinElementGroup((RslElementGroup*)m_rslObject);
+		int32 index = RslTAnimIDGetIndex(hier, m_pFrames[node]->nodeID);
+		RslMatrix *matrices = RslTAnimTreeGetMatrixArray(hier);
+		RslV3TransformPoints(&result, &result, 1, &matrices[index]);
+		pos = result;
+		return true;
 	}
 }
 
@@ -3429,7 +3429,7 @@ CPed::RemoveWeaponAnims(int unused, float animDelta)
 	weaponAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup *)m_rslObject, ANIM_WEAPON_CROUCHRELOAD);
 	if (weaponAssoc) {
 		weaponAssoc->flags |= ASSOC_DELETEFADEDOUT;
-		if (weaponAssoc->IsPartial())
+		if (weaponAssoc->HasFlag(ASSOC_PARTIAL))
 			weaponAssoc->blendDelta = animDelta;
 		else
 			CAnimManager::BlendAnimation((RslElementGroup *)m_rslObject, m_animGroup, ANIM_STD_IDLE, -animDelta);

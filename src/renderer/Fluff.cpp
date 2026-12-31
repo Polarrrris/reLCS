@@ -727,21 +727,22 @@ void CPlaneBanner::Render()
 	if(m_pos[0].z > -50.0f){
 		float camDist = (TheCamera.GetPosition() - m_pos[0]).Magnitude();
 		if(TheCamera.IsSphereVisible(m_pos[4], 32.0f) && camDist < 300.0f){
-			TempBufferVerticesStored = 0;
 			TempBufferIndicesStored = 0;
+			TempBufferVerticesStored = 0;
 			uint8 alpha;
 			if(camDist < 250.0f)
 				alpha = 160;
 			else
 				alpha = (300.0f - camDist) / (300.0f - 250.0f) * 160.0f;
 
-			int32 v = TempBufferVerticesStored;
-			TempVertexBuffer[v].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
-			TempVertexBuffer[v].SetPos(m_pos[2].x, m_pos[2].y, m_pos[2].z);
-			TempVertexBuffer[v+1].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
-			TempVertexBuffer[v+1].SetPos(m_pos[2].x, m_pos[2].y, m_pos[2].z - 4.0f);
-			TempVertexBuffer[v].SetUV(0.0f, 0.0f);
-			TempVertexBuffer[v+1].SetUV(0.0f, 1.0f);
+			TempVertexBuffer[TempBufferVerticesStored+0].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
+			TempVertexBuffer[TempBufferVerticesStored+0].SetPos(m_pos[2].x, m_pos[2].y, m_pos[2].z);
+			TempVertexBuffer[TempBufferVerticesStored+1].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
+			TempVertexBuffer[TempBufferVerticesStored+1].SetPos(m_pos[2].x, m_pos[2].y, m_pos[2].z - 4.0f);
+			TempVertexBuffer[TempBufferVerticesStored+0].SetU(0.0f);
+			TempVertexBuffer[TempBufferVerticesStored+0].SetV(0.0f);
+			TempVertexBuffer[TempBufferVerticesStored+1].SetU(0.0f);
+			TempVertexBuffer[TempBufferVerticesStored+1].SetV(1.0f);
 			TempBufferVerticesStored += 2;
 			for(int32 i = 2; i < 8; i++){
 				TempBufferRenderIndexList[TempBufferIndicesStored+0] = TempBufferVerticesStored-2;
@@ -751,11 +752,13 @@ void CPlaneBanner::Render()
 				TempBufferRenderIndexList[TempBufferIndicesStored+4] = TempBufferVerticesStored+1;
 				TempBufferRenderIndexList[TempBufferIndicesStored+5] = TempBufferVerticesStored;
 				TempVertexBuffer[TempBufferVerticesStored+0].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
-				TempVertexBuffer[TempBufferVerticesStored+1].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
 				TempVertexBuffer[TempBufferVerticesStored+0].SetPos(m_pos[i].x, m_pos[i].y, m_pos[i].z);
+				TempVertexBuffer[TempBufferVerticesStored+1].SetRGBA(GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(255), GS_COLOUR(alpha));
 				TempVertexBuffer[TempBufferVerticesStored+1].SetPos(m_pos[i].x, m_pos[i].y, m_pos[i].z - 4.0f);
-				TempVertexBuffer[TempBufferVerticesStored+0].SetUV((i - 2.0f) / 5.0f, 0.0f);
-				TempVertexBuffer[TempBufferVerticesStored+1].SetUV((i - 2.0f) / 5.0f, 1.0f);
+				TempVertexBuffer[TempBufferVerticesStored+0].SetU((i - 2.0f) / 5.0f);
+				TempVertexBuffer[TempBufferVerticesStored+0].SetV(0.0f);
+				TempVertexBuffer[TempBufferVerticesStored+1].SetU((i - 2.0f) / 5.0f);
+				TempVertexBuffer[TempBufferVerticesStored+1].SetV(1.0f);
 				TempBufferIndicesStored += 6;
 				TempBufferVerticesStored += 2;
 			}

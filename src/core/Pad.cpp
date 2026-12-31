@@ -1663,12 +1663,9 @@ bool CPad::GetSprint()
 	case 0:
 	case 1:
 	case 4:
-		if(NewState.Cross){
-			if(Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) <= 64)
-				return false;
+		if(NewState.Cross && Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) > 64)
 			return true;
-		}
-		return false;
+		break;
 	case 3:
 		if(NewState.Circle && Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) > 64)
 			return true;

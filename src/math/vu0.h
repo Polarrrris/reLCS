@@ -11,12 +11,12 @@ inline void LineToTriangleCollision(const CVuVector &p0, const CVuVector &p1, co
 	__asm__ volatile("lqc2 vf12,0(%0)\n\tlqc2 vf13,0(%1)\n\tlqc2 vf14,0(%2)\n\tlqc2 vf15,0(%3)\n\tlqc2 vf16,0(%4)\n\tlqc2 vf17,0(%5)\n\tvcallms 0x68"
 		: : "r"(&p0), "r"(&p1), "r"(&v0), "r"(&v1), "r"(&v2), "r"(&plane));
 }
-inline void LineToTriangleCollisionCompressed(const CVuVector &p0, const CVuVector &p1, const VuTriangle &tri)
+inline void LineToTriangleCollisionCompressed(const CVuVector &p0, const CVuVector &p1, const VuTriangleData &tri)
 {
 	__asm__ volatile("lqc2 vf12,0(%0)\n\tlqc2 vf13,0(%1)\n\tlqc2 vf14,0(%2)\n\tlqc2 vf15,16(%2)\n\tlqc2 vf16,32(%2)\n\tlqc2 vf17,48(%2)\n\tvcallms 0x20"
 		: : "r"(&p0), "r"(&p1), "r"(&tri));
 }
-inline void SphereToTriangleCollisionCompressed(const CVuVector &sphere, const VuTriangle &tri)
+inline void SphereToTriangleCollisionCompressed(const CVuVector &sphere, const VuTriangleData &tri)
 {
 	__asm__ volatile("lqc2 vf12,0(%0)\n\tlqc2 vf14,0(%1)\n\tlqc2 vf15,16(%1)\n\tlqc2 vf16,32(%1)\n\tlqc2 vf17,48(%1)\n\tvcallms 0x3A0" : : "r"(&sphere), "r"(&tri));
 }
@@ -77,11 +77,11 @@ inline CVuVector VuScale(const uint128 &q, float xyz, float w)
 	return v;
 }
 inline void LineToTriangleCollision(const CVuVector &p0, const CVuVector &p1, const CVuVector &v0, const CVuVector &v1, const CVuVector &v2, const CVuVector &plane) { Vu0LineToTriangle(p0, p1, v0, v1, v2, plane); }
-inline void LineToTriangleCollisionCompressed(const CVuVector &p0, const CVuVector &p1, const VuTriangle &tri)
+inline void LineToTriangleCollisionCompressed(const CVuVector &p0, const CVuVector &p1, const VuTriangleData &tri)
 {
 	Vu0LineToTriangle(p0, p1, VuScale(tri.v0, 1.0f / 128, 1.0f / 128), VuScale(tri.v1, 1.0f / 128, 1.0f / 128), VuScale(tri.v2, 1.0f / 128, 1.0f / 128), VuScale(tri.plane, 0.00024414f, 1.0f / 128));
 }
-inline void SphereToTriangleCollisionCompressed(const CVuVector &sphere, const VuTriangle &tri)
+inline void SphereToTriangleCollisionCompressed(const CVuVector &sphere, const VuTriangleData &tri)
 {
 	Vu0SphereToTriangle(sphere, VuScale(tri.v0, 1.0f / 128, 1.0f / 128), VuScale(tri.v1, 1.0f / 128, 1.0f / 128), VuScale(tri.v2, 1.0f / 128, 1.0f / 128), VuScale(tri.plane, 0.00024414f, 1.0f / 128));
 }

@@ -75,23 +75,23 @@ static uint64 *WriteRectangle(uint32 sourceWidth, uint32 sourceHeight, uint32 wi
 void
 cLightingStage::MakeTexture(uint32 source, uint32 sourceFormat, uint32 sourceWidth, uint32 sourceHeight, uint32 zAddress, uint32 zFormat, uint32 address, uint32 logWidth, uint32 logHeight, uint32 format)
 {
-	m_format = format;
+	uint32 sourceLogWidth = 0;
+	uint32 sourceLogHeight = 0;
 	m_logWidth = logWidth;
 	m_logHeight = logHeight;
 	m_address = address;
+	m_format = format;
 	SetFrameBuffer(1, address, 1 << logWidth, 1 << logHeight, format, 0);
 	SetZBuffer(1, zAddress, zFormat, 1);
-	uint32 sourceLogWidth = 0;
-	uint32 sourceLogHeight = 0;
 	while((uint32)(1 << sourceLogWidth) < sourceWidth)
 		sourceLogWidth++;
 	while((uint32)(1 << sourceLogHeight) < sourceHeight)
 		sourceLogHeight++;
 	SetTextureInMemory(1, sourceFormat, sourceWidth >> 6, sourceLogWidth, sourceLogHeight, false, source);
 	FlushState();
+#ifdef LCS_LIBRW
 	uint32 width = 1 << logWidth;
 	uint32 height = 1 << logHeight;
-#ifdef LCS_LIBRW
 	SetGSRegister(0x19, 0x8000ULL << 32 | 0x8000);
 	SetGSRegister(GS_TEST_2, 0x30003);
 	SetGSRegister(GS_SCISSOR_2, (uint64)height << 48 | (uint64)width << 16);
@@ -108,11 +108,13 @@ cLightingStage::MakeTexture(uint32 source, uint32 sourceFormat, uint32 sourceWid
 	DrawScreenVertices(1, PRIMTYPE_TRISTRIP | PRIM_IIP | PRIM_TME, vertices, 4, nil, 0);
 #else
 	uint64 *p = (uint64*)gDisplayList.Alloc(0x120);
+	uint32 width = 1 << logWidth;
+	uint32 height = 1 << logHeight;
 	p[0] = 0x10000011;
 	((uint32*)p)[2] = 0;
 	((uint32*)p)[3] = 0x51000011;	// VIF: direct
-	p[3] = 0xE;
 	p[2] = 1ULL << 60 | 0x8010;	// 16 registers
+	p[3] = 0xE;
 	p[5] = 0x19;			// XYOFFSET_2
 	p[4] = 0x8000ULL << 32 | 0x8000;
 	p[7] = GS_TEST_2;

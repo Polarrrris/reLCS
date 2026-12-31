@@ -2127,7 +2127,7 @@ CPed::SelectGunIfArmed()
 {
 	for (int i = 0; i < TOTAL_WEAPON_SLOTS; i++) {
 		if (m_weapons[i].m_nAmmoTotal > 0) {
-			eWeaponType weaponType = m_weapons[i].m_eWeaponType;
+			int32 weaponType = m_weapons[i].GetType();
 			if (weaponType == 17 || weaponType == 23 || weaponType == 25 || weaponType == 26 || weaponType == 19 || weaponType == 20 ||
 				weaponType == 21 || weaponType == 17 || weaponType == 18 || weaponType == 30 || weaponType == 28 || weaponType == 31) {
 				SetCurrentWeapon(i);
@@ -5857,6 +5857,8 @@ bool
 CPed::PositionPedOutOfCollisionSlow()
 {
 	DebugPrintf("\nPositionPedOutOfCollisionSlow: ");
+	int steps = 15;
+	float step = 0.5f;
 	CVehicle *veh;
 	CVector potentialPos;
 	CVector vehPos;
@@ -5873,18 +5875,18 @@ CPed::PositionPedOutOfCollisionSlow()
 		return false;
 
 	vehPos = m_pMyVehicle->GetPosition();
-	potentialPos.y = GetPosition().y - 3.5f;
+	potentialPos.y = GetPosition().y - step * (steps - 1) * 0.5f;
 	potentialPos.z = GetPosition().z;
-	for(int yTry = 0; yTry < 15; yTry++){
-		potentialPos.x = GetPosition().x - 3.5f;
-		for(int xTry = 0; xTry < 15; xTry++){
+	for(int yTry = 0; yTry < steps; yTry++){
+		potentialPos.x = GetPosition().x - step * (steps - 1) * 0.5f;
+		for(int xTry = 0; xTry < steps; xTry++){
 			CPedPlacement::FindZCoorForPed(&potentialPos, false);
 			diff = potentialPos - vehPos;
 			float length = diff.Magnitude();
 			posAway = vehPos + (length + 0.6f) / length * diff;
 			if(CWorld::GetIsLineOfSightClear(vehPos, posAway, true, false, false, true, false, false, false) &&
 			   !CWorld::TestSphereAgainstWorld(potentialPos, 0.6f, this, true, false, false, true, false, false)){
-				float distSqr = DistanceSqr(potentialPos, GetPosition());
+				float distSqr = (potentialPos - GetPosition()).MagnitudeSqr();
 				veh = (CVehicle *)CWorld::TestSphereAgainstWorld(potentialPos, 0.6f, this, false, true, false, false, false, false);
 				if(veh == NULL){
 					if(distSqr < smallestDistClose){
@@ -5900,20 +5902,19 @@ CPed::PositionPedOutOfCollisionSlow()
 					}
 				}
 			}
-			potentialPos.x += 0.5f;
+			potentialPos.x += step;
 		}
-		potentialPos.y += 0.5f;
+		potentialPos.y += step;
 	}
 
-	if(putClose){
-		SetPosition(posClose);
-		DebugPrintf("Success!\n");
-		return true;
-	}
-	if(putNearVeh){
-		CVector vehSize = veh->GetColModel()->boundingBox.max;
-		posNearVeh.z += vehSize.z;
-		SetPosition(posNearVeh);
+	if(putClose || putNearVeh){
+		if(putClose){
+			SetPosition(posClose);
+		}else{
+			CVector vehSize = veh->GetColModel()->boundingBox.max;
+			posNearVeh.z += vehSize.z;
+			SetPosition(posNearVeh);
+		}
 		DebugPrintf("Success!\n");
 		return true;
 	}
@@ -5933,6 +5934,8 @@ bool
 CPed::PositionAnyPedOutOfCollision()
 {
 	CVehicle *veh;
+	int steps = 15;
+	float step = 0.5f;
 	CVector potentialPos;
 	CVector origPos;
 	CVector diff;
@@ -5943,15 +5946,15 @@ CPed::PositionAnyPedOutOfCollision()
 	int smallestDistClose = 999;
 	int smallestDistNearVeh = 999;
 	origPos = GetPosition();
-	potentialPos.y = GetPosition().y - 3.5f;
+	potentialPos.y = GetPosition().y - step * (steps - 1) * 0.5f;
 	potentialPos.z = GetPosition().z;
-	for(int yTry = 0; yTry < 15; yTry++){
-		potentialPos.x = GetPosition().x - 3.5f;
-		for(int xTry = 0; xTry < 15; xTry++){
+	for(int yTry = 0; yTry < steps; yTry++){
+		potentialPos.x = GetPosition().x - step * (steps - 1) * 0.5f;
+		for(int xTry = 0; xTry < steps; xTry++){
 			CPedPlacement::FindZCoorForPed(&potentialPos, false);
 			diff = potentialPos - origPos;	// not used
 			if(!CWorld::TestSphereAgainstWorld(potentialPos, 0.6f, this, true, false, false, true, false, false)){
-				float distSqr = DistanceSqr(potentialPos, GetPosition());
+				float distSqr = (potentialPos - GetPosition()).MagnitudeSqr();
 				veh = (CVehicle*)CWorld::TestSphereAgainstWorld(potentialPos, 0.6f, this, false, true, false, false, false, false);
 				if(veh == NULL){
 					if(distSqr < smallestDistClose){
@@ -5967,18 +5970,18 @@ CPed::PositionAnyPedOutOfCollision()
 					}
 				}
 			}
-			potentialPos.x += 0.5f;
+			potentialPos.x += step;
 		}
-		potentialPos.y += 0.5f;
+		potentialPos.y += step;
 	}
-	if(putClose){
-		SetPosition(posClose);
-		return true;
-	}
-	if(putNearVeh){
-		CVector vehSize = CModelInfo::ms_modelInfoPtrs[veh->GetModelIndex()]->GetColModel()->boundingBox.max;
-		posNearVeh.z += vehSize.z;
-		SetPosition(posNearVeh);
+	if(putClose || putNearVeh){
+		if(putClose){
+			SetPosition(posClose);
+		}else{
+			CVector vehSize = veh->GetColModel()->boundingBox.max;
+			posNearVeh.z += vehSize.z;
+			SetPosition(posNearVeh);
+		}
 		return true;
 	}
 	return false;

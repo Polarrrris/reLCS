@@ -195,9 +195,9 @@ void CProjectileInfo::RemoveDetonatorProjectiles(int32 playerId)
 {
 	DebugPrintf("Removing projectiles for player %d\n", playerId);
 	for(int i = 0; i < ARRAY_SIZE(ms_apProjectile); i++){
-		if(gaProjectileInfo[i].m_bInUse && gaProjectileInfo[i].m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE){
+		if(gaProjectileInfo[i].m_bInUse){
 			CProjectile *projectile = ms_apProjectile[i];
-			if(playerId == -1 || gaProjectileInfo[i].m_nPlayerId == playerId){
+			if(gaProjectileInfo[i].m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE && (playerId == -1 || gaProjectileInfo[i].m_nPlayerId == playerId)){
 				DebugPrintf("Removing projectile at %f %f\n", projectile->GetPosition().x, projectile->GetPosition().y);
 				CExplosion::AddExplosion(nil, gaProjectileInfo[i].m_pSource, EXPLOSION_GRENADE, projectile->GetPosition(), 0, 1, true, false);
 				gaProjectileInfo[i].m_bInUse = false;

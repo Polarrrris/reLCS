@@ -294,7 +294,7 @@ void CPhysical::ApplyTurnForce(float jx, float jy, float jz, float px, float py,
 
 void CPhysical::ApplyMoveSpeed()
 {
-	if(bIsFrozen){
+	if(bIsFrozen || GetMoveSpeed() != GetMoveSpeed()){	// true for a speed that is not a number; the compiler dropped the compare, its jump is left
 		m_vecMoveSpeed.x = m_vecMoveSpeed.y = m_vecMoveSpeed.z = 0.0f;
 	}else{
 		px += m_vecMoveSpeed.x * CTimer::GetTimeStep();

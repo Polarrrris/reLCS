@@ -105,7 +105,7 @@ static uint64 gTextureKeys[2];		// 66AD00
 static uint64 gTex0[2] = { 0, 0 };	// 3939D8
 static uint64 gTex1[2] = { 0, 0 };	// 3939E8
 static cShader *gDefaultShader;		// 3DA0BC
-static float gViewportOffsetX, gViewportOffsetY;	// 3DA0C0
+static float gViewportOffset[2];	// 3DA0C0
 static int32 gDepthBits;		// 3DA0C8
 static int32 gBatchMode;		// 3DA0CC
 static int32 gVisibility;		// 3DA0D0
@@ -256,7 +256,7 @@ SetViewMatrix(const CVuVector *axes, const CVuVector *position)
 	gCameraMatrix[3] = *position;
 	rotation.SetIdentity();
 	translation.SetIdentity();
-	translation.SetTranslate((const CVector&)(const RslV3&)(*position * -1.0f));
+	translation.SetTranslate((const CVector&)(const RslV3&)(-1.0f * *position));
 	rotation.SetRow(1, axes[0].x, axes[0].y, axes[0].z, 0.0f);
 	rotation.SetRow(2, axes[1].x, axes[1].y, axes[1].z, 0.0f);
 	rotation.SetRow(3, axes[2].x, axes[2].y, axes[2].z, 0.0f);
@@ -285,15 +285,15 @@ SetProjection(float width, float height, float nearZ, float farZ)
 }
 
 void
-SetViewport(const sDisplayRect *rect, float offsetX, float offsetY, int32 depthBits)
+SetViewport(const sDisplayRect *rect, int32 depthBits, float offsetX, float offsetY)
 {
 	float maxZ = (1 << depthBits) - 1;
 	float nearZ = -gDepthNear[gDepthOffset] * maxZ + maxZ;	// the depth buffer is turned round: near is large
 	float farZ = -gDepthFar[gDepthOffset] * maxZ + maxZ;
 	gViewport = *rect;
 	gDepthBits = depthBits;
-	gViewportOffsetX = offsetX;
-	gViewportOffsetY = offsetY;
+	gViewportOffset[0] = offsetX;
+	gViewportOffset[1] = offsetY;
 	gViewportMatrix.SetViewport(nearZ * (1.0f / 16.0f), farZ * (1.0f / 16.0f), rect, offsetX, offsetY);
 	float x = offsetX + rect->x + rect->w * 0.5f;
 	float y = offsetY + rect->y + rect->h * 0.5f;
@@ -317,7 +317,7 @@ SetDepthRange(float nearZ, float farZ)
 {
 	gDepthNear[1] = nearZ;
 	gDepthFar[1] = farZ;
-	SetViewport(&gViewport, gViewportOffsetX, gViewportOffsetY, gDepthBits);
+	SetViewport(&gViewport, gDepthBits, gViewportOffset[0], gViewportOffset[1]);
 }
 
 void
@@ -327,7 +327,7 @@ EnableDepthOffset(bool on)
 		gDepthOffset = 1;
 	else
 		gDepthOffset = 0;
-	SetViewport(&gViewport, gViewportOffsetX, gViewportOffsetY, gDepthBits);
+	SetViewport(&gViewport, gDepthBits, gViewportOffset[0], gViewportOffset[1]);
 }
 
 void
@@ -485,7 +485,8 @@ SetScissor(int32 context, const sDisplayRect *rect)
 bool
 IsClipping()
 {
-	return gConstants.clipRoutine == VU_PROGRAM(&vuClipping);
+	uint32 routine = VU_PROGRAM(&vuClipping);
+	return gConstants.clipRoutine == routine;
 }
 
 void
@@ -934,11 +935,11 @@ inline void
 SendGSRegisters()
 {
 	if(gNumGSRegisters){
+		sRegisterList *list = (sRegisterList*)gDisplayList.AllocQuads(gNumGSRegisters + 2);
 		uint32 size = gNumGSRegisters + 1;
-		sRegisterList *list = (sRegisterList*)gDisplayList.Alloc((size + 1) << 4);
 		list->dma = size | DMA_CNT;
-		list->vif[1] = VIF_DIRECT(size);
 		list->vif[0] = VIF_FLUSHE;
+		list->vif[1] = VIF_DIRECT(size);
 		list->tag.tag = GifTag(gNumGSRegisters, 1, 1);
 		list->tag.regs = 0xE;
 		tGSRegister *regs = (tGSRegister*)list;
@@ -980,8 +981,9 @@ DrawStrip(void *data, uint32 size)	// size in 16 bytes
 {
 	FlushConstants();
 	SendGSRegisters();
-	gDisplayList.Add(DMA_TAG(DMA_REF, data) | size << 4 >> 4);
-	gDisplayList.Add(0);
+	uint64 tag = DMA_TAG(DMA_REF, data);
+	tag |= size << 4 >> 4;
+	gDisplayList.AddTag(tag, 0);
 }
 
 // The same model several times: one list with the vertices, one with the state for each instance
@@ -1311,17 +1313,17 @@ ClipLine(sLineVertex *a, sLineVertex *b, const cVuPlane *plane, uint32 flag)	// 
 	if(a->clip & flag){
 		float t = -distB / (distA - distB);
 		float s = 1.0f - t;
-		result.pos = b->pos * s + a->pos * t;
-		(CVuVector&)result.colour = (CVuVector&)b->colour * s + (CVuVector&)a->colour * t;
-		result.uv = b->uv * s + a->uv * t;
+		result.pos = s * b->pos + t * a->pos;
+		(CVuVector&)result.colour = s * (CVuVector&)b->colour + t * (CVuVector&)a->colour;
+		result.uv = s * b->uv + t * a->uv;
 		*a = result;
 		a->clip = GetClipFlags(a->pos);
 	}else{
 		float t = -distA / (distB - distA);
 		float s = 1.0f - t;
-		result.pos = a->pos * s + b->pos * t;
-		(CVuVector&)result.colour = (CVuVector&)a->colour * s + (CVuVector&)b->colour * t;
-		result.uv = a->uv * s + b->uv * t;
+		result.pos = s * a->pos + t * b->pos;
+		(CVuVector&)result.colour = s * (CVuVector&)a->colour + t * (CVuVector&)b->colour;
+		result.uv = s * a->uv + t * b->uv;
 		*b = result;
 		b->clip = GetClipFlags(b->pos);
 	}
@@ -1333,12 +1335,14 @@ static void
 SendLine(int32 context, uint32 primitive, const sLineVertex *a, const sLineVertex *b)	// 0x2A1588
 {
 	const sLineVertex *vertices[2];
-	sLinePacket *packet = (sLinePacket*)gDisplayList.Alloc(sizeof(sLinePacket));
 	vertices[0] = a;
 	vertices[1] = b;
+	uint32 direct = VIF_DIRECT(8);
+	sLinePacket *packet = (sLinePacket*)gDisplayList.Alloc(sizeof(sLinePacket));
+	uint32 flush = VIF_FLUSHE;
 	packet->dma = DMA_CNT | 8;
-	packet->vif[0] = VIF_FLUSHE;
-	packet->vif[1] = VIF_DIRECT(8);
+	packet->vif[0] = flush;
+	packet->vif[1] = direct;
 	packet->tag.tag = GIF_PACKED_AD(7);
 	packet->tag.regs = 0xE;
 	tGSRegister *reg = &packet->primitive;
@@ -1355,16 +1359,19 @@ SendLine(int32 context, uint32 primitive, const sLineVertex *a, const sLineVerte
 		cIntVector colour = vertices[i]->colour;
 		CVuVector pos = gViewportMatrix * vertices[i]->pos;
 		float q = 1.0f / pos.w;
-		pos = pos * q;
-		uv = vertices[i]->uv * q;
+		pos = q * pos;
+		uv = q * vertices[i]->uv;
 		VectorToFixed4(&pos);
 		VectorToInt(&colour);
+		uint64 fog = 0xFFULL << 56;	// 255: no fog
 		reg[0].reg = 2;		// ST
 		reg[0].value = (uint64)*(uint32*)&uv.y << 32 | *(uint32*)&uv.x;
 		reg[1].reg = 1;		// RGBAQ
 		reg[1].value = (uint64)*(uint32*)&uv.z << 32 | (uint64)(uint8)colour.w << 24 | (uint64)(uint8)colour.z << 16 | (uint64)(uint8)colour.y << 8 | (uint8)colour.x;
-		reg[2].reg = 4;		// XYZF2, no fog
-		reg[2].value = (uint64)(*(uint32*)&pos.z >> 4) << 32 | 0xFFULL << 56 | (uint64)*(uint32*)&pos.y << 16 | *(uint32*)&pos.x;
+		reg[2].reg = 4;		// XYZF2
+		uint64 value = (uint64)(*(uint32*)&pos.z >> 4) << 32 | fog;
+		value |= (uint64)*(uint32*)&pos.y << 16;
+		reg[2].value = value | *(uint32*)&pos.x;
 		reg += 3;
 	}
 }

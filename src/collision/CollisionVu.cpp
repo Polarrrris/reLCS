@@ -12,7 +12,7 @@ void TransformPoints(CVuVector *out, int32 n, const CMatrix &mat, const CVector 
 
 struct CVuLine { CVuVector p0, p1; CVuLine() {} CColLine &Line() { return *(CColLine*)this; } };
 
-inline void UnpackTriangle(VuTriangle &tri, const CompressedVector &a, const CompressedVector &b, const CompressedVector &c, const CColTrianglePlane &plane)
+inline void UnpackTriangle(VuTriangleData &tri, const CompressedVector &a, const CompressedVector &b, const CompressedVector &c, const CColTrianglePlane &plane)
 {
 	tri.v0 = a.Unpack();
 	tri.v1 = b.Unpack();
@@ -68,7 +68,7 @@ inline bool ProcessSphereTriangleResult(CColPoint &point, CVuVector &pnt, CVuVec
 
 bool CCollision::TestSphereTriangle(const CColSphere &sphere, const CompressedVector *verts, const CColTriangle &tri, const CColTrianglePlane &plane)
 {
-	VuTriangle vutri;
+	VuTriangleData vutri;
 	CVuVector vusphere;
 	vusphere = *(const CVector*)&sphere.center;
 	vusphere.w = sphere.radius;

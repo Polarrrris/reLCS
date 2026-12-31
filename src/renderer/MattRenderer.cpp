@@ -61,8 +61,9 @@ CMattRenderer::RenderWater()
 	ClearDepthBuffer(3, 0xFFFFFFFF, false);
 	SetGSRegister(GS_TEST_1, 0x58003);
 	SetGSRegister(GS_TEST_2, 0x58003);
+	bool lighting = true;	//! MAYBE: only for the register of the constant; the original has it ready before RenderTransparentWater
 	FlushState();
-	gbLighting = true;
+	gbLighting = lighting;
 }
 
 void

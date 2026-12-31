@@ -85,7 +85,7 @@ Transform(sClipVertex *out, const sTransform &t, float x, float y, float z, floa
 static void
 Mix(sClipVertex *out, const sClipVertex &a, const sClipVertex &b, float t)
 {
-	out->pos = a.pos * (1.0f - t) + b.pos * t;
+	out->pos = (1.0f - t) * a.pos + t * b.pos;
 	out->s = a.s * (1.0f - t) + b.s * t;
 	out->t = a.t * (1.0f - t) + b.t * t;
 	for(int32 i = 0; i < 4; i++)

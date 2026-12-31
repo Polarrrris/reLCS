@@ -524,16 +524,16 @@ CAnimBlendAssociation::UpdateTime(float timeDelta, float relSpeed)
 	if(currentTime >= hierarchy->totalLength){
 		if(flags & ASSOC_REPEAT){
 			currentTime -= hierarchy->totalLength;
-			return true;
-		}
-		currentTime = hierarchy->totalLength;
-		if(flags & ASSOC_FADEOUTWHENDONE){
-			flags |= ASSOC_DELETEFADEDOUT;
-			blendDelta = -4.0f;
-		}
-		if(callbackType == 1){
-			callbackType = 0;
-			callback(this, callbackArg);
+		}else{
+			currentTime = hierarchy->totalLength;
+			if(HasFlag(ASSOC_FADEOUTWHENDONE)){
+				flags |= ASSOC_DELETEFADEDOUT;
+				blendDelta = -4.0f;
+			}
+			if(callbackType == 1){
+				callbackType = 0;
+				callback(this, callbackArg);
+			}
 		}
 	}
 	return true;

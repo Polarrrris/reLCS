@@ -37,6 +37,7 @@ struct sDisplayList {	// size 0x1CCD10
 	void Add(uint64 v) { uint64 *p = (uint64*)m_current; *p++ = v; m_current = (uint8*)p; }		// names ours
 	void Add32(uint32 v) { uint32 *p = (uint32*)m_current; *p++ = v; m_current = (uint8*)p; }
 	void Add(const CVuVector &v) { CVuVector *p = (CVuVector*)m_current; *p++ = v; m_current = (uint8*)p; }	// the hardware ignores the lowest 4 bits: the list is aligned then
+	uint8 *AllocQuads(uint32 num) { uint8 *p = m_current; m_current += num * 16; return p; }	// name ours
 	uint8 *Alloc(uint32 size) { uint8 *p = m_current; m_current = p + size; return p; }
 	void AddCall(void *list) { uint64 *p = (uint64*)m_current; *p++ = (uint64)(intptr)list << 32 | 0x50000000; m_current = (uint8*)p; *p = 0; m_current = (uint8*)(p + 1); }	// DMA tag `call`, names ours
 	uint8 *AllocFromEnd(uint32 size) { size = (size + 15) & ~15; m_end -= size; return m_end; }	// name ours, CMemoryCard::FillFirstFileWithGuff
@@ -107,7 +108,7 @@ void SetViewMatrix(const CVuVector *axes, const CVuVector *position, const CVect
 void SetViewMatrix(const CVuVector *axes, const CVuVector *position);	// 0x29D620
 #endif
 void SetProjection(float width, float height, float nearZ, float farZ);	// 0x29D790
-void SetViewport(const sDisplayRect *rect, float offsetX, float offsetY, int32 depthBits);	// 0x29DA00
+void SetViewport(const sDisplayRect *rect, int32 depthBits, float offsetX, float offsetY);	// 0x29DA00
 void SetDepthRange(float nearZ, float farZ);	// 0x29DC10
 void EnableDepthOffset(bool on);	// 0x29DC58
 void SetShader(cShader *shader);	// 0x29DCA8

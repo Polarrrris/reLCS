@@ -1678,17 +1678,17 @@ CPlayerPed::RotatePlayerToTrackTarget()
 {
 	if (CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->IsFlagSet(WEAPONFLAG_CANAIM_WITHARM) && m_nPedState != PED_FIGHT)
 		return;
-	float angleDiff = m_fRotationCur - atan2f(GetPosition().x - m_pPointGunAt->GetPosition().x, m_pPointGunAt->GetPosition().y - GetPosition().y);
 	float maxAngle = DEGTORAD(25.0f);
-	angleDiff = CGeneral::LimitRadianAngle(angleDiff);
-	if (angleDiff < -maxAngle)
-		angleDiff += maxAngle;
-	else if (angleDiff > maxAngle)
-		angleDiff -= maxAngle;
-	else
-		return;
-	m_fRotationDest -= angleDiff;
-	m_fRotationCur -= angleDiff;
+	float angleDiff = CGeneral::LimitRadianAngle(m_fRotationCur - atan2f(GetPosition().x - m_pPointGunAt->GetPosition().x, m_pPointGunAt->GetPosition().y - GetPosition().y));
+	if (angleDiff < -maxAngle) {
+		float correction = angleDiff + maxAngle;
+		m_fRotationCur -= correction;
+		m_fRotationDest -= correction;
+	} else if (angleDiff > maxAngle) {
+		float correction = angleDiff - maxAngle;
+		m_fRotationCur -= correction;
+		m_fRotationDest -= correction;
+	}
 }
 
 bool
@@ -1942,11 +1942,13 @@ CPlayerPed::KeepAreaAroundPlayerClear()
 				veh->AutoPilot.m_nTempAction = TEMPACT_WAIT;
 				veh->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 5000;
 			} else {
-				if (veh->GetForward().x * (playerPos.x - veh->GetPosition().x) + veh->GetForward().y * (playerPos.y - veh->GetPosition().y) > 0.0f)
+				if (veh->GetForward().x * (playerPos.x - veh->GetPosition().x) + veh->GetForward().y * (playerPos.y - veh->GetPosition().y) > 0.0f) {
 					veh->AutoPilot.m_nTempAction = TEMPACT_REVERSE;
-				else
+					veh->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2000;
+				} else {
 					veh->AutoPilot.m_nTempAction = TEMPACT_GOFORWARD;
-				veh->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2000;
+					veh->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2000;
+				}
 			}
 			CCarCtrl::PossiblyRemoveVehicle(veh);
 		}

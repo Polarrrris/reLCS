@@ -337,7 +337,10 @@ CAutomobile::SetupSuspensionLines()
 		colModel->lines[i].p0 = posn;
 
 		// lowermost wheel position, lowest point on tyre
-		posn.z += pHandling->fSuspensionLowerLimit - pHandling->fSuspensionUpperLimit - mi->m_wheelScale*0.5f;
+		float upper = pHandling->fSuspensionUpperLimit;
+		float lower = pHandling->fSuspensionLowerLimit;
+		float scale = mi->m_wheelScale;
+		posn.z += lower - upper - scale*0.5f;
 		colModel->lines[i].p1 = posn;
 
 		// this is length of the spring at rest
@@ -346,8 +349,8 @@ CAutomobile::SetupSuspensionLines()
 	}
 
 	// Compress spring somewhat to get normal height on road
-	m_fHeightAboveRoad = m_aSuspensionSpringLength[0]*(1.0f - 1.0f/(4.0f*pHandling->fSuspensionForceLevel))
-			- colModel->lines[0].p0.z + mi->m_wheelScale*0.5f;
+	float radius = m_aSuspensionSpringLength[0]*(1.0f - 1.0f/(4.0f*pHandling->fSuspensionForceLevel));
+	m_fHeightAboveRoad = radius - colModel->lines[0].p0.z + mi->m_wheelScale*0.5f;
 	for(i = 0; i < 4; i++)
 		m_aWheelPosition[i] = mi->m_wheelScale*0.5f - m_fHeightAboveRoad;
 
@@ -356,7 +359,7 @@ CAutomobile::SetupSuspensionLines()
 		colModel->boundingBox.min.z = colModel->lines[0].p1.z;
 	float minRadius = colModel->boundingBox.min.Magnitude();
 	float maxRadius = colModel->boundingBox.max.Magnitude();
-	float radius = MaxF(maxRadius, minRadius);
+	radius = MaxF(maxRadius, minRadius);
 	if(colModel->boundingSphere.radius < radius)
 		colModel->boundingSphere.radius = radius;
 
@@ -4605,8 +4608,8 @@ CAutomobile::ProcessControlInputs(uint8 pad)
 	float speed = DotProduct(m_vecMoveSpeed, GetForward());
 
 	if(CPad::GetPad(pad)->GetExitVehicle() &&
-	   !(pDriver && pDriver->m_pVehicleAnim && (pDriver->m_pVehicleAnim->animId == ANIM_STD_ROLLOUT_LHS ||
-	                                            pDriver->m_pVehicleAnim->animId == ANIM_STD_ROLLOUT_RHS)))
+	   !(pDriver && pDriver->m_pVehicleAnim && (pDriver->m_pVehicleAnim->GetAnimId() == ANIM_STD_ROLLOUT_LHS ||
+	                                            pDriver->m_pVehicleAnim->GetAnimId() == ANIM_STD_ROLLOUT_RHS)))
 		SetHandbrake(true);
 	else
 		SetHandbrake(CPad::GetPad(pad)->GetHandBrake() != 0);

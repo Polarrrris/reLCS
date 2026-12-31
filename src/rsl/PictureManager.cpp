@@ -476,14 +476,16 @@ CreateOffscreenTextures(int32 interlace, int32 kind, int16 displayWidth, int16 d
 bool
 DestroyOffscreenTextures()	// 0x2D95E8
 {
-	if(gVBlankHandler >= 0 && gVBlankEndHandler >= 0){
-		gInstalled = false;
-		RemoveIntcHandler(2, gVBlankHandler);
-		RemoveIntcHandler(3, gVBlankEndHandler);
-		return true;
-	}
-	return false;
+	if(gVBlankHandler < 0)
+		return false;
+	if(gVBlankEndHandler < 0)
+		return false;
+	gInstalled = false;
+	RemoveIntcHandler(2, gVBlankHandler);
+	RemoveIntcHandler(3, gVBlankEndHandler);
+	return true;
 }
+
 
 // Shows the picture that was drawn and prepares the next one
 void

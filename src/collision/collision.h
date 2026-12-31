@@ -18,7 +18,8 @@ struct CColTrianglePlane { struct { int16 x, y, z; } normal; int16 dist; uint8 d
 	uint128 Unpack() const { uint128 q; UNPACK_4_INT16(q, this); return q; }
 	 void GetNormal(CVector &n) const { n.x = normal.x * (1.0f / 4096); n.y = normal.y * (1.0f / 4096); n.z = normal.z * (1.0f / 4096); } float CalcPoint(const CVector &v, const CVector &n) const { return DotProduct(v, n) - dist * (1.0f / 128); } void Set(const CompressedVector *v, CColTriangle &tri); };
 struct CColDisk { CVector min, max; int16 firstTriangle, lastTriangle; };	// name taken from SA's collision format. In fact a bounding box around a run of triangles (last one included), ok: used by CShadows::CastShadowEntityXY
-struct VuTriangle { uint128 v0, v1, v2, plane; uint128 unk_40[2]; };	// 16-bit coordinates, one per word; the last 32 bytes are never touched, but every stack frame has them
+struct VuTriangleData { uint128 v0, v1, v2, plane; };	// 16-bit coordinates, one per word
+struct VuTriangle : VuTriangleData { uint128 unk_40[2]; };	// the last 32 bytes are never touched, but all stack frames except that of TestSphereTriangle have them
 struct CStoredCollPoly { CVector vert0, vert1, vert2; bool valid; };	// no array: copied member by member in the original
 class CColModel { public:
 	CSphere boundingSphere; CBox boundingBox;

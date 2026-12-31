@@ -66,11 +66,7 @@ RslCameraBeginUpdate(RslCamera *camera)
 		SetMinFilter(1, 5);
 		SetMagFilter(1, 1);
 	}
-#ifndef GTA_VCS
-	SetViewport(&rect, 1728.0f, 1824.0f, 24);
-#else /* GTA_VCS */
 	SetViewport(&rect, 24, 1728.0f, 1824.0f);
-#endif /* GTA_VCS */
 	SetProjection(camera->viewWindow.x, camera->viewWindow.x / camera->viewWindow.y, camera->nearPlane, 2000.0f);
 	gCurrentViewOffs = CVector(0.0f, 0.0f, 0.0f);
 	SetViewOffset(gCurrentViewOffs);

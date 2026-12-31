@@ -219,8 +219,11 @@ CGarages::InitDoorGubbins(uint32 garage, uint8 type)
 		pGarage->m_fDoorHeight = FindDoorHeightForMI(pGarage->m_pDoor1->GetModelIndex());
 	else
 		pGarage->m_fDoorHeight = 4.0f;
-	aGarages[garage].m_fDoorPos = 0.0f;
-	aGarages[garage].m_eGarageState = GS_FULLYCLOSED;
+	{
+		CGarage *pThis = &aGarages[garage];
+		pThis->m_fDoorPos = 0.0f;
+		pThis->m_eGarageState = GS_FULLYCLOSED;
+	}
 	switch(type){
 	case GARAGE_MISSION:
 	case GARAGE_COLLECTORSITEMS:
@@ -248,27 +251,37 @@ CGarages::InitDoorGubbins(uint32 garage, uint8 type)
 	case GARAGE_HIDEOUT_TEN:
 	case GARAGE_HIDEOUT_ELEVEN:
 	case GARAGE_HIDEOUT_TWELVE:
-		aGarages[garage].m_eGarageState = GS_FULLYCLOSED;
-		aGarages[garage].m_fDoorPos = 0.0f;
+	{
+		CGarage *pThis = &aGarages[garage];
+		pThis->m_eGarageState = GS_FULLYCLOSED;
+		pThis->m_fDoorPos = 0.0f;
 		break;
+	}
 	case GARAGE_BOMBSHOP1:
 	case GARAGE_BOMBSHOP2:
 	case GARAGE_BOMBSHOP3:
 	case GARAGE_RESPRAY:
 	case GARAGE_60SECONDS:
-		aGarages[garage].m_eGarageState = GS_OPENED;
-		aGarages[garage].m_fDoorPos = aGarages[garage].m_fDoorHeight;
+	{
+		CGarage *pThis = &aGarages[garage];
+		pThis->m_eGarageState = GS_OPENED;
+		pThis->m_fDoorPos = pThis->m_fDoorHeight;
 		break;
+	}
 	case GARAGE_CRUSHER:
-		aGarages[garage].m_eGarageState = GS_OPENED;
-		aGarages[garage].m_fDoorPos = HALFPI;
+	{
+		CGarage *pThis = &aGarages[garage];
+		pThis->m_eGarageState = GS_OPENED;
+		pThis->m_fDoorPos = HALFPI;
 		break;
+	}
 	}
 	if(type == GARAGE_CRUSHER)
 		aGarages[garage].UpdateCrusherAngle();
 	else
 		aGarages[garage].UpdateDoorsHeight();
-	return aGarages[garage].m_fDoorHeight > 0.0f;
+	CGarage *pThis = &aGarages[garage];
+	return pThis->m_fDoorHeight > 0.0f;
 }
 
 void
@@ -1296,13 +1309,13 @@ CGarage::IsEntityEntirelyOutside(CEntity *pEntity, float fMargin)
 	CColModel *pColModel = pEntity->GetColModel();
 	for(int16 i = 0; i < pColModel->numSpheres; i++){
 		CVector pos;
-		pos = *pEntity * pColModel->spheres[i].center;
+		pos = *pEntity * CVector(pColModel->GetSphere(i).center);
 		if(m_eGarageType == GARAGE_60SECONDS){
-			if(pos.x + pColModel->spheres[i].radius > m_fInfX - fMargin && pos.x - pColModel->spheres[i].radius < m_fSupX + fMargin &&
-				pos.y + pColModel->spheres[i].radius > m_fInfY - fMargin && pos.y - pColModel->spheres[i].radius < m_fSupY + fMargin)
+			if(pos.x + pColModel->GetSphere(i).radius > m_fInfX - fMargin && pos.x - pColModel->GetSphere(i).radius < m_fSupX + fMargin &&
+				pos.y + pColModel->GetSphere(i).radius > m_fInfY - fMargin && pos.y - pColModel->GetSphere(i).radius < m_fSupY + fMargin)
 				return false;
 		}
-		else if(IsPointInsideGarage(pos, fMargin + pColModel->spheres[i].radius))
+		else if(IsPointInsideGarage(pos, fMargin + pColModel->GetSphere(i).radius))
 			return false;
 	}
 	return true;
@@ -1871,10 +1884,10 @@ CGarage::FindDoorsEntities()
 {
 	m_pDoor1 = nil;
 	m_pDoor2 = nil;
-	int xstart = Max(0, GetSectorIndexX(GARAGE_CENTER_X - 100.0f));
-	int xend = Min(NUMSECTORS_X - 1, GetSectorIndexX(GARAGE_CENTER_X + 100.0f));
-	int ystart = Max(0, GetSectorIndexY(GARAGE_CENTER_Y - 100.0f));
-	int yend = Min(NUMSECTORS_X - 1, GetSectorIndexY(GARAGE_CENTER_Y + 100.0f));
+	int xstart = Max(GetSectorIndexX(GARAGE_CENTER_X - 100.0f), 0);
+	int ystart = Max(GetSectorIndexY(GARAGE_CENTER_Y - 100.0f), 0);
+	int xend = Min(GetSectorIndexX(GARAGE_CENTER_X + 100.0f), NUMSECTORS_X - 1);
+	int yend = Min(GetSectorIndexY(GARAGE_CENTER_Y + 100.0f), NUMSECTORS_Y - 1);
 
 	CWorld::AdvanceCurrentScanCode();
 
@@ -1887,15 +1900,20 @@ CGarage::FindDoorsEntities()
 			FindDoorsEntitiesSectorList(s->m_lists[ENTITYLIST_DUMMIES_OVERLAP], true);
 		}
 	}
-	if(m_pDoor1 && m_pDoor2 && m_pDoor1->GetModelIndex() != gpModelIndices->MI_CRUSHERBODY && m_pDoor1->GetModelIndex() != gpModelIndices->MI_CRUSHERLID){
-		CVector2D vecDoor1ToGarage(m_pDoor1->GetPosition().x - GARAGE_CENTER_X, m_pDoor1->GetPosition().y - GARAGE_CENTER_Y);
-		CVector2D vecDoor2ToGarage(m_pDoor2->GetPosition().x - GARAGE_CENTER_X, m_pDoor2->GetPosition().y - GARAGE_CENTER_Y);
-		if(vecDoor1ToGarage.x * vecDoor2ToGarage.x + vecDoor1ToGarage.y * vecDoor2ToGarage.y > 0.0f){
-			if(SQR(vecDoor1ToGarage.x) + SQR(vecDoor1ToGarage.y) >= SQR(vecDoor2ToGarage.x) + SQR(vecDoor2ToGarage.y)){
+	if(m_pDoor2 && m_pDoor1){
+		float distX1 = m_pDoor1->GetPosition().x - GARAGE_CENTER_X;
+		float distY1 = m_pDoor1->GetPosition().y - GARAGE_CENTER_Y;
+		float distX2 = m_pDoor2->GetPosition().x - GARAGE_CENTER_X;
+		float distY2 = m_pDoor2->GetPosition().y - GARAGE_CENTER_Y;
+		if(distX1 * distX2 + distY1 * distY2 > 0.0f){
+			if(SQR(distX1) + SQR(distY1) < SQR(distX2) + SQR(distY2)){
+				m_pDoor2 = nil;
+			}
+			else{
 				m_pDoor1 = m_pDoor2;
 				m_bDoor1IsDummy = m_bDoor2IsDummy;
+				m_pDoor2 = nil;
 			}
-			m_pDoor2 = nil;
 			m_bDoor2IsDummy = false;
 		}
 	}
@@ -2404,14 +2422,26 @@ void
 CGarages::CloseHideOutGaragesBeforeSave()
 {
 	for(int i = 0; i < NUM_GARAGES; i++){
-		if(!IsHideOutGarage(aGarages[i].m_eGarageType))
-			continue;
-		if(aGarages[i].m_eGarageState != GS_FULLYCLOSED){
-			aGarages[i].m_eGarageState = GS_FULLYCLOSED;
-			aGarages[i].StoreAndRemoveCarsForThisHideOut(aCarsInSafeHouse[FindSafeHouseIndexForGarageType(aGarages[i].m_eGarageType)], NUM_GARAGE_STORED_CARS);
-			aGarages[i].RemoveCarsBlockingDoorNotInside();
-			aGarages[i].m_fDoorPos = 0.0f;
-			aGarages[i].UpdateDoorsHeight();
+		if(aGarages[i].m_eGarageType == GARAGE_HIDEOUT_ONE ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_TWO ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_THREE ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_FOUR ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_FIVE ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_SIX ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_SEVEN ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_EIGHT ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_NINE ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_TEN ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_ELEVEN ||
+		   aGarages[i].m_eGarageType == GARAGE_HIDEOUT_TWELVE){
+			CGarage *pGarage = &aGarages[i];
+			if(pGarage->m_eGarageState != GS_FULLYCLOSED){
+				pGarage->m_eGarageState = GS_FULLYCLOSED;
+				pGarage->StoreAndRemoveCarsForThisHideOut(aCarsInSafeHouse[FindSafeHouseIndexForGarageType(pGarage->m_eGarageType)], NUM_GARAGE_STORED_CARS);
+				pGarage->RemoveCarsBlockingDoorNotInside();
+				pGarage->m_fDoorPos = 0.0f;
+				pGarage->UpdateDoorsHeight();
+			}
 		}
 	}
 }

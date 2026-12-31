@@ -710,7 +710,6 @@ void cAudioManager::ProcessLoopingScriptObject(uint8 sound)
 
 void cAudioManager::ProcessWeather(int32 id)
 {
-	uint8 vol;
 	float x, y, modifier, wind;
 	static uint8 iSound = 0;
 	if(m_asAudioEntities[id].m_AudioEvents > 0 && m_asAudioEntities[id].m_awAudioEvent[0] == SOUND_LIGHTNING){
@@ -756,18 +755,21 @@ void cAudioManager::ProcessWeather(int32 id)
 	CWindModifiers::FindWindModifier(TheCamera.GetPosition(), &x, &y);
 	if(x < 0.0f) x = -x;
 	if(y < 0.0f) y = -y;
-	modifier = MaxR(y, x) * 10.0f;
-	modifier = MinF(modifier, 1.0f);
-	wind = MaxR(CWeather::Wind, modifier);
+	if(y < x) modifier = x;
+	else modifier = y;
+	modifier *= 10.0f;
+	if(modifier > 1.0f) modifier = 1.0f;
+	if(CWeather::Wind < modifier) wind = modifier;
+	else wind = CWeather::Wind;
 	if(wind > 0.0f && CObject::fDistToNearestTree < 75.0f){
 		m_sQueueSample.m_nSampleIndex = 232;
 		m_sQueueSample.m_nFrequency = SampleManager.GetSampleBaseFrequency(232);
-		wind /= 75.0f;
-		m_sQueueSample.m_nVolume = wind * ((75.0f - CObject::fDistToNearestTree) * (m_anRandomTable[1] % 10 + 45.0f));
+		float treeWind = wind / 75.0f;
+		m_sQueueSample.m_nVolume = treeWind * ((75.0f - CObject::fDistToNearestTree) * (m_anRandomTable[1] % 10 + 45.0f));
 		m_sQueueSample.m_bReflections = FALSE;
-		m_sQueueSample.m_bStatic = FALSE;
 		m_sQueueSample.m_nBankIndex = SFX_BANK_0;
 		m_sQueueSample.m_nLoopCount = 0;
+		m_sQueueSample.m_bStatic = FALSE;
 		m_sQueueSample.m_nCounter = 5;
 		m_sQueueSample.m_nPriority = 1;
 		m_sQueueSample.m_bIs2D = TRUE;

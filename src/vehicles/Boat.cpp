@@ -108,7 +108,7 @@ CBoat::CBoat(int32 id, uint8 CreatedBy)
 
 	m_nAmmoInClip = 20;
 
-	if(CEntity::GetModelIndex() == MI_MARQUIS)
+	if(GetModelIndex() == MI_MARQUIS)
 		m_boom.Init(-PI/10.0f, PI/10.0f, 0, 2);
 	else
 		m_boom.Init(-PI/5.0f, PI/5.0f, 0, 2);

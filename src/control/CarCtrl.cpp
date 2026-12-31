@@ -2844,8 +2844,8 @@ bool CCarCtrl::JoinCarWithRoadSystemGotoCoors(CVehicle *pVehicle, CVector vecTar
 	gpThePaths->RemoveBadStartNode(pVehicle->GetPosition(), pVehicle->AutoPilot.m_aPathFindNodesInfo, &pVehicle->AutoPilot.m_nPathFindNodesCount);
 	bool failed;
 	if(pVehicle->AutoPilot.m_nPathFindNodesCount < 2){
+		pVehicle->AutoPilot.m_nPrevRouteNode = pVehicle->AutoPilot.m_nCurrentRouteNode = pVehicle->AutoPilot.m_nNextRouteNode = 0;
 		pVehicle->AutoPilot.m_nPathFindNodesCount = 0;
-		pVehicle->AutoPilot.m_nCurrentRouteNode = pVehicle->AutoPilot.m_nPrevRouteNode = pVehicle->AutoPilot.m_nNextRouteNode = 0;
 		failed = true;
 	}else{
 	pVehicle->AutoPilot.m_nPrevRouteNode = 0;

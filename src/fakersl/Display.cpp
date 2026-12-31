@@ -137,7 +137,7 @@ SetViewMatrix(const CVuVector *axes, const CVuVector *position)
 	gViewOffset = CVuVector(gCurrentViewOffs.x, gCurrentViewOffs.y, gCurrentViewOffs.z, 0.0f);
 #endif /* GTA_VCS */
 	rotation.SetIdentity();
-	translation.SetTranslate((const CVector&)(const RslV3&)(*position * -1.0f));
+	translation.SetTranslate((const CVector&)(const RslV3&)(-1.0f * *position));
 	rotation.SetRow(1, axes[0].x, axes[0].y, axes[0].z, 0.0f);
 	rotation.SetRow(2, axes[1].x, axes[1].y, axes[1].z, 0.0f);
 	rotation.SetRow(3, axes[2].x, axes[2].y, axes[2].z, 0.0f);
@@ -157,11 +157,7 @@ SetProjection(float width, float height, float nearZ, float farZ)
 }
 
 void
-#ifndef GTA_VCS
-SetViewport(const sDisplayRect *rect, float offsetX, float offsetY, int32 depthBits)
-#else /* GTA_VCS */
 SetViewport(const sDisplayRect *rect, int32 depthBits, float offsetX, float offsetY)
-#endif /* GTA_VCS */
 {
 	float maxZ = (1 << depthBits) - 1;
 	float nearZ = -gDepthNear[gDepthOffset] * maxZ + maxZ;	// the depth buffer is turned round: near is large
@@ -183,11 +179,7 @@ SetViewport(const sDisplayRect *rect, int32 depthBits, float offsetX, float offs
 static void
 UpdateViewport()
 {
-#ifdef GTA_VCS
 	SetViewport(&gViewport, gDepthBits, gViewportOffsetX, gViewportOffsetY);
-#else
-	SetViewport(&gViewport, gViewportOffsetX, gViewportOffsetY, gDepthBits);
-#endif
 }
 
 void
@@ -247,7 +239,7 @@ MakeViewMatrix(const CVuVector *axes, const CVuVector &position)
 {
 	cVuMatrix rotation, translation;
 	rotation.SetIdentity();
-	translation.SetTranslate((const CVector&)(const RslV3&)(position * -1.0f));
+	translation.SetTranslate((const CVector&)(const RslV3&)(-1.0f * position));
 	for(int32 i = 0; i < 3; i++)
 		rotation.SetRow(i + 1, axes[i].x, axes[i].y, axes[i].z, 0.0f);
 	return rotation * translation;

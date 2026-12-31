@@ -51,9 +51,7 @@ bool cBuoyancy::ProcessBuoyancy(CPhysical *phys, float buoyancy, CVector *point,
 		float f = CalcBuoyancyForce(phys, point, impulse);
 		if(m_isBoat)
 			return true;
-		if(f == 0.0f)
-			return false;
-		return true;
+		return f != 0.0f;
 	}
 	return false;
 }

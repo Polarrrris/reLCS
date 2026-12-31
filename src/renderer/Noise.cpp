@@ -42,7 +42,7 @@ tNoise CNoise::Get(float x, float y)
 	weights.w = 0.0f;	// the fourth value is not set
 	values[0] = *(const cVuMatrix*)current * weights;
 	values[1] = *(const cVuMatrix*)next * weights;
-	return values[m_current] * (1.0f - m_blend) + values[m_next] * m_blend;
+	return (1.0f - m_blend) * values[m_current] + m_blend * values[m_next];
 }
 
 void CNoise::Update(float timeStep)

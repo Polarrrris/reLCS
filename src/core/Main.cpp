@@ -612,8 +612,8 @@ void DrawLoadingText()
 	float delay = 1.0f;
 	if(gInGameCore)
 		delay = 5.0f;
-	bool wasVisible = gbLoadingTextVisible;
 	CTimer::m_CodePause = IsDiscError();
+	bool wasVisible = gbLoadingTextVisible;
 	bool white = false;
 	gbLoadingTextVisible = false;
 	if(CDraw::FadeRed == 255 && CDraw::FadeGreen == 255 && CDraw::FadeBlue == 255)

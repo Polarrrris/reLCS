@@ -285,11 +285,12 @@ int32 CRadar::GetNewUniqueBlipIndex(int32 i)
 }
 int32 CRadar::GetActualBlipArrayIndex(int32 i)
 {
-	if(i == -1)
-		return -1;
-	if((uint16)((uint32)i >> 16) != ms_RadarTrace[(uint16)i].m_BlipIndex)
-		return -1;
-	return (uint16)i;
+	if(i != -1){
+		if((uint16)((uint32)i >> 16) != ms_RadarTrace[(uint16)i].m_BlipIndex)
+			return -1;
+		return (uint16)i;
+	}
+	return -1;
 }
 
 void CRadar::DrawMap()
