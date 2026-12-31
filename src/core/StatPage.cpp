@@ -4,6 +4,7 @@
 #include "timer.h"
 #include "game.h"
 #include "world.h"
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline CPlayerInfo *
 FindPlayerInfo()
 {

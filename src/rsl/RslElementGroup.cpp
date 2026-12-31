@@ -37,6 +37,7 @@ RslElementGroupDestroy(RslElementGroup *group)
 	return true;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline RslElement *
 ElementFromLink(RslLLLink *link)
 {

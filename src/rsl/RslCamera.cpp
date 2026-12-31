@@ -158,6 +158,7 @@ RslCameraCreate()
 	return camera;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 UpdateNode(RslCamera *camera) // name ours
 {

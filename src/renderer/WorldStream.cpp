@@ -21,6 +21,7 @@ namespace base {
 template<> void cSingleton<cWorldStream>::CreateInstance();
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline TexListDef *
 GetTexList(int32 slot)
 {
@@ -56,6 +57,7 @@ public:
 extern float gMipmapBias, gMipmapBiasOpaque, gMipmapBiasTransparent; // 0x3D940C, names ours
 extern uint32 gWorldDiffuse; // 0x3D9730
 static uint32 gWorldAmbient; // 0x3D98A4
+//! MAYBE: this helper and the next three are ours, whether the original had them is not known
 inline int32
 ClampInt(int32 v, int32 low, int32 high)
 {
@@ -97,6 +99,7 @@ extern uint32 gLvzOffsets[5], gLvzSizes[5], gImgOffsets[5],
 #define SECTOR_HEIGHT (86.6f)
 
 // Origin of a sector; the rows are shifted by half a sector against each other. Names of the inline functions are ours.
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline float
 GetSectorHeight()
 {
@@ -127,6 +130,7 @@ GetSectorX(float x, int32 y)
 
 const uintptr ALLOCATION_USED = (uintptr)1
 	<< (sizeof(uintptr) * 8 - 1); // the highest bit of an address, never set in ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 MarkUsed(sResource &resource)
 {
@@ -137,6 +141,7 @@ MarkUsed(sResource &resource)
 void DestroyNativeResource(void *allocation); // fakersl/WorldModels.cpp
 bool IsNextSectorReady();
 #endif
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 FreeModel(void *model) // 0x205560, name ours
 {
@@ -1160,6 +1165,7 @@ cWorldStream::RenderDynamics(int32 pass)
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 SetCurrentViewOffset(const CVector &offset) // name ours
 {

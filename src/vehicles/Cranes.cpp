@@ -245,6 +245,7 @@ CCranes::RenderCables()
 }
 
 // Moves a part that the level renderer draws. Name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 SetAnimatedMatrix(cWorldStream &stream, int32 i, const CMatrix &matrix)
 {

@@ -27,6 +27,7 @@ struct CVuLine {
 	CColLine &Line() { return *(CColLine *)this; }
 };
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 UnpackTriangle(VuTriangleData &tri, const CompressedVector &a, const CompressedVector &b, const CompressedVector &c,
 	const CColTrianglePlane &plane)
@@ -39,6 +40,7 @@ UnpackTriangle(VuTriangleData &tri, const CompressedVector &a, const CompressedV
 static float dist; // of the last line/triangle hit, 0..1 along the line
 
 // result of the last line/triangle program; the point is only replaced by a nearer one
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 ProcessLineTriangleResult(CColPoint &point, CVuVector &pnt, CVuVector &normal, const CColTriangle *tri, float &mindist)
 {
@@ -64,6 +66,7 @@ TestSphereBox(const CVuVector &sph, const CBox &box)
 	return true;
 }
 // result of the last sphere/triangle program: the deepest hit is kept
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 ProcessSphereTriangleResult(
 	CColPoint &point, CVuVector &pnt, CVuVector &normal, const CColSphere &sph, const CColTriangle *tri)

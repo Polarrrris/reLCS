@@ -2034,6 +2034,7 @@ CTheScripts::FindFreeSlotInCollectiveArray()
 }
 
 // Only peds that no mission uses, no player and no police
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 AddPedToCollective_(int32 colIndex, CPed *pPed)
 {

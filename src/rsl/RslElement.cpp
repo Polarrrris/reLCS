@@ -136,6 +136,7 @@ SetHalfAlphaColour(uint32 colour) // 0x2E83E0, name ours: 128 is 1.0 for the Gra
 	SetMaterialColour((colour & 0xFFFFFF) | ((colour >> 24) + 1) >> 1 << 24);
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline int32
 EnvironmentAlpha(RslMaterial *material) // name ours
 {
@@ -226,6 +227,7 @@ ElementRenderEnvironmentGeometry(RslElement *element) // 0x2E8418, name ours
 #ifdef DEBUG
 void CheckPointer(void *pointer);
 #else
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 CheckPointer(void *)
 {

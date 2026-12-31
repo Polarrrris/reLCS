@@ -30,6 +30,7 @@ struct sGsList {
 	sGsRegister data[1];
 }; // DMA tag with the code DIRECT, GIF tag A+D
 
+//! MAYBE: this helper and the next three are ours, whether the original had them is not known
 inline uint64
 PackXY(uint32 x, uint32 y)
 {
@@ -334,6 +335,7 @@ static int32 gSoftenBottom = 32; // 3D74A0
 static int32 gSoftenU = 15; // 3D74A4
 static int32 gSoftenV = 15; // 3D74A8
 
+//! MAYBE: this helper and the next three are ours, whether the original had them is not known
 inline uint8
 GetGSRed(const CRGBA &c)
 {
@@ -446,6 +448,7 @@ SoftenPicture() // 0x2BA240
 bool DrawVertices2D(
 	uint32 type, uint32 flags, uint32 num, uint16 *indices, cVertex2D *vertices, int32 context, int32 inPixels);
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 SetVertexColour(cVertex2D *v, uint32 rgba)
 {
@@ -599,6 +602,7 @@ NextStrip(uint32 end, int32 *atEnd, float x) // 0x2E7E78
 	return next;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline uint64
 HalfColour(const CRGBA &c)
 {

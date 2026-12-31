@@ -58,6 +58,7 @@ int32 gLastSelectedCivilianIndex;
 
 // Names of the helpers are ours
 
+//! MAYBE: this helper and the next six are ours, whether the original had them is not known
 inline float
 GetMinCreationDist()
 {
@@ -174,6 +175,7 @@ CPopulation::GeneratePedsAtStartOfGame()
 	}
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline float
 PedRemoveDistSpecial()
 {
@@ -194,6 +196,7 @@ IsGangMember(CPed *ped)
 		return false;
 	return true;
 }
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 CameraScaledRemoveDist()
 {
@@ -510,6 +513,7 @@ CPopulation::TestSafeForRealObject(CDummyObject *dummy)
 }
 
 // Returns true when a ped was added
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 RandomInRange(const float &low, float high)
 {

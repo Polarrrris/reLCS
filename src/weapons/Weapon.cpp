@@ -378,6 +378,7 @@ CWeapon::FireFromCar(CVehicle *shooter, bool left, bool right)
 	return true;
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline int32
 GetBulletDamage(CWeaponInfo *info, bool quadDamage)
 {

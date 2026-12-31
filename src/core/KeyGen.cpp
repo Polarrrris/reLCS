@@ -4,6 +4,7 @@
 #include "general.h"
 #include "modelinfo.h"
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline int
 toupper_(int c)
 {

@@ -323,6 +323,7 @@ NodeUpdateCallBackWith3dVelocityExtractionSkinned(AnimBlendNodeData *node, void 
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 RslMatrixSetIdentity(RslMatrix *mat) // name ours
 {

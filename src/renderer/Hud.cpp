@@ -30,6 +30,7 @@
 extern "C" int sprintf(char *str, const char *format, ...);
 extern "C" int atoi(const char *str);
 #include "display.h"
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline TexListDef *
 GetTexList(int32 slot)
 {

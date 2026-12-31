@@ -7,6 +7,7 @@
 #define DMA_CNT 0x10000000
 #define DMA_REF 0x30000000
 
+//! MAYBE: this helper and the next three are ours, whether the original had them is not known
 inline uint64
 PackUploadTag(uint32 num, uint32 end)
 {
@@ -142,6 +143,7 @@ InitTextureQueue(uint32 size) // 0x321C28
 }
 
 // The node with the key, or the place for it. result: 0 found, 1 belongs left of the returned node, 2 right
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline sUploadNode *
 FindNode(const uint64 &key, int32 *result, sUploadNode *node)
 {

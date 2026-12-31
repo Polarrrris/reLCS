@@ -596,6 +596,7 @@ DoRslRenderHorizon()
 	CClouds::RenderHorizon();
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline int32
 MinC(int32 a, int32 b)
 {
@@ -1313,6 +1314,7 @@ Render2dStuff()
 	REPLAY(HudLayout(false);)
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 ClampColour(int32 &v)
 {

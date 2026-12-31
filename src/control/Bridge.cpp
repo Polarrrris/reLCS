@@ -35,6 +35,7 @@ CBridge::Init()
 }
 
 // Parts of the bridge that the level renderer draws. Names ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 SetAnimatedPosition(cWorldStream &stream, int32 i, const CVector &pos)
 {

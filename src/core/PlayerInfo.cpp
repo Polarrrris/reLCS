@@ -579,6 +579,7 @@ CPlayerInfo::LoadPlayerInfo(uint8 *buf, uint32 size)
 #undef PLAYER
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline CVector
 GetCarCentre(CVehicle *car)
 {
@@ -719,6 +720,7 @@ FindPlayerCentreOfWorld_NoSniperShift()
 	return PLAYERPED->GetPosition();
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 GetHeading(const CVector &forward)
 {

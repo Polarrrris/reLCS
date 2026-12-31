@@ -373,6 +373,7 @@ cProgramCode::Find(void *label)
 // cVuUpload: in blocks of 256 instructions
 
 // num: units of 16 bytes
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline uint64
 DmaRef(void *address, uint32 num)
 {

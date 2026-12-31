@@ -138,6 +138,7 @@ CRunningScript::ThisIsAValidRandomPed(uint32 pedtype, int civ, int gang, int cri
 
 //@@1000
 // Like CPed::IsPedInControl, but with the driving and dying states taken out one by one, name ours
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline bool
 IsPedFreeToAct_(CPed *pPed)
 {

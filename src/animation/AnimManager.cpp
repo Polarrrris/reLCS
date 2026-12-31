@@ -1318,6 +1318,7 @@ CAnimManager::GetAnimAssociation(AssocGroupId group, AnimationId anim)
 	return mspInst->assocGroups[group].GetAnimation(anim);
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 PrependAssociation(
 	CAnimBlendElementGroupData *data, CAnimBlendAssociation *anim) // CAnimBlendLink::Prepend of Vice City
@@ -1450,6 +1451,7 @@ struct IfpHeader {
 	int32 size;
 };
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline const char *
 GetAnimName(const CAnimBlendTree *tree)
 {
@@ -1610,6 +1612,7 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 static void *gAnimChunks[60], *gAnimObjects[60]; // for each block: copy of the chunk, the trees made from it
 #endif
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 UnloadAnimBlock(CAnimBlock *block) // name ours
 {

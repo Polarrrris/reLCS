@@ -978,6 +978,7 @@ CCarCtrl::CountCarsOfType(int32 mi)
 	return total;
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline float
 GetRandomOffsetX(int32 seed, int32 node)
 {

@@ -390,6 +390,7 @@ CGlass::AskForObjectToBeRenderedInGlass(CEntity *entity)
 		apEntitiesToBeRendered[NumGlassEntities++] = entity;
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline void
 GetTrianglePoints(const CColModel *col, int32 i, CVector &a, CVector &b, CVector &c) // name ours
 {

@@ -12,6 +12,7 @@ struct sGifTag {
 	uint64 lo, hi;
 } __attribute__((aligned(16))); // copied as a whole
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 AddQuad(const sGifTag &q)
 {
@@ -24,6 +25,7 @@ GetIndex(const uint16 *indices, uint32 i)
 {
 	return indices ? indices[i] : i;
 }
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline const cVertex2D *
 GetVertex(const cVertex2D *vertices, const uint16 *indices, uint32 i)
 {
@@ -450,6 +452,7 @@ unk_2B1E58(cVertex3D *v)
 
 #define MAX_FLOAT 3.40282347e38f
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 AllocStreams(sStreams *streams, uint32 num)
 {

@@ -27,6 +27,7 @@ MaxV(T a, T b)
 {
 	return a > b ? a : b;
 }
+//! MAYBE: this helper and the next three are ours, whether the original had them is not known
 static inline bool
 DoorFree(const CDoor &door)
 {

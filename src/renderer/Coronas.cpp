@@ -41,6 +41,7 @@ CRegisteredCorona CCoronas::aCoronas[NUMCORONAS];
 static cVertex2D vertexbufferX[2];
 
 // the world is 4000 units wide
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 IsInsideWorld(float x, float y)
 {
@@ -382,6 +383,7 @@ CCoronas::RenderReflections()
 }
 
 // name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 SetTempBufferCounts(int32 vertices, int32 indices)
 {

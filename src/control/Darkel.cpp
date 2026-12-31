@@ -260,6 +260,7 @@ CDarkel::RegisterCarBlownUpByPlayer(CVehicle *vehicle)
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline uint8
 GetFrenzyWeaponSlot(eWeaponType weaponType) // name ours
 {

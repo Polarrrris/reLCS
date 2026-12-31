@@ -12,6 +12,7 @@ static CBaseModelInfo *gUsedModels[2] = { END_OF_LIST, END_OF_LIST }; // 0x3D870
 static int32 gNumUsedTexLists[2] = { 0, 0 }; // 0x3D8710
 static int32 gUsedTexLists[2][16]; // 0x6333D0. No test for more than 16
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline base::cMemoryBlock *
 GetBlock(void *p)
 {

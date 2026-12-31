@@ -16,6 +16,7 @@ int strncmp(const char *, const char *, size_t);
 }
 #endif
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool // CGeneral::faststrncmp with another layout of the loop?
 StartsWith(const char *str1, const char *str2, uint32 count)
 {

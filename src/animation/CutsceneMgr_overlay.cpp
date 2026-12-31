@@ -27,6 +27,7 @@
 #include "world.h"
 
 enum { MI_CUTOBJ01 = 120, NUM_CUTSCENE_MODELS = 10 }; // second name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 IsCutsceneModel(int32 id)
 {

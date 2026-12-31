@@ -56,6 +56,7 @@ CCarAI::BackToCruisingIfNoWantedLevel(CVehicle *pVehicle)
 #define IsFarFromPlayer(pos, dist) \
 	(Abs(FindPlayerCoors().x - (pos).x) > (dist) || Abs(FindPlayerCoors().y - (pos).y) > (dist))
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 IsAlmostEqual(float a, float b, float eps)
 {

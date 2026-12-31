@@ -230,6 +230,7 @@ CShadows::StoreShadowToBeRendered(uint8 type, RslTexture *tex, CVector *pos, flo
 	}
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline float
 ATan2(float y, float x)
 {

@@ -9,6 +9,7 @@ RslQuatConvertToMatrix(const RslQuat *quat, RslMatrix *matrix)
 	q.Get(matrix);
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 RslQuatMultiply(RslQuat *out, const RslQuat *a, const RslQuat *b)
 {

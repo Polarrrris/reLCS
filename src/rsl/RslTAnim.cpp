@@ -77,6 +77,7 @@ RslTAnimIDGetIndex(RslTAnimTree *tree, int32 id)
 	return 0; // not -1 as in RenderWare
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 RslTAnimFrameToMatrix(RslTAnimInterpFrame *frame, RslMatrix *m)
 {

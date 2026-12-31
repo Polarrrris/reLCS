@@ -62,6 +62,7 @@
 
 #define METERS_PER_SECOND_TO_GAME_SPEED 0.02f
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 CheckObjectDamaged(CObject *pObject, bool &bResult) // name ours
 {

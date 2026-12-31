@@ -268,6 +268,7 @@ CPointLights::RenderFogEffect()
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 IsSamePoint(const CVector &a, const CVector &b)
 {

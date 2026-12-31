@@ -24,6 +24,7 @@ enum {
 	VIF_UNPACK_V4_32_MASK = 0x7C000000
 };
 
+//! MAYBE: this helper and the next two are ours, whether the original had them is not known
 inline void
 AddTag(sVifTag *&p, uint64 dma, uint32 vif0, uint32 vif1)
 {

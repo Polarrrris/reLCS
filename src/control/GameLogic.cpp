@@ -62,6 +62,7 @@ CGameLogic::InitAtStartOfGame()
 }
 
 // The player leaves the vehicle without an animation
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 TakePlayerOutOfVehicle(CPlayerInfo *pPlayerInfo)
 {

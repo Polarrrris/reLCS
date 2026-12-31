@@ -118,6 +118,7 @@ RslNodeRemoveChild(RslNode *child)
 	return child;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 DetachTree(RslNode *node) // name ours
 {

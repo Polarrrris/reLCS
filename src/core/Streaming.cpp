@@ -40,6 +40,7 @@ class CMattRenderer : public base::cSingleton<CMattRenderer> {
 public:
 	void Reset();
 };
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline TexListDef *
 GetTexList(int32 slot)
 {
@@ -98,6 +99,7 @@ const char *IGnames[] /* 0x38E210 */ = { "plr", "plr2", "plr3", "plr4", "plr5", 
 const char *CSnames[] /* 0x38E258 */ = { "csplr", "csplr2", "csplr3", "csplr4", "csplr5", "csplr6", "csplr7", "csplr8",
 	"csplr9", "csplr10", "csplr11", "csplr12", "csplr13", "csplr14", "csplr15", "csplr16", "" };
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline int32
 GetStreamId(CStreamingInfo *si)
 {
@@ -115,6 +117,7 @@ IsAreaVisible(int32 area, int32 entityArea)
 		return true;
 	return false;
 } // name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 TexListNotLoaded(int32 slot)
 {

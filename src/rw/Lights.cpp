@@ -306,6 +306,7 @@ ApplyAmbientLight(const RslLight *light, bool)
 	lights->SetMaterial(255, 255, 255);
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 ColourToBytes(const RslRGBAReal *color, uint32 &r, uint32 &g, uint32 &b)
 {

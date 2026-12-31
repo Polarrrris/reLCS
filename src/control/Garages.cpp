@@ -81,6 +81,7 @@ int32 CGarages::MessageNumberInString;
 
 extern const int32 gaCarsToCollectInCraigsGarages[TOTAL_COLLECTCARS_GARAGES][TOTAL_COLLECTCARS_CARS]; // 0x38E310
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 IsHideOutGarage(uint8 type)
 {
@@ -330,6 +331,7 @@ CGarage::IsDoorThere(int32 n) const // the tests of RefreshDoorPointers, which r
 }
 #endif
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline const RslRGBA &
 GetVehicleColour(uint8 index)
 {

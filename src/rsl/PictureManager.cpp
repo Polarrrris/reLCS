@@ -128,6 +128,7 @@ static volatile int32 gVBlank;  // 0x3D9A44
 static uint64 gDefaultTest;  // 0x3DA118
 
 // Number of pages that a picture takes
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline int16
 GetNumPages(int16 width, int16 height, int16 format)
 {

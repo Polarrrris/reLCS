@@ -82,6 +82,7 @@ union FloatBits {
 	float f;
 };
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 HalfToFloatBits(uint16 half)
 {
@@ -112,6 +113,7 @@ HalfToFloat(uint16 half)
 	return *(float *)&f;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline uint16
 FloatBitsToHalf(int32 i) // name ours
 {

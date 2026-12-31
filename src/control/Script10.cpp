@@ -77,6 +77,7 @@ extern uint8 gClockEventHour, gClockEventMinute; // Hud.cpp
 
 #define METERS_PER_SECOND_TO_GAME_SPEED 0.02f
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 PrintNowIfSubtitles(CRunningScript *script, uint16 *text, bool afterFade)
 {

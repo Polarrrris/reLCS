@@ -1117,6 +1117,7 @@ CPed::StartFightAttack(uint8 buttonPressure)
 		nPlayerInComboMove = 0;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 RandomBool()
 {
@@ -1351,6 +1352,7 @@ CPed::StartFightMove(bool fightWithWeapon)
 	return animAssoc;
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline void
 SetStartFireTime(int32 move, float time)
 {
@@ -1542,6 +1544,7 @@ CPed::ChooseAttackAI(uint8 buttonPressure, bool fightWithWeapon)
 }
 
 // like GetPedState: undefined if it is not a ped (name ours)
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline bool
 IsHeadAbovePos(CPhysical *ped, float zOffset)
 {
@@ -1811,6 +1814,7 @@ CPed::PlayHitSound(CPed *hitTo)
 		Say(SOUND_PED_ATTACK);
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline uint64
 WeaponBitOf(uint32 type)
 {
@@ -2267,6 +2271,7 @@ CPed::ClearInvestigateEvent()
 }
 
 // name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 ArmourHelpsAgainst(eWeaponType method)
 {

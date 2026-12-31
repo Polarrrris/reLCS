@@ -463,6 +463,7 @@ CMovingThings::Render()
 static float maxUpdateDists[5] = { 100.0f, 1500.0f, 400.0f, 100.0f, 2000.0f };
 
 // name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 IsNear2D(const CMatrix &a, const CMatrix &b, float dist)
 {

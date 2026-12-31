@@ -39,6 +39,7 @@ IsInRange(float a, float b, float range)
 {
 	return Abs(a - b) < range;
 } // name ours
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline bool
 IsInRangeRef(float a, float b, float range)
 {
@@ -68,6 +69,7 @@ TestSphereBox(const CSphere &sph, const CBox &box)
 	return true;
 }
 // name ours; LCS has its own limits for the line of sight
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 IsInWorld(float x, float y)
 {

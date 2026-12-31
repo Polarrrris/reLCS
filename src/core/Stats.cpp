@@ -139,6 +139,7 @@ int32 CStats::FastestHeliRaceTime;
 int32 CStats::OutfitChanges;
 float CStats::TotalProgressInGame;
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline CPlayerInfo *
 FindPlayerInfo()
 {

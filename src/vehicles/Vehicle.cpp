@@ -39,6 +39,7 @@ IsLimo(int32 model)
 {
 	return model == MI_STRETCH || model == (int32)MI_LOVEFIST;
 }
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline CPlayerInfo *
 CurrentPlayerInfo()
 {
@@ -269,6 +270,7 @@ CVehicle::ProcessWheelRotation(tWheelState state, const CVector &fwd, const CVec
 }
 
 // name ours; like CVector::Normalise, with the length already known
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 NormaliseWithLength(CVector &v, float length)
 {

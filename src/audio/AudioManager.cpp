@@ -383,6 +383,7 @@ static const uint8 PanTable[64] = { 0, 3, 8, 12, 16, 19, 22, 24, 26, 28, 30, 31,
 	46, 47, 48, 49, 49, 50, 51, 52, 53, 53, 54, 55, 55, 56, 56, 57, 57, 58, 58, 58, 59, 59, 59, 60, 60, 61, 61, 61, 61,
 	62, 62, 62, 62, 62, 63, 63, 63, 63, 63, 63, 63, 63 };
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline int64
 AbsL(int64 x)
 {
@@ -393,6 +394,7 @@ MaxV(T a, T b)
 {
 	return b < a ? a : b;
 }
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline int32
 MaxI(int32 a, int32 b)
 {

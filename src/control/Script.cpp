@@ -43,6 +43,7 @@
 extern int16 nThreatReactionRangeMultiplier, nEnterCarRangeMultiplier;
 extern int32 gIslandA, gIslandB; // set to 0 in CMissionCleanup::Process and in CTheScripts::Init
 extern CPad Pads[2];
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline CPlayerInfo *
 FindPlayerInfo()
 {
@@ -674,6 +675,7 @@ CTheScripts::Shutdown()
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void *
 AllocateNamed(uint32 size, const char *name)
 {

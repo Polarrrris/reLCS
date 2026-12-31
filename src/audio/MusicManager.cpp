@@ -36,6 +36,7 @@ int32 gWaterAmbienceCounter = 0; // 3D079C, 0 to 75
 extern int32 gRetuneCounter; // 3D96E8
 extern const int32 aRadioStartPos[]; // 3AC908, ends with 0. Name ours
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 GetRandomFloat()
 {
@@ -523,6 +524,7 @@ cMusicManager::ServiceFrontEndMode()
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 PlayFrontEnd(uint16 sound)
 {

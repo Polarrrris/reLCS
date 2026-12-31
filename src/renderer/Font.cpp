@@ -58,6 +58,7 @@ AsciiToUnicode(const char *src, uint16 *dst)
 	*dst = '\0';
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline uint16 *
 StrcpyInline(uint16 *dst, const uint16 *src)
 {
@@ -638,6 +639,7 @@ CFont::GetTextRect(CRect *rect, float xstart, float ystart, uint16 *s)
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 CharacterSize(uint16 c)
 {

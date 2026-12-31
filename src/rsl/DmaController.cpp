@@ -38,6 +38,7 @@ static void *gFirstChain;  // 0x3D98C0: chains that wait for DmaFlush
 static sDmaTag *gLastTag;  // 0x3D98C4
 
 // Address as the controller wants it: no cache bits, bit 31 for the scratch pad
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline uint32
 DmaAddress(const void *p)
 {

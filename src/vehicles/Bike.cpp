@@ -211,6 +211,7 @@ CBike::SetupModelNodes()
 	CElementGroupModelInfo::FillNodeArray((RslElementGroup *)m_rslObject, m_aBikeNodes);
 }
 
+//! MAYBE: this helper and the next two are ours, whether the original had them is not known
 static inline RslNode * //! MAYBE: this helper and the next two are ours, whether the original had them is not known
 GetSuspensionNode(CBike *bike, CVehicleModelInfo *mi, int16 i, RslNode *node, float &suspOffset)
 {

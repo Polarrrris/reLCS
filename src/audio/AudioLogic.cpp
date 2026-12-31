@@ -1794,6 +1794,7 @@ struct tMissionAudioName {
 extern const tMissionAudioName MissionAudioNameSfxAssoc[1867]; // 38E418, AudioMissionNames.cpp
 
 #define TOUPPER(c) (islower(c) ? (c) - 32 : (c))
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline bool
 NamesDiffer(const char *a, const char *b)
 {

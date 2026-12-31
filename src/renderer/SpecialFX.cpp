@@ -273,6 +273,7 @@ CBulletTraces::AddTrace(CVector *start, CVector *end, int32 weaponType, CEntity 
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void // name ours: into the space of the camera
 TransformInverse(CVector &out, const CVector &v, CMatrix &m)
 {
@@ -1291,6 +1292,7 @@ C3dMarkers::Render()
 		marker->m_Matrix = mat; \
 	}
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 SetMarkerPos(C3dMarker *marker, const CVector &pos)
 {

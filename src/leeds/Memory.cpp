@@ -9,6 +9,7 @@ extern int32 gNumBlocksMoved; // 3d9ca0
 namespace base {
 
 // what a block needs for `size` bytes, so that the data of the next one is aligned to 64 bytes
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline uint32
 MaxSize(uint32 a, uint32 b)
 {

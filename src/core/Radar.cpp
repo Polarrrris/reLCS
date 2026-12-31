@@ -29,6 +29,7 @@
 #define RADAR_MAX_SPEED 0.9f
 
 #include "display.h"
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline TexListDef *
 GetTexList(int32 slot)
 {
@@ -186,6 +187,7 @@ const char *gRadarTexNames[] = { "radar00", "radar01", "radar02", "radar03", "ra
 	"radar48", "radar49", "radar50", "radar51", "radar52", "radar53", "radar54", "radar55", "radar56", "radar57",
 	"radar58", "radar59", "radar60", "radar61", "radar62", "radar63" };
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline CVector
 GetPosByValue(CEntity *e)
 {
@@ -1446,6 +1448,7 @@ GetDistToPlane(const CVector2D &point, int32 plane)
 	}
 	PC_ONLY(return 0.0f;)
 }
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline void
 WrapRadarPoint(CVector2D *&point, CVector2D *first, CVector2D *end)
 {

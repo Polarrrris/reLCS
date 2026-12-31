@@ -1424,6 +1424,7 @@ CPed::ClearAll()
 	m_pCollidingEntity = NULL;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline RslRGBA
 MakeRGBA(uint8 r, uint8 g, uint8 b, uint8 a)
 {
@@ -5564,6 +5565,7 @@ CPed::SetFollowPathStatic()
 }
 
 // name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline int32
 WrapBoxCorner(int32 corner)
 {
@@ -6479,6 +6481,7 @@ CPed::SetSeekCar(CVehicle *car, uint32 doorNode)
 }
 
 // GetCarDoorFlag with the windscreen (bikes) as well; name ours
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline uint8
 GetGettingInDoorFlag(int32 door)
 {

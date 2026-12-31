@@ -798,6 +798,7 @@ ProcessDoorOpenCloseAnimation(
 }
 
 // the doors of vans and coaches follow the animation without looking at the current angle
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 static inline void
 ProcessVanDoorOpenAnimation(CAutomobile *car, uint32 component, eDoors door, float time, float start, float end)
 {

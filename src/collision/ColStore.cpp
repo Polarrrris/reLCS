@@ -152,6 +152,7 @@ CColStore::AddCollisionNeededAtPosn(const CVector &pos)
 extern eLevelName gIslandA,
 	gIslandB; // 3d9bf0, 3d9bf4: the two levels that are wanted while going from one to the other
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
 IsSlotInLevel(int32 slot, bool isIndust, eLevelName level)
 {

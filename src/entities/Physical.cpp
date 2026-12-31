@@ -43,6 +43,7 @@ Max(float a, const int32 &b)
 }
 #define NUMSTEPS(dist, x) ceilf((dist) * (1.0f / (x)))
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 AddPropertyDestroyed(int32 low, int32 high)
 {
@@ -169,6 +170,7 @@ CPhysical::Remove()
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline CEntryInfoNode *
 MakeEntryInfoNode(CPtrList *list, CPtrNode *listnode, CSector *sector)
 {

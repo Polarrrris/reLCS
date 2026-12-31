@@ -41,6 +41,7 @@ public: // member names ours
 	float UpdateValue(float x);
 };
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline float
 Noise(int32 n) // the well known integer noise
 {
@@ -62,6 +63,7 @@ Lerp(float a, float b, float t)
 {
 	return a + (b - a) * t;
 }
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 SmoothNoise(float x)
 {

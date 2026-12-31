@@ -243,6 +243,7 @@ _GetCamBounds(bool *bUseCamStartY, bool *bUseCamEndY, bool *bUseCamStartX, bool 
 	}
 }
 
+//! MAYBE: this helper and the next one are ours, whether the original had them is not known
 inline void
 BeginWaterBlock(int32 model, const CRGBA &colour)
 {
@@ -676,6 +677,7 @@ CWaterLevel::RenderTransparentWater()
 	DefinedState();
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 RegisterWaterBlock(int32 model, float fX, float fY, float fZ)
 {
@@ -1111,6 +1113,7 @@ CWaterLevel::RenderAndEmptyRenderBuffer_Strips()
 	TempBufferIndicesStored = 0;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 ClearWaterVolatile()
 {

@@ -21,6 +21,7 @@ struct SpriteColour {
 };
 
 // two triangles of the quad. A function: the compiler reloads nSpriteBufferIndex after these stores.
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 SetQuadIndices(uint16 *indices, uint16 first)
 {

@@ -21,6 +21,7 @@ extern "C" int strncasecmp(const char *a, const char *b, size_t n);
 
 CPool<TexListDef, TexListDef> *CTexListStore::ms_pTexListPool = nil;
 RslTexList *CTexListStore::ms_pStoredTexList = nil;
+//! MAYBE: a helper of ours, whether the original had one is not known
 static inline TexListDef *
 GetTexListDef(int slot)
 {

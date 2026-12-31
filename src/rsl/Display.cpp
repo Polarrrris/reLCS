@@ -55,6 +55,7 @@ void VuSetMatrix(uint32 program, const cVuMatrix *matrix); // 0x2E3E50
 #define DMA_CALL 0x50000000
 #define DMA_TAG(tag, address) ((uint64)(int32)(address) << 32 | (tag))
 #define GIF_PACKED_AD(num) ((uint64)(num) | 1ULL << 60 | 0x8000)
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline uint64
 GifTag(uint32 num, uint32 end, uint32 numRegisters)
 {
@@ -993,6 +994,7 @@ UpdateCulling() // 0x29F438
 	gCullingDirty = 0;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 CollectTextureRegisters()
 {
@@ -1012,6 +1014,7 @@ struct sRegisterList {
 	sGifTag tag;
 };
 
+//! MAYBE: a helper of ours, whether the original had one is not known
 inline void
 SendGSRegisters()
 {
