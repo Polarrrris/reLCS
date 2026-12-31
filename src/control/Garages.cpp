@@ -2005,14 +2005,16 @@ CGarages::HasResprayHappened(int16 garage)
 void
 CGarages::SetGarageDoorToRotate(int16 garage)
 {
-	CGarage *pGarage = &aGarages[garage];
-	if (pGarage->m_bRotatedDoor)
-		return;
-	pGarage->m_bRotatedDoor = true;
-	pGarage->m_fDoorHeight /= 2.0f;
-	pGarage->m_fDoorHeight -= 0.1f;
-	pGarage->m_fDoorPos = MinOp(aGarages[garage].m_fDoorPos, aGarages[garage].m_fDoorHeight);
-	pGarage->UpdateDoorsHeight();
+	//! GUESS: a variable with the address of the array; without it the order of a few instructions differs
+	CGarage *garages = aGarages;
+	CGarage *pGarage = &garages[garage];
+	if (!pGarage->m_bRotatedDoor) {
+		pGarage->m_bRotatedDoor = true;
+		pGarage->m_fDoorHeight /= 2.0f;
+		pGarage->m_fDoorHeight -= 0.1f;
+		pGarage->m_fDoorPos = Min(aGarages[garage].m_fDoorHeight, aGarages[garage].m_fDoorPos);
+		pGarage->UpdateDoorsHeight();
+	}
 }
 
 void

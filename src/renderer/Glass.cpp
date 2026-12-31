@@ -20,7 +20,7 @@
 #include "world.h"
 
 extern float CentersWithTriangle[NUM_GLASSTRIANGLES * 2];
-extern const float CoorsWithTriangle[NUM_GLASSTRIANGLES * 6]; // 3891c0
+extern float CoorsWithTriangle[NUM_GLASSTRIANGLES * 6]; // 3891c0
 
 #define TEMPBUFFERVERTHILIGHTOFFSET 0
 #define TEMPBUFFERINDEXHILIGHTOFFSET 0
@@ -928,7 +928,7 @@ int32 TempBufferIndicesStoredReflection = 0;
 int32 TempBufferVerticesStoredReflection = 0;
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-extern const float CoorsWithTriangle[5 * 6] = {
+float CoorsWithTriangle[5 * 6] = {
 	0.0f,
 	0.0f,
 	0.0f,

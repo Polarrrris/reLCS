@@ -43,6 +43,7 @@ CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVector ta
 	int16 numNodesProcessed = 0;
 	numNodesToBeCleared = 0;
 	int32 i;
+	int16 j;
 
 	if (targetNodeId < 0)
 		targetNode = FindNodeClosestToCoors(target, type, distLimit, false, false, false, false);
@@ -90,9 +91,9 @@ CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVector ta
 			if (node == &m_pathNodes[startNodeId])
 				foundStart = true;
 
-			for (int16 j = 0; j < node->numLinks; j++) {
-				int32 next = ConnectedNode(node->firstLink + j);
-				int32 dist = node->distance + m_distances[node->firstLink + j];
+			for (j = 0; j < node->numLinks; j++) {
+				int32 next = ConnectedNode(node->GetFirstLink() + j);
+				int32 dist = node->distance + m_distances[node->GetFirstLink() + j];
 				if (dist < m_pathNodes[next].distance) {
 					if (m_pathNodes[next].distance != MAX_DIST)
 						RemoveNodeFromList(&m_pathNodes[next]);
@@ -106,10 +107,10 @@ CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVector ta
 		i = (i + 1) & 0x1FF;
 
 		if (!foundStart) {
-			int16 j;
-			for (j = 0; m_searchNodes[j].GetNext() == nil && j < NUM_SEARCHNODES; j++)
+			int16 k;
+			for (k = 0; m_searchNodes[k].GetNext() == nil && k < NUM_SEARCHNODES; k++)
 				;
-			if (j == NUM_SEARCHNODES) { // nothing left to look at; the original goes on for ever then
+			if (k == NUM_SEARCHNODES) { // nothing left to look at; the original goes on for ever then
 				char message[80];
 				debug(
 					message, "NodesProc:%d (peds:%d cars:%d)", numNodesProcessed, m_numPedPathNodes, m_numCarPathNodes);
@@ -124,12 +125,12 @@ CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVector ta
 		*pDist = m_pathNodes[startNodeId].distance;
 	nodes[(*pNumNodes)++] = curNode;
 	while (*pNumNodes < maxNumNodes && curNode != &m_pathNodes[targetNode])
-		for (int16 i = 0; i < curNode->numLinks; i++) {
-			int32 next = ConnectedNode(curNode->firstLink + i);
-			if (curNode->distance - m_distances[curNode->firstLink + i] == m_pathNodes[next].distance) {
+		for (j = 0; j < curNode->numLinks; j++) {
+			int32 next = ConnectedNode(curNode->GetFirstLink() + j);
+			if (curNode->distance - m_distances[curNode->GetFirstLink() + j] == m_pathNodes[next].distance) {
 				curNode = &m_pathNodes[next];
 				nodes[(*pNumNodes)++] = curNode;
-				i = 29030; // ends the loop
+				j = 29030; // ends the loop
 			}
 		}
 

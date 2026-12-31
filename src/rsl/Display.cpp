@@ -589,6 +589,7 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 	case 0x24:
 	case 0x2C: bitsPerPixel = 4; break;
 	}
+	uint32 numQuads = sizeof(sRegisterPacket) / 16;
 	uint8 *list = nil, *queue = nil;
 	if (!gQueueTextures) {
 		list = gDisplayList.Alloc(numMipmaps * 0x80);
@@ -631,13 +632,13 @@ LoadTexture(int32 context, uint32 format, uint32 logWidth, uint32 logHeight, uin
 			h--;
 	}
 
-	gDisplayList.Add(DMA_CNT | 5);
-	gDisplayList.Add((uint64)VIF_DIRECT(5) << 32);
+	gDisplayList.AddTag(DMA_CNT | numQuads, (uint64)VIF_DIRECT(numQuads) << 32);
 	sRegisterPacket *packet = (sRegisterPacket *)gDisplayList.Alloc(sizeof(sRegisterPacket));
 	packet->tag.tag = GIF_PACKED_AD(4);
 	packet->tag.regs = 0xE;
 	packet->regs[0].reg = GS_TEXA;
-	packet->regs[0].value = (uint64)(transparency & 0xFF) << 32;
+	uint32 ta1 = (uint8)transparency;
+	packet->regs[0].value = (uint64)ta1 << 32;
 	packet->regs[1].reg = (uint32)(context + GS_MIPTBP1_1);
 	uint32 base1 = address[1] >> 6;
 	uint32 width1 = 1 << bufferWidth[1];

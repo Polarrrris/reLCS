@@ -2647,124 +2647,123 @@ cAudioManager::ProcessBoatEngine(cVehicleParams &params)
 	static uint32 LastFreq = 2000; // 3D4920
 	static uint8 LastVol = 0; // 3D4924
 	if (params.m_fDistance < 160.0f * 160.0f) {
+		if (params.m_pVehicle->GetStatus() == STATUS_WRECKED)
+			return true;
+		uint32 modelIndex = params.m_pVehicle->GetModelIndex();
+		switch (modelIndex) {
+		case MI_TROPIC:
+		case -990:
+			freqModificator = 463.0f;
+			baseFreq = 1782;
+			volModificator = 27.0f;
+			baseVol = 100;
+			break;
+		case -988:
+			baseFreq = 1888;
+			freqModificator = 490.0f;
+			volModificator = 27.0f;
+			baseVol = 100;
+			break;
+		case MI_REEFER:
+			baseFreq = 3775;
+			freqModificator = 715.0f;
+			baseVol = 0;
+			volModificator = 127.0f;
+			break;
+		case MI_SPEEDER:
+		case MI_PREDATOR:
+		case -991:
+		case -989:
+		case -987:
+		case -974:
+			baseFreq = 9000;
+			freqModificator = 6000.0f;
+			volModificator = 27.0f;
+			isV12 = true;
+			baseVol = 100;
+			break;
+		default: return true;
+		}
 		CBoat *boat = (CBoat *)params.m_pVehicle;
-		if (boat->GetStatus() != STATUS_WRECKED) {
-			uint32 modelIndex = MODEL(boat);
-			switch (modelIndex) {
-			case MI_TROPIC:
-			case -990:
-				freqModificator = 463.0f;
-				baseFreq = 1782;
-				volModificator = 27.0f;
-				baseVol = 100;
-				break;
-			case -988:
-				baseFreq = 1888;
-				freqModificator = 490.0f;
-				volModificator = 27.0f;
-				baseVol = 100;
-				break;
-			case MI_REEFER:
-				baseFreq = 3775;
-				freqModificator = 715.0f;
-				baseVol = 0;
-				volModificator = 127.0f;
-				break;
-			case MI_SPEEDER:
-			case MI_PREDATOR:
-			case -991:
-			case -989:
-			case -987:
-			case -974:
-				baseFreq = 9000;
-				freqModificator = 6000.0f;
-				volModificator = 27.0f;
-				isV12 = true;
-				baseVol = 100;
-				break;
-			default: return true;
-			}
-			if (FindPlayerVehicle() == params.m_pVehicle) {
-				int32 accelerateState = Pads[0].GetAccelerate(), brakeState = Pads[0].GetBrake();
-				padRelativeAccelerate =
-					(int16)((int16)accelerateState > (int16)brakeState ? accelerateState : brakeState) / 255.0f;
-				isPlayerVeh = true;
-			} else {
-				isPlayerVeh = false;
-				padRelativeAccelerate = Max(Abs(boat->m_fGasPedal), Abs(boat->m_fBrakePedal));
-			}
-			uint32 freq = baseFreq + (uint32)(padRelativeAccelerate * freqModificator);
-			int32 vol = baseVol + (uint8)(padRelativeAccelerate * volModificator);
-			if (!boat->bPropellerInWater)
-				freq = 9 * freq >> 3;
-			if (isPlayerVeh) {
-				if (freq > LastFreq) {
-					if (isV12)
-						freq = Min(freq, LastFreq + 100);
-					else
-						freq = Min(freq, LastFreq + 15);
-				} else {
-					if (isV12)
-						freq = Max(freq, LastFreq - 100);
-					else
-						freq = Max(freq, LastFreq - 15);
-				}
-				if (vol > LastVol)
-					vol = Min(vol, LastVol + 3);
+		if (FindPlayerVehicle() == params.m_pVehicle) {
+			int32 accelerateState = Pads[0].GetAccelerate(), brakeState = Pads[0].GetBrake();
+			padRelativeAccelerate =
+				(int16)((int16)accelerateState > (int16)brakeState ? accelerateState : brakeState) / 255.0f;
+			isPlayerVeh = true;
+		} else {
+			isPlayerVeh = false;
+			padRelativeAccelerate = Max(Abs(boat->m_fGasPedal), Abs(boat->m_fBrakePedal));
+		}
+		uint32 freq = baseFreq + (uint32)(padRelativeAccelerate * freqModificator);
+		int32 vol = baseVol + (uint8)(padRelativeAccelerate * volModificator);
+		if (!boat->bPropellerInWater)
+			freq = 9 * freq >> 3;
+		if (isPlayerVeh) {
+			if (freq > LastFreq) {
+				if (isV12)
+					freq = Min(freq, LastFreq + 100);
 				else
-					vol = Max(vol, LastVol - 3);
+					freq = Min(freq, LastFreq + 15);
+			} else {
+				if (isV12)
+					freq = Max(freq, LastFreq - 100);
+				else
+					freq = Max(freq, LastFreq - 15);
 			}
-			if (vol > 0 &&
-				(isPlayerVeh || boat->AreThereAnyPassengers() ||
-					(boat->pDriver && boat->pDriver->bIsVisible != false))) {
-				CalculateDistance(params.m_bDistanceCalculated, params.m_fDistance);
-				m_sQueueSample.m_nVolume = ComputeVolume(vol, 160.0f, m_sQueueSample.m_fDistance);
-				if (m_sQueueSample.m_nVolume > 0) {
-					m_sQueueSample.m_nVolume += 50;
-					if (m_sQueueSample.m_nVolume > MAX_VOLUME)
-						m_sQueueSample.m_nVolume = MAX_VOLUME;
-					m_sQueueSample.m_nFrequency = freq;
-					m_sQueueSample.m_nCounter = 40;
-					if (isV12)
-						m_sQueueSample.m_nSampleIndex = 17;
-					else
-						m_sQueueSample.m_nSampleIndex = 14;
-					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-					m_sQueueSample.m_bIs2D = FALSE;
-					m_sQueueSample.m_nLoopCount = 0;
-					m_sQueueSample.m_bStatic = FALSE;
-					m_sQueueSample.m_nPriority = 3;
-					m_sQueueSample.m_fSpeedMultiplier = 2.0f;
-					m_sQueueSample.m_MaxDistance = 160.0f;
-					m_sQueueSample.m_nFramesToPlay = 7;
-					m_sQueueSample.m_bReflections = FALSE;
-					AudioManager.AddSampleToRequestedQueue();
-				}
+			if (vol > LastVol)
+				vol = Min(vol, LastVol + 3);
+			else
+				vol = Max(vol, LastVol - 3);
+		}
+		if (vol > 0 &&
+			(isPlayerVeh || boat->AreThereAnyPassengers() || (boat->pDriver && boat->pDriver->bIsVisible != false))) {
+			CalculateDistance(params.m_bDistanceCalculated, params.m_fDistance);
+			m_sQueueSample.m_nVolume = ComputeVolume(vol, 160.0f, m_sQueueSample.m_fDistance);
+			if (m_sQueueSample.m_nVolume > 0) {
+				m_sQueueSample.m_nVolume += 50;
+				if (m_sQueueSample.m_nVolume > MAX_VOLUME)
+					m_sQueueSample.m_nVolume = MAX_VOLUME;
+				m_sQueueSample.m_nFrequency = freq;
+				m_sQueueSample.m_nCounter = 40;
+				if (isV12)
+					m_sQueueSample.m_nSampleIndex = 17;
+				else
+					m_sQueueSample.m_nSampleIndex = 14;
+				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
+				m_sQueueSample.m_bIs2D = FALSE;
+				m_sQueueSample.m_nLoopCount = 0;
+				m_sQueueSample.m_bStatic = FALSE;
+				m_sQueueSample.m_nPriority = 3;
+				m_sQueueSample.m_fSpeedMultiplier = 2.0f;
+				m_sQueueSample.m_MaxDistance = 160.0f;
+				m_sQueueSample.m_nFramesToPlay = 7;
+				m_sQueueSample.m_bReflections = FALSE;
+				AudioManager.AddSampleToRequestedQueue();
 			}
-			if (modelIndex == MI_REEFER) {
-				CalculateDistance(params.m_bDistanceCalculated, params.m_fDistance);
-				m_sQueueSample.m_nVolume = ComputeVolume(80, 160.0f, m_sQueueSample.m_fDistance);
-				if (m_sQueueSample.m_nVolume > 0 && (isPlayerVeh || boat->AreThereAnyPassengers() || boat->pDriver)) {
-					m_sQueueSample.m_nFrequency = 6000;
-					m_sQueueSample.m_nCounter = 39;
-					m_sQueueSample.m_nSampleIndex = 173;
-					m_sQueueSample.m_nFrequency += (m_sQueueSample.m_nEntityIndex * 65536) % 1000;
-					m_sQueueSample.m_nBankIndex = SFX_BANK_0;
-					m_sQueueSample.m_nPriority = 3;
-					m_sQueueSample.m_bIs2D = FALSE;
-					m_sQueueSample.m_fSpeedMultiplier = 2.0f;
-					m_sQueueSample.m_MaxDistance = 160.0f;
-					m_sQueueSample.m_nFramesToPlay = 7;
-					m_sQueueSample.m_nLoopCount = 0;
-					m_sQueueSample.m_bStatic = FALSE;
-					m_sQueueSample.m_bReflections = FALSE;
-					AudioManager.AddSampleToRequestedQueue();
-				}
+		}
+		if (modelIndex == MI_REEFER) {
+			CalculateDistance(params.m_bDistanceCalculated, params.m_fDistance);
+			m_sQueueSample.m_nVolume = ComputeVolume(80, 160.0f, m_sQueueSample.m_fDistance);
+			if (m_sQueueSample.m_nVolume > 0 && (isPlayerVeh || boat->AreThereAnyPassengers() || boat->pDriver)) {
+				m_sQueueSample.m_nFrequency = 6000;
+				m_sQueueSample.m_nCounter = 39;
+				m_sQueueSample.m_nSampleIndex = 173;
+				m_sQueueSample.m_nFrequency += (m_sQueueSample.m_nEntityIndex * 65536) % 1000;
+				m_sQueueSample.m_nBankIndex = SFX_BANK_0;
+				m_sQueueSample.m_nPriority = 3;
+				m_sQueueSample.m_bIs2D = FALSE;
+				m_sQueueSample.m_fSpeedMultiplier = 2.0f;
+				m_sQueueSample.m_MaxDistance = 160.0f;
+				m_sQueueSample.m_nFramesToPlay = 7;
+				m_sQueueSample.m_nLoopCount = 0;
+				m_sQueueSample.m_bStatic = FALSE;
+				m_sQueueSample.m_bReflections = FALSE;
+				AudioManager.AddSampleToRequestedQueue();
 			}
-			if (isPlayerVeh) {
-				LastVol = vol;
-				LastFreq = freq;
-			}
+		}
+		if (isPlayerVeh) {
+			LastVol = vol;
+			LastFreq = freq;
 		}
 		return true;
 	}

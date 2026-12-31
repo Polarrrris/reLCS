@@ -249,7 +249,8 @@ CObject::ProcessControl()
 				PlayOneShotScriptObject(SCRIPT_SOUND_HIT_BALL, GetPosition());
 				m_vecTurnSpeed += CVector(((CGeneral::GetRandomNumber() & 0xF) - 7) * 0.1f,
 					((CGeneral::GetRandomNumber() & 0xF) - 7) * 0.1f, 0.0f);
-				int32 bounces = (uint8)(m_nBeachballBounces + 1);
+				m_nBeachballBounces++;
+				int32 bounces = m_nBeachballBounces;
 				int32 score;
 				if (bounces >= BEACHBALL_MAX_SCORE)
 					score = BEACHBALL_MAX_SCORE;

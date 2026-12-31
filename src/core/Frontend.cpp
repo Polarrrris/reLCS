@@ -2193,15 +2193,6 @@ CMenuManager::PrintBriefs()
 	CFont::SetRightJustifyWrap(10.0f);
 }
 
-//! GUESS: an answer chosen by a parameter, because the original keeps the constant apart
-static inline int8
-GetMemCardAnswer(bool proceed)
-{
-	if (proceed)
-		return 1;
-	return 2;
-}
-
 // the check of the memory card when the game is started
 void
 CMenuManager::CheckMemoryCard(bool noCheck)
@@ -2305,7 +2296,7 @@ CMenuManager::CheckMemoryCard(bool noCheck)
 			if (noController) {
 				if (--noControllerTime <= 0) {
 					noController = false;
-					m_nMemCardAnswer = GetMemCardAnswer(false);
+					m_nMemCardAnswer = 2;
 					unk_3d8b5a = false;
 				}
 			} else {

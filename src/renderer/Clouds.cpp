@@ -212,8 +212,6 @@ CClouds::Render()
 			REPLAY(ReplayKey(0x640 + i);)
 
 			if (CSprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false)) {
-				//! FAKE: a variable of its own: the original does not share the constant with bCloudOnScreen
-				bool blocked = false;
 				sundx = screenpos.x - CCoronas::SunScreenX;
 				sundy = screenpos.y - CCoronas::SunScreenY;
 				sundist = SqrtF(SQR(sundx) + SQR(sundy));
@@ -233,8 +231,7 @@ CClouds::Render()
 					bg = (int32)(bg * (1.0f - hilight) + hilight * 190.0f);
 					bb = (int32)(bb * (1.0f - hilight) + hilight * 190.0f);
 					if (sundist < 64.0f) {
-						blocked = true;
-						CCoronas::SunBlockedByClouds = blocked;
+						CCoronas::SunBlockedByClouds = true;
 					}
 				} else
 					hilight = 0.0f;

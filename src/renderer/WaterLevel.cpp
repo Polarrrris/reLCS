@@ -476,6 +476,23 @@ CWaterLevel::RenderSeaBirds()
 	}
 }
 
+//! MAYBE: these three helpers are ours, whether the original had them is not known; colours are 0xAABBGGRR
+inline void
+SetColourRed(uint32 &c, uint8 v)
+{
+	c = c & ~0xFF | v;
+}
+inline void
+SetColourGreen(uint32 &c, uint8 v)
+{
+	c = c & ~0xFF00 | v << 8;
+}
+inline void
+SetColourBlue(uint32 &c, uint8 v)
+{
+	c = c & ~0xFF0000 | v << 16;
+}
+
 void
 CWaterLevel::RenderTransparentWater()
 {
@@ -496,15 +513,15 @@ CWaterLevel::RenderTransparentWater()
 	float fDist;
 	float fCX, fCY;
 	float fPX, fPY;
-	RslRGBA color = { 0, 0, 0, 0 };
-	color.r = pTimeCycle->m_fCurrentWaterRed;
-	color.g = pTimeCycle->m_fCurrentWaterGreen;
-	color.b = pTimeCycle->m_fCurrentWaterBlue;
-	color.a = 255;
-	RslRGBA colorTrans = color;
+	uint32 color = 0; // 0xAABBGGRR
+	SetColourRed(color, pTimeCycle->m_fCurrentWaterRed);
+	SetColourGreen(color, pTimeCycle->m_fCurrentWaterGreen);
+	SetColourBlue(color, pTimeCycle->m_fCurrentWaterBlue);
+	color |= 0xFF000000;
+	uint32 colorTrans = color;
 
-	TempBufferVerticesStored = 0;
 	TempBufferIndicesStored = 0;
+	TempBufferVerticesStored = 0;
 	WavesCalculatedThisFrame = false;
 
 	RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpWaterPixelData);
@@ -532,7 +549,7 @@ CWaterLevel::RenderTransparentWater()
 	nStartY = Min(Max(nStartY, 0), MAX_HUGE_SECTORS - 1);
 	nEndY = Min(Max(nEndY, 0), MAX_HUGE_SECTORS - 1);
 
-	CRGBA blockColour(color.r, color.g, color.b, color.a);
+	CRGBA blockColour(((RslRGBA &)color).r, ((RslRGBA &)color).g, ((RslRGBA &)color).b, ((RslRGBA &)color).a);
 	blockColour.r /= 2;
 	blockColour.g /= 2;
 	blockColour.b /= 2;
@@ -595,12 +612,13 @@ CWaterLevel::RenderTransparentWater()
 													RenderOneWavySector(fPX, fPY,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 0][2 * y2 + 0]],
-														colorTrans, false);
+														(RslRGBA &)colorTrans, false);
 												else
 													RenderOneFlatSmallWaterPolyBlended(fPX, fPY,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 0][2 * y2 + 0]],
-														fCamX, fCamY, color, colorTrans, fWaterDrawDist);
+														fCamX, fCamY, (RslRGBA &)color, (RslRGBA &)colorTrans,
+														fWaterDrawDist);
 											}
 											if (!(mspInst->aWaterFineBlockList[2 * x2 + 1][2 * y2 + 0] & NO_WATER)) {
 												centreX = fPX + SMALL_SECTOR_SIZE / 2 + LARGE_SECTOR_SIZE / 2;
@@ -610,12 +628,13 @@ CWaterLevel::RenderTransparentWater()
 													RenderOneWavySector(fPX + LARGE_SECTOR_SIZE / 2, fPY,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 1][2 * y2 + 0]],
-														colorTrans, false);
+														(RslRGBA &)colorTrans, false);
 												else
 													RenderOneFlatSmallWaterPolyBlended(fPX + LARGE_SECTOR_SIZE / 2, fPY,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 1][2 * y2 + 0]],
-														fCamX, fCamY, color, colorTrans, fWaterDrawDist);
+														fCamX, fCamY, (RslRGBA &)color, (RslRGBA &)colorTrans,
+														fWaterDrawDist);
 											}
 											if (!(mspInst->aWaterFineBlockList[2 * x2 + 0][2 * y2 + 1] & NO_WATER)) {
 												centreX = fPX + SMALL_SECTOR_SIZE / 2;
@@ -625,12 +644,13 @@ CWaterLevel::RenderTransparentWater()
 													RenderOneWavySector(fPX, fPY + LARGE_SECTOR_SIZE / 2,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 0][2 * y2 + 1]],
-														colorTrans, false);
+														(RslRGBA &)colorTrans, false);
 												else
 													RenderOneFlatSmallWaterPolyBlended(fPX, fPY + LARGE_SECTOR_SIZE / 2,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 0][2 * y2 + 1]],
-														fCamX, fCamY, color, colorTrans, fWaterDrawDist);
+														fCamX, fCamY, (RslRGBA &)color, (RslRGBA &)colorTrans,
+														fWaterDrawDist);
 											}
 											if (!(mspInst->aWaterFineBlockList[2 * x2 + 1][2 * y2 + 1] & NO_WATER)) {
 												centreX = fPX + SMALL_SECTOR_SIZE / 2 + LARGE_SECTOR_SIZE / 2;
@@ -641,16 +661,17 @@ CWaterLevel::RenderTransparentWater()
 														fPY + LARGE_SECTOR_SIZE / 2,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 1][2 * y2 + 1]],
-														colorTrans, false);
+														(RslRGBA &)colorTrans, false);
 												else
 													RenderOneFlatSmallWaterPolyBlended(fPX + LARGE_SECTOR_SIZE / 2,
 														fPY + LARGE_SECTOR_SIZE / 2,
 														mspInst->ms_aWaterZs[mspInst
 																->aWaterFineBlockList[2 * x2 + 1][2 * y2 + 1]],
-														fCamX, fCamY, color, colorTrans, fWaterDrawDist);
+														fCamX, fCamY, (RslRGBA &)color, (RslRGBA &)colorTrans,
+														fWaterDrawDist);
 											}
 										} else
-											RenderOneFlatLargeWaterPoly(fPX, fPY, fZ, color);
+											RenderOneFlatLargeWaterPoly(fPX, fPY, fZ, (RslRGBA &)color);
 									}
 								}
 							}

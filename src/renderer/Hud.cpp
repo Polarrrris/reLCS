@@ -467,7 +467,7 @@ CHud::Draw()
 	bool wideScreen = TheCamera.m_WideScreenOn;
 	if (m_Wants_To_Draw_Hud == 1 && !wideScreen) {
 		bool drawCrossHair = false;
-		bool drawCrossHairPC = false; // set but not used: the PS2 version has no free aiming cross hair
+		bool drawCrossHairPC = false;
 		CPlayerPed *playerPed = PLAYERINFO.m_pPed;
 		char sTemp[200];
 		uint16 sPrint[200];
@@ -491,7 +491,9 @@ CHud::Draw()
 					drawCrossHairPC = true;
 			}
 		}
-		if (drawCrossHair) {
+		//! GUESS: the PS2 version disables the mouse sight. The two colours below still occupy stack slots.
+		drawCrossHairPC = false;
+		if (drawCrossHair || drawCrossHairPC) {
 			RslRenderStateSet(rslRENDERSTATETEXTUREFILTER, (void *)rslFILTERLINEAR);
 			RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)FALSE);
 			SpriteBrightness = Min(30, SpriteBrightness + 1);
@@ -500,7 +502,19 @@ CHud::Draw()
 			float scale = bright * (1.0f / 30.0f);
 			bright = scale * SpriteBrightness;
 			int32 camMode = TheCamera.Cams[TheCamera.ActiveCam].Mode;
-			if (camMode == 34 || camMode == 42) {
+			//! GUESS: the two mouse sight sizes and the weapon test are inferred from Vice City; no code survives.
+			if (drawCrossHairPC && TheCamera.Cams[TheCamera.ActiveCam].Using3rdPersonMouseCam()) {
+				float x = 480.0f * TheCamera.m_f3rdPersonCHairMultX;
+				float y = 272.0f * TheCamera.m_f3rdPersonCHairMultY;
+				eWeaponType type = playerPed->GetWeapon()->m_eWeaponType;
+				if (type == WEAPONTYPE_M4 || type == WEAPONTYPE_RUGER || type == WEAPONTYPE_M60) {
+					Sprites[HUD_SITEM16].Draw(CRect(x - 12.8f, y - 9.6f, x + 12.8f, y + 9.6f),
+						CRGBA(255, 255, 255, 255), 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+				} else {
+					Sprites[HUD_SITEM16].Draw(CRect(x - 8.533333f, y - 6.4f, x + 8.533333f, y + 6.4f),
+						CRGBA(255, 255, 255, 255), 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+				}
+			} else if (camMode == 34 || camMode == 42) {
 				Sprites[HUD_SITEM16].Draw(CRect(WIDESCREEN ? 224.0f : 240.0f - 64.0f / 3.0f, 120.0f,
 											  WIDESCREEN ? 256.0f : 240.0f + 64.0f / 3.0f, 152.0f),
 					CRGBA(255, 255, 255, 255), 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
@@ -1353,11 +1367,12 @@ CHud::Draw()
 				CFont::SetPropOn();
 				CFont::SetCentreOn();
 				CFont::SetCentreSize(590.0f);
+				uint8 bigAlpha = BigMessageAlpha[0];
+				if (m_HudAlpha < bigAlpha)
+					bigAlpha = m_HudAlpha;
 				CFont::SetFontStyle(FONT_HEADING);
-				float &messageX = BigMessageX[0];
-				float &messageAlpha = BigMessageAlpha[0];
-				if (messageX < 460.0f) {
-					messageX += CTimer::GetTimeStepInMilliseconds() * 0.3f;
+				if (BigMessageX[0] < 460.0f) {
+					BigMessageX[0] += CTimer::GetTimeStepInMilliseconds() * 0.3f;
 					BigMessageAlpha[0] += CTimer::GetTimeStepInMilliseconds() * 0.4f;
 					if (BigMessageAlpha[0] > 255.0f)
 						BigMessageAlpha[0] = 255.0f;
@@ -1365,7 +1380,7 @@ CHud::Draw()
 					BigMessageInUse[0] += CTimer::GetTimeStep();
 					if (BigMessageInUse[0] >= 120.0f) {
 						BigMessageInUse[0] = 120.0f;
-						messageAlpha -= CTimer::GetTimeStepInMilliseconds() * 0.4f;
+						BigMessageAlpha[0] -= CTimer::GetTimeStepInMilliseconds() * 0.4f;
 					}
 					if (BigMessageAlpha[0] <= 0.0f) {
 						BigMessageAlpha[0] = 0.0f;
@@ -1374,7 +1389,7 @@ CHud::Draw()
 				}
 				CFont::DrawFonts();
 				CFont::SetDropShadowPosition(2);
-				uint8 bigAlpha = BigMessageAlpha[0];
+				bigAlpha = BigMessageAlpha[0];
 				if (m_HudAlpha < bigAlpha)
 					bigAlpha = m_HudAlpha;
 				CFont::SetDropColor(CRGBA(0, 0, 0, bigAlpha));

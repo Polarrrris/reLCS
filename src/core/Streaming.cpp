@@ -914,6 +914,7 @@ CStreaming::RemoveUnusedModelsInLoadedList()
 	si = mspInst->ms_endLoadedList.m_prev;
 	while (si != &mspInst->ms_startLoadedList) {
 		int32 streamId = GetStreamId(si);
+		int32 id = streamId;
 		si = si->m_prev;
 		if (streamId < STREAM_OFFSET_TXD) {
 			if (CModelInfo::GetModelInfo(streamId)->GetNumRefs() == 0) {
@@ -921,9 +922,9 @@ CStreaming::RemoveUnusedModelsInLoadedList()
 				si = mspInst->ms_endLoadedList.m_prev;
 			}
 		} else if (streamId - STREAM_OFFSET_TXD >= 0 && streamId - STREAM_OFFSET_TXD < TXDSTORESIZE) {
-			if (CTexListStore::GetNumRefs(streamId - STREAM_OFFSET_TXD) == 0 &&
-				!IsTexListUsedByRequestedModels(streamId - STREAM_OFFSET_TXD))
-				RemoveModel(streamId);
+			streamId -= STREAM_OFFSET_TXD;
+			if (CTexListStore::GetNumRefs(streamId) == 0 && !IsTexListUsedByRequestedModels(streamId))
+				RemoveModel(id);
 		}
 	}
 }
@@ -1721,15 +1722,6 @@ CStreaming::ProcessLoadingChannel(int32 ch)
 	return false;
 }
 
-//! GUESS: a state chosen by a parameter, because the original keeps the constant apart
-inline uint8
-GetRequestState(bool needsReading)
-{
-	if (needsReading)
-		return STREAMSTATE_READING;
-	return STREAMSTATE_LOADED;
-}
-
 int32
 CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 {
@@ -1800,7 +1792,7 @@ CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 				ms_numPriorityRequests--;
 			}
 			si->RemoveFromList();
-			si->m_loadState = GetRequestState(false);
+			si->m_loadState = STREAMSTATE_LOADED;
 		}
 		si = next;
 	}

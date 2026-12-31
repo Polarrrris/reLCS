@@ -98,7 +98,7 @@ extern int32 gFontTexListSize; // 3d073c, in Font.cpp
 extern bool gbInitialisingLanguage; // 3d5084, in Main.cpp
 extern cParticleSystemMgr *gpParticleSystemMgr;
 extern FightMove *tFightMoves;
-void Inflate(void *dst, void *src, uint32 size);
+int32 Inflate(void *dst, void *src, uint32 size);
 // one line each: they set the pointer of their file
 void SetVehicleModelInfoData(void *data); // 0x2B9B70
 void SetAnimManagerData(CAnimManager::Data *data); // 0x1F72C8

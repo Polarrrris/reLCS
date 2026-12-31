@@ -604,7 +604,7 @@ CBrightLights::Init()
 void
 CBrightLights::Render()
 {
-	int32 i, j;
+	int32 i, j, k;
 
 	if (NumBrightLights == 0)
 		return;
@@ -615,8 +615,8 @@ CBrightLights::Render()
 	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)rslBLENDINVSRCALPHA);
 	RslRenderStateSet(rslRENDERSTATETEXTURERASTER, 0);
 
-	TempBufferVerticesStored = 0;
 	TempBufferIndicesStored = 0;
+	TempBufferVerticesStored = 0;
 
 	for (i = 0; i < NumBrightLights; i++) {
 		if (TempBufferIndicesStored > TEMPBUFFERINDEXSIZE - 40 || TempBufferVerticesStored > TEMPBUFFERVERTSIZE - 40)
@@ -691,9 +691,9 @@ CBrightLights::Render()
 					aBrightLights[i].m_pos.z + TrafficLightsUp[j] * aBrightLights[i].m_up.z +
 						TrafficLightsSide[j] * aBrightLights[i].m_side.z);
 			}
-			for (int32 j = 0; j < 4 * 3; j++)
-				TempBufferRenderIndexList[TempBufferIndicesStored + j] =
-					TempBufferVerticesStored + TrafficLightIndices[j];
+			for (k = 0; k < 4 * 3; k++)
+				TempBufferRenderIndexList[TempBufferIndicesStored + k] =
+					TempBufferVerticesStored + TrafficLightIndices[k];
 			TempBufferIndicesStored += 4 * 3;
 			TempBufferVerticesStored += 6;
 			break;
@@ -714,8 +714,8 @@ CBrightLights::Render()
 						LongCarHeadLightsSide[j] * aBrightLights[i].m_side.z +
 						LongCarHeadLightsFront[j] * aBrightLights[i].m_front.z);
 			}
-			for (int32 j = 0; j < 12 * 3; j++)
-				TempBufferRenderIndexList[TempBufferIndicesStored + j] = TempBufferVerticesStored + CubeIndices[j];
+			for (k = 0; k < 12 * 3; k++)
+				TempBufferRenderIndexList[TempBufferIndicesStored + k] = TempBufferVerticesStored + CubeIndices[k];
 			TempBufferIndicesStored += 12 * 3;
 			TempBufferVerticesStored += 8;
 			break;
@@ -736,8 +736,8 @@ CBrightLights::Render()
 						SmallCarHeadLightsSide[j] * aBrightLights[i].m_side.z +
 						SmallCarHeadLightsFront[j] * aBrightLights[i].m_front.z);
 			}
-			for (int32 j = 0; j < 12 * 3; j++)
-				TempBufferRenderIndexList[TempBufferIndicesStored + j] = TempBufferVerticesStored + CubeIndices[j];
+			for (k = 0; k < 12 * 3; k++)
+				TempBufferRenderIndexList[TempBufferIndicesStored + k] = TempBufferVerticesStored + CubeIndices[k];
 			TempBufferIndicesStored += 12 * 3;
 			TempBufferVerticesStored += 8;
 			break;
@@ -758,8 +758,8 @@ CBrightLights::Render()
 						BigCarHeadLightsSide[j] * aBrightLights[i].m_side.z +
 						BigCarHeadLightsFront[j] * aBrightLights[i].m_front.z);
 			}
-			for (int32 j = 0; j < 12 * 3; j++)
-				TempBufferRenderIndexList[TempBufferIndicesStored + j] = TempBufferVerticesStored + CubeIndices[j];
+			for (k = 0; k < 12 * 3; k++)
+				TempBufferRenderIndexList[TempBufferIndicesStored + k] = TempBufferVerticesStored + CubeIndices[k];
 			TempBufferIndicesStored += 12 * 3;
 			TempBufferVerticesStored += 8;
 			break;
@@ -780,8 +780,8 @@ CBrightLights::Render()
 						TallCarHeadLightsSide[j] * aBrightLights[i].m_side.z +
 						TallCarHeadLightsFront[j] * aBrightLights[i].m_front.z);
 			}
-			for (int32 j = 0; j < 12 * 3; j++)
-				TempBufferRenderIndexList[TempBufferIndicesStored + j] = TempBufferVerticesStored + CubeIndices[j];
+			for (k = 0; k < 12 * 3; k++)
+				TempBufferRenderIndexList[TempBufferIndicesStored + k] = TempBufferVerticesStored + CubeIndices[k];
 			TempBufferIndicesStored += 12 * 3;
 			TempBufferVerticesStored += 8;
 			break;
@@ -797,9 +797,9 @@ CBrightLights::Render()
 					aBrightLights[i].m_pos.z + SirenLightsUp[j] * TheCamera.GetUp().z +
 						SirenLightsSide[j] * TheCamera.GetRight().z);
 			}
-			for (int32 j = 0; j < 4 * 3; j++)
-				TempBufferRenderIndexList[TempBufferIndicesStored + j] =
-					TempBufferVerticesStored + TrafficLightIndices[j];
+			for (k = 0; k < 4 * 3; k++)
+				TempBufferRenderIndexList[TempBufferIndicesStored + k] =
+					TempBufferVerticesStored + TrafficLightIndices[k];
 			TempBufferIndicesStored += 4 * 3;
 			TempBufferVerticesStored += 6;
 			break;
