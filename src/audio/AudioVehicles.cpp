@@ -20,7 +20,7 @@ class CGame { public: static int32 currArea; };	// see MusicManager.cpp
 extern "C" float sinf(float x);
 #define Clamp2(v, center, radius) ((v) > (center) ? Min(v, (center) + (radius)) : Max(v, (center) - (radius)))
 template<class T> static inline T MaxV(T a, T b) { return a > b ? a : b; }
-static inline bool DoorFree(CAutomobile *car, uint8 i) { return car->Doors[i].m_nDoorState == DOORST_OPEN || car->Doors[i].m_nDoorState == DOORST_CLOSED; }
+static inline bool DoorFree(const CDoor &door) { return door.m_nDoorState == DOORST_OPEN || door.m_nDoorState == DOORST_CLOSED; }
 static inline float DoorVel2(CAutomobile *car, uint8 i) { return car->Doors[i].m_fAngVel; }
 static inline uint32 MinC(const uint32 limit, uint32 b) { uint32 l = limit; return l < b ? l : b; }
 static inline float UpTilt(const CVector &a, const CVector &b) { float d = a.x * b.x + a.y * b.y; if(d < b.z) d = -d; return d; }
@@ -1151,7 +1151,7 @@ void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle
 	slowingDown = false;
 	if(params.m_fVelocityChange < -0.001f) slowingDown = true;
 	channelUsed = SampleManager.GetChannelUsedFlag(nChannel);
-	gasPedalAudio = MaxA(MinA((params.m_fVelocityChange + params.m_fVelocityChange) / params.m_pTransmission->fMaxVelocity, 1.0f), 0.0f);
+	gasPedalAudio = MaxF(MinF((params.m_fVelocityChange + params.m_fVelocityChange) / params.m_pTransmission->fMaxVelocity, 1.0f), 0.0f);
 	switch(MODEL(params.m_pVehicle)){
 	case 203: case 204: case 206:
 		CurrentPretendGear = params.m_pTransmission->nNumberOfGears;
@@ -1189,8 +1189,8 @@ void cAudioManager::ProcessPlayersVehicleEngine(cVehicleParams &params, CVehicle
 	}
 	if(params.m_fVelocityChange != 0.0f){
 		time = vehicle->m_vecMoveSpeed.z / params.m_fVelocityChange;
-		if(time > 0.0f) freqModifier = -(int32)(uint32)(Min(0.2f, time) * 15000.0f);
-		else freqModifier = (uint32)(Max(-0.2f, time) * -15000.0f);
+		if(time > 0.0f) freqModifier = -(int32)(uint32)(MinF(0.2f, time) * 15000.0f);
+		else freqModifier = (uint32)(MaxF(-0.2f, time) * -15000.0f);
 		if(slowingDown) freqModifier = -freqModifier;
 	} else freqModifier = 0;
 	wheelSpinFreq = (uint32)(nWheelSpinFreq * (MinA(fWheelSpinLimit, params.unk_1C) / fWheelSpinLimit));
@@ -1220,7 +1220,15 @@ PlayCruising:
 				AddPlayerCarSample(127, engineSoundType == SFX_BANK_TRUCK ? cruiseFreq >> 1 : cruiseFreq, baseSample + 5524, engineSoundType, 64, TRUE, params);
 			}
 		} else {
-			bool stuckInSand = params.m_VehicleType == VEHICLE_TYPE_CAR && ((CAutomobile*)params.m_pVehicle)->bStuckInSand;
+			//! MAYBE: how the tests for it are nested is chosen for the match
+			bool stuckInSand;
+			if(params.m_VehicleType == VEHICLE_TYPE_CAR){
+				if(((CAutomobile*)params.m_pVehicle)->bStuckInSand)
+					stuckInSand = true;
+				else
+					stuckInSand = false;
+			}else
+				stuckInSand = false;
 			if(accelerateState < 150 || wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction ||
 				(currentGear < 2 && params.m_fVelocityChange - velocityChangeForAudio < 0.01f) || brakeState > 0){
 				if(((wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction) && !stuckInSand) || brakeState > 0){
@@ -1267,7 +1275,8 @@ PlayCruising:
 					params.m_pVehicle->bAudioChangingGear = TRUE;
 					SampleManager.InitialiseChannel(nChannel, baseSample + 5523, engineSoundType, 0, 0);
 				}
-				SampleManager.SetChannelVolume(nChannel, ComputeVolume(127, 37.0f, m_sQueueSample.m_fDistance), false);
+				vol = ComputeVolume(127, 37.0f, m_sQueueSample.m_fDistance);
+				SampleManager.SetChannelVolume(nChannel, vol, false);
 				SampleManager.SetChannelPan(nChannel, pan);
 				if(m_bIsSurround) SampleManager.SetChannelFrontRearPan(nChannel, frontRearPan);
 				if(engineSoundType == SFX_BANK_TRUCK){
@@ -1289,7 +1298,7 @@ PlayCruising:
 			}
 			if(wheelsOnGround == 0 || params.m_pVehicle->bIsHandbrakeOn || lostTraction) gasPedalAudio = *gasPedalAudioPtr;
 			else if(params.m_VehicleType == VEHICLE_TYPE_BIKE) gasPedalAudio = 0.0f;
-			else gasPedalAudio = MinA(params.m_fVelocityChange / params.m_pTransmission->fMaxReverseVelocity, 1.0f);
+			else gasPedalAudio = MinF(params.m_fVelocityChange / params.m_pTransmission->fMaxReverseVelocity, 1.0f);
 			if(gasPedalAudio < 0.0f) gasPedalAudio = 0.0f;
 			*gasPedalAudioPtr = gasPedalAudio;
 		} else if(LastAccel > 0){
@@ -1577,8 +1586,8 @@ bool cAudioManager::ProcessVehicleDoors(cVehicleParams &params)
 		CalculateDistance(params.m_bDistanceCalculated, params.m_fDistance);
 		for(uint8 i = 0; i < 6; i++){
 			if((uint8)automobile->Damage.GetDoorStatus(i) == DOOR_STATUS_SWINGING){
-				if(DoorFree(automobile, i)){
-					float velocity = Abs(DoorVel2(automobile, i));
+				if(DoorFree(automobile->Doors[i])){
+					float velocity = Abs(automobile->Doors[i].m_fAngVel);
 					if(velocity > 0.0035f){
 						if(velocity > 0.3f) velocity = 0.3f;
 						uint8 vol = velocity * (100.0f / 0.3f);

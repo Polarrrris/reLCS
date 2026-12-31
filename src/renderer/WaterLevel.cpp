@@ -43,108 +43,7 @@ void DefinedState();
 RslCamera *RslCameraGetCurrent(); RslNode *RslCameraGetNode(const RslCamera *camera); RslMatrix *RslNodeGetLTM(RslNode *node);
 
 
-#ifndef LCS_PC	// volatileram.h has the same class; with it 25 instead of 11 instructions of WaterLevelInitialise2 are in another place
-inline void *operator new(unsigned int, void *p) throw() { return p; }
-extern "C" void *__builtin_new(uint32 size);
-extern "C" void __builtin_delete(void *p);
-// The callback list of the streaming memory. The original is an STLport vector of base::cCallBack1; only what push_back needs is written here.
-class cVolatileCallBackBase { public:	// name ours
-	int32 m_nRefs;	// 0x0
-	cVolatileCallBackBase() : m_nRefs(0) {}
-	virtual void Call(eVolatileCallbackState state);	// 0x4 vtable
-	void Release() { if(--m_nRefs == 0) __builtin_delete(this); }
-};
-class cVolatileCallBackImpl : public cVolatileCallBackBase { public:	// base::cCallBack1::Impl<void, eVolatileCallbackState>
-	void (*m_pFunc)(eVolatileCallbackState);	// 0x8
-	cVolatileCallBackImpl(void (*func)(eVolatileCallbackState)) : m_pFunc(func) {}
-	virtual void Call(eVolatileCallbackState state);
-};
-class cVolatileCallBack { public:	// base::cCallBack1<void, eVolatileCallbackState>
-	cVolatileCallBackImpl *m_pImpl;
-	cVolatileCallBack(void (*func)(eVolatileCallbackState)) : m_pImpl(new cVolatileCallBackImpl(func)) { if(m_pImpl) m_pImpl->m_nRefs++; }
-	cVolatileCallBack(const cVolatileCallBack &other) : m_pImpl(other.m_pImpl) { if(m_pImpl) m_pImpl->m_nRefs++; }
-	~cVolatileCallBack() { if(m_pImpl) m_pImpl->Release(); }
-	void operator()(eVolatileCallbackState state) const { m_pImpl->Call(state); }
-};
-class cNodeAlloc { public: static void *Allocate(unsigned int size); static void Deallocate(void *p, unsigned int size); };	// STLport __node_alloc, names ours
-struct cFalseType {};
-template<class T> inline const T &StlMax(const T &a, const T &b) { return a < b ? b : a; }
-template<class T> inline void Construct(T *p, const T &value) { new(p) T(value); }
-template<class T> inline void Destroy(T *p) { p->~T(); }
-template<class T> class cVector { public:
-	T *m_pStart, *m_pFinish;	// 0x0, 0x4
-	struct tEnd { uint8 alloc; T *data; } m_end;	// 0x8, 0xC
-	uint32 size() const { return uint32(m_pFinish - m_pStart); }
-	static void *NodeAllocate(uint32 bytes) { return bytes > 256 ? __builtin_new(bytes) : cNodeAlloc::Allocate(bytes); }
-	static T *allocate(uint32 n)
-	{
-		return n != 0 ? (T*)NodeAllocate(n * sizeof(T)) : 0;
-	}
-	static void deallocate(T *p, uint32 n)
-	{
-		if(p){
-			uint32 bytes = n * sizeof(T);
-			if(bytes > 256)
-				__builtin_delete(p);
-			else
-				cNodeAlloc::Deallocate(p, bytes);
-		}
-	}
-	static T *UninitializedCopy(T *first, T *last, T *result)
-	{
-		T *cur = result;
-		for(; first != last; ++first, ++cur)
-			Construct(cur, *first);
-		return cur;
-	}
-	static T *UninitializedFill(T *first, uint32 n, const T &x)
-	{
-		T *cur = first;
-		for(; n > 0; --n, ++cur)
-			Construct(cur, x);
-		return cur;
-	}
-	static void DestroyAux(T *first, T *last) { for(; first != last; ++first) Destroy(first); }
-	static void DestroyRange(T *first, T *last) { DestroyAux(first, last); }
-	void Clear() { DestroyRange(m_pStart, m_pFinish); deallocate(m_pStart, m_end.data - m_pStart); }
-	void Set(T *start, T *finish, T *end) { m_pStart = start; m_pFinish = finish; m_end.data = end; }
-	void InsertOverflow(T *position, const T &x, uint32 fillLen)
-	{
-		const uint32 oldSize = size();
-		const uint32 len = oldSize + StlMax(oldSize, fillLen);
-		T *newStart = allocate(len);
-		T *newFinish = newStart;
-		newFinish = UninitializedCopy(m_pStart, position, newStart);
-		if(fillLen == 1){
-			Construct(newFinish, x);
-			++newFinish;
-		}else
-			newFinish = UninitializedFill(newFinish, fillLen, x);
-		Clear();
-		Set(newStart, newFinish, newStart + len);
-	}
-	void push_back(const T &x)
-	{
-		T *&finish = m_pFinish;
-		if(m_pFinish != m_end.data){
-			Construct(m_pFinish, x);
-			++m_pFinish;
-		}else
-			InsertOverflow(finish, x, 1);
-	}
-};
-class cVolatileRam { public:
-	static cVolatileRam msInstance;
-	static cVolatileRam &Instance() { return msInstance; }
-	uint8 unk_0[0x130];
-	int32 m_nLocked;	// 0x130, name ours
-	uint32 unk_134;
-	cVector<cVolatileCallBack> m_callBacks;	// 0x138
-	void AddCallBack(const cVolatileCallBack &callBack) { m_callBacks.push_back(callBack); if(m_nLocked) callBack(VOLATILE_SUSPEND); }	// name ours
-};
-#else
 #include "volatileram.h"
-#endif
 static RslTexture *gpWaterTex = nil, *gpWaterEnvTex = nil, *gpWaterWakeTex = nil;
 
 WaterBlock *CWaterLevel::msWavyWaterModel = nil;
@@ -850,8 +749,8 @@ CWaterLevel::RenderBoatWakes()
 
 	CBoat::FillBoatList();
 
-	float fWakeZ = 0.2f;
 	float fWakeLifeTimeMult = 0.01f / CBoat::WAKE_LIFETIME;
+	float fWakeZ = 0.2f;
 
 	int16 idx = 0;
 	while(idx < 4 && CBoat::apNodeWakeGeneratingBoats[idx]){
@@ -879,7 +778,7 @@ CWaterLevel::RenderBoatWakes()
 				fAlphaB = 0.0f;
 			else{
 				fAlphaB = 500.0f - (CBoat::WAKE_LIFETIME - pBoat->m_afWakePointLifeTime[wake]) * 600.0f / CBoat::WAKE_LIFETIME;
-				fAlphaB = MaxF(MinF(fAlphaB, 255.0f), 0.0f);
+				fAlphaB = MaxF(MinOp(fAlphaB, 255.0f), 0.0f);
 			}
 
 			vecDistB.x = pBoat->m_avec2dWakePoints[wake-1].x - pBoat->m_avec2dWakePoints[wake].x;
@@ -1170,11 +1069,8 @@ SetWaterLevel(int32 unk, CWaterLevel *water)	// 0x20D168; the first argument is 
 void
 WaterLevelInitialise2()
 {
-#ifndef LCS_PC
-	cVolatileRam::Instance().AddCallBack(cVolatileCallBack(CWaterLevel::SuspendHandler));
-#else
-	cVolatileRam::msInstance.AddCallback(MakeVolatileCallback(CWaterLevel::SuspendHandler));
-#endif
+	cVolatileRam *volatileRam = &cVolatileRam::msInstance;
+	volatileRam->AddCallback(MakeVolatileCallback(CWaterLevel::SuspendHandler));
 
 	CTexListStore::PushCurrentTexList();
 	CTexListStore::SetCurrentTexList(CTexListStore::FindTexListSlot("particle"));

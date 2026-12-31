@@ -220,21 +220,55 @@ CBike::SetupModelNodes()
 }
 
 
+static inline RslNode *
+GetSuspensionNode(CBike *bike, CVehicleModelInfo *mi, int16 i, RslNode *node, float &suspOffset)
+{
+	switch(i){
+	case BIKESUSP_F1:
+		suspOffset = 0.25f*mi->m_wheelScale;
+		return bike->m_aBikeNodes[BIKE_WHEEL_FRONT];
+	case BIKESUSP_F2:
+		suspOffset = -0.25f*mi->m_wheelScale;
+		return bike->m_aBikeNodes[BIKE_WHEEL_FRONT];
+	case BIKESUSP_R1:
+		suspOffset = 0.25f*mi->m_wheelScale;
+		return bike->m_aBikeNodes[BIKE_WHEEL_REAR];
+	case BIKESUSP_R2:
+		suspOffset = -0.25f*mi->m_wheelScale;
+		return bike->m_aBikeNodes[BIKE_WHEEL_REAR];
+	}
+	return node;
+}
+
+static inline RslNode *
+StartRelativeMatrix(RslMatrix *mat, RslNode *node)
+{
+	*mat = *RslNodeGetMatrix(node);
+	return RslNodeGetParent(node);
+}
+
+static inline RslNode *
+TransformParent(RslMatrix *mat, RslNode *node)
+{
+	RslMatrixTransform(mat, RslNodeGetMatrix(node), rslCOMBINEPOSTCONCAT);
+	return RslNodeGetParent(node);
+}
+
 void
 CBike::SetupSuspensionLines()
 {
-	CVector posn;
-	RslMatrix matrix;
-	float suspOffset = 0.0f;
-	RslNode *node = nil;
 	CVehicleModelInfo *mi = GetModelInfo();
 	CColModel *colModel = mi->GetColModel();
+	CVector posn;
+	RslMatrix matrix;
+	int16 i = 0;
+	float suspOffset = 0.0f;
+	RslNode *node = nil;
+	RslNode *end;
 	RslMatrix *mat = &matrix;
-
 	bool initialized = colModel->lines[0].p0.z != FAKESUSPENSION;
 
-	int16 i;
-	for(i = 0; i < 4; i++){
+	for(; i < 4; i++){
 		if(initialized){
 			posn = colModel->lines[i].p0;
 			if(i < 2)
@@ -242,31 +276,12 @@ CBike::SetupSuspensionLines()
 			else
 				posn.z = m_aWheelBasePosition[BIKEWHEEL_REAR];
 		}else{
-			switch(i){
-			case BIKESUSP_F1:
-				node = m_aBikeNodes[BIKE_WHEEL_FRONT];
-				suspOffset = 0.25f*mi->m_wheelScale;
-				break;
-			case BIKESUSP_F2:
-				node = m_aBikeNodes[BIKE_WHEEL_FRONT];
-				suspOffset = -0.25f*mi->m_wheelScale;
-				break;
-			case BIKESUSP_R1:
-				node = m_aBikeNodes[BIKE_WHEEL_REAR];
-				suspOffset = 0.25f*mi->m_wheelScale;
-				break;
-			case BIKESUSP_R2:
-				node = m_aBikeNodes[BIKE_WHEEL_REAR];
-				suspOffset = -0.25f*mi->m_wheelScale;
-				break;
-			}
+			node = GetSuspensionNode(this, mi, i, node, suspOffset);
 
-			RslNode *end = node;
-			*mat = *RslNodeGetMatrix(node);
-			node = RslNodeGetParent(node);
+			end = node;
+			node = StartRelativeMatrix(mat, node);
 			while(node){
-				RslMatrixTransform(mat, RslNodeGetMatrix(node), rslCOMBINEPOSTCONCAT);
-				node = RslNodeGetParent(node);
+				node = TransformParent(mat, node);
 				if(node == end)
 					node = nil;
 			}
@@ -276,9 +291,16 @@ CBike::SetupSuspensionLines()
 			else if(i == BIKESUSP_R1){
 				m_aWheelBasePosition[BIKEWHEEL_REAR] = posn.z;
 
-				GetRelativeMatrix(mat, m_aBikeNodes[BIKE_FORKS_REAR], m_aBikeNodes[BIKE_FORKS_REAR]);
-				float dz = posn.z - mat->pos.z;
+				node = m_aBikeNodes[BIKE_FORKS_REAR];
+				end = node;
+				node = StartRelativeMatrix(mat, node);
+				while(node){
+					node = TransformParent(mat, node);
+					if(node == end)
+						node = nil;
+				}
 				float dy = posn.y - mat->pos.y;
+				float dz = posn.z - mat->pos.z;
 				m_fRearForkLength = Sqrt(dy*dy + dz*dz);
 			}
 			posn.y += suspOffset;
@@ -289,7 +311,9 @@ CBike::SetupSuspensionLines()
 		colModel->lines[i].p0 = posn;
 
 		// lowermost wheel position, lowest point on tyre
-		posn.z += pHandling->fSuspensionLowerLimit - pHandling->fSuspensionUpperLimit - mi->m_wheelScale*0.5f;
+		float upper = pHandling->fSuspensionUpperLimit;
+		float lower = pHandling->fSuspensionLowerLimit;
+		posn.z += lower - upper - mi->m_wheelScale*0.5f;
 		colModel->lines[i].p1 = posn;
 
 		// this is length of the spring at rest
@@ -298,14 +322,21 @@ CBike::SetupSuspensionLines()
 	}
 
 	if(!initialized){
-		GetRelativeMatrix(mat, m_aBikeNodes[BIKE_FORKS_FRONT], m_aBikeNodes[BIKE_FORKS_FRONT]);
+		node = m_aBikeNodes[BIKE_FORKS_FRONT];
+		end = node;
+		node = StartRelativeMatrix(mat, node);
+		while(node){
+			node = TransformParent(mat, node);
+			if(node == end)
+				node = nil;
+		}
 		m_fFrontForkY = mat->pos.y;
 		m_fFrontForkZ = mat->pos.z;
 	}
 
 	// Compress spring somewhat to get normal height on road
-	m_fHeightAboveRoad = m_aSuspensionSpringLength[0]*(1.0f - 1.0f/(4.0f*pHandling->fSuspensionForceLevel))
-			- colModel->lines[0].p0.z + mi->m_wheelScale*0.5f;
+	float radius = m_aSuspensionSpringLength[0]*(1.0f - 1.0f/(4.0f*pHandling->fSuspensionForceLevel));
+	m_fHeightAboveRoad = radius - colModel->lines[0].p0.z + mi->m_wheelScale*0.5f;
 	for(i = 0; i < 2; i++)
 		m_aWheelPosition[i] = mi->m_wheelScale*0.5f - m_fHeightAboveRoad;
 
@@ -314,7 +345,7 @@ CBike::SetupSuspensionLines()
 		colModel->boundingBox.min.z = colModel->lines[0].p1.z;
 	float minRadius = colModel->boundingBox.min.Magnitude();
 	float maxRadius = colModel->boundingBox.max.Magnitude();
-	float radius = MaxF(maxRadius, minRadius);
+	radius = MaxF(maxRadius, minRadius);
 	if(colModel->boundingSphere.radius < radius)
 		colModel->boundingSphere.radius = radius;
 }

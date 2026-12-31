@@ -3323,17 +3323,18 @@ CPed::LineUpPedWithCar(uint32 phase)
 
 	if(autoZPos.z > neededPos.z || veh->m_vehType == VEHICLE_TYPE_BIKE){
 		if(veh->m_vehType == VEHICLE_TYPE_BIKE && m_pVehicleAnim){
+			float bikeBlend;
 			if(m_pVehicleAnim->GetAnimId() == 194 || m_pVehicleAnim->GetAnimId() == 195)
-				zBlend = 1.0f - seatPosMult;
+				bikeBlend = 1.0f - seatPosMult;
 			else if(m_pVehicleAnim->GetAnimId() == 190 || m_pVehicleAnim->GetAnimId() == 191)
-				zBlend = Min(1.0f, 2.0f * m_pVehicleAnim->currentTime / m_pVehicleAnim->hierarchy->totalLength);
+				bikeBlend = Min(1.0f, 2.0f * m_pVehicleAnim->currentTime / m_pVehicleAnim->hierarchy->totalLength);
 			else if(m_pVehicleAnim->GetAnimId() == 192)
-				zBlend = m_pVehicleAnim->GetProgress();
+				bikeBlend = m_pVehicleAnim->GetProgress();
 			else if(m_pVehicleAnim->GetAnimId() == 183)
-				zBlend = 1.0f;
+				bikeBlend = 1.0f;
 			else
-				zBlend = 0.0f;
-			neededPos.z = autoZPos.z + zBlend * (veh->GetPosition().z - veh->GetHeightAboveRoad() + FEET_OFFSET - autoZPos.z);
+				bikeBlend = 0.0f;
+			neededPos.z = autoZPos.z + bikeBlend * (veh->GetPosition().z - veh->GetHeightAboveRoad() + FEET_OFFSET - autoZPos.z);
 		}else if(multExtractedFromAnim)
 			neededPos.z += zBlend * (autoZPos.z - neededPos.z);
 		else if(m_pVehicleAnim && m_pVehicleAnim->GetAnimId() != 171 && m_pVehicleAnim->GetAnimId() != 172 && m_pVehicleAnim->GetAnimId() != 176 && m_pVehicleAnim->GetAnimId() != 175){
@@ -4579,20 +4580,17 @@ CPed::GetNearestPassengerDoor(CVehicle *veh, CVector &posToOpen)
 	bool canEnter = false;
 	CVehicleModelInfo *vehModel = (CVehicleModelInfo*)CModelInfo::GetModelInfo(veh->GetModelIndex());
 	switch((uint32)veh->GetModelIndex()){
-	case 138:	// garbage truck
-		if(bNotAllowedToSitInFront)
-			return false;
-		if(veh->pPassengers[0])
-			return false;
-		if(veh->m_nGettingInFlags & CAR_DOOR_FLAG_RF)
-			return false;
-		if(!veh->IsRoomForPedToLeaveCar(CAR_DOOR_RF, NULL))
-			return false;
-		// fall through
 	case MI_BUS:
 		m_vehDoor = CAR_DOOR_RF;
 		posToOpen = GetPositionToOpenCarDoor(veh, CAR_DOOR_RF, this);
 		return true;
+	case 138: // garbage truck
+		if(!bNotAllowedToSitInFront && !veh->pPassengers[0] && !(veh->m_nGettingInFlags & CAR_DOOR_FLAG_RF) && veh->IsRoomForPedToLeaveCar(CAR_DOOR_RF, NULL)){
+			m_vehDoor = CAR_DOOR_RF;
+			posToOpen = GetPositionToOpenCarDoor(veh, CAR_DOOR_RF, this);
+			return true;
+		}
+		return false;
 	case 162:	// a third case value above 161 must exist here (shape of the tree), which one is a guess
 	default:
 		break;
@@ -5216,8 +5214,7 @@ CPed::FindBestCoordsFromNodes(CVector unused, CVector *bestCoords)
 	}
 	if(m_pNextPathNode){
 		CVector2D dist;
-		CVector correctedCoords = CPathFind::TakeWidthIntoAccountForWandering(m_pNextPathNode, m_randomSeed);
-		dist = CVector2D(correctedCoords - GetPosition());
+		dist = CVector2D(CPathFind::TakeWidthIntoAccountForWandering(m_pNextPathNode, m_randomSeed) - GetPosition());
 		if(dist.MagnitudeSqr() < seekPosDist.MagnitudeSqr()){
 			*bestCoords = m_pNextPathNode->GetPosition();
 			return true;

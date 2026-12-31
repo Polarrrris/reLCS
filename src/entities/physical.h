@@ -26,6 +26,7 @@ class CPhysical : public CEntity { public:
 	void ApplyFrictionMoveForce(float jx, float jy, float jz); void ApplyFrictionMoveForce(const CVector &j) { ApplyFrictionMoveForce(j.x, j.y, j.z); }
 	void ApplyFrictionTurnForce(float jx, float jy, float jz, float px, float py, float pz); void ApplyFrictionTurnForce(const CVector &j, const CVector &p) { ApplyFrictionTurnForce(j.x, j.y, j.z, p.x, p.y, p.z); }
 	CVector GetSpeed() { return CrossProduct(m_vecTurnSpeed + m_vecTurnFriction, CVector(0.0f, 0.0f, 0.0f)) + m_vecMoveSpeed + m_vecMoveFriction; }	// CCam::RotCamIfInFrontCar
+	CVector GetSpeed(float x, float y, float z) { return CrossProduct(m_vecTurnSpeed + m_vecTurnFriction, CVector(x, y, z)) + m_vecMoveSpeed + m_vecMoveFriction; }
 	CVector GetSpeed(const CVector &r) { return CrossProduct(m_vecTurnSpeed + m_vecTurnFriction, CVector(r.x, r.y, r.z)) + m_vecMoveSpeed + m_vecMoveFriction; }
 	float GetMass(const CVector &pos, const CVector &dir) { CVector com = Multiply3x3(GetMatrix(), m_vecCentreOfMass); return 1.0f / (1.0f / m_fMass + CrossProduct(pos - com, dir).MagnitudeSqr() / m_fTurnMass); }
 	float GetMassAt(const CVector &pos, const CVector &dir) { CVector c = CrossProduct(pos, dir); return 1.0f / (1.0f / m_fMass + c.MagnitudeSqr() / m_fTurnMass); }

@@ -15,6 +15,7 @@
 #include "main.h"
 #include "mattrenderer.h"
 #include "messages.h"
+#include "musicmanager.h"
 #include "memorycard.h"
 #include "onscreentimer.h"
 #include "pad.h"
@@ -91,8 +92,6 @@ void MemoryCardShit() {}
 
 RslCamera *RslCameraBeginUpdate(RslCamera *camera);
 RslCamera *RslCameraEndUpdate(RslCamera *camera);
-class cMusicManager { public: void DisplayRadioStationName(); };
-extern cMusicManager MusicManager;
 void RenderScene();
 void RenderDebugShit();
 void RenderEffects();
@@ -560,27 +559,30 @@ void DoFade()
 	int32 fade = CDraw::FadeValue;
 	CRGBA colour;
 	CRect rect;
-	int32 brightness = CMenuManager::m_PrefsBrightness;
-	brightness = MinC(256, brightness);
+	int32 value = CMenuManager::m_PrefsBrightness;
+	int32 brightness = MinC(256, value);
 	brightness = MaxC(50, brightness);
 	if(TheCamera.m_FadeTargetIsSplashScreen)
 		fade = 0;
 	if(FrontEndMenuManager.m_bMenuActive)
 		brightness = 256;
-	if(fade + 256 == brightness){
+	int32 sum = fade + 256;
+	if(sum == brightness){
 		colour.a = 0;
 		colour.b = 0;
 		colour.g = 0;
 		colour.r = 0;
 	}else{
-		int32 sum = fade + 256 - brightness;
+		int32 divisor = sum - brightness;
 		int32 alpha = 255 - (256 - fade) * brightness / 256;
-		alpha = alpha < 0 ? 0 : alpha;
-		colour.r = CDraw::FadeRed * fade / sum;
-		colour.g = CDraw::FadeGreen * fade / sum;
-		colour.b = CDraw::FadeBlue * fade / sum;
-		colour.a = alpha;
-		colour.a = MinC(255, colour.a + (int32)(colour.a * 0.234375f));
+		int32 opacity = 0;
+		if(alpha >= 0)
+			opacity = alpha;
+		colour.r = CDraw::FadeRed * fade / divisor;
+		colour.g = CDraw::FadeGreen * fade / divisor;
+		colour.b = CDraw::FadeBlue * fade / divisor;
+		colour.a = opacity;
+		colour.a = Min(255, colour.a + (int32)(colour.a * 0.234375f));
 	}
 	rect = CRect(0.0f, 0.0f, 480.0f, 272.0f);
 	CSprite2d::mbAspectScalingEnabled = false;
@@ -601,6 +603,7 @@ void DoFade()
 	}else
 		requestSplashScreen = false;
 }
+
 
 // "LOADIN2" blinks while the screen has been black for a while; messages about the disc
 void DrawLoadingText()

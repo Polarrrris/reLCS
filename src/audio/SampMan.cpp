@@ -366,27 +366,20 @@ uint32 cSampleManager::GetStreamedFilePosition() { return StreamCommand(0x90100,
 void cSampleManager::SetStreamedVolumeAndPan(uint8 nVolume, uint8 nPan, uint8 unk, uint8 bEffect)
 {
 	uint32 right, left;	// left: upper half, voice 46 of the sound chip; pan 0 is left
-	uint32 master, fade;
 	if(nPan < 64){
 		left = nVolume;
 		right = (int32)((nPan << 1) * left) / 127;
 	}else{
+		left = ((127 - nPan) * nVolume) >> 6;
 		right = nVolume;
-		left = (int32)((127 - nPan) * right) >> 6;
 	}
 	if(bEffect){
-		fade = m_nEffectsFadeVolume;
-		master = m_nEffectsVolume;
+		left = left * m_nEffectsVolume * m_nEffectsFadeVolume / (127 * 127);
+		right = right * m_nEffectsVolume * m_nEffectsFadeVolume / (127 * 127);
 	}else{
-		master = m_nMusicVolume;
-		fade = m_nMusicFadeVolume;
+		left = left * m_nMusicVolume * m_nMusicFadeVolume / (127 * 127);
+		right = right * m_nMusicVolume * m_nMusicFadeVolume / (127 * 127);
 	}
-	right *= master;
-	right *= fade;
-	right /= 127 * 127;
-	left *= master;
-	left *= fade;
-	left /= 127 * 127;
 	right <<= 8;
 	left <<= 8;
 	if(right > 0x3FFF) right = 0x3FFF;

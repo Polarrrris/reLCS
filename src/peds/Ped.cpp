@@ -1310,8 +1310,11 @@ CPed::UpdatePosition()
 			float slideMult = -m_pCurrentPhysSurface->m_vecTurnSpeed.MagnitudeSqr();
 			velocityOfSurface += CTimer::GetTimeStep() * (slideMult * offsetToSurface);
 			m_vecMoveSpeed.z = velocityOfSurface.z;
-		}else
-			velocityOfSurface = m_pCurrentPhysSurface->GetSpeed(m_vecOffsetFromPhysSurface);
+		}else{
+			const CVector &offset = m_vecOffsetFromPhysSurface;
+			float x = offset.x, y = offset.y, z = offset.z;
+			velocityOfSurface = m_pCurrentPhysSurface->GetSpeed(x, y, z);
+		}
 		velocityChange.x = m_moved.x + velocityOfSurface.x - m_vecMoveSpeed.x;
 		velocityChange.y = m_moved.y + velocityOfSurface.y - m_vecMoveSpeed.y;
 		m_fRotationCur += m_pCurrentPhysSurface->m_vecTurnSpeed.z * CTimer::GetTimeStep();
@@ -1403,7 +1406,10 @@ CPed::ProcessBuoyancy()
 			bIsInWater = false;
 			return;
 		}
-		RslRGBA color = MakeRGBA((pTimeCycle->GetDirectionalRed() * 0.5f + pTimeCycle->GetAmbientRed()) * 127.5f, (pTimeCycle->GetDirectionalGreen() * 0.5f + pTimeCycle->GetAmbientGreen()) * 127.5f, (pTimeCycle->GetDirectionalBlue() * 0.5f + pTimeCycle->GetAmbientBlue()) * 127.5f, CGeneral::GetRandomNumberInRange(48, 96));
+		RslRGBA color = MakeRGBA(127.5f * (pTimeCycle->m_fCurrentAmbientRed + pTimeCycle->GetDirectionalRed() * 0.5f),
+			127.5f * (pTimeCycle->m_fCurrentAmbientGreen + pTimeCycle->GetDirectionalGreen() * 0.5f),
+			127.5f * (pTimeCycle->m_fCurrentAmbientBlue + pTimeCycle->GetDirectionalBlue() * 0.5f),
+			CGeneral::GetRandomNumberInRange(48, 96));
 		bIsInWater = true;
 		ApplyMoveForce(buoyancyImpulse);
 		if (bTryingToReachDryLand) {
@@ -1473,8 +1479,8 @@ CPed::ProcessBuoyancy()
 			}
 		}
 		if (nGenerateRaindrops && CTimer::GetTimeInMilliseconds() >= nGenerateRaindrops) {
-			CVector pos = GetPosition();
 			RslRGBA zeroColor = MakeRGBA(0, 0, 0, 0);
+			CVector pos = GetPosition();
 			float level = 0.0f;
 			if (CWaterLevel::GetWaterLevel(pos.x, pos.y, pos.z, &level, false))
 				pos.z = level;
@@ -5257,6 +5263,14 @@ CPed::SeekFollowingPath()
 	return &vecNextPathNode;
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
+static inline const CVector &FollowPathPosition(CEntity *targetEnt, const CVector &dest)
+{
+	if(targetEnt && targetEnt->GetType() == ENTITY_TYPE_PED)
+		return targetEnt->GetPosition();
+	return dest;
+}
+
 bool
 CPed::SetFollowPath(const CVector &dest, float abortDist, eMoveState moveState, CEntity *walkAroundEnt, CEntity *targetEnt, int32 time)
 {
@@ -5292,8 +5306,7 @@ CPed::SetFollowPath(const CVector &dest, float abortDist, eMoveState moveState, 
 	if(targetEnt)
 		targetEnt->RegisterReference(&m_followPathTargetEnt);
 	m_distanceToCountSeekDone = 0.5f;
-	const CVector &pos = targetEnt && targetEnt->GetType() == ENTITY_TYPE_PED ? targetEnt->GetPosition() : dest;
-	m_followPathDestPos = pos;
+	m_followPathDestPos = FollowPathPosition(targetEnt, dest);
 	if(targetEnt && m_nPedState == PED_SEEK_POS)
 		m_followPathDestPos = m_vecSeekPos;
 	if(abortDist > 0.0f)
@@ -8447,7 +8460,7 @@ CPed::Say(uint16 audio, int32 time)
 	}
 }
 
-static struct { int32 model; float y, z; } aBikeSeatOffsets[6] = {	// 0x3B5368, name ours
+static const struct { int32 model; float y, z; } aBikeSeatOffsets[6] = {	// 0x3B5368, name ours
 	{ 205, 0.16f, 0.025f }, { 210, 0.11f, 0.099f }, { 209, 0.11f, 0.099f }, { 206, 0.11f, 0.095f }, { 203, 0.11f, 0.095f }, { 204, 0.11f, 0.095f }
 };
 void
@@ -8463,12 +8476,8 @@ CPed::AdjustFrontSeatPosition(CVector &pos)
 	if(IsFemale()){
 		for(int32 i = 0; i < 6; i++)
 			if(aBikeSeatOffsets[i].model == m_pMyVehicle->GetModelIndex()){
-				float y = pos.y;
-				float z = pos.z;
-				y += aBikeSeatOffsets[i].y;
-				z += aBikeSeatOffsets[i].z;
-				pos.y = y;
-				pos.z = z;
+				pos.y += aBikeSeatOffsets[i].y;
+				pos.z += aBikeSeatOffsets[i].z;
 				return;
 			}
 	}

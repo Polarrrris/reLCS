@@ -1025,12 +1025,16 @@ DrawPart(cMatrixState *matrix)
 	gDisplayList.Add(0);
 }
 
-struct sStreamTag { uint32 dma, address, vif[2]; };
+struct sStreamTag {
+	void SetCommand(uint32 command) { *(uint64*)this = DMA_CNT; vif[0] = 0; vif[1] = command; }
+	uint32 dma, address, vif[2];
+	void Set(uint32 first, uint32 second, uint64 tag) { *(uint64*)this = tag; vif[0] = first; vif[1] = second; }	// order of the parameters from the code; name ours
+};
 #define STREAM(bit, n, k, unpack) \
 	if(format & (bit)){ \
-		*(uint64*)tag = DMA_TAG(DMA_REF | num, (uint32)streams[n] + first * 16); \
-		tag->vif[1] = num << 16 | ((unpack) | layout.commands[4 + (k)]); \
-		tag->vif[0] = 0; \
+		uint32 address = first * 16 + (uint32)streams[n]; \
+		uint32 command = layout.commands[4 + (k)] | (unpack); \
+		tag->Set(0, num << 16 | command, (uint64)(uint32)(num | DMA_REF) | (uint64)address << 32); \
 		tag++; \
 	}
 
@@ -1045,39 +1049,40 @@ DrawStreams(const void *const *streams, uint32 numVertices, int32 format)
 	cVertexFormat layout;
 	layout.Create(gStageList->m_pVertexProgram, format, 0);
 	while(first != numVertices){
-		if(first + layout.numVertices < numVertices)
-			first = first + layout.numVertices - 2;	// a strip: the last two vertices are used again
-		else
-			first = numVertices;
+		uint32 end = first + layout.numVertices;
+		bool more = end < numVertices;
+		uint32 next = end - 2;	// a strip: the last two vertices are used again
+		if(!more)
+			next = numVertices;
+		first = next;
 		numBatches++;
 	}
+	uint32 bits = format;
 	uint32 numTags = 3;
-	for(uint32 bits = format; bits; bits >>= 1)
+	while(bits){
 		numTags += bits & 1;
-	sStreamTag *tag = (sStreamTag*)gDisplayList.Alloc((numTags * numBatches + 3) * 16);
-	*(uint64*)tag = DMA_REF;
-	tag->vif[0] = 0x20000000;	// STMASK
-	tag->vif[1] = 0x40404040;	// w comes from the row register
+		bits >>= 1;
+	}
+	sStreamTag *tag = (sStreamTag*)gDisplayList.AllocQuads(numTags * numBatches + 3);
+	tag->Set(0x20000000, 0x40404040, DMA_REF);	// STMASK: w comes from the row register
 	tag++;
-	*(uint64*)tag = DMA_CNT | 1;
-	tag->vif[0] = 0;
-	tag->vif[1] = 0x30000000;	// STROW
+	tag->Set(0, 0x30000000, DMA_CNT | 1);	// STROW
 	tag++;
 	*(CVuVector*)tag = CVuVector(0.0f, 0.0f, 0.0f, 0.0f);
 	tag++;
 	first = 0;
 	while(first != numVertices){
 		uint32 num = layout.numVertices;
-		uint32 next = first + num;
-		if(next < numVertices)
-			next -= 2;
-		else{
+		uint32 next;
+		if(first + num >= numVertices){
 			next = numVertices;
 			num = numVertices - first;
-		}
+		}else
+			next = first + num - 2;
+		uint32 command = layout.commands[4] - 1 | 0x6C018000;
 		*(uint64*)tag = DMA_CNT | 1;
 		tag->vif[0] = 0;
-		tag->vif[1] = layout.commands[4] - 1 | 0x6C018000;
+		tag->vif[1] = command;
 		tag++;
 		((uint32*)tag)[3] = num | 0x8000;
 		((uint32*)tag)[0] = 0;
@@ -1090,10 +1095,8 @@ DrawStreams(const void *const *streams, uint32 numVertices, int32 format)
 		STREAM(8, 2, 3, 0x6C008000)
 		STREAM(0x10, 4, 4, 0x6C008000)
 		STREAM(0x20, 5, 5, 0x6C008000)
-		tag->vif[0] = 0;
-		*(uint64*)tag = DMA_CNT;
+		tag->SetCommand(0x14000006);	// MSCAL 6: draw
 		first = next;
-		tag->vif[1] = 0x14000006;	// MSCAL 6: draw
 		tag++;
 	}
 }

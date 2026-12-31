@@ -69,7 +69,10 @@ RslCameraBeginUpdate(RslCamera *camera)
 		camera->nearPlane = 0.1f;
 	PrepareNonBuildingProjMatrix(camera);
 	float fog = RslCameraGetFogDistance(camera);
-	CVuVector unused[4] = { CVuVector(1.0f, 0.0f, 0.0f, 0.0f), CVuVector(0.0f, 1.0f, 0.0f, 0.0f), CVuVector(0.0f, 0.0f, 1.0f, 0.0f), CVuVector(0.0f, 0.0f, 0.0f, 0.0f) };
+	CVuVector right(1.0f, 0.0f, 0.0f, 0.0f);
+	CVuVector up(0.0f, 1.0f, 0.0f, 0.0f);
+	CVuVector at(0.0f, 0.0f, 1.0f, 0.0f);
+	CVuVector position(0.0f, 0.0f, 0.0f, 0.0f);
 	sDisplayRect rect;
 	rect.x = 0.0f;
 	rect.y = 0.0f;
@@ -85,14 +88,18 @@ RslCameraBeginUpdate(RslCamera *camera)
 	int32 address = GetFreeVideoMemory() << 11;
 	gVideoMemoryStart = address;
 	address += 0x2000;
-	smallTextures[0] = smallTextures[1] = address;
+	smallTextures[0] = address;
+	smallTextures[1] = address;
 	address += 0x400;
-	cluts[0] = cluts[1] = address;
+	cluts[0] = address;
+	cluts[1] = address;
 	address += 0x100;
 	gClutMemory = cluts[1];
-	cluts2[0] = cluts2[1] = address;
+	cluts2[0] = address;
+	cluts2[1] = address;
 	address += 0x100;
-	textures[0] = textures[1] = address;
+	textures[0] = address;
+	textures[1] = address;
 	gFreeTextureMemory = (0xFAAB0 - address) << 2;
 	SetDrawBuffers(textures, cluts, smallTextures, cluts2);
 

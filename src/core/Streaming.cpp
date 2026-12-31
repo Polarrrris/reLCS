@@ -47,7 +47,13 @@ void gpuFlush();	// 0x31ED18, name ours
 extern "C" int sprintf(char *str, const char *fmt, ...);
 extern char gString[];
 extern int32 gNumBlocksMoved;	// 0x3D9CA0, name ours: set by cMemoryManager::Defragment
-struct sPointerKey { uintptr address; sPointerKey(uintptr a) : address(a) {} operator uintptr() const { return address; } };	// name ours: a class of its own, the lookups make a temporary
+struct sPointerKey { uintptr address; sPointerKey(void *p) : address((uintptr)p) {} sPointerKey(uintptr a) : address(a) {} operator uintptr() const { return address; } };	// name ours: a class of its own, the lookups make a temporary
+namespace _STL {
+template<> struct hash<sPointerKey> {
+	uint32 operator()(uintptr x) const { return x; }
+	uint32 operator()(void *p) const { return (uintptr)p; }
+};
+}
 extern _STL::hash_set<sPointerKey> gRegisteredPointers;	// 0x40A1D0, names ours: pointers into the heap that have to follow when a block is moved
 extern int32 gNumRegisteredPointers[];	// 0x38E2B0
 RslTexList *RslTexListForAllTextures(const RslTexList *texList, RslTexture *(*callback)(RslTexture *, void *), void *data);
@@ -2585,7 +2591,7 @@ void CStreaming::RegisterPointer(void *pointer, int32 type, bool onlyInSmallHeap
 
 void CStreaming::UnregisterPointer(void *pointer, int32 type)
 {
-	_STL::hash_set<sPointerKey>::iterator it = gRegisteredPointers.find((intptr)pointer);
+	_STL::hash_set<sPointerKey>::iterator it = gRegisteredPointers.find(pointer);
 	if(it != gRegisteredPointers.end()){
 		gRegisteredPointers.erase(it);
 		gNumRegisteredPointers[type]--;

@@ -62,8 +62,8 @@ CAnimBlendNode::NextKeyFrame()
 		return false;
 
 	looped = false;
-	size = sequence->type & CAnimBlendSequence::KF_TRANS ? sizeof(KeyFrameTrans) : sizeof(KeyFrame);
-	end = (KeyFrame*)((uint8*)sequence->keyFrames + size * numFrames);
+	size = sequence->HasTranslation() ? sizeof(KeyFrameTrans) : sizeof(KeyFrame);
+	end = (KeyFrame*)((uint8*)sequence->GetKeyFrame(0) + size * numFrames);
 	kf = (KeyFrame*)((uint8*)sequence->keyFrames + frameA);
 	while(remainingTime <= 0.0f){
 		kf = (KeyFrame*)((uint8*)kf + size);
@@ -77,9 +77,10 @@ CAnimBlendNode::NextKeyFrame()
 		}
 		remainingTime += kf->deltaTime;
 	}
-	prev = (KeyFrame*)((uint8*)kf - size);
 	if(kf == sequence->GetKeyFrame(0))
 		prev = (KeyFrame*)((uint8*)kf + size * (numFrames - 1));
+	else
+		prev = (KeyFrame*)((uint8*)kf - size);
 	frameA = (uint8*)kf - (uint8*)sequence->keyFrames;
 	frameB = (uint8*)prev - (uint8*)sequence->keyFrames;
 	CalcDeltas();

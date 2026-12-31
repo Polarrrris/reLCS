@@ -1912,9 +1912,9 @@ int32 CTheScripts::GetNewUniqueScriptSphereIndex(int32 index)
 
 int32 CTheScripts::GetActualScriptSphereIndex(int32 index)
 {
+	uint32 i = index & 0xFFFF;
 	if(index == -1)
 		return -1;
-	uint32 i = index & 0xFFFF;
 	uint32 check = (uint32)index >> 16;
 	if(check == ScriptSphereArray[i].m_Index)
 		return i;

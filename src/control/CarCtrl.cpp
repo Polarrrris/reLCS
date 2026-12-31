@@ -1064,9 +1064,8 @@ void CCarCtrl::SlowCarDownForPedsSectorList(CPtrList &lst, CVehicle *pVehicle, f
 			float dotVelocity = DotProduct(pVehicle->GetForward(), pVehicle->GetMoveSpeed());
 			// if already run him over, don't care
 			if(dotDirection > frontOffset){
-				float distanceUntilHit = dotDirection - frontOffset;
 				// if car isn't projected to hit a ped in 4 seconds, don't care
-				if(distanceUntilHit < 200.0f * dotVelocity){
+				if(dotDirection - frontOffset < 200.0f * dotVelocity){
 					float sidewaysDistance = Abs(DotProduct(pVehicle->GetRight(), vecToPed));
 					float sideLength = pVehicle->GetColModel()->boundingBox.max.x;
 					if(pVehicle->m_vehType == VEHICLE_TYPE_BIKE)
@@ -1074,10 +1073,10 @@ void CCarCtrl::SlowCarDownForPedsSectorList(CPtrList &lst, CVehicle *pVehicle, f
 					if(sidewaysDistance <= sideLength + 0.5f){
 						if(pPed->IsPed()){
 							if(pPed->m_nPedState != PED_STEP_AWAY && pPed->m_nPedState != PED_DIVE_AWAY){
-								if(distanceUntilHit < 50.0f * dotVelocity){
+								if(dotDirection - frontOffset < 50.0f * dotVelocity){
 									// very close, time to evade
 									if(pVehicle->GetModelIndex() == MI_RCBANDIT){
-										if(distanceUntilHit < 25.0f * dotVelocity)
+										if(dotDirection - frontOffset < 25.0f * dotVelocity)
 											pPed->SetEvasiveStep(pVehicle, 0);
 									}else if(dotVelocity > 0.3f){
 										if(sidewaysDistance <= sideLength + 0.1f)
@@ -1121,12 +1120,12 @@ void CCarCtrl::SlowCarDownForPedsSectorList(CPtrList &lst, CVehicle *pVehicle, f
 							}
 						}
 						// ped stuff done, now vehicle stuff
-						if(distanceUntilHit < 10.0f){
+						if(dotDirection - frontOffset < 10.0f){
 							if(pVehicle->AutoPilot.m_nDrivingStyle == DRIVINGSTYLE_STOP_FOR_CARS || pVehicle->AutoPilot.m_nDrivingStyle == DRIVINGSTYLE_STOP_FOR_CARS_IGNORE_LIGHTS ||
 								pVehicle->AutoPilot.m_nDrivingStyle == DRIVINGSTYLE_SLOW_DOWN_FOR_CARS){
-								*pSpeed = Min(*pSpeed, Max(0.0f, distanceUntilHit - 1.0f) / 10.0f * curSpeed);
+								*pSpeed = Min(*pSpeed, Max(0.0f, dotDirection - frontOffset - 1.0f) / 10.0f * curSpeed);
 								pVehicle->AutoPilot.m_bSlowedDownBecauseOfPeds = true;
-								if(distanceUntilHit < 2.0f){
+								if(dotDirection - frontOffset < 2.0f){
 									pVehicle->AutoPilot.m_nTempAction = TEMPACT_WAIT;
 									pVehicle->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 3000;
 								}
@@ -1167,16 +1166,16 @@ void CCarCtrl::SlowCarDownForOtherCar(CEntity *pOtherEntity, CVehicle *pVehicle,
 	Normalise2D(forwardA);
 	if((pOtherEntity->GetPosition().x - pVehicle->GetPosition().x) * forwardA.x + (pOtherEntity->GetPosition().y - pVehicle->GetPosition().y) * forwardA.y < 0.0f)
 		return;
-	forwardA.z = 0.0f;
-	forwardB = CVector(pOtherEntity->fx, pOtherEntity->fy, 0.0f);
 	CVehicle *pOtherVehicle = (CVehicle*)pOtherEntity;
-	float projectionX = 60.0f * pOtherVehicle->GetMoveSpeed().x;
-	float projectionY = 60.0f * pOtherVehicle->GetMoveSpeed().y;
+	float otherX = 60.0f * pOtherVehicle->GetMoveSpeed().x;
+	float otherY = 60.0f * pOtherVehicle->GetMoveSpeed().y;
 	float speedX = forwardA.x * curSpeed;
 	float speedY = forwardA.y * curSpeed;
+	forwardA.z = 0.0f;
+	forwardB = CVector(pOtherEntity->fx, pOtherEntity->fy, 0.0f);
 	Normalise2D(forwardB);
-	projectionX -= speedX;
-	projectionY -= speedY;
+	float projectionX = otherX - speedX;
+	float projectionY = otherY - speedY;
 	float proximityA = TestCollisionBetween2MovingRects(pOtherVehicle, pVehicle, projectionX, projectionY, &forwardA, &forwardB, 0);
 	float proximityB = TestCollisionBetween2MovingRects(pVehicle, pOtherVehicle, -projectionX, -projectionY, &forwardB, &forwardA, 1);
 	proximityA = Min(proximityA, proximityB);
@@ -1653,27 +1652,23 @@ void CCarCtrl::PickNextNodeToChaseCar(CVehicle *pVehicle, float targetX, float t
 	}else{
 		float angleToTarget = CGeneral::GetATanOfXY(targetX - pVehicle->GetPosition().x, targetY - pVehicle->GetPosition().y);
 		int32 numLinks = gpThePaths->m_pathNodes[curNode].numLinks;
-		float lowestAngleChange = 10.0f;
 		nextLink = 0;
 		newNextNode = 0;
+		float lowestAngleChange = 10.0f;
 		for(int16 i = 0; i < numLinks; i++){
-			int32 conNode = gpThePaths->ConnectedNode(i + gpThePaths->m_pathNodes[curNode].firstLink);
+			int32 conNode = gpThePaths->ConnectedNode(gpThePaths->m_pathNodes[curNode].firstLink + i);
 			if(conNode == prevNode && numLinks > 1)
 				continue;
 			CVector2D posCur, posCon;
-			CPathNode *pCon = &gpThePaths->m_pathNodes[conNode];
-			posCon.x = pCon->GetX();
-			posCon.y = pCon->GetY();
-			CPathNode *pCur = &gpThePaths->m_pathNodes[curNode];
-			posCur.x = pCur->GetX();
-			posCur.y = pCur->GetY();
+			gpThePaths->m_pathNodes[conNode].GetPosition2D(posCon);
+			gpThePaths->m_pathNodes[curNode].GetPosition2D(posCur);
 			float angle = CGeneral::GetATanOfXY(posCon.x - posCur.x, posCon.y - posCur.y);
 			angle = CGeneral::LimitRadianAngle(angle - angleToTarget);
 			angle = Abs(angle);
 			if(angle <= lowestAngleChange){
+				nextLink = i;
 				lowestAngleChange = angle;
 				newNextNode = conNode;
-				nextLink = i;
 			}
 		}
 	}

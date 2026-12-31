@@ -226,23 +226,23 @@ void CCoronas::Render()
 						f *= f;
 						f *= f;
 						f = 6.0f * f + 0.5f;
-						float wscale = f;
+						float width = aCoronas[i].size * spritew * f;
 						float hscale = FMax(0.35f - (f - 0.5f) * 0.06f, 0.15f);
 
 						CSprite::RenderOneXLUSprite(spriteCoors.x, spriteCoors.y, spriteCoors.z,
-							aCoronas[i].size * spritew * wscale,
+							width,
 							aCoronas[i].size * spriteh * fogscale * hscale,
-							(int32)(aCoronas[i].red / fogscale),
-							(int32)(aCoronas[i].green / fogscale),
-							(int32)(aCoronas[i].blue / fogscale),
+							aCoronas[i].red / fogscale,
+							aCoronas[i].green / fogscale,
+							aCoronas[i].blue / fogscale,
 							totalFade, recipz, 255);
 					}else{
 						CSprite::RenderOneXLUSprite_Rotate_Aspect(spriteCoors.x, spriteCoors.y, spriteCoors.z,
 							aCoronas[i].size * spritew * fogscale,
 							aCoronas[i].size * spriteh * fogscale,
-							(int32)(aCoronas[i].red / fogscale),
-							(int32)(aCoronas[i].green / fogscale),
-							(int32)(aCoronas[i].blue / fogscale),
+							aCoronas[i].red / fogscale,
+							aCoronas[i].green / fogscale,
+							aCoronas[i].blue / fogscale,
 							totalFade, recipz, recipz * 20.0f, 255);
 					}
 				}
@@ -406,6 +406,13 @@ void CCoronas::RenderReflections()
 }
 
 
+// name ours
+static inline void SetTempBufferCounts(int32 vertices, int32 indices)
+{
+	TempBufferIndicesStored = indices;
+	TempBufferVerticesStored = vertices;
+}
+
 void CCoronas::RenderSunReflection()
 {
 	CVector sunDir;
@@ -440,22 +447,29 @@ void CCoronas::RenderSunReflection()
 			TempBufferRenderIndexList[5] = TempBufferVerticesStored + 1;
 
 			// 60 unit square in sun direction
-			TempVertexBuffer[0].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
-			TempVertexBuffer[0].SetPos(sunPos.x + 30.0f * sunDir.y, sunPos.y - 30.0f * sunDir.x, sunPos.z);
-			TempVertexBuffer[1].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
-			TempVertexBuffer[1].SetPos(sunPos.x - 30.0f * sunDir.y, sunPos.y + 30.0f * sunDir.x, sunPos.z);
-			TempVertexBuffer[2].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
-			TempVertexBuffer[2].SetPos(sunPos.x + 60.0f * sunDir.x + 30.0f * sunDir.y, sunPos.y + 60.0f * sunDir.y - 30.0f * sunDir.x, sunPos.z);
-			TempVertexBuffer[3].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
-			TempVertexBuffer[3].SetPos(sunPos.x + 60.0f * sunDir.x - 30.0f * sunDir.y, sunPos.y + 60.0f * sunDir.y + 30.0f * sunDir.x, sunPos.z);
+			cVertex3D &v0 = TempVertexBuffer[0];
+			cVertex3D &v1 = TempVertexBuffer[1];
+			cVertex3D &v2 = TempVertexBuffer[2];
+			cVertex3D &v3 = TempVertexBuffer[3];
+			v0.SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
+			v0.SetPos(sunPos.x + 30.0f * sunDir.y, sunPos.y - 30.0f * sunDir.x, sunPos.z);
+			v1.SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
+			v1.SetPos(sunPos.x - 30.0f * sunDir.y, sunPos.y + 30.0f * sunDir.x, sunPos.z);
+			v2.SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
+			v2.SetPos(sunPos.x + 60.0f * sunDir.x + 30.0f * sunDir.y, sunPos.y + 60.0f * sunDir.y - 30.0f * sunDir.x, sunPos.z);
+			v3.SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(255));
+			v3.SetPos(sunPos.x + 60.0f * sunDir.x - 30.0f * sunDir.y, sunPos.y + 60.0f * sunDir.y + 30.0f * sunDir.x, sunPos.z);
 
-			TempVertexBuffer[0].SetUV(0.0f, 1.0f);
-			TempVertexBuffer[1].SetUV(1.0f, 1.0f);
-			TempVertexBuffer[2].SetUV(0.0f, 0.5f);
-			TempVertexBuffer[3].SetUV(1.0f, 0.5f);
+			v0.u = 0.0f;
+			v0.v = 1.0f;
+			v1.u = 1.0f;
+			v1.v = 1.0f;
+			v2.u = 0.0f;
+			v2.v = 0.5f;
+			v3.u = 1.0f;
+			v3.v = 0.5f;
 
-			TempBufferVerticesStored = 4;
-			TempBufferIndicesStored = 6;
+			SetTempBufferCounts(4, 6);
 
 			// the long part gets wider and moves
 			for(int32 i = 0; i < 20; i++){
@@ -498,8 +512,7 @@ void CCoronas::RenderSunReflection()
 			RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)rslBLENDINVSRCALPHA);
 			RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void *)false);
 			RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)false);
-			TempBufferIndicesStored = 0;
-			TempBufferVerticesStored = 0;
+			SetTempBufferCounts(0, 0);
 		}
 	}
 }

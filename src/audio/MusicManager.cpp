@@ -31,7 +31,7 @@ int32 gRadioStatic = 255;	// 3D0794, not used
 bool8 g_bAnnouncementReadPosAlready = FALSE;	// 3D0798
 int32 gWaterAmbienceCounter = 0;	// 3D079C, 0 to 75
 extern int32 gRetuneCounter;	// 3D96E8
-extern int32 aRadioStartPos[];	// 3AC908, ends with 0. Name ours
+extern const int32 aRadioStartPos[];	// 3AC908, ends with 0. Name ours
 
 inline float GetRandomFloat() { return CGeneral::GetRandomNumberInRange(0.0f, 1.0f); }
 
@@ -67,36 +67,35 @@ cMusicManager::cMusicManager()
 
 void cMusicManager::ResetMusicAfterReload()
 {
-	m_bSavedAnnouncementInProgress = FALSE;
 	m_bRadioSetByScript = FALSE;
 	m_nRadioStationScript = 0;
+	m_nRadioPosition = -1;
 	m_nAnnouncement = NO_TRACK;
 	m_bAnnouncementInProgress = FALSE;
 	bool wasListened;
 	m_bSetNextStation = FALSE;
-	m_nFrontendTrack = NO_TRACK;
 	m_nSavedAnnouncement = NO_TRACK;
+	m_bSavedAnnouncementInProgress = FALSE;
 	gNumRetunePresses = 0;
 	gRetuneCounter = 0;
-	m_nNextLoopFlag = FALSE;
-	nFramesSinceCutsceneEnded = -1;
+	m_nFrontendTrack = NO_TRACK;
 	m_nPlayingTrack = NO_TRACK;
 	m_FrontendLoopFlag = FALSE;
-	m_nNextTrack = NO_TRACK;
 	m_bTrackChangeStarted = FALSE;
-	m_nMaxVolume = 0;
+	m_nNextTrack = NO_TRACK;
+	m_nNextLoopFlag = FALSE;
 	m_bVerifyNextTrackStartedToPlay = FALSE;
 	m_bGameplayAllowsRadio = FALSE;
 	m_bRadioStreamReady = FALSE;
+	nFramesSinceCutsceneEnded = -1;
 	float afRadioTime[NUM_RADIOS];
 	m_bUserResumedGame = FALSE;
 	m_bMusicModeChangeStarted = FALSE;
 	m_bEarlyFrontendTrack = FALSE;
 	m_nVolumeLatency = 0;
 	m_nCurrentVolume = 0;
-	m_nRadioPosition = -1;
-	uint32 startPos = aRadioStartPos[unk_38C + 1];
-	unk_38C++;
+	m_nMaxVolume = 0;
+	uint32 startPos = aRadioStartPos[++unk_38C];
 	if(startPos == 0)
 		unk_38C = 0;
 	for(int32 i = 0; i < NUM_RADIOS; i++){
@@ -132,8 +131,13 @@ uint8 cMusicManager::Initialise()
 		for(uint8 i = 0; i < TOTAL_STREAMED_SOUNDS; i++){
 			bool8 isRadio = i < NUM_RADIOS;
 			uint32 random = CGeneral::GetRandomNumberInRange(0, 0xFFFF) << 10;
-			m_aTracks[i].m_nLength = isRadio ? SampleManager.GetStreamedFileLength(i) : 100;
-			if(isRadio || i < 25)
+			if(isRadio)
+				m_aTracks[i].m_nLength = SampleManager.GetStreamedFileLength(i);
+			else
+				m_aTracks[i].m_nLength = 100;
+			if(isRadio)
+				m_aTracks[i].m_nPosition = AudioManager.m_anRandomTable[i % 5] * random % m_aTracks[i].m_nLength;
+			else if(i < 25)
 				m_aTracks[i].m_nPosition = AudioManager.m_anRandomTable[i % 5] * random % m_aTracks[i].m_nLength;
 			else
 				m_aTracks[i].m_nPosition = 0;
@@ -1415,7 +1419,7 @@ void cMusicStreamer::PlayFile(uint8 &unk1, int32 file, uint32 pos, bool preload,
 void cMusicStreamer::PlayPreLoadedFile() { SampleManager.StartPreloadedStreamedFile(); }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-int32 aRadioStartPos[30] = {
+const int32 aRadioStartPos[30] = {
 	1000000, 15000000, 22000000, 6000000, 19000000, 33000000, 18000000, 26000000, 2000000, 14000000, 29000000, 10000000,
 	20000000, 34000000, 4000000, 17000000, 25000000, 31000000, 8000000, 16000000, 5000000, 24000000, 30000000, 7000000,
 	11000000, 21000000, 12000000, 3000000, 23000000, 0

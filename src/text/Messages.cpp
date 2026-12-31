@@ -481,36 +481,38 @@ int32 CMessages::GetTokenPadKeyString(const uint16 *str, uint16 *out)
 	case 8: key[1] = '8'; break;
 	case 9: key[1] = '9'; break;
 	}
+	int32 i = 2;
 	while(*str != '~')
 		str++;
 	str++;
 	int32 length = 1;
 	while(*str != '~'){
-		key[length + 1] = *str;
+		key[i++] = *str;
 		str++;
 		length++;
 	}
 	const uint16 *text = TheText.Get(UnicodeToAscii(key));
-	if(text == nil)
-		return length;
-	while(*text != '\0'){
-		while(*text != '~'){
-			*out = *text;
-			if(*text++ == '\0')
-				return length;
-			out++;
+	if(text){
+		while(*text != '\0'){
+			while(*text != '~'){
+				*out = *text;
+				if(*text == '\0')
+					return length;
+				text++;
+				out++;
+			}
+			text++;
+			switch(*text){
+			case 'N': *out++ = 79; break;
+			case 'R': *out++ = 83; break;
+			case 'L': *out++ = 77; break;
+			case 'O': *out++ = 227; break;
+			case 'S': *out++ = 225; break;
+			case 'T': *out++ = 224; break;
+			case 'X': *out++ = 226; break;
+			}
+			text += 2;
 		}
-		text++;
-		switch(*text){
-		case 'N': *out++ = 79; break;
-		case 'R': *out++ = 83; break;
-		case 'L': *out++ = 77; break;
-		case 'O': *out++ = 227; break;
-		case 'S': *out++ = 225; break;
-		case 'T': *out++ = 224; break;
-		case 'X': *out++ = 226; break;
-		}
-		text += 2;
 	}
 	return length;
 }

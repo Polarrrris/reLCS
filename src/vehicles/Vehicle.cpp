@@ -1885,12 +1885,13 @@ CVehicle::HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd)
 	if(heli == nil)
 		return;
 
-	uint8 surface = SURFACE_TARMAC;
 	uint8 frm = CTimer::GetFrameCounter() & 7;
 	float testLowZ = ground - 10.0f;
 	float dustSize = 0.0f;
+	float angleStep = TWOPI / 32.0f;
 	float baseSize = 1.0f;
 	float offset = 1.0f;	// when the heli is tilted
+	uint8 surface = SURFACE_TARMAC;
 	float particleZ = -101.0f;
 	uint8 n = 0;
 
@@ -1904,12 +1905,12 @@ CVehicle::HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd)
 	CVector heliPos = heli->GetPosition();
 	if(heli->IsVehicle() && ((CVehicle*)heli)->m_vehType == VEHICLE_TYPE_CAR){
 		float height = heliPos.z - ground;
-		heliPos.x -= height * heli->GetUp().x * offset * 0.5f;
-		heliPos.y -= height * heli->GetUp().y * offset * 0.5f;
+		heliPos.x -= heli->GetUp().x * height * offset * 0.5f;
+		heliPos.y -= heli->GetUp().y * height * offset * 0.5f;
 	}
 
 	for(uint8 i = 0; i < 32 + rnd; i++){
-		float angle = i * (TWOPI / 32.0f);
+		float angle = i * angleStep;
 		pos.x = radius * Cos(angle);
 		pos.y = radius * Sin(angle);
 		pos.z = 0.0f;
@@ -1921,8 +1922,8 @@ CVehicle::HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd)
 		if(i < 32 && i == 4 * frm){
 			if(CWorld::ProcessVerticalLine(pos, testLowZ, point, entity, true, false, false, false, true, false, nil)){
 				n = rnd;
-				particleZ = point.point.z;
-				surface = point.surfaceB.type;
+				particleZ = point.GetPoint().z;
+				surface = point.GetSurfaceB();
 			}else
 				n = 0;
 
@@ -1937,9 +1938,10 @@ CVehicle::HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd)
 		if(n){
 			pos.z = particleZ;
 			if(surface == SURFACE_WATER){
-				float red = (pTimeCycle->m_fCurrentAmbientRed_Obj + pTimeCycle->m_fCurrentDirectionalRed * 0.3f) * 255.0f / 4.0f;
-				float green = (pTimeCycle->m_fCurrentAmbientGreen_Obj + pTimeCycle->m_fCurrentDirectionalGreen * 0.3f) * 255.0f / 4.0f;
-				float blue = (pTimeCycle->m_fCurrentAmbientBlue_Obj + pTimeCycle->m_fCurrentDirectionalBlue * 0.3f) * 255.0f / 4.0f;
+				float maxColour = 255.0f;
+				float red = (pTimeCycle->m_fCurrentAmbientRed_Obj + pTimeCycle->m_fCurrentDirectionalRed * 0.3f) * maxColour * 0.25f;
+				float green = (pTimeCycle->m_fCurrentAmbientGreen_Obj + pTimeCycle->m_fCurrentDirectionalGreen * 0.3f) * maxColour * 0.25f;
+				float blue = (pTimeCycle->m_fCurrentAmbientBlue_Obj + pTimeCycle->m_fCurrentDirectionalBlue * 0.3f) * maxColour * 0.25f;
 				if(red < 0.0f)
 					red = 0.0f;
 				else if(red > 255.0f)

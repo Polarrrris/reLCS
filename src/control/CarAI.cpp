@@ -794,15 +794,20 @@ void CCarAI::MakeWayForCarWithSiren(CVehicle *pVehicle)
 				if(Sqrt(otherSpeedX * otherSpeedX + otherSpeedY * otherSpeedY) > 0.05f){
 					float correlation = (forwardX * distX + forwardY * distY) / distance;
 					if(correlation > 0.0f){
-						if(correlation > 0.8f && forwardX * pOther->GetForward().x + forwardY * pOther->GetForward().y > 0.7f){
-							if(pOther->AutoPilot.m_nTempAction != TEMPACT_SWERVELEFT && pOther->AutoPilot.m_nTempAction != TEMPACT_SWERVERIGHT){
-								if(distX * forwardY - distY * forwardX > 0.0f)
-									pOther->AutoPilot.m_nTempAction = TEMPACT_SWERVELEFT;
-								else
-									pOther->AutoPilot.m_nTempAction = TEMPACT_SWERVERIGHT;
+						if(correlation > 0.8f){
+							if(forwardX * pOther->GetForward().x + forwardY * pOther->GetForward().y > 0.7f){
+								if(pOther->AutoPilot.m_nTempAction != TEMPACT_SWERVELEFT && pOther->AutoPilot.m_nTempAction != TEMPACT_SWERVERIGHT){
+									if(distX * forwardY - distY * forwardX > 0.0f)
+										pOther->AutoPilot.m_nTempAction = TEMPACT_SWERVELEFT;
+									else
+										pOther->AutoPilot.m_nTempAction = TEMPACT_SWERVERIGHT;
+									pOther->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2000;
+								}
+								pOther->SetStatus(STATUS_PHYSICS);
+							}else if(otherSpeedX * distX + otherSpeedY * distY < 0.0f && pOther->AutoPilot.m_nTempAction != TEMPACT_WAIT){
+								pOther->AutoPilot.m_nTempAction = TEMPACT_WAIT;
 								pOther->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2000;
 							}
-							pOther->SetStatus(STATUS_PHYSICS);
 						}else if(otherSpeedX * distX + otherSpeedY * distY < 0.0f && pOther->AutoPilot.m_nTempAction != TEMPACT_WAIT){
 							pOther->AutoPilot.m_nTempAction = TEMPACT_WAIT;
 							pOther->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2000;

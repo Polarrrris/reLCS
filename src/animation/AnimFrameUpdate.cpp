@@ -120,17 +120,17 @@ NodeUpdateCallBackSkinned(AnimBlendNodeData *node, void *arg)
 		return;
 	}
 
-	CVector vec, pos(0.0f, 0.0f, 0.0f);
-	float transBlend = 0.0f;
-	CQuaternion q, rot(0.0f, 0.0f, 0.0f, 0.0f);
-	float totalBlend = 0.0f;
 	RslTAnimInterpFrame *xform = node->hanimFrame;
-	CAnimBlendNode **anim;
+	CAnimBlendNode **anim = updateData->nodes;
+	CVector vec, pos(0.0f, 0.0f, 0.0f);
+	CQuaternion q, rot(0.0f, 0.0f, 0.0f, 0.0f);
+	float transBlend = 0.0f;
+	float totalBlend = 0.0f;
 
 	SUM_PARTIAL_UNCHECKED
 
 	if(updateData->nodes[0]){
-		for(anim = updateData->nodes; *anim; anim++){
+		do{
 			if((*anim)->sequence){
 				(*anim)->Update(vec, q, 1.0f - totalBlend);
 				if(DotProduct(rot, q) < 0.0f)
@@ -139,7 +139,8 @@ NodeUpdateCallBackSkinned(AnimBlendNodeData *node, void *arg)
 					rot += q;
 			}
 			++*anim;
-		}
+			anim++;
+		}while(*anim);
 	}else
 		DebugPrintf("*ppAnimBlendNode was NULL in FrameUpdateCallbackSkinned warning.");
 
@@ -183,15 +184,19 @@ NodeUpdateCallBackWithVelocityExtractionSkinned(AnimBlendNodeData *node, void *a
 
 	SUM_PARTIAL_UNCHECKED
 
-	for(anim = updateData->nodes; *anim; anim++)
+	anim = updateData->nodes;
+	do{
 		if((*anim)->sequence && (*anim)->sequence->type & CAnimBlendSequence::KF_TRANS && (*anim)->association->flags & ASSOC_HAS_TRANSLATION){
 			(*anim)->GetCurrentTranslation(vec, 1.0f - totalBlend);
 			cur.y += vec.y;
 			if((*anim)->association->flags & ASSOC_HAS_X_TRANSLATION)
 				cur.x += vec.x;
 		}
+		anim++;
+	}while(*anim);
 
-	for(anim = updateData->nodes; *anim; anim++){
+	anim = updateData->nodes;
+	do{
 		if((*anim)->sequence){
 			bool nodelooped = (*anim)->Update(vec, q, 1.0f - totalBlend);
 			if(DotProduct(rot, q) < 0.0f)
@@ -215,7 +220,8 @@ NodeUpdateCallBackWithVelocityExtractionSkinned(AnimBlendNodeData *node, void *a
 			}
 		}
 		++*anim;
-	}
+		anim++;
+	}while(*anim);
 
 	if((node->flag & AnimBlendNodeData::IGNORE_ROTATION) == 0){
 		rot.Normalise();
@@ -234,9 +240,11 @@ NodeUpdateCallBackWithVelocityExtractionSkinned(AnimBlendNodeData *node, void *a
 		pos.x -= trans.x;
 		pos.y -= trans.y;
 		xform->t = pos;
-		if(xform->t.z >= -0.8f){
+		//! FAKE: an empty branch in place of a condition the other way round
+		if(xform->t.z < -0.8f){
+		}else{
 			if(xform->t.z < -0.4f)
-				xform->t.z += (2.5f * xform->t.z + 2.0f) * node->resetPos.z;
+				xform->t.z += node->resetPos.z * (2.5f * xform->t.z + 2.0f);
 			else
 				xform->t.z += node->resetPos.z;
 		}
@@ -445,7 +453,14 @@ NodeUpdateCallBackWith3dVelocityExtractionNonSkinned(AnimBlendNodeData *node, vo
 	bool looped = false;
 	CAnimBlendNode **anim;
 
-	SUM_PARTIAL_UNCHECKED
+	if(updateData->hasPartial){
+		anim = updateData->nodes;
+		do{
+			if((*anim)->sequence && (*anim)->association->flags & ASSOC_PARTIAL)
+				totalBlend += (*anim)->association->blendAmount;
+			anim++;
+		}while(*anim);
+	}
 
 	anim = updateData->nodes;	// at least one, not checked
 	do{
@@ -483,7 +498,8 @@ NodeUpdateCallBackWith3dVelocityExtractionNonSkinned(AnimBlendNodeData *node, vo
 		rot.Get(mat);
 	}
 	if((node->flag & AnimBlendNodeData::IGNORE_TRANSLATION) == 0){
-		*gpAnimBlendElementGroup->velocity3d = trans - cur;
+		CVector *velocity = gpAnimBlendElementGroup->velocity3d;
+		*velocity = trans - cur;
 		if(looped)
 			*gpAnimBlendElementGroup->velocity3d += end;
 		pos -= trans;

@@ -1204,6 +1204,7 @@ void
 CPed::CreateDeadPedWeaponPickups()
 {
 	CVector pickupPos;
+	CVector unused1, unused2;	// 0x20 bytes of the stack that the code does not touch
 
 	if(bInVehicle)
 		return;
@@ -1213,8 +1214,8 @@ CPed::CreateDeadPedWeaponPickups()
 			continue;
 		CreateDeadPedPickupCoors(&pickupPos.x, &pickupPos.y, &pickupPos.z);
 		pickupPos.z += 0.3f;
-		if(!CPickups::TryToMerge_WeaponType(pickupPos, m_weapons[i].m_eWeaponType, PICKUP_ONCE_TIMEOUT, MinV(m_weapons[i].m_nAmmoTotal, AmmoForWeapon_OnStreet[m_weapons[i].m_eWeaponType] / 2), false))
-			CPickups::GenerateNewOne_WeaponType(pickupPos, m_weapons[i].m_eWeaponType, PICKUP_ONCE_TIMEOUT, MinV(m_weapons[i].m_nAmmoTotal, AmmoForWeapon_OnStreet[m_weapons[i].m_eWeaponType] / 2), false, nil);
+		if(!CPickups::TryToMerge_WeaponType(pickupPos, m_weapons[i].m_eWeaponType, PICKUP_ONCE_TIMEOUT, MinV(m_weapons[i].GetAmmoTotal(), AmmoForWeapon_OnStreet[m_weapons[i].m_eWeaponType] / 2), false))
+			CPickups::GenerateNewOne_WeaponType(pickupPos, m_weapons[i].m_eWeaponType, PICKUP_ONCE_TIMEOUT, MinV(m_weapons[i].GetAmmoTotal(), AmmoForWeapon_OnStreet[m_weapons[i].m_eWeaponType] / 2), false, nil);
 	}
 	ClearWeapons();
 }

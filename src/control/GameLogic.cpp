@@ -27,12 +27,11 @@
 #include "pad.h"
 #include "frontend.h"
 #include "rubbish.h"
+#include "musicmanager.h"
 #include "script.h"
 #include "mblur.h"
 extern "C" int sprintf(char *, const char *, ...);
 void gpuFlush();	// 0x31ED18, name ours
-class cMusicManager { public: uint8 unk_0[0x3A0]; void ResetMusicAfterReload(); };
-extern cMusicManager MusicManager;
 
 enum { SHORTCUT_TAXI_COST = 9, TOTAL_BUSTED_AUDIO = 28 };
 enum { BUSTEDAUDIO_NONE, BUSTEDAUDIO_LOADING, BUSTEDAUDIO_DONE };

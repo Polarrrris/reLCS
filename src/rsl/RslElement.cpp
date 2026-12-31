@@ -173,7 +173,8 @@ ElementRenderEnvironmentGeometry(RslElement *element)	// 0x2E8418, name ours
 			continue;
 		if(material->texture)
 			texture = *(C_Texture**)material->texture;
-		SetHalfAlphaColour(*(uint32*)RslMaterialGetColor(material));
+		uint32 colour = *(uint32*)RslMaterialGetColor(material);
+		SetHalfAlphaColour(colour);
 		if(texture){
 			cGSDevice *device = &gGSDevice;
 			device->SetShaderConstantArrayVec4F(mesh->mipmapBias + (texture->flags & 63) * 16);

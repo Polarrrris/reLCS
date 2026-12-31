@@ -22,7 +22,7 @@ inline CompressedFloat operator-(const CompressedFloat &a) { CompressedFloat r(0
 struct CompressedAnimVector {	// the name is in the symbol tables
 	CompressedFloat x, y, z;
 	CompressedAnimVector() {}
-	CompressedAnimVector(const CompressedFloat &x, const CompressedFloat &y, const CompressedFloat &z) { this->x = x; this->y = y; this->z = z; }
+	CompressedAnimVector(CompressedFloat x, CompressedFloat y, CompressedFloat z) { this->x = x; this->y = y; this->z = z; }
 };
 float CompressedFloatToFloat(CompressedFloat f);	// 0x22E6B0, name ours
 inline CompressedAnimVector operator-(const CompressedAnimVector &a, const CompressedAnimVector &b)	// inline in the original

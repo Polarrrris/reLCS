@@ -178,6 +178,7 @@ CWaterCannon::Render()
 void
 CWaterCannon::PushPeds()
 {
+	int32 i;
 	float minx = 10000.0f;
 	float maxx = -10000.0f;
 	float miny = 10000.0f;
@@ -185,18 +186,18 @@ CWaterCannon::PushPeds()
 	float minz = 10000.0f;
 	float maxz = -10000.0f;
 
-	CPedPool *pool = CPools::GetPedPool();
-	for(int32 i = 0; i < NUM_SEGMENTPOINTS; i++)
+	for(i = 0; i < NUM_SEGMENTPOINTS; i++)
 		if(m_abUsed[i]){
-			minx = MinF(m_avecPos[i].x, minx);
-			maxx = MaxF(m_avecPos[i].x, maxx);
-			miny = MinF(m_avecPos[i].y, miny);
-			maxy = MaxF(m_avecPos[i].y, maxy);
-			minz = MinF(m_avecPos[i].z, minz);
-			maxz = MaxF(m_avecPos[i].z, maxz);
+			minx = Min(minx, m_avecPos[i].x);
+			maxx = Max(maxx, m_avecPos[i].x);
+			miny = Min(miny, m_avecPos[i].y);
+			maxy = Max(maxy, m_avecPos[i].y);
+			minz = Min(minz, m_avecPos[i].z);
+			maxz = Max(maxz, m_avecPos[i].z);
 		}
 
-	int32 i = pool->GetSize();
+	CPedPool *pool = CPools::GetPedPool();
+	i = pool->GetSize();
 	while(i--){
 		CPed *ped = pool->GetSlot(i);
 		if(ped &&
@@ -211,8 +212,8 @@ CWaterCannon::PushPeds()
 					ped->bIsStanding = false;
 					ped->ApplyMoveForce(CVector(0.0f, 0.0f, 2.0f * CTimer::GetTimeStep()));
 
-					ped->m_vecMoveSpeed.x = (0.6f * m_avecVelocity[j].x + ped->m_vecMoveSpeed.x) * 0.5f;
-					ped->m_vecMoveSpeed.y = (0.6f * m_avecVelocity[j].y + ped->m_vecMoveSpeed.y) * 0.5f;
+					ped->m_vecMoveSpeed.x = (ped->m_vecMoveSpeed.x + 0.6f*m_avecVelocity[j].x) * 0.5f;
+					ped->m_vecMoveSpeed.y = (ped->m_vecMoveSpeed.y + 0.6f*m_avecVelocity[j].y) * 0.5f;
 
 					float pedSpeed2D = ped->m_vecMoveSpeed.Magnitude2D();
 					if(pedSpeed2D > 0.2f){

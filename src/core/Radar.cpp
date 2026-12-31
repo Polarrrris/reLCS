@@ -285,12 +285,12 @@ int32 CRadar::GetNewUniqueBlipIndex(int32 i)
 }
 int32 CRadar::GetActualBlipArrayIndex(int32 i)
 {
-	if(i != -1){
-		if((uint16)((uint32)i >> 16) != ms_RadarTrace[(uint16)i].m_BlipIndex)
-			return -1;
-		return (uint16)i;
-	}
-	return -1;
+	uint32 index = (uint16)i;
+	if(i == -1)
+		return -1;
+	if((uint16)((uint32)i >> 16) != ms_RadarTrace[index].m_BlipIndex)
+		return -1;
+	return index;
 }
 
 void CRadar::DrawMap()
@@ -413,7 +413,8 @@ void CRadar::DrawEntityBlip(int32 blipId)
 				e = ped->m_pMyVehicle;
 			else
 				e = ped;
-		}
+		}else
+			e = nil;
 		break;
 	case BLIP_OBJECT:
 		e = CPools::GetObjectPool()->GetAt(ms_RadarTrace[blipId].m_nEntityHandle);
@@ -1142,8 +1143,8 @@ void CRadar::SetRadarMarkerState(int32 counter, uint8 flag)
 }
 void CRadar::DrawRotatingRadarSprite(CSprite2d *sprite, float x, float y, float angle, uint8 alpha, uint8 red, uint8 green, uint8 blue)
 {
-	static int32 height = 6;
 	uint32 width = AdjustForWideScreen(6.8f);
+	uint32 height = 6;
 	CVector2D curPosn[4];
 	CVector2D oldPosn(0.0f, 1.0f);
 	angle -= DEGTORAD(45.0f);
@@ -1377,12 +1378,13 @@ void CRadar::DrawRadarSection(int32 x, int32 y)
 	int32 numVertices = ClipRadarPoly(radarPoly, radarCorners);
 	if(numVertices < 3)
 		return;
+	float scaleX = 1.3333334f, scaleY = 1.6470588f;
 	for(i = 0; i < numVertices; i++){
 		TransformRadarPointToRealWorldSpace(worldPoly[i], radarPoly[i]);
 		TransformRealWorldToTexCoordSpace(texCoords[i], worldPoly[i], x, y);
 		TransformRadarPointToScreenSpace(screenPoly[i], radarPoly[i], true);
-		screenPoly[i].x *= 1.3333334f;
-		screenPoly[i].y *= 1.6470588f;
+		screenPoly[i].x *= scaleX;
+		screenPoly[i].y *= scaleY;
 	}
 	if(CTheScripts::bPlayerIsInTheStadium){
 		RslRenderStateSet(rslRENDERSTATETEXTURERASTER, nil);

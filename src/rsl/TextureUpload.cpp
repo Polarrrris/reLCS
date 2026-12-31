@@ -7,6 +7,11 @@
 #define DMA_CNT 0x10000000
 #define DMA_REF 0x30000000
 
+inline uint64 PackUploadTag(uint32 num, uint32 end) { return (uint64)num | (uint64)1 << 60 | (uint64)end << 15; }
+inline uint64 PackImageTag(uint32 num) { return (uint64)num | (uint64)2 << 58; }
+inline uint64 PackTransferBuffer(uint32 format, uint32 width, uint32 address) { return (uint64)format << 56 | (uint64)width << 48 | (uint64)address << 32 | (uint64)format << 24; }
+inline uint64 PackTransferSize(uint32 width, uint32 height) { return (uint64)height << 32 | (uint64)width; }
+
 // The registers of one transfer: 6 quadwords
 struct sUploadPacket {
 	uint64 tag, tagRegisters;
@@ -17,39 +22,58 @@ struct sUploadPacket {
 	uint64 image, unk_58;			// tag for the data
 
 	void Set(uint32 format, uint32 logWidth, uint32 logHeight, uint32 numQuads, uint32 address, uint32 logBufferWidth) {
-		tag = 1ULL << 60 | 4;
+		tag = PackUploadTag(4, 0);
 		tagRegisters = 0xE;
-		buffer = (uint64)format << 56 | (uint64)(1 << logBufferWidth) << 48 | (uint64)(address >> 6) << 32 | (uint64)format << 24;
 		bufferRegister = 0x50;
-		position = 0;
+		buffer = PackTransferBuffer(format, 1 << logBufferWidth, address >> 6);
 		positionRegister = 0x51;
-		size = (uint64)(1 << logHeight) << 32 | (uint64)(1 << logWidth);
+		position = 0;
 		sizeRegister = 0x52;
-		direction = 0;
+		size = PackTransferSize(1 << logWidth, 1 << logHeight);
 		directionRegister = 0x53;
-		image = (uint64)numQuads | 1ULL << 59;
+		direction = 0;
+		image = PackImageTag(numQuads);
 		unk_58 = 0;
 	}
 };
 
-struct sDmaTag { uint64 tag; uint32 vif0, vif1; };
-
+struct sDmaTag { uint64 tag; uint32 vif0, vif1;
+	void SetCount(uint32 count, uint32 v0, uint32 v1) { tag = count | DMA_CNT; vif0 = v0; vif1 = v1; }
+	void Set(uint32 count, const void *addr, uint32 v0, uint32 v1) { tag = (count | DMA_REF) | (uint64)(uint32)addr << 32; vif0 = v0; vif1 = v1; }
+};
 
 // Writes the registers and the reference to the data into a list of 128 bytes
 void
 UploadTexture(uint8 *list, uint32 format, uint32 logWidth, uint32 logHeight, uint32 size, const void *data, uint32 address)
 {
-	uint32 logBufferWidth = logWidth > 5 ? logWidth - 6 : 0;
-	sDmaTag *tag = (sDmaTag*)list;
+	uint32 logBufferWidth = logWidth - 6;
+	if(logWidth <= 5)
+		logBufferWidth = 0;
+	uint32 width = 1 << logWidth;
+	uint32 bufferWidth = 1 << logBufferWidth;
+	uint32 height = 1 << logHeight;
 	uint32 numQuads = size >> 4;
-	tag->tag = DMA_CNT | 6;
-	tag->vif0 = FLUSHE;
-	tag->vif1 = DIRECT6;
-	((sUploadPacket*)(tag + 1))->Set(format, logWidth, logHeight, numQuads, address, logBufferWidth);
-	tag = (sDmaTag*)(list + 0x70);
-	tag->tag = (uint64)(numQuads | DMA_REF) | (uint64)(uint32)data << 32;
-	tag->vif0 = 0;
-	tag->vif1 = numQuads | DIRECT;
+	uint64 *p = (uint64*)list;
+	uint32 refTag = numQuads | DMA_REF;
+	uint64 buffer = PackTransferBuffer(format, bufferWidth, address >> 6);
+	uint64 transferSize = PackTransferSize(width, height);
+	p[14] = (uint64)refTag | (uint64)(uint32)data << 32;
+	((sDmaTag*)p)->SetCount(6, FLUSHE, DIRECT6);
+	p[2] = PackUploadTag(4, 0);
+	p[3] = 0xE;
+	p[5] = 0x50;
+	p[4] = buffer;
+	p[7] = 0x51;
+	p[6] = 0;
+	p[9] = 0x52;
+	p[8] = transferSize;
+	p[11] = 0x53;
+	p[10] = 0;
+	p[12] = PackImageTag(numQuads);
+	p[13] = 0;
+	p += 14;
+	((uint32*)p)[2] = 0;
+	((uint32*)p)[3] = numQuads | DIRECT;
 }
 
 // Packets that were made once are kept in a tree and used again
@@ -79,7 +103,7 @@ InitTextureQueue(uint32 size)	// 0x321C28
 
 // The node with the key, or the place for it. result: 0 found, 1 belongs left of the returned node, 2 right
 static inline sUploadNode*
-FindNode(sUploadNode *node, const uint64 &key, int32 *result)
+FindNode(const uint64 &key, int32 *result, sUploadNode *node)
 {
 	for(;;){
 		if(key < node->sortKey){
@@ -102,6 +126,14 @@ FindNode(sUploadNode *node, const uint64 &key, int32 *result)
 	return node;
 }
 
+static inline sUploadNode*
+Find(const uint64 &key)
+{
+	int32 result;
+	sUploadNode *node = FindNode(key, &result, &gUploadRoot);
+	return result == 0 ? node : 0;
+}
+
 // The list takes 32 bytes: two references. Empty when there are no more nodes
 void
 UploadTextureQueued(uint8 *list, uint32 format, uint32 logWidth, uint32 logHeight, uint32 size, const void *data, uint32 address)	// 0x321CB0
@@ -111,36 +143,38 @@ UploadTextureQueued(uint8 *list, uint32 format, uint32 logWidth, uint32 logHeigh
 	key.format = format;
 	key.logWidth = logWidth;
 	key.logHeight = logHeight;
-	uint32 logBufferWidth = logWidth > 5 ? logWidth - 6 : 0;
+	uint32 logBufferWidth = logWidth - 6;
+	if(logWidth <= 5)
+		logBufferWidth = 0;
 	sDmaTag *tag = (sDmaTag*)list;
+	sUploadNode *packet;
+	sUploadNode *node = Find(sortKey);
+	if(node == 0){
+		if(gUploadPoolUsed < gUploadPoolSize){
+			node = &gUploadPool[gUploadPoolUsed++];
+			node->sortKey = sortKey;
+			int32 side;
+			sUploadNode *parent = FindNode(node->sortKey, &side, &gUploadRoot);
+			if(side == 1)
+				parent->left = node;
+			else if(side == 2)
+				parent->right = node;
+			packet = node;
+			packet->packet.Set(format, logWidth, logHeight, size >> 4, address, logBufferWidth);
+		}else
+				packet = 0;
+	}else
+		packet = node;
 	sDmaTag *second = tag + 1;
-	int32 result;
-	sUploadNode *node = FindNode(&gUploadRoot, sortKey, &result);
-	if(result != 0)
-		node = 0;
-	if(node == 0 && gUploadPoolUsed < gUploadPoolSize){
-		node = &gUploadPool[gUploadPoolUsed++];
-		node->sortKey = sortKey;
-		int32 side;
-		sUploadNode *parent = FindNode(&gUploadRoot, node->sortKey, &side);
-		if(side == 1)
-			parent->left = node;
-		else if(side == 2)
-			parent->right = node;
-		node->packet.Set(format, logWidth, logHeight, size >> 4, address, logBufferWidth);
-	}
-	if(node){
-		tag->tag = (uint64)(uint32)node << 32 | (DMA_REF | 6);
-		tag->vif0 = FLUSHE;
-		tag->vif1 = DIRECT6;
-		second->tag = (uint64)(size >> 4 | DMA_REF) | (uint64)(uint32)data << 32;
-		second->vif1 = size >> 4 | DIRECT;
+	if(packet){
+		tag->Set(6, packet, FLUSHE, DIRECT6);
+		second->Set(size >> 4, data, 0, size >> 4 | DIRECT);
 	}else{
-		tag->vif0 = 0;
-		second->tag = DMA_REF;
 		tag->tag = DMA_REF;
+		second->tag = DMA_REF;
 		tag->vif1 = 0;
+		tag->vif0 = 0;
+		second->vif0 = 0;
 		second->vif1 = 0;
 	}
-	second->vif0 = 0;	// in both cases (0x321FCC)
 }

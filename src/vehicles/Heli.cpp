@@ -998,13 +998,13 @@ CHeli::TestBulletCollision(CVector *line0, CVector *line1, CVector *bulletPos, i
 
 	for(int32 i = 0; i < NUM_HELIS; i++)
 		if(pHelis[i] && !pHelis[i]->bBulletProof){
+			CVector dist;
 			CVector heliPos = pHelis[i]->GetPosition();
 			if(CCollision::DistToLine(line0, line1, &heliPos) < 5.0f){
 			// Find bullet position
 			float distToHeli = (pHelis[i]->GetPosition() - *line0).Magnitude();
-			CVector line = (*line1 - *line0);
-			float lineLength = line.Magnitude();
-			*bulletPos = *line0 + line*(MaxF(distToHeli - 5.0f, 1.0f)/lineLength);
+			float length = (*line1 - *line0).Magnitude();
+			*bulletPos = *line0 + MaxR(distToHeli - 5.0f, 1.0f) / length * (*line1 - *line0);
 
 			pHelis[i]->m_nBulletDamage += damage;
 			debug("Heli Bullets Eaten = %d Number Needed = %d\n", pHelis[i]->m_nBulletDamage, pHelis[i]->m_heliType == HELI_TYPE_CATALINA ? 400 : 500);

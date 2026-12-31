@@ -114,7 +114,8 @@ void CWeaponEffects::Render()
 				CEntity *entity = gCrossHair.m_pEntity;
 				if(entity->IsPed()){
 					((CPed*)entity)->GetPedBoneWorldPosition(pos, 2);
-					health = FMax(((CPed*)entity)->m_fHealth / ((CPed*)entity)->m_fMaxHealth, 0.0f);
+					float maxHealth = ((CPed*)entity)->m_fMaxHealth;
+					health = FMax(((CPed*)entity)->m_fHealth / maxHealth, 0.0f);
 				}else if(entity->IsObject()){
 					CRect rect = entity->GetBoundRect();
 					pos = gCrossHair.m_vecPos;
@@ -134,9 +135,9 @@ void CWeaponEffects::Render()
 		if(CSprite::CalcScreenCoors(gCrossHair.m_vecPos, &out, &w, &h, true)){
 			if(FindPlayerPed()->m_bFreeAim){
 				RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpCrossHairTexFirstPerson));
-				int32 x = GetScreenWidth() >> 1;
-				int32 y = GetScreenHeight() >> 1;
-				CSprite::RenderOneXLUSprite_Rotate_Aspect(x, y, out.z, WIDE_LAYOUT(CMenuManager::m_PrefsUseWideScreen) ? 10.5f : 14.0f, 14.0f,
+				int32 width = GetScreenWidth();
+				int32 height = GetScreenHeight();
+				CSprite::RenderOneXLUSprite_Rotate_Aspect(width >> 1, height >> 1, out.z, WIDE_LAYOUT(CMenuManager::m_PrefsUseWideScreen) ? 10.5f : 14.0f, 14.0f,
 					gCrossHair.m_colour.r, gCrossHair.m_colour.g, gCrossHair.m_colour.b, 255, 1.0f / out.z, 0.0f, 255);
 			}else{
 				RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpCrossHairTex));

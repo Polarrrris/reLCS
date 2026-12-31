@@ -2474,7 +2474,7 @@ CWeapon::DoDoomAiming(CEntity *shooter, CVector *source, CVector *target)
 	CWorld::FindObjectsInRange(*source, (*target - *source).Magnitude(), true, &lastEntity, 15, entities, false, true, true, false, false);
 
 	float closestEntityDist = 10000.0f;
-	int16 closestEntity;
+	int32 closestEntity;
 
 	for ( int16 i = 0; i < lastEntity; i++ )
 	{
@@ -2492,7 +2492,7 @@ CWeapon::DoDoomAiming(CEntity *shooter, CVector *source, CVector *target)
 
 				if ( 1.5f * distToVictimZ < distToVictim )
 				{
-					float entityDist = Sqrt(SQR(distToVictim) + SQR(distToVictimZ));
+					float entityDist = Sqrt(SQR(distToVictimZ) + SQR(distToVictim));
 					if ( entityDist < closestEntityDist )
 					{
 						closestEntityDist = entityDist;
@@ -2514,7 +2514,7 @@ CWeapon::DoDoomAiming(CEntity *shooter, CVector *source, CVector *target)
 		float z = victim->GetPosition().z + 0.3f;
 		if ( victim->IsPed() && ((CPed*)victim)->bIsDucking )
 			z -= 0.8f;
-		target->z = (distToTarget / distToSource) * (z - source->z) + source->z;
+		target->z = source->z + (z - source->z) * (distToTarget / distToSource);
 	}
 }
 

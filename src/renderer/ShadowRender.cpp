@@ -52,7 +52,7 @@ FinishStoringShadowAndRender(uint32 colour, float scale, bool unk1, float unk2)
 {
 	if(gpNextStoredVert != gpFirstStoredVert){
 		uint32 num = gpNextStoredVert - gpFirstStoredVert;
-		gShadowSphere.radius = Sqrt(gShadowSphere.radius);
+		gShadowSphere.radius = SqrtAsm(gShadowSphere.radius);
 		RenderShadow(nil, gpFirstStoredVert, num, colour, gShadowSphere, scale, false, unk1, unk2);
 	}
 }

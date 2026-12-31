@@ -113,7 +113,8 @@ void CPointLights::RemoveLightsAffectingObject()
 
 float FogSizes[8] = { 1.3f, 2.0f, 1.7f, 2.0f, 1.4f, 2.1f, 1.5f, 2.3f };
 
-void CPointLights::RenderFogEffect()
+void
+CPointLights::RenderFogEffect()
 {
 	CVector coors2;
 	CVector spriteCoors;
@@ -122,32 +123,34 @@ void CPointLights::RenderFogEffect()
 	float spritew, spriteh;
 	float xmin, ymin, xmax, ymax;
 
-	if(CCutsceneMgr::IsRunning())
+	if (CCutsceneMgr::IsRunning())
 		return;
 
-	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)false);
-	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)true);
-	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)rslBLENDONE);
-	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)rslBLENDONE);
+	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)false);
+	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)true);
+	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)rslBLENDONE);
+	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)rslBLENDONE);
 	RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpPointlightPixelData);
 
-	for(int16 i = 0; i < NumLights; i++){
-		if(aLights[i].fogType == FOG_NORMAL || aLights[i].fogType == FOG_ALWAYS){
+	for (int16 i = 0; i < NumLights; i++) {
+		if (aLights[i].fogType == FOG_NORMAL || aLights[i].fogType == FOG_ALWAYS) {
 			float fogginess = aLights[i].fogType == FOG_NORMAL ? CWeather::Foggyness : 1.0f;
-			if(fogginess != 0.0f){
-				if(aLights[i].type == LIGHT_DIRECTIONAL){
+			if (fogginess != 0.0f) {
+				int16 xi, yi, r;
+				float recipz;
+				if (aLights[i].type == LIGHT_DIRECTIONAL) {
 					coors2 = aLights[i].coors + FOG_AREA_LENGTH * aLights[i].dir;
-					if(coors2.x < aLights[i].coors.x){
+					if (coors2.x < aLights[i].coors.x) {
 						xmin = coors2.x;
 						xmax = aLights[i].coors.x;
-					}else{
+					} else {
 						xmin = aLights[i].coors.x;
 						xmax = coors2.x;
 					}
-					if(coors2.y < aLights[i].coors.y){
+					if (coors2.y < aLights[i].coors.y) {
 						ymin = coors2.y;
 						ymax = aLights[i].coors.y;
-					}else{
+					} else {
 						ymin = aLights[i].coors.y;
 						ymax = coors2.y;
 					}
@@ -156,42 +159,49 @@ void CPointLights::RenderFogEffect()
 					ymin -= FOG_AREA_WIDTH;
 					ymax += FOG_AREA_WIDTH;
 
-					for(int16 xi = (int16)xmin - (int16)xmin % 4; xi <= (int16)xmax + 4; xi += 4){
-						for(int16 yi = (int16)ymin - (int16)ymin % 4; yi <= (int16)ymax + 4; yi += 4){
-							int16 r = (yi ^ xi) >> 2 & 0xF;
-							if((r & 1) == 0)
+					for (xi = (int16)xmin - (int16)xmin % 4; xi <= (int16)xmax + 4; xi += 4) {
+						for (yi = (int16)ymin - (int16)ymin % 4; yi <= (int16)ymax + 4; yi += 4) {
+							r = (yi ^ xi) >> 2 & 0xF;
+							if ((r & 1) == 0)
 								continue;
-							r >>= 1;	// index of the size
+							r >>= 1; // index of the size
 
 							// is it close enough to the line of the light in x and y
 							float dx = xi - aLights[i].coors.x;
 							float dy = yi - aLights[i].coors.y;
 							float dot = dx * aLights[i].dir.x + dy * aLights[i].dir.y;
-							if(dot > 0.0f && dot < FOG_AREA_LENGTH){
+							if (dot > 0.0f && dot < FOG_AREA_LENGTH) {
 								float distsq = SQR(dx) + SQR(dy);
 								float linedistsq = distsq - SQR(dot);
-								if(linedistsq < SQR(FOG_AREA_WIDTH)){
+								if (linedistsq < SQR(FOG_AREA_WIDTH)) {
 									CVector fogcoors(xi, yi, aLights[i].coors.z + 10.0f);
-									if(CWorld::ProcessVerticalLine(fogcoors, fogcoors.z - 20.0f, point, entity, true, false, false, false, true, false, nil)){
+									if (CWorld::ProcessVerticalLine(fogcoors, fogcoors.z - 20.0f, point, entity, true,
+											false, false, false, true, false, nil)) {
 										// the same again in three dimensions
 										fogcoors.z = point.GetPoint().z + 1.3f;
 										dx = xi - aLights[i].coors.x;
 										dy = yi - aLights[i].coors.y;
 										float dz = fogcoors.z - aLights[i].coors.z;
 										dot = dx * aLights[i].dir.x + dy * aLights[i].dir.y + dz * aLights[i].dir.z;
-										if(dot > 0.0f && dot < FOG_AREA_LENGTH){
+										if (dot > 0.0f && dot < FOG_AREA_LENGTH) {
 											distsq = SQR(dx) + SQR(dy) + SQR(dz);
 											linedistsq = distsq - SQR(dot);
-											if(linedistsq < SQR(FOG_AREA_WIDTH)){
-												float intensity = fogginess * (158.0f * dot) / Sqrt(distsq);
+											if (linedistsq < SQR(FOG_AREA_WIDTH)) {
+												float intensity = fogginess * 158.0f * dot / Sqrt(distsq);
 												intensity *= 1.0f - SQR(dot / FOG_AREA_LENGTH);
 												intensity *= 1.0f - SQR(Sqrt(linedistsq) / FOG_AREA_WIDTH);
-												if(CSprite::CalcScreenCoors(CVector(xi, yi, fogcoors.z), &spriteCoors, &spritew, &spriteh, true)){
+												if (CSprite::CalcScreenCoors(CVector(xi, yi, fogcoors.z), &spriteCoors,
+														&spritew, &spriteh, true)) {
 													float size = FogSizes[r];
-													CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x, spriteCoors.y, spriteCoors.z,
-														size * spritew, size * spriteh,
-														(int32)(intensity * aLights[i].red), (int32)(intensity * aLights[i].green), (int32)(intensity * aLights[i].blue),
-														(int32)intensity, 1.0f / spriteCoors.z, (CTimer::GetTimeInMilliseconds() & 0x1FFF) * (2 * 3.14f / 0x2000), 255);
+													recipz = 1.0f / spriteCoors.z;
+													CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x,
+														spriteCoors.y, spriteCoors.z, size * spritew, size * spriteh,
+														(int32)(intensity * aLights[i].red),
+														(int32)(intensity * aLights[i].green),
+														(int32)(intensity * aLights[i].blue), (int32)intensity, recipz,
+														(CTimer::GetTimeInMilliseconds() & 0x1FFF) *
+															(2 * 3.14f / 0x2000),
+														255);
 												}
 											}
 										}
@@ -200,42 +210,47 @@ void CPointLights::RenderFogEffect()
 							}
 						}
 					}
-				}else if(aLights[i].type == LIGHT_POINT || aLights[i].type == LIGHT_FOGONLY || aLights[i].type == LIGHT_FOGONLY_ALWAYS){
+				} else if (aLights[i].type == LIGHT_POINT || aLights[i].type == LIGHT_FOGONLY ||
+					aLights[i].type == LIGHT_FOGONLY_ALWAYS) {
 					float groundZ;
-					if(ProcessVerticalLineUsingCache(aLights[i].coors, &groundZ)){
+					if (ProcessVerticalLineUsingCache(aLights[i].coors, &groundZ)) {
 						xmin = aLights[i].coors.x - FOG_AREA_RADIUS;
 						xmax = aLights[i].coors.x + FOG_AREA_RADIUS;
 						ymin = aLights[i].coors.y - FOG_AREA_RADIUS;
 						ymax = aLights[i].coors.y + FOG_AREA_RADIUS;
 
-						for(int16 xi = (int16)xmin - (int16)xmin % 2; xi <= (int16)xmax + 2; xi += 2){
-							for(int16 yi = (int16)ymin - (int16)ymin % 2; yi <= (int16)ymax + 2; yi += 2){
-								int16 r = (xi / 2 ^ yi / 2) & 0xF;
-								if((r & 1) == 0)
+						for (xi = (int16)xmin - (int16)xmin % 2; xi <= (int16)xmax + 2; xi += 2) {
+							for (yi = (int16)ymin - (int16)ymin % 2; yi <= (int16)ymax + 2; yi += 2) {
+								r = (xi / 2 ^ yi / 2) & 0xF;
+								if ((r & 1) == 0)
 									continue;
 
 								float dx = xi - aLights[i].coors.x;
 								float dy = yi - aLights[i].coors.y;
 								float lightdist = Sqrt(SQR(dx) + SQR(dy));
 								r >>= 1;
-								if(lightdist < FOG_AREA_RADIUS){
+								if (lightdist < FOG_AREA_RADIUS) {
 									float cx = xi - TheCamera.GetPosition().x;
 									float cy = yi - TheCamera.GetPosition().y;
 									float camdist = Sqrt(SQR(cx) + SQR(cy));
-									if(camdist < MAX_DIST){
+									if (camdist < MAX_DIST) {
 										float intensity;
-										if(camdist < MAX_DIST / 2)
+										if (camdist < MAX_DIST / 2)
 											intensity = 1.0f;
 										else
 											intensity = 1.0f - (camdist - MAX_DIST / 2) / (MAX_DIST / 2);
-										intensity *= (1.0f - SQR(lightdist / FOG_AREA_RADIUS)) * (132.0f * fogginess);
+										intensity *= (fogginess * 132.0f) * (1.0f - SQR(lightdist / FOG_AREA_RADIUS));
 
-										if(CSprite::CalcScreenCoors(CVector(xi, yi, groundZ + 1.6f), &spriteCoors, &spritew, &spriteh, true)){
+										if (CSprite::CalcScreenCoors(CVector(xi, yi, groundZ + 1.6f), &spriteCoors,
+												&spritew, &spriteh, true)) {
 											float size = FogSizes[r];
-											CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x, spriteCoors.y, spriteCoors.z,
-												size * spritew, size * spriteh,
-												(int32)(intensity * aLights[i].red), (int32)(intensity * aLights[i].green), (int32)(intensity * aLights[i].blue),
-												(int32)intensity, 1.0f / spriteCoors.z, (CTimer::GetTimeInMilliseconds() & 0x3FFF) * (2 * 3.14f / 0x4000), 255);
+											recipz = 1.0f / spriteCoors.z;
+											CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x,
+												spriteCoors.y, spriteCoors.z, size * spritew, size * spriteh,
+												(int32)(intensity * aLights[i].red),
+												(int32)(intensity * aLights[i].green),
+												(int32)(intensity * aLights[i].blue), (int32)intensity, recipz,
+												(CTimer::GetTimeInMilliseconds() & 0x3FFF) * (2 * 3.14f / 0x4000), 255);
 										}
 									}
 								}

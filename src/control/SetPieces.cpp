@@ -58,14 +58,16 @@ void CSetPiece::Update()
 		vehicle2 = TryToGenerateCopCar(m_vSpawn2, m_vTarget2);
 		if(vehicle2){
 			vehicle1->SetStatus(STATUS_PHYSICS);
-			vehicle1->AutoPilot.m_fMaxTrafficSpeed = vehicle1->AutoPilot.m_nCruiseSpeed = 4;
+			vehicle1->AutoPilot.m_nCruiseSpeed = 4;
+			vehicle1->AutoPilot.m_fMaxTrafficSpeed = vehicle1->AutoPilot.m_nCruiseSpeed;
 			vehicle1->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_SLOW_DOWN_FOR_CARS;
 			vehicle1->AutoPilot.m_nCarMission = MISSION_SLOWLY_DRIVE_TOWARDS_PLAYER_1;
 			vehicle1->AutoPilot.m_vecDestinationCoors = CVector(m_vTarget1.x, m_vTarget1.y, 0.0f);
 			vehicle1->m_nSetPieceExtendedRangeTime = CTimer::GetTimeInMilliseconds() + 25000;
 			CCarAI::AddPoliceCarOccupants(vehicle1);
 			vehicle2->SetStatus(STATUS_PHYSICS);
-			vehicle2->AutoPilot.m_fMaxTrafficSpeed = vehicle2->AutoPilot.m_nCruiseSpeed = 4;
+			vehicle2->AutoPilot.m_nCruiseSpeed = 4;
+			vehicle2->AutoPilot.m_fMaxTrafficSpeed = vehicle2->AutoPilot.m_nCruiseSpeed;
 			vehicle2->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_SLOW_DOWN_FOR_CARS;
 			vehicle2->AutoPilot.m_nCarMission = MISSION_SLOWLY_DRIVE_TOWARDS_PLAYER_1;
 			vehicle2->AutoPilot.m_vecDestinationCoors = CVector(m_vTarget2.x, m_vTarget2.y, 0.0f);

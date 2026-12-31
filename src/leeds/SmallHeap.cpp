@@ -11,7 +11,8 @@ cSmallHeap::cSmallHeap() { m_created = false; m_memory = nil; }
 void cSmallHeap::Initialise()
 {
 	uintptr memory = (uintptr)cMainMemoryManager::Instance()->GetStart() + cMainMemoryManager::Instance()->GetSize();
-	uint32 size = 0x4E2000 - (memory & 63);
+	uint32 size = 0x4E2000;
+	size -= memory & 63;
 	memory = (memory + 63) & ~(uintptr)63;
 	m_memory = (uint8*)memory;
 	Init((void*)memory, size, 0);

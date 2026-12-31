@@ -19,8 +19,8 @@
 #include "timer.h"
 #include "world.h"
 
-extern CVector2D CentersWithTriangle[NUM_GLASSTRIANGLES];
-extern const RslV2 CoorsWithTriangle[NUM_GLASSTRIANGLES][3];	// 3891c0
+extern float CentersWithTriangle[NUM_GLASSTRIANGLES * 2];
+extern const float CoorsWithTriangle[NUM_GLASSTRIANGLES * 6];	// 3891c0
 
 #define TEMPBUFFERVERTHILIGHTOFFSET     0
 #define TEMPBUFFERINDEXHILIGHTOFFSET    0
@@ -49,9 +49,10 @@ void CGlass::Init()
 {
 	for(int32 i = 0; i < NUM_GLASSPANES; i++)
 		aGlassPanes[i].m_bActive = false;
-	for(uint32 i = 0; i < NUM_GLASSTRIANGLES; i++){
-		CentersWithTriangle[i].x = (CoorsWithTriangle[i][0].x + CoorsWithTriangle[i][1].x + CoorsWithTriangle[i][2].x) / 3;
-		CentersWithTriangle[i].y = (CoorsWithTriangle[i][0].y + CoorsWithTriangle[i][1].y + CoorsWithTriangle[i][2].y) / 3;
+	for(uint32 i = 0; i < NUM_GLASSTRIANGLES; i++) {
+		const float *coors = &CoorsWithTriangle[i * 6];
+		CentersWithTriangle[i * 2 + 0] = (coors[0] + coors[2] + coors[4]) / 3;
+		CentersWithTriangle[i * 2 + 1] = (coors[1] + coors[3] + coors[5]) / 3;
 	}
 }
 
@@ -158,25 +159,28 @@ CFallingGlassPane *CGlass::FindFreePane()
 	return nil;
 }
 
+template<class T, class U> static inline T MaxV2(const T &a, const U &b) { return a < b ? b : a; }
+
 void CFallingGlassPane::Render()
 {
 	CVector v0, v1, v2;
-	float distToCamera = (TheCamera.GetPosition() - GetPosition()).Magnitude();
-
-	CVector fwdNorm = GetForward();
+	CVector fwdNorm;
+	float distToCamera = (TheCamera.GetPosition() - CVector(px, py, pz)).Magnitude();
+	fwdNorm = GetForward();
 	fwdNorm.Normalise();
 	uint8 alpha = CGlass::CalcAlphaWithNormal(&fwdNorm);
 
 	int32 time = CTimer::GetTimeInMilliseconds() - m_nTimer;
-	if(time < 0) time = 0;
+	time = MaxR(time, 0);
 	time = MinV(500, time);
-	alpha = int32(float(alpha) * (float(time) * 0.002f));
+	float fade = float(time) / 500.0f;
+	alpha = int32(float(alpha) * fade);
 
 	if(TempBufferIndicesStoredHiLight >= TEMPBUFFERINDEXHILIGHTSIZE - 7 || TempBufferVerticesStoredHiLight >= TEMPBUFFERVERTHILIGHTSIZE - 4)
 		CGlass::RenderHiLightPolys();
 
 	if(m_bCarGlass)
-		alpha = Max(alpha, (uint8)64);
+		alpha = MaxV2(alpha, 64);
 
 	TempVertexBuffer[TempBufferVerticesStoredHiLight + 0].SetRGBA(alpha >> 1, alpha >> 1, alpha >> 1, alpha >> 1);
 	TempVertexBuffer[TempBufferVerticesStoredHiLight + 1].SetRGBA(alpha >> 1, alpha >> 1, alpha >> 1, alpha >> 1);
@@ -189,9 +193,9 @@ void CFallingGlassPane::Render()
 	TempVertexBuffer[TempBufferVerticesStoredHiLight + 2].SetU(0.6f);
 	TempVertexBuffer[TempBufferVerticesStoredHiLight + 2].SetV(0.6f);
 
-	v0 = *this * CVector(CoorsWithTriangle[m_nTriIndex][0].x - CentersWithTriangle[m_nTriIndex].x, 0.0f, CoorsWithTriangle[m_nTriIndex][0].y - CentersWithTriangle[m_nTriIndex].y);
-	v1 = *this * CVector(CoorsWithTriangle[m_nTriIndex][1].x - CentersWithTriangle[m_nTriIndex].x, 0.0f, CoorsWithTriangle[m_nTriIndex][1].y - CentersWithTriangle[m_nTriIndex].y);
-	v2 = *this * CVector(CoorsWithTriangle[m_nTriIndex][2].x - CentersWithTriangle[m_nTriIndex].x, 0.0f, CoorsWithTriangle[m_nTriIndex][2].y - CentersWithTriangle[m_nTriIndex].y);
+	v0 = *this * CVector(CoorsWithTriangle[m_nTriIndex * 6 + 0] - CentersWithTriangle[m_nTriIndex * 2 + 0], 0.0f, CoorsWithTriangle[m_nTriIndex * 6 + 1] - CentersWithTriangle[m_nTriIndex * 2 + 1]);
+	v1 = *this * CVector(CoorsWithTriangle[m_nTriIndex * 6 + 2] - CentersWithTriangle[m_nTriIndex * 2 + 0], 0.0f, CoorsWithTriangle[m_nTriIndex * 6 + 3] - CentersWithTriangle[m_nTriIndex * 2 + 1]);
+	v2 = *this * CVector(CoorsWithTriangle[m_nTriIndex * 6 + 4] - CentersWithTriangle[m_nTriIndex * 2 + 0], 0.0f, CoorsWithTriangle[m_nTriIndex * 6 + 5] - CentersWithTriangle[m_nTriIndex * 2 + 1]);
 
 	TempVertexBuffer[TempBufferVerticesStoredHiLight + 0].SetPos(v0.x, v0.y, v0.z);
 	TempVertexBuffer[TempBufferVerticesStoredHiLight + 1].SetPos(v1.x, v1.y, v1.z);
@@ -204,8 +208,8 @@ void CFallingGlassPane::Render()
 	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 4] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 2;
 	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 5] = TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 1;
 
-	TempBufferVerticesStoredHiLight += 3;
 	TempBufferIndicesStoredHiLight += 6;
+	TempBufferVerticesStoredHiLight += 3;
 
 	if(m_bShattered){
 		if(TempBufferIndicesStoredShattered >= TEMPBUFFERINDEXSHATTEREDSIZE - 7 || TempBufferVerticesStoredShattered >= TEMPBUFFERVERTSHATTEREDSIZE - 4)
@@ -219,12 +223,12 @@ void CFallingGlassPane::Render()
 		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetRGBA(125, 125, 125, alpha >> 1);
 		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetRGBA(125, 125, 125, alpha >> 1);
 
-		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetU(m_fStep * (CoorsWithTriangle[m_nTriIndex][0].x * 4.0f));
-		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetV(m_fStep * (CoorsWithTriangle[m_nTriIndex][0].y * 4.0f));
-		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetU(m_fStep * (CoorsWithTriangle[m_nTriIndex][1].x * 4.0f));
-		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetV(m_fStep * (CoorsWithTriangle[m_nTriIndex][1].y * 4.0f));
-		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetU(m_fStep * (CoorsWithTriangle[m_nTriIndex][2].x * 4.0f));
-		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetV(m_fStep * (CoorsWithTriangle[m_nTriIndex][2].y * 4.0f));
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetU(CoorsWithTriangle[m_nTriIndex * 6 + 0] * 4.0f * m_fStep);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetV(CoorsWithTriangle[m_nTriIndex * 6 + 1] * 4.0f * m_fStep);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetU(CoorsWithTriangle[m_nTriIndex * 6 + 2] * 4.0f * m_fStep);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetV(CoorsWithTriangle[m_nTriIndex * 6 + 3] * 4.0f * m_fStep);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetU(CoorsWithTriangle[m_nTriIndex * 6 + 4] * 4.0f * m_fStep);
+		TempVertexBuffer[TempBufferVerticesStoredShattered + 2].SetV(CoorsWithTriangle[m_nTriIndex * 6 + 5] * 4.0f * m_fStep);
 
 		TempVertexBuffer[TempBufferVerticesStoredShattered + 0].SetPos(v0.x, v0.y, v0.z);
 		TempVertexBuffer[TempBufferVerticesStoredShattered + 1].SetPos(v1.x, v1.y, v1.z);
@@ -242,19 +246,24 @@ void CFallingGlassPane::Render()
 	}
 }
 
-void CGlass::GeneratePanesForWindow(uint32 type, CVector pos, CVector up, CVector right, CVector speed, CVector center, float moveSpeed, bool cracked, bool explosion, int32 stepmul, bool carGlass)
+void
+CGlass::GeneratePanesForWindow(uint32 type, CVector pos, CVector up, CVector right, CVector speed, CVector center,
+	float moveSpeed, bool cracked, bool explosion, int32 stepmul, bool carGlass)
 {
 	float upLen = up.Magnitude();
 	float rightLen = right.Magnitude();
 
-	uint32 ysteps = (int32)Max(upLen + 0.75f, 1.0f) * stepmul;
-	uint32 xsteps = (int32)Max(rightLen + 0.75f, 1.0f) * stepmul;
-	if(ysteps > 3) ysteps = 3;
-	if(xsteps > 3) xsteps = 3;
+	int32 minSteps = 1, maxSteps = 3;
+	uint32 ysteps = (int32)MaxOp(upLen + 0.75f, minSteps);
+	uint32 xsteps = (int32)MaxOp(rightLen + 0.75f, minSteps);
+	ysteps *= stepmul;
+	xsteps *= stepmul;
+	ysteps = MinOp(ysteps, maxSteps);
+	xsteps = MinOp(xsteps, maxSteps);
 
-	if(explosion){
-		if(xsteps > 1) xsteps = 1;
-		if(ysteps > 1) ysteps = 1;
+	if (explosion) {
+		ysteps = MinOp(ysteps, minSteps);
+		xsteps = MinOp(xsteps, minSteps);
 	}
 
 	float upScl = upLen / float(ysteps);
@@ -262,16 +271,17 @@ void CGlass::GeneratePanesForWindow(uint32 type, CVector pos, CVector up, CVecto
 
 	bool bZFound;
 	float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, pos.z, &bZFound);
-	if(!bZFound) groundZ = pos.z - 2.0f;
+	if (!bZFound)
+		groundZ = pos.z - 2.0f;
 
-	for(uint32 y = 0; y < ysteps; y++){
-		for(uint32 x = 0; x < xsteps; x++){
+	for (uint32 y = 0; y < ysteps; y++) {
+		for (uint32 x = 0; x < xsteps; x++) {
 			float stepy = float(y) * upLen / float(ysteps);
 			float stepx = float(x) * rightLen / float(xsteps);
 
-			for(uint32 i = 0; i < NUM_GLASSTRIANGLES; i++){
+			for (uint32 i = 0; i < NUM_GLASSTRIANGLES; i++) {
 				CFallingGlassPane *pane = FindFreePane();
-				if(pane){
+				if (pane) {
 					pane->m_nTriIndex = i;
 
 					pane->rx = right.x * rightScl / rightLen;
@@ -281,23 +291,27 @@ void CGlass::GeneratePanesForWindow(uint32 type, CVector pos, CVector up, CVecto
 					pane->uy = up.y * upScl / upLen;
 					pane->uz = up.z * upScl / upLen;
 
-					CVector fwd = CrossProduct(pane->GetRight(), pane->GetUp());
+					CVector fwd, dist;
+					fwd = CrossProduct(pane->GetRight(), pane->GetUp());
 					fwd.Normalise();
 					pane->fx = fwd.x;
 					pane->fy = fwd.y;
 					pane->fz = fwd.z;
 
-					pane->px = pos.x + (stepy + upScl * CentersWithTriangle[i].y) * (up.x / upLen) + (stepx + rightScl * CentersWithTriangle[i].x) * (right.x / rightLen);
-					pane->py = pos.y + (stepy + upScl * CentersWithTriangle[i].y) * (up.y / upLen) + (stepx + rightScl * CentersWithTriangle[i].x) * (right.y / rightLen);
-					pane->pz = pos.z + (stepy + upScl * CentersWithTriangle[i].y) * (up.z / upLen) + (stepx + rightScl * CentersWithTriangle[i].x) * (right.z / rightLen);
+					pane->px = pos.x + (stepy + upScl * CentersWithTriangle[i * 2 + 1]) * (up.x / upLen) +
+						(stepx + rightScl * CentersWithTriangle[i * 2 + 0]) * (right.x / rightLen);
+					pane->py = pos.y + (stepy + upScl * CentersWithTriangle[i * 2 + 1]) * (up.y / upLen) +
+						(stepx + rightScl * CentersWithTriangle[i * 2 + 0]) * (right.y / rightLen);
+					pane->pz = pos.z + (stepy + upScl * CentersWithTriangle[i * 2 + 1]) * (up.z / upLen) +
+						(stepx + rightScl * CentersWithTriangle[i * 2 + 0]) * (right.z / rightLen);
 
 					float randx = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.0015f;
 					float randy = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.0015f;
 					pane->m_vecMoveSpeed = speed + CVector(randx, randy, 0.0f);
 
-					if(moveSpeed > 0.0001f){
-						CVector dist = pane->GetPosition() - center;
-						if(dist.MagnitudeSqr() > 0.0001f)
+					if (moveSpeed > 0.0001f) {
+						dist = pane->GetPosition() - center;
+						if (dist.MagnitudeSqr() > 0.0001f)
 							dist.Normalise();
 						else
 							dist = CVector(1.0f, 0.0f, 0.0f);
@@ -309,11 +323,9 @@ void CGlass::GeneratePanesForWindow(uint32 type, CVector pos, CVector up, CVecto
 					float turnz = float((CGeneral::GetRandomNumber() & 127) - 64) * 0.002f;
 					pane->m_vecTurn = CVector(turnx, turny, turnz);
 
-					switch(type){
+					switch (type) {
 					case 0:
-					case 2:
-						pane->m_nTimer = CTimer::GetTimeInMilliseconds();
-						break;
+					case 2: pane->m_nTimer = CTimer::GetTimeInMilliseconds(); break;
 					case 1: {
 						float dist = (pane->GetPosition() - center).Magnitude();
 						pane->m_nTimer = uint32(CTimer::GetTimeInMilliseconds() + dist * 100.0f);
@@ -812,13 +824,13 @@ int32 TempBufferIndicesStoredReflection  = 0;
 int32 TempBufferVerticesStoredReflection = 0;
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-extern const RslV2 CoorsWithTriangle[5][3] = {
-	{ { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.4f, 0.5f } },
-	{ { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 0.4f, 0.5f } },
-	{ { 0.0f, 0.0f }, { 0.4f, 0.5f }, { 0.7f, 0.0f } },
-	{ { 0.7f, 0.0f }, { 0.4f, 0.5f }, { 1.0f, 1.0f } },
-	{ { 0.7f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } },
+extern const float CoorsWithTriangle[5 * 6] = {
+	0.0f, 0.0f, 0.0f, 1.0f, 0.4f, 0.5f ,
+	0.0f, 1.0f, 1.0f, 1.0f, 0.4f, 0.5f ,
+	0.0f, 0.0f, 0.4f, 0.5f, 0.7f, 0.0f ,
+	0.7f, 0.0f, 0.4f, 0.5f, 1.0f, 1.0f ,
+	0.7f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f ,
 };	// 0x3891C0
 #ifdef LCS_PC	// on the PS2 it is declared only: defined here it changes the static initialiser of this file
-CVector2D CentersWithTriangle[5];	// 0x3F9620
+float CentersWithTriangle[5 * 2];	// 0x3F9620
 #endif

@@ -89,17 +89,19 @@ ElementGroupElementDuplicateAndAttach(RslElement *source, void *data)
 {
 	sDuplicateGroup *duplicate = (sDuplicateGroup*)data;
 	RslElement *element = RslElementDuplicate(source);
-	if(element){
-		if(source->object.parent){
-			RslElementSetNode(element, source->object.parent->root);	// for the moment the node that was made from it
-			RslElementGroupAddElement(duplicate->group, element);
-			return source;
-		}
+	RslElement *result;
+	if(element == nil){
+		duplicate->ok = false;
+		result = nil;
+	}else if(source->object.parent == nil){
 		RslElementDestroy(element);
-		return nil;
+		result = nil;
+	}else{
+		RslElementSetNode(element, source->object.parent->root);	// for the moment the node that was made from it
+		RslElementGroupAddElement(duplicate->group, element);
+		result = source;
 	}
-	duplicate->ok = false;
-	return nil;
+	return result;
 }
 
 RslElementGroup *

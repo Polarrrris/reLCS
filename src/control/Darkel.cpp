@@ -90,6 +90,7 @@ CDarkel::Update()
 void
 CDarkel::DrawMessages()
 {
+	uint32 timePassedSinceStart;
 	switch(Status){
 	case KILLFRENZY_ONGOING: {
 		CFont::SetJustifyOff();
@@ -97,7 +98,7 @@ CDarkel::DrawMessages()
 		CFont::SetCentreSize(610.0f);
 		CFont::SetCentreOn();
 		CFont::SetPropOn();
-		uint32 timePassedSinceStart = CTimer::GetTimeInMilliseconds() - TimeOfFrenzyStart;
+		timePassedSinceStart = CTimer::GetTimeInMilliseconds() - TimeOfFrenzyStart;
 		if(bStandardSoundAndMessages){
 			if(timePassedSinceStart >= 3000) if(timePassedSinceStart < 11000){
 				CFont::SetScale(1.3f, 1.3f);
@@ -145,7 +146,7 @@ CDarkel::DrawMessages()
 		break;
 	case KILLFRENZY_PASSED:
 		if(bStandardSoundAndMessages){
-			uint32 timePassedSinceStart = CTimer::GetTimeInMilliseconds() - TimeOfFrenzyStart;
+			timePassedSinceStart = CTimer::GetTimeInMilliseconds() - TimeOfFrenzyStart;
 			if(timePassedSinceStart < 5000){
 				CFont::SetBackgroundOff();
 				CFont::SetCentreSize(620.0f);

@@ -69,11 +69,12 @@ void COnscreenTimerEntry::Process()
 
 void COnscreenTimer::Init()
 {
+	uint16 i, j;
 	m_bDisabled = false;
-	for(uint16 i = 0; i < NUMONSCREENCOUNTERS; i++){
+	for(i = 0; i < NUMONSCREENCOUNTERS; i++){
 		m_sCounters[i].m_nCounterOffset = 0;
 		m_sCounters[i].m_nMaximum = -1;
-		for(uint16 j = 0; j < 10; j++){
+		for(j = 0; j < 10; j++){
 			m_sCounters[i].m_aCounterText[j] = '\0';
 			m_sCounters[i].m_aCounterText2[j] = '\0';
 		}
@@ -83,9 +84,9 @@ void COnscreenTimer::Init()
 		m_sCounters[i].m_colour = CRGBA(112, 132, 157, 255);
 		m_sCounters[i].m_colour2 = CRGBA(42, 58, 81, 255);
 	}
-	for(uint16 i = 0; i < NUMONSCREENCLOCKS; i++){
+	for(i = 0; i < NUMONSCREENCLOCKS; i++){
 		m_sClocks[i].m_nClockOffset = 0;
-		for(uint16 j = 0; j < 10; j++)
+		for(j = 0; j < 10; j++)
 			m_sClocks[i].m_aClockText[j] = '\0';
 		m_sClocks[i].m_bClockProcessed = false;
 		m_sClocks[i].m_bClockGoingDown = true;

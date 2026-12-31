@@ -1773,48 +1773,57 @@ typedef char check_saved_script[(sizeof(CRunningScript) - offsetof(CRunningScrip
 #else
 #define SAVED_SCRIPT_SIZE sizeof(CRunningScript)
 #endif
+// the writers of the saved game as macros: buf is no reference
+#define SAVE_BUF(buf, value) { *(__typeof__(value)*)(buf) = (value); (buf) += sizeof(value); }
+#define SAVE_HEADER(buf, a, b, c, d, size) { SAVE_BUF(buf, (char)a); SAVE_BUF(buf, (char)b); SAVE_BUF(buf, (char)c); SAVE_BUF(buf, (char)d); SAVE_BUF(buf, size); }
+
 void CTheScripts::SaveAllScripts(uint8 *data, uint32 *size)
 {
-	uint32 varSpace = GetSizeOfVariableSpace();
+	const uint8 *p = &ScriptSpace[3];
+	uint32 varSpace = p[0];
+	varSpace |= p[1] << 8;
+	varSpace |= p[2] << 16;
+	varSpace |= (int8)p[3] << 24;
 	uint32 runningScripts = 0;
 	uint32 i, type;
 	CRunningScript *pScript;
 	for(pScript = pActiveScripts; pScript; pScript = pScript->GetNext())
 		runningScripts++;
-	*size = SAVED_SCRIPT_SIZE * runningScripts + varSpace + SCRIPT_SAVE_SIZE;
+	uint32 total = SAVED_SCRIPT_SIZE * runningScripts + varSpace;
+	total += SCRIPT_SAVE_SIZE;
+	*size = total;
 	uint8 *buf = data;
-	WriteSaveHeader(buf, 'S', 'C', 'R', '\0', *size - SAVE_HEADER_SIZE);
-	WriteSaveBuf(buf, varSpace);
+	SAVE_HEADER(buf, 'S', 'C', 'R', '\0', total - SAVE_HEADER_SIZE);
+	SAVE_BUF(buf, varSpace);
 	for(i = 0; i < varSpace; i++)
-		WriteSaveBuf(buf, ScriptSpace[i]);
-	WriteSaveBuf(buf, (uint32)SCRIPT_DATA_SIZE);
-	WriteSaveBuf(buf, OnAMissionFlag);
-	WriteSaveBuf(buf, LastMissionPassedTime);
+		SAVE_BUF(buf, ScriptSpace[i]);
+	SAVE_BUF(buf, (uint32)SCRIPT_DATA_SIZE);
+	SAVE_BUF(buf, OnAMissionFlag);
+	SAVE_BUF(buf, LastMissionPassedTime);
 	for(i = 0; i < MAX_NUM_COLLECTIVES; i++){
-		WriteSaveBuf(buf, CollectiveArray[i].colIndex);
-		WriteSaveBuf(buf, CollectiveArray[i].pedIndex);
+		SAVE_BUF(buf, CollectiveArray[i].colIndex);
+		SAVE_BUF(buf, CollectiveArray[i].pedIndex);
 	}
-	WriteSaveBuf(buf, NextFreeCollectiveIndex);
-	tBuildingSwap *pSwap = BuildingSwapArray;
-	for(i = 0; i < MAX_NUM_BUILDING_SWAPS; i++, pSwap++){
-		CBuilding *pBuilding = pSwap->m_pBuilding;
+	SAVE_BUF(buf, NextFreeCollectiveIndex);
+	for(i = 0; i < MAX_NUM_BUILDING_SWAPS; i++){
+		CBuilding *pBuilding = BuildingSwapArray[i].m_pBuilding;
 		uint32 handle;
 		if(pBuilding){
 			if(pBuilding->GetIsATreadable()){
 				type = 1;
-				handle = ((CPool<CTreadable>*)CPools::GetTreadablePool())->GetJustIndex_NoFreeAssert((CTreadable*)pSwap->m_pBuilding) + 1;
+				handle = ((CPool<CTreadable>*)CPools::GetTreadablePool())->GetJustIndex_NoFreeAssert((CTreadable*)BuildingSwapArray[i].m_pBuilding) + 1;
 			}else{
 				type = 2;
-				handle = CPools::GetBuildingPool()->GetJustIndex_NoFreeAssert(pSwap->m_pBuilding) + 1;
+				handle = CPools::GetBuildingPool()->GetJustIndex_NoFreeAssert(BuildingSwapArray[i].m_pBuilding) + 1;
 			}
 		}else{
 			type = 0;
 			handle = 0;
 		}
-		WriteSaveBuf(buf, type);
-		WriteSaveBuf(buf, handle);
-		WriteSaveBuf(buf, pSwap->m_nNewModel);
-		WriteSaveBuf(buf, pSwap->m_nOldModel);
+		SAVE_BUF(buf, type);
+		SAVE_BUF(buf, handle);
+		SAVE_BUF(buf, BuildingSwapArray[i].m_nNewModel);
+		SAVE_BUF(buf, BuildingSwapArray[i].m_nOldModel);
 	}
 	for(i = 0; i < MAX_NUM_INVISIBILITY_SETTINGS; i++){
 		CEntity *pEntity = InvisibilitySettingArray[i];
@@ -1839,26 +1848,26 @@ void CTheScripts::SaveAllScripts(uint8 *data, uint32 *size)
 			type = 0;
 			handle = 0;
 		}
-		WriteSaveBuf(buf, type);
-		WriteSaveBuf(buf, handle);
+		SAVE_BUF(buf, type);
+		SAVE_BUF(buf, handle);
 	}
-	WriteSaveBuf(buf, bUsingAMultiScriptFile);
-	WriteSaveBuf(buf, bPlayerHasMetDebbieHarry);
-	WriteSaveBuf(buf, (uint16)0);
-	WriteSaveBuf(buf, MainScriptSize);
-	WriteSaveBuf(buf, LargestMissionScriptSize);
-	WriteSaveBuf(buf, NumberOfMissionScripts);
-	WriteSaveBuf(buf, NumberOfExclusiveMissionScripts);
-	WriteSaveBuf(buf, runningScripts);
+	SAVE_BUF(buf, bUsingAMultiScriptFile);
+	SAVE_BUF(buf, bPlayerHasMetDebbieHarry);
+	SAVE_BUF(buf, (uint16)0);
+	SAVE_BUF(buf, MainScriptSize);
+	SAVE_BUF(buf, LargestMissionScriptSize);
+	SAVE_BUF(buf, NumberOfMissionScripts);
+	SAVE_BUF(buf, NumberOfExclusiveMissionScripts);
+	SAVE_BUF(buf, runningScripts);
 	for(pScript = pActiveScripts; pScript; pScript = pScript->GetNext()){
 #ifdef LCS_64
-		WriteSaveBuf(buf, (uint32)0);
-		WriteSaveBuf(buf, (uint32)0);
+		SAVE_BUF(buf, (uint32)0);
+		SAVE_BUF(buf, (uint32)0);
 		for(uint32 j = 0; j < SAVED_SCRIPT_SIZE - 8; j++)
-			WriteSaveBuf(buf, ((uint8*)&pScript->m_nId)[j]);
+			SAVE_BUF(buf, ((uint8*)&pScript->m_nId)[j]);
 #else
 		for(uint32 j = 0; j < sizeof(CRunningScript); j++)
-			WriteSaveBuf(buf, ((uint8*)pScript)[j]);
+			SAVE_BUF(buf, ((uint8*)pScript)[j]);
 #endif
 	}
 }

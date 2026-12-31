@@ -121,8 +121,10 @@ void CFont::Initialise()
 	SetOutlineOn(0);
 	SetLineSpacing(0);
 	SetLineSpacing(2);
-	if(mspCompressedTexList)
-		cVolatileRam::msInstance.AddCallback(MakeVolatileCallback(SuspendHandler));
+	if(mspCompressedTexList){
+		cVolatileRam *volatileRam = &cVolatileRam::msInstance;
+		volatileRam->AddCallback(MakeVolatileCallback(SuspendHandler));
+	}
 }
 
 void *CFont::mspCompressedTexList = nil;	// 3d0738

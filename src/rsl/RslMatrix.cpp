@@ -105,7 +105,8 @@ RslMatrixRotate(RslMatrix *matrix, const RslV3 *axis, float angle, RslOpCombineT
 		dir.y = 1.0f;
 		dir.z = 0.0f;
 	}else{
-		RslV3Normalize(&dir, axis);
+		float recip = 1.0f / SqrtAsm(axis->x * axis->x + axis->y * axis->y + axis->z * axis->z);
+		RslV3Scale(&dir, axis, recip);
 	}
 	float radians = DEGTORAD(angle);
 	float sine = sinf(radians);

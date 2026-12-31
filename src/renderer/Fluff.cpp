@@ -198,15 +198,17 @@ void CMovingThings::Render()
 static float maxUpdateDists[5] = { 100.0f, 1500.0f, 400.0f, 100.0f, 2000.0f };
 
 // name ours
-static inline bool IsNear2D(const CVector &a, const CVector &b, float dist) { return Abs(a.x - b.x) < dist && Abs(a.y - b.y) < dist; }
+static inline bool IsNear2D(const CMatrix &a, const CMatrix &b, float dist) { return Abs(a.px - b.px) < dist && Abs(a.py - b.py) < dist; }
 
 void CMovingThing::Update()
 {
+	float angle, c, s;
+
 	switch(m_nType){
 	case 1: {
-		float angle = (CTimer::GetTimeInMilliseconds() % 0x4000) * (TWOPI / 0x4000);
-		float c = Cos(angle);
-		float s = Sin(angle);
+		angle = (CTimer::GetTimeInMilliseconds() % 0x4000) * (TWOPI / 0x4000);
+		c = Cos(angle);
+		s = Sin(angle);
 		m_pEntity->rx = -s;
 		m_pEntity->ry = c;
 		m_pEntity->rz = 0.0f;
@@ -217,10 +219,11 @@ void CMovingThing::Update()
 		m_pEntity->uy = s;
 		m_pEntity->uz = 0.0f;
 		if(CClock::ms_nGameClockHours > 19 || CClock::ms_nGameClockHours < 5){
-			if(IsNear2D(TheCamera.GetPosition(), m_pEntity->GetPosition(), 600.0f)){
+			if(IsNear2D(TheCamera, *m_pEntity, 600.0f)){
 				CVector delta = m_pEntity->GetPosition() - TheCamera.GetPosition();
 				delta *= 1.0f / delta.Magnitude();
-				if(DotProduct(delta, CVector(-s, c, 0.0f)) < -0.92f){
+				float dot = DotProduct(delta, CVector(-s, c, 0.0f));
+				if(dot < -0.92f){
 					CVector coors = m_pEntity->GetPosition() - 10.0f * delta;
 					CCoronas::RegisterCorona(43, 128, 128, 100, 255, coors, 70.0f, 600.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f, false, 1.5f);
 				}
@@ -229,9 +232,9 @@ void CMovingThing::Update()
 		break;
 	}
 	case 2: {
-		float angle = (CTimer::GetTimeInMilliseconds() % 0x800) * (TWOPI / 0x800);
-		float c = Cos(angle);
-		float s = Sin(angle);
+		angle = (CTimer::GetTimeInMilliseconds() % 0x800) * (TWOPI / 0x800);
+		c = Cos(angle);
+		s = Sin(angle);
 		m_pEntity->rx = c;
 		m_pEntity->ry = s;
 		m_pEntity->rz = 0.0f;
@@ -244,9 +247,9 @@ void CMovingThing::Update()
 		break;
 	}
 	case 3: {
-		float angle = (CTimer::GetTimeInMilliseconds() % 0x400) * (TWOPI / 0x400);
-		float c = Cos(angle);
-		float s = Sin(angle);
+		angle = (CTimer::GetTimeInMilliseconds() % 0x400) * (TWOPI / 0x400);
+		c = Cos(angle);
+		s = Sin(angle);
 		m_pEntity->rx = c;
 		m_pEntity->ry = s;
 		m_pEntity->rz = 0.0f;
@@ -259,9 +262,9 @@ void CMovingThing::Update()
 		break;
 	}
 	case 4: {
-		float angle = (CTimer::GetTimeInMilliseconds() % 0x40000) * (TWOPI / 0x40000);
-		float c = Cos(angle);
-		float s = Sin(angle);
+		angle = (CTimer::GetTimeInMilliseconds() % 0x40000) * (TWOPI / 0x40000);
+		c = Cos(angle);
+		s = Sin(angle);
 		m_pEntity->rx = -c;
 		m_pEntity->ry = -s;
 		m_pEntity->rz = 0.0f;
@@ -271,7 +274,7 @@ void CMovingThing::Update()
 		m_pEntity->ux = 0.0f;
 		m_pEntity->uy = 0.0f;
 		m_pEntity->uz = 1.0f;
-		m_pEntity->px = 350.0f * c - 465.0f;
+		m_pEntity->px = 350.0f * c + -465.0f;
 		m_pEntity->py = 350.0f * s + 1163.0f;
 		m_pEntity->pz = 260.0f;
 		break;

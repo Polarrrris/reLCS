@@ -731,13 +731,14 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 {
 	float MaxAlpha = DEGTORAD(60.0f);
 	float MinAlpha = DEGTORAD(89.5f);
+	float HeadOffset = 0.1f, SeatForward = 0.08f, SeatHeight = 0.62f;
 	float BackOffset = 0.3f;
 	static float DontLookThroughWorldFixer = 0.0f;
 	CVector TargetCoors;
 
 	TargetCoors = cameraTarget;
 	FOV = DEFAULT_FOV;
-	float Rotation = 0.0f;
+	float BetaInput = 0.0f, AlphaInput = 0.0f;
 	float LookLeftRight, LookUpDown;
 	if(CamTargetEntity->m_rslObject == nil)
 		return;
@@ -776,7 +777,7 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 		CamTargetEntity->UpdateRslTAnim();
 		((CPed*)CamTargetEntity)->m_pedIK.GetComponentPosition(HeadPos, PED_HEAD);
 		Source = HeadPos;
-		Source.z += 0.1f;
+		Source.z += HeadOffset;
 		if(((CPed*)CamTargetEntity)->bIsDucking){
 			Source.x -= fDuckingBackOffset * CamTargetEntity->GetForward().x;
 			Source.y -= fDuckingBackOffset * CamTargetEntity->GetForward().y;
@@ -795,16 +796,16 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 		if(LookUpDown < 0.0f) ydir = -1.0f;
 		float b2 = LookLeftRight / 100.0f;
 		float a2 = LookUpDown / 150.0f;
-		float BetaInput = xdir / 100.0f;
+		float b = xdir / 100.0f;
 		float b3 = LookLeftRight * b2;
-		float AlphaInput = ydir / 150.0f;
 		float a3 = LookUpDown * a2;
-		BetaInput *= b3;
-		AlphaInput *= a3;
-		BetaInput *= Quotient(Quotient(0.8f, 14.0f), 80.0f);
-		AlphaInput *= 1.0f / 14.0f / 80.0f;
-		BetaInput *= FOV;
-		AlphaInput *= FOV;
+		float a = ydir / 150.0f;
+		b *= b3;
+		a *= a3;
+		b *= Quotient(Quotient(0.8f, 14.0f), 80.0f);
+		a *= 1.0f / 14.0f / 80.0f;
+		BetaInput = b * FOV;
+		AlphaInput = a * FOV;
 		Beta += BetaInput;
 		Alpha += AlphaInput;
 		Beta = CGeneral::LimitRadianAngle(Beta);
@@ -843,7 +844,7 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 		Source -= 0.4f * Front;
 
 		GetVectorsReadyForRsl();
-		Rotation = CGeneral::GetATanOfXY(Front.x, Front.y) - HALFPI;
+		float Rotation = CGeneral::GetATanOfXY(Front.x, Front.y) - HALFPI;
 		((CPed*)TheCamera.pTargetEntity)->m_fRotationCur = Rotation;
 		((CPed*)TheCamera.pTargetEntity)->m_fRotationDest = Rotation;
 	}else{
@@ -857,14 +858,14 @@ void CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientatio
 		CVector Right;
 		CVector CamPos = mi->GetFrontSeatPosn();
 		CamPos.x = 0.0f;
-		CamPos.y += 0.08f;
-		CamPos.z += 0.62f;
+		CamPos.y += SeatForward;
+		CamPos.z += SeatHeight;
 		FOV = 60.0f;
 		Source = Multiply3x3(*matrix, CamPos);
 		Source += EntityPos(CamTargetEntity);
 		if(((CVehicle*)CamTargetEntity)->m_vehType == VEHICLE_TYPE_BOAT)
 			Source.z += 0.5f;
-		else if(((CVehicle*)CamTargetEntity)->m_vehType == VEHICLE_TYPE_BIKE && ((CVehicle*)CamTargetEntity)->pDriver){
+		else if(VEHICLE_TYPE_BIKE == ((CVehicle*)CamTargetEntity)->m_vehType && ((CVehicle*)CamTargetEntity)->pDriver){
 			CVector Neck(0.0f, 0.0f, 0.0f);
 			((CVehicle*)CamTargetEntity)->pDriver->m_pedIK.GetComponentPosition(Neck, PED_NECK);
 			Neck += CTimer::GetTimeStep() * ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed;
@@ -2739,13 +2740,20 @@ void CCam::Process_FollowCar_SA(const CVector &cameraTarget, float, float, float
 }
 
 // 286000
+//! MAYBE: a helper of ours
+static inline void
+GetPedMidPosition(CPed *ped, CVector &pos)
+{
+	ped->m_pedIK.GetComponentPosition(pos, PED_MID);
+}
+
 void CCam::ProcessPedsDeadBaby()
 {
 	CVector TargetCoors, CamPos, Right;
 
 	if(TheCamera.pTargetEntity->IsPed()){
 		if(TheCamera.pTargetEntity->m_rslObject)
-			((CPed*)TheCamera.pTargetEntity)->m_pedIK.GetComponentPosition(TargetCoors, PED_MID);
+			GetPedMidPosition((CPed*)TheCamera.pTargetEntity, TargetCoors);
 		else
 			TargetCoors = EntityPos(TheCamera.pTargetEntity);
 	}else if(TheCamera.pTargetEntity->IsVehicle()){
@@ -2780,9 +2788,9 @@ void CCam::ProcessPedsDeadBaby()
 		Right.Normalise();
 		float Time = CTimer::GetTimeInMilliseconds() - TheCamera.m_uiTimeLastChange;
 		CVector WaftPos;
-		float Waft = MinA(1000.0f, Time) / 1000.0f * Sin(Time / DEADCAM_WAFT_RATE);
-		WaftPos.x = DEADCAM_WAFT_AMPLITUDE * Right.x * Waft + TargetCoors.x;
-		WaftPos.y = DEADCAM_WAFT_AMPLITUDE * Right.y * Waft + TargetCoors.y;
+		float Waft = MinF(Time, 1000.0f) / 1000.0f * Sin(Time / DEADCAM_WAFT_RATE);
+		WaftPos.x = Waft * (DEADCAM_WAFT_AMPLITUDE * Right.x) + TargetCoors.x;
+		WaftPos.y = Waft * (DEADCAM_WAFT_AMPLITUDE * Right.y) + TargetCoors.y;
 		WaftPos.z = CamPos.z;
 		CVector WaftFront = WaftPos - CamPos;
 		WaftFront.Normalise();
@@ -2815,11 +2823,11 @@ bool CCam::RotCamIfInFrontCar(const CVector &targetCoors, float targetOrientatio
 	if(DotProduct(phys->GetForward(), phys->GetSpeed()) > 0.02f)
 		MovingForward = true;
 
-	phys = (CPhysical*)CamTargetEntity;
-	if(phys->IsVehicle() == true && (ModelIndexOf(phys) == (uint32)MI_SPARROW || ModelIndexOf(phys) == (uint32)MI_HUNTER)){
+	CVehicle *veh = (CVehicle*)CamTargetEntity;
+	if(veh->IsVehicle() == true && (ModelIndexOf(veh) == (uint32)MI_SPARROW || ModelIndexOf(veh) == (uint32)MI_HUNTER)){
 		BetaMaxSpeed = 0.1f;
 		BetaAcceleration = 0.003f;
-		CVector speed = phys->GetSpeed();
+		CVector speed = veh->GetSpeed();
 		speed.z = 0.0f;
 		if(50.0f * speed.Magnitude2D() > 3.13f)
 			targetOrientation = CGeneral::GetATanOfXY(speed.x, speed.y);
@@ -2836,7 +2844,7 @@ bool CCam::RotCamIfInFrontCar(const CVector &targetCoors, float targetOrientatio
 		if(DirectionWasLooking != LOOKING_FORWARD)
 			TheCamera.m_bCamDirectlyBehind = true;
 
-	if(!m_bFixingBeta && !TheCamera.m_bUseTransitionBeta && !(TheCamera.m_bCamDirectlyBehind || TheCamera.m_bCamDirectlyInFront))
+	if(!m_bFixingBeta && !TheCamera.m_bUseTransitionBeta && TheCamera.m_bCamDirectlyBehind == false && TheCamera.m_bCamDirectlyInFront == false)
 		return false;
 
 	bool SetBeta = false;

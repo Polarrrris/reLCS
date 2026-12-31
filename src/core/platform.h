@@ -16,6 +16,7 @@ typedef unsigned int uint128 __attribute__((mode(TI)));	// one register, copied 
 // asm form: the compiler never writes the constant first with the result in the register of the variable. CCamera::CamShake, names ours
 inline float MinA(float x, float limit) { float r; __asm__("min.s %0,%2,%1" : "=f"(r) : "f"(x), "f"(limit)); return r; }
 inline float MaxA(float x, float limit) { float r; __asm__("max.s %0,%2,%1" : "=f"(r) : "f"(x), "f"(limit)); return r; }
+inline float SqrtAsm(float x) { float r; asm("sqrt.s %0,%1" : "=f"(r) : "f"(x)); return r; }	// 1.0f / SqrtAsm(x) stays sqrt.s and div.s
 inline float RecipSqrtAsm(float x) { float r; asm("rsqrt.s %0,%1,%2" : "=f"(r) : "f"(1.0f), "f"(x)); return r; }
 inline void CopyQuad(void *dst, const void *src) { __asm__ volatile("lq $8,0(%1)\n\tsq $8,0(%0)" : : "r"(dst), "r"(src) : "$8", "memory"); }
 // 16-bit integers to one word each; with three the last word is not defined
@@ -48,6 +49,7 @@ inline float MinOp(float a, float b) { if(a == b) return __builtin_signbit(a) ? 
 inline float MaxOp(float a, float b) { if(a == b) return __builtin_signbit(a) ? b : a; return a > b ? a : b; }
 inline float MinA(float x, float limit) { return MinOp(limit, x); }
 inline float MaxA(float x, float limit) { return MaxOp(limit, x); }
+inline float SqrtAsm(float x) { return __builtin_sqrtf(__builtin_fabsf(x)); }	// sqrt.s ignores the sign
 inline float RecipSqrtAsm(float x) { return x == 0.0f ? 3.40282347e+38f : 1.0f / __builtin_sqrtf(__builtin_fabsf(x)); }	// rsqrt.s: no infinity, the sign is ignored
 inline void CopyQuad(void *dst, const void *src) { __builtin_memcpy(dst, src, 16); }
 #define UNPACK_3_INT16(q, p) ((q).w[0] = ((const int16*)(p))[0], (q).w[1] = ((const int16*)(p))[1], (q).w[2] = ((const int16*)(p))[2], (q).w[3] = 0)

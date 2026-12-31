@@ -22,16 +22,15 @@ template<class T> class cSList { public:
 template<class T> void
 cSList<T>::Remove(T *node)
 {
-	T *p = first;
-	if(p == node){
+	if(first == node){
 		first = node->next;
 		return;
 	}
 	T *next = node->next;
-	while(p){
+	T *p;
+	for(p = first; p; p = p->next){
 		if(p->next == node)
 			break;
-		p = p->next;
 	}
-	p->next = next;		// the original does not ask whether it was found
+	p->next = next;		//! @bug the original does not ask whether it was found
 }

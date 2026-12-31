@@ -28,7 +28,7 @@
 #include "handling.h"
 #include "damagemanager.h"
 
-#define CHEATED CStats::CheatedCount += 1000; CPad::bHasPlayerCheated = true
+#define CHEATED CPad::bHasPlayerCheated = true; CStats::CheatedCount += 1000
 
 enum { MI_BRASS_KNUCKLES = 259, MI_KNIFE = 263, MI_KATANA = 268, MI_CHAINSAW, MI_COLT45 = 274, MI_PYTHON, MI_RUGER, MI_SPAS12_SHOTGUN = 278, MI_STUBBY_SHOTGUN, MI_M4, MI_TEC9, MI_UZI, MI_SILENCEDINGRAM, MI_MP5,
 	MI_SNIPERRIFLE, MI_LASERSCOPE, MI_ROCKETLAUNCHER, MI_FLAMETHROWER, MI_M60, MI_MINIGUN, MI_BOMB, MI_MINIGUN2 = 294 };	// order of Vice City

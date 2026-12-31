@@ -35,8 +35,7 @@ uint32 EnsureSpaceForBigFile(uint32 size);	// 331e10
 void RsSetScreenOffset(int32 x, int32 y);	// 100448, name ours
 class CTimeStep { public: static float ms_fTimeStep; };
 class CGameLogic { public: static void PassTime(uint32 time); };
-class cMusicManager { public: void ResetMusicAfterReload(); };
-extern cMusicManager MusicManager;
+#include "musicmanager.h"
 
 #define SAVE_BUFFER_SIZE 0x19000	// size of the file
 

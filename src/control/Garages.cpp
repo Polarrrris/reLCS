@@ -1900,7 +1900,7 @@ CGarage::FindDoorsEntities()
 			FindDoorsEntitiesSectorList(s->m_lists[ENTITYLIST_DUMMIES_OVERLAP], true);
 		}
 	}
-	if(m_pDoor2 && m_pDoor1){
+	if(m_pDoor2 && m_pDoor1 && m_pDoor1->GetModelIndex() != gpModelIndices->MI_CRUSHERBODY && m_pDoor1->GetModelIndex() != gpModelIndices->MI_CRUSHERLID){
 		float distX1 = m_pDoor1->GetPosition().x - GARAGE_CENTER_X;
 		float distY1 = m_pDoor1->GetPosition().y - GARAGE_CENTER_Y;
 		float distX2 = m_pDoor2->GetPosition().x - GARAGE_CENTER_X;
@@ -2123,45 +2123,46 @@ CStoredCar::RestoreCar()
 void
 CGarage::StoreAndRemoveCarsForThisHideOut(CStoredCar *aCars, int32 nMax)
 {
-	int i;
-	for(i = 0; i < NUM_GARAGE_STORED_CARS; i++)
-		aCars[i].Init();
-	int index = 0;
+	int index = NUM_GARAGE_STORED_CARS - 1;
+	CStoredCar *car = &aCars[index];
+	for(; index >= 0; index--, car--)
+		car->Init();
+	index = 0;
 	CVehiclePool *pool = CPools::GetVehiclePool();
-	i = pool->GetSize();
+	int i = pool->GetSize();
 	while(i--){
 		CVehicle *pVehicle = pool->GetSlot(i);
-		if(!pVehicle)
-			continue;
-		if(!IsPointInsideGarage(pVehicle->GetPosition()))
-			continue;
-		if(pVehicle->GetStatus() == STATUS_WRECKED){
+		if(pVehicle && IsPointInsideGarage(pVehicle->GetPosition())){
+			if(pVehicle->GetStatus() == STATUS_WRECKED){
+				CWorld::Players[CWorld::PlayerInFocus].CancelPlayerEnteringCars(pVehicle);
+				CWorld::Remove(pVehicle);
+				delete pVehicle;
+				continue;
+			}
+			bool bHasBomb = false;
+			if(pVehicle->IsCar()){
+				if(((CAutomobile*)pVehicle)->m_bombType)
+					bHasBomb = true;
+			}
+			else if(pVehicle->m_vehType == VEHICLE_TYPE_BIKE){
+				if(((CBike*)pVehicle)->m_bombType)
+					bHasBomb = true;
+			}
+			if(bHasBomb || pVehicle->VehicleCreatedBy == MISSION_VEHICLE){
+				if(!pVehicle->bIsReward)
+					continue;
+			}
+			if(index < Min(nMax, (int32)NUM_GARAGE_STORED_CARS) && !EntityHasASphereWayOutsideGarage(pVehicle, 1.0f)){
+				aCars[index].StoreCar(pVehicle);
+				index++;
+			}
 			CWorld::Players[CWorld::PlayerInFocus].CancelPlayerEnteringCars(pVehicle);
 			CWorld::Remove(pVehicle);
 			delete pVehicle;
-			continue;
 		}
-		bool bHasBomb = false;
-		if(pVehicle->IsCar()){
-			if(((CAutomobile*)pVehicle)->m_bombType)
-				bHasBomb = true;
-		}
-		else if(pVehicle->m_vehType == VEHICLE_TYPE_BIKE){
-			if(((CBike*)pVehicle)->m_bombType)
-				bHasBomb = true;
-		}
-		if(bHasBomb || pVehicle->VehicleCreatedBy == MISSION_VEHICLE){
-			if(!pVehicle->bIsReward)
-				continue;
-		}
-		if(index < Min(nMax, (int32)NUM_GARAGE_STORED_CARS) && !EntityHasASphereWayOutsideGarage(pVehicle, 1.0f))
-			aCars[index++].StoreCar(pVehicle);
-		CWorld::Players[CWorld::PlayerInFocus].CancelPlayerEnteringCars(pVehicle);
-		CWorld::Remove(pVehicle);
-		delete pVehicle;
 	}
-	for(i = index; i < NUM_GARAGE_STORED_CARS; i++)
-		aCars[i].Init();
+	for(; index < NUM_GARAGE_STORED_CARS; index++)
+		aCars[index].Init();
 }
 
 bool

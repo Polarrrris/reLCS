@@ -1682,7 +1682,7 @@ void cWorldStream::StreamingCallback(cUmdRequest *request)
 			DebugPrintf("cWorldStream::StreamingCallback : !mStreamSectorLen :(\n");
 			return;
 		}
-		base::cRelocatableChunk chunk(*header);
+		base::cRelocatableChunk chunk(header->ident, header->shrink);
 		chunk.m_data = m_streamedSectors[m_numStreamedSectors - 1];
 		chunk.Fixup(*header, chunk.m_data);
 #ifdef LCS_64

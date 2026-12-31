@@ -129,8 +129,9 @@ RslAnimBlendElementGroupInitSkinned(RslElementGroup *group)	// 0x146088
 	SkinGetBonePositionsToTable(group, boneTab);
 	nodes = data->nodes;
 	for(i = 0; i < numBones; i++){
+		int32 id = RslTAnimTreeGetNodeId(tree, i);
 		nodes[i].hanimFrame = RslTAnimTreeGetFrame(tree, i);
-		nodes[i].nodeID = RslTAnimTreeGetNodeId(tree, i);
+		nodes[i].nodeID = id;
 		nodes[i].resetPos = boneTab[i];
 	}
 	data->ForAllNodes(NodeInitCBskin, nil);

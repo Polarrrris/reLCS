@@ -114,9 +114,7 @@ void CRope::Update()
 		prevPos = m_pos[i];
 		m_pos[i] += m_speed[i] * CTimer::GetTimeStep() * step;
 		m_pos[i].z -= 0.05f * CTimer::GetTimeStep();
-		CVector dist = m_pos[i] - m_pos[i - 1];
-		CVector dir(dist.x, dist.y, dist.z);
-		m_pos[i] = m_pos[i - 1] + dist * (0.625f / dir.Magnitude());
+		m_pos[i] = m_pos[i - 1] + (m_pos[i] - m_pos[i - 1]) * (0.625f / (m_pos[i] - m_pos[i - 1]).Magnitude());
 		m_speed[i] = (m_pos[i] - prevPos) * (1.0f / CTimer::GetTimeStep());
 	}
 	if(!m_bWasRegistered && m_pos[0].z < 0.0f)

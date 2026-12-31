@@ -134,9 +134,9 @@ void CPhoneInfo::Update()
 		pPhoneDisplayingMessages = nil;
 		CAnimBlendAssociation *talkAssoc = RslAnimBlendElementGroupGetAssociation((RslElementGroup*)player->m_rslObject, ANIM_STD_PHONE_TALK);
 		if(talkAssoc && talkAssoc->blendAmount > 0.5f){
-			CAnimBlendAssociation *endAssoc = CAnimManager::BlendAnimation((RslElementGroup*)player->m_rslObject, ASSOCGRP_STD, ANIM_STD_PHONE_OUT, 8.0f);
-			endAssoc->flags &= ~ASSOC_DELETEFADEDOUT;
-			endAssoc->SetFinishCallback(PhonePutDownCB, player);
+			talkAssoc = CAnimManager::BlendAnimation((RslElementGroup*)player->m_rslObject, ASSOCGRP_STD, ANIM_STD_PHONE_OUT, 8.0f);
+			talkAssoc->flags &= ~ASSOC_DELETEFADEDOUT;
+			talkAssoc->SetFinishCallback(PhonePutDownCB, player);
 		}else{
 			CPad::GetPad(0)->SetEnablePlayerControls(PLAYERCONTROL_PHONE);
 			if(player->m_nPedState == PED_MAKE_CALL)
