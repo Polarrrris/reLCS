@@ -1,5 +1,6 @@
 // PedAttractor.cpp. Follows Vice City, adapted to the LCS code (loops over indices instead of iterators, attractor
 // constants in variables)
+#include "tostring.h"
 #include "camera.h"
 #include "vehicle.h"
 #include "world.h"

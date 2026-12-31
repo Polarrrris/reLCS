@@ -1,4 +1,6 @@
 // Game.cpp: start, restart and the frame of the game
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "game.h"
 #include "accident.h"
 #include "camera.h"

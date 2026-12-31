@@ -1,5 +1,6 @@
 // Work on a memory card in small steps, one call of UpdateMemoryCardQueue per frame (0x211480-0x212604). Nothing in the
 // released game calls it and nothing sets a command, CMemoryCard does all the work; all names are ours
+#include "illegalcopy.h"
 #include "types.h"
 #include "libmc.h"
 

@@ -1,6 +1,7 @@
 // What the two display lists use (0x31EAB0-0x31ED3C): a model or a texture list keeps its references and its place in
 // memory until the GS has drawn the list. All names ours ("Gu" is the name of the PSP graphics library, in
 // AddTexListRefGu)
+#include "illegalcopy.h"
 #include "modelinfo.h"
 #include "texlist.h"
 #include "heap.h"

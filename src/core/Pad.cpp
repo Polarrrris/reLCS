@@ -1,4 +1,6 @@
 // Pad.cpp: cheats, CControllerState, CPad
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "pad.h"
 #include "credits.h"
 #include "devicemanager.h"

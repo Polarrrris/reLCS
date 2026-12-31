@@ -68,7 +68,8 @@ def compile_file(source, folders, count, work):
     """source -> object file, by the steps of the original: preprocessor, compiler, assembler"""
     include = [x for f in [*folders, HERE + "/include"] for x in ("-I", f)]
     c = source.endswith(".c")
-    language = ["-x", "c", "-std=gnu89", "-undef"] if c else ["-x", "c++"]
+    first = ["-include", ROOT + "/src/leeds/badalloc.h"]  # see there
+    language = ["-x", "c", "-std=gnu89", "-undef"] if c else ["-x", "c++", *first]
     r = subprocess.run(["cpp", "-nostdinc", *include, "-P", *language, source, work + "/a.ii"], capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError(r.stderr)

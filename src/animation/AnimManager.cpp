@@ -1,4 +1,5 @@
 // CAnimManager (0x1F72D0-0x1F8760). Shape after animation/AnimManager.cpp of reVC
+#include "illegalcopy.h"
 #include "animblend.h"
 #include "modelinfo.h"
 #include "general.h"

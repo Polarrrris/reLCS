@@ -1,4 +1,6 @@
 // main.cpp (0x1f5020-0x1f67d0): the loop of the game and what is drawn in each frame
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "game.h"
 #include "camera.h"
 #include "clouds.h"

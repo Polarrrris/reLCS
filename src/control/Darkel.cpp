@@ -1,4 +1,5 @@
 // Darkel.cpp: rampages (kill frenzies)
+#include "illegalcopy.h"
 #include "darkel.h"
 #include "ped.h"
 #include "vehicle.h"

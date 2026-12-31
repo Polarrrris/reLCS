@@ -1,4 +1,5 @@
 // base::cRelocatableChunk, base::cRelocatableChunkClassInfo (0x22c3f8-0x22c6d0): resource files with pointers
+#include "tostring.h"
 #include "types.h"
 #include "chunk.h"
 #include "heap.h"

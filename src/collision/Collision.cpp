@@ -1,3 +1,4 @@
+#include "illegalcopy.h"
 #include "collision.h"
 #include "general.h"
 #include "streaming.h"

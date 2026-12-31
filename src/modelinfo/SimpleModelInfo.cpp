@@ -1,3 +1,4 @@
+#include "illegalcopy.h"
 #include "modelinfo.h"
 #include "streaming.h"
 #include "heap.h"

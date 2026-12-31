@@ -1,4 +1,5 @@
 // Weapon.cpp. Follows Vice City, adapted to the LCS code
+#include "tostring.h"
 #include "ped.h"
 #include "animation.h"
 #include "modelinfo.h"

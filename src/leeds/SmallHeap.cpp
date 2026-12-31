@@ -1,4 +1,5 @@
 // cSmallHeap: the heap of everything that is streamed (0x331d48-0x331f00)
+#include "illegalcopy.h"
 #include "types.h"
 #include "heap.h"
 #include "streaming.h"

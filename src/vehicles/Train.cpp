@@ -1,4 +1,5 @@
 // CTrain, LCS (PS2)
+#include "illegalcopy.h"
 #include "vehicle.h"
 #include "train.h"
 #include "handling.h"

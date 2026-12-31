@@ -1,4 +1,5 @@
 // Commands of the scripts, see Script.cpp
+#include "illegalcopy.h"
 #include "script.h"
 #include "scriptcommands.h"
 #include "world.h"

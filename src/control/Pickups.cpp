@@ -1,3 +1,5 @@
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "pickups.h"
 #include "world.h"
 #include "pools.h"

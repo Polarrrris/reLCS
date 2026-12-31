@@ -1,4 +1,6 @@
 // CWorld
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "world.h"
 #include "pools.h"
 #include "modelinfo.h"

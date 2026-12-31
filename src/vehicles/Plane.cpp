@@ -1,4 +1,5 @@
 // CPlane, LCS (PS2)
+#include "illegalcopy.h"
 #include "vehicle.h"
 #include "plane.h"
 #include "handling.h"

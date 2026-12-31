@@ -1,5 +1,7 @@
 // Script5.cpp of the original: the checks "is somebody near a point, near something, in an area", and the static
 // helpers of CTheScripts (collectives, clean-up, tables at the start of the script). See Script.cpp
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "script.h"
 #include "scriptcommands.h"
 #include "world.h"

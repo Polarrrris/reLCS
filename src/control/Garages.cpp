@@ -1,3 +1,5 @@
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "garages.h"
 #include "world.h"
 #include "pools.h"

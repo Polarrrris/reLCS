@@ -1,5 +1,6 @@
 // RslAnimBlendElementGroupUpdateAnimations and the callbacks that write the blended key frames into the nodes
 // (0x13FA48-0x1415A8). Shape after animation/FrameUpdate.cpp and RpAnimBlend.cpp of reVC, code from LCS
+#include "illegalcopy.h"
 #include "animblend.h"
 
 CAnimBlendElementGroupData *gpAnimBlendElementGroup = nil; // 0x3CF930

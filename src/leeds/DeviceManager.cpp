@@ -1,4 +1,5 @@
 // cDeviceManager (0x144e60-0x145080)
+#include "illegalcopy.h"
 #include "devicemanager.h"
 
 cDeviceManager::cDeviceManager()

@@ -1,4 +1,5 @@
 // CStingerSegment, CStinger (0x2e65f8-0x2e75a8)
+#include "illegalcopy.h"
 #include "types.h"
 #include "ped.h"
 #include "vehicle.h"

@@ -1,4 +1,5 @@
 // CarCtrl.cpp: CCarCtrl. Functions in address order (0x212938 ... 0x21F7C0)
+#include "illegalcopy.h"
 #include "carctrl.h"
 #include "vehicle.h"
 #include "ped.h"

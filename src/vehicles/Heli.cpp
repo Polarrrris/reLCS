@@ -1,4 +1,5 @@
 // CHeli, LCS (PS2)
+#include "illegalcopy.h"
 #include "vehicle.h"
 #include "heli.h"
 #include "handling.h"

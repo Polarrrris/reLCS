@@ -1,4 +1,6 @@
 // Radar.cpp: CRadar
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "radar.h"
 #include "sprite2d.h"
 #include "render.h"

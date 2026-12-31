@@ -1,4 +1,6 @@
 // Camera.cpp: CCamera, CCamPathSplines
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "vu0.h"
 #include "camera.h"
 #include "garages.h"

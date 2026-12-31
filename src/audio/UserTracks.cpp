@@ -1,4 +1,6 @@
 // cUserTracks (0x183960-0x184188): the player's own music (new in LCS). The PS2 version never fills the list
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "usertracks.h"
 #include "musicmanager.h"
 #include "text.h"

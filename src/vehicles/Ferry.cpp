@@ -1,4 +1,6 @@
 // CFerry, LCS (PS2)
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "vehicle.h"
 #include "ferry.h"
 #include "handling.h"

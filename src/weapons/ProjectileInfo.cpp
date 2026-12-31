@@ -1,4 +1,5 @@
 // CProjectileInfo (0x1519F8-0x153068)
+#include "illegalcopy.h"
 #include "types.h"
 #include "ped.h"
 #include "vehicle.h"

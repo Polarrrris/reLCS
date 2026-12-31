@@ -1,4 +1,5 @@
 // CElementGroupModelInfo (CClumpModelInfo in Vice City)
+#include "illegalcopy.h"
 #include "animblend.h"
 #include "visibility.h"
 #ifdef LCS_LIBRW

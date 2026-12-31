@@ -1,5 +1,6 @@
 // Collision sounds: queue, one shot and looping sounds. cAudioCollision::Reset and cAudioCollisionManager::Reset are in
 // the headers' users
+#include "tostring.h"
 #include "audiomanager.h"
 #include "sampman.h"
 #include "entity.h"

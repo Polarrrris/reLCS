@@ -1,5 +1,7 @@
 // The resource image (0x1045a8-0x104b80): GAME.DTZ holds the tables that Vice City reads from text files, with the
 // pools and the paths
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "types.h"
 #include "heap.h"
 #include "chunk.h"

@@ -1,4 +1,6 @@
 // PedAI.cpp. Follows Vice City, adapted to the LCS code
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "ped.h"
 #include "animation.h"
 #include "modelinfo.h"

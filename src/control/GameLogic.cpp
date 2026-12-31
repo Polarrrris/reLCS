@@ -1,4 +1,6 @@
 // CGameLogic: what happens after death and arrest, and the taxi that brings the player back to the mission
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "gamelogic.h"
 #include "world.h"
 #include "playerinfo.h"

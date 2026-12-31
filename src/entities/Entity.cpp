@@ -1,3 +1,5 @@
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "zones.h"
 #include "streaming.h"
 #include "heap.h"

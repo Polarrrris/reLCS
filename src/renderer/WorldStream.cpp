@@ -1,4 +1,5 @@
 // cWorldStream: reads the sectors of the level resource around the camera and draws them
+#include "illegalcopy.h"
 #include "lights.h"
 #include "worldstream.h"
 #include "texturematrix.h"

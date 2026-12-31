@@ -1,4 +1,6 @@
 // CMenuManager: the menus
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "renderer.h"
 
 #ifdef LCS_LIBRW

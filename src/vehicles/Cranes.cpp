@@ -1,4 +1,5 @@
 // CCranes, CCrane (0x14c2e0-0x14e978)
+#include "tostring.h"
 #include "types.h"
 #include "garages.h"
 #include "ped.h"

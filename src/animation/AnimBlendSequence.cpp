@@ -1,5 +1,6 @@
 // CAnimBlendSequence (0x1455F8-0x145BD8) and the half float helpers. Shape after animation/AnimBlendSequence.cpp of
 // reVC, code from LCS
+#include "illegalcopy.h"
 #include "animblend.h"
 uint32 EnsureSpaceForBigFile(uint32 size); // 0x331E10
 

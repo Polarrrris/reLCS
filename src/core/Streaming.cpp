@@ -1,4 +1,6 @@
 // CStreaming
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "stl.h"
 #include "streaming.h"
 #include "world.h"

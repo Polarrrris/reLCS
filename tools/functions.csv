@@ -4737,7 +4737,7 @@ address,instructions,file,name,checksum
 33f378,12,Frontend,GetZoomStep__12CMenuManagerf,9c0406e70969
 33f3a8,1491,Frontend,Process__12CMenuManager,ab09cd08663e
 340af8,33,Frontend,ChangeScreen__12CMenuManageri,1078b8001954
-340b80,1544,Frontend,ProcessButtonPresses__12CMenuManager,0be81b8d783b
+340b80,1544,Frontend,ProcessButtonPresses__12CMenuManager,2e0423a3d1a1
 3423a0,80,Frontend,DrawVolumeBar__12CMenuManageribffffff,2ab884e4d5f1
 3424e0,112,Frontend,DrawBox__12CMenuManagerffffb,14f583d76b20
 3426a0,3,Frontend,RequestFrontEndShutDown__12CMenuManager,4ae1905e412e

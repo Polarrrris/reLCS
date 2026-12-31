@@ -1,5 +1,6 @@
 // The modules of the I/O processor: starting it with its own image and loading the drivers. Names of InitIOPModules and
 // LoadIOPModule from the symbol tables, all others ours; the functions of the Sony library are named by what they do
+#include "illegalcopy.h"
 #include "types.h"
 #include "general.h"
 

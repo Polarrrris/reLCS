@@ -1,3 +1,5 @@
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "collision.h"
 #include "modelinfo.h"
 #include "streaming.h"

@@ -1,4 +1,5 @@
 // CFont: text output. Names after Vice City
+#include "illegalcopy.h"
 #include "font.h"
 #include "texlist.h"
 #include "timer.h"

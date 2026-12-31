@@ -1,4 +1,6 @@
 // Commands of the scripts, see Script.cpp
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "script.h"
 #include "math_vu.h"
 #include "scriptcommands.h"

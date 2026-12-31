@@ -1,4 +1,5 @@
 // CutsceneMgr.cpp: the part of CCutsceneMgr that is always in memory
+#include "illegalcopy.h"
 #include "cutscenemgr.h"
 #include "game.h"
 #include "ped.h"

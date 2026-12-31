@@ -1,4 +1,5 @@
 // CRenderer, and the lighting of the entities, which stands in the same object file
+#include "illegalcopy.h"
 #include "world.h"
 #include "renderer.h"
 #include "occlusion.h"

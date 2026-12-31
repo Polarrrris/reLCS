@@ -45,11 +45,13 @@ The files listed in `not_built.txt` are not needed for playing, so the build lea
 | `.text`, code | 2,647,524 | 92.7 % |
 | `.vutext`, `.vudata`, programs of the vector units and their data | 33,376 | 100 % |
 | `.data`, variables with a first value | 95,564 | 80.9 % |
-| `.rodata`, constants and strings | 168,136 | 79.7 % |
-| `.sdata`, small variables and strings | 42,180 | 70.5 % |
-| together | 2,986,780 | 91.4 % |
+| `.rodata`, constants and strings | 168,136 | 83.7 % |
+| `.sdata`, small variables and strings | 42,180 | 76.7 % |
+| together | 2,986,780 | 91.7 % |
 
-What is copied: Sony's libraries and the C library (about 177,000 bytes at the end of the code and 31,000 of variables and constants), the remains of functions that the linker removed (their last instruction and their strings), and constants and strings that nothing uses. `-v` lists each place, `-o FILE` writes the joined file.
+What is copied: Sony's libraries and the C library (about 177,000 bytes at the end of the code and 31,000 of variables and constants), the remains of functions that the linker removed (their last instruction and their strings), constants and strings that nothing uses, and the strings of about 100 files of which the linker kept nothing else. `-v` lists each place, `-o FILE` writes the joined file.
+
+Many files of `src/` include `tostring.h` or `illegalcopy.h` without using them. That is what the original did: the compiler writes the strings of inline functions into every file that includes them, so they show which headers a file had. The numbers of bits at the end of the constants of 87 files come from `<limits>` of STLport, which `tostring.h` includes. `bad_alloc` stands at the start of every C++ file: `compare.py` includes `src/leeds/badalloc.h` everywhere, the build doesn't need it. A few of these includes are only likely: between two files with constants of their own, the strings don't say which of the files in between they belong to.
 
 ### Without the game
 

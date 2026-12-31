@@ -1,5 +1,6 @@
 // cSampleManager: the PS2 side of the sound driver. Samples are played by the IOP: calls go through an RPC client, the
 // state of all channels is sent once a frame
+#include "tostring.h"
 #include "sampman.h"
 #include "camera.h"
 #include "musicmanager.h"

@@ -1,4 +1,6 @@
 // Writing and reading of the saved game. Names from Vice City (save/GenericGameStorage.cpp) and from the tables
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "types.h"
 #include "memorycard.h"
 #include "genericgamestorage.h"

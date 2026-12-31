@@ -1,4 +1,5 @@
 // An object without a use; a file of its own in the original, behind the scripts. All names ours
+#include "tostring.h"
 #include "types.h"
 
 //! GUESS: an object of which only the constructor is left

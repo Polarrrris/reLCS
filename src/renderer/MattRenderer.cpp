@@ -1,4 +1,5 @@
 // CMattRenderer (0x1122c8-0x112860): draws the world with the help of cWorldStream
+#include "illegalcopy.h"
 #include "mattrenderer.h"
 #include "renderer.h"
 #include "waterlevel.h"

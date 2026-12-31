@@ -1,4 +1,5 @@
 // CCarGenerator, CTheCarGenerators (0x31fba0-0x320780)
+#include "illegalcopy.h"
 #include "types.h"
 #include "ped.h"
 #include "vehicle.h"

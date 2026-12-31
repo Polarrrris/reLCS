@@ -1,4 +1,6 @@
 // Automobile.cpp: CAutomobile. Functions in address order (0x122170 ... 0x13C9F0)
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "vehicle.h"
 #include "ped.h"
 #include "world.h"

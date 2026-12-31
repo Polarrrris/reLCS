@@ -1,4 +1,5 @@
 // COnscreenTimer: clocks and counters that the mission script shows at the right of the screen. Names after Vice City
+#include "tostring.h"
 #include "onscreentimer.h"
 #include "hud.h"
 #include "timer.h"

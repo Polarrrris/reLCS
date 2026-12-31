@@ -1,4 +1,5 @@
 // base::cMemoryBlock, base::cMemoryManager (0x14f3a0-0x150f00)
+#include "tostring.h"
 #include "types.h"
 #include "heap.h"
 

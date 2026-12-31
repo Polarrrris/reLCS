@@ -1,4 +1,5 @@
 // cDMAudio: the interface of the audio code to the game
+#include "tostring.h"
 #include "dmaudio.h"
 #include "audiomanager.h"
 #include "audioscriptobject.h"

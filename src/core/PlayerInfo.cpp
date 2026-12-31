@@ -1,4 +1,6 @@
 // CPlayerInfo and the functions that find the player
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "playerinfo.h"
 #include "world.h"
 #include "camera.h"

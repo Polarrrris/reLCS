@@ -1,4 +1,6 @@
 // Vehicle.cpp: CVehicle. Functions in address order (0x3270B0 ... 0x32F134)
+#include "illegalcopy.h"
+#include "tostring.h"
 #include "world.h"
 #include "timer.h"
 #include "general.h"

@@ -1,4 +1,5 @@
 // Cameras of the renderer library (0x100000-0x100810), as RwCamera of RenderWare
+#include "tostring.h"
 #include "rsllib.h"
 #include "matrix.h"
 #include "display.h"

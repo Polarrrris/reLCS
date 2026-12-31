@@ -1,4 +1,5 @@
 // CAnimBlendNode (0x22DB40-0x22E648). Shape after animation/AnimBlendNode.cpp of reVC, code from LCS
+#include "illegalcopy.h"
 #include "animblend.h"
 void InitSlerp(const CQuaternion &q1, const CQuaternion &q2, float *theta, float *invSin);
 
