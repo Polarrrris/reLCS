@@ -5,9 +5,9 @@ RslNode *
 RslNodeForAllChildren(RslNode *node, RslNode *(*callback)(RslNode *, void *), void *data)
 {
 	RslNode *child = node->child;
-	while(child){
+	while (child) {
 		RslNode *next = child->next;
-		if(callback(child, data) == nil)
+		if (callback(child, data) == nil)
 			return node;
 		child = next;
 	}
@@ -45,9 +45,9 @@ RslNodeForAllObjects(RslNode *node, RslObject *(*callback)(RslObject *, void *),
 {
 	RslLLLink *link = node->objectList.link.next;
 	const RslLLLink *end = &node->objectList.link;
-	while(link != end){
+	while (link != end) {
 		RslLLLink *next = link->next;
-		if(callback((RslObject*)((uint8*)link - 8), data) == nil)
+		if (callback((RslObject *)((uint8 *)link - 8), data) == nil)
 			return node;
 		link = next;
 	}
@@ -55,22 +55,22 @@ RslNodeForAllObjects(RslNode *node, RslObject *(*callback)(RslObject *, void *),
 }
 
 static void
-nodeSetHierarchyRoot(RslNode *node, RslNode *root)	// 0x2079A0, name after RenderWare's rwSetHierarchyRoot
+nodeSetHierarchyRoot(RslNode *node, RslNode *root) // 0x2079A0, name after RenderWare's rwSetHierarchyRoot
 {
 	node->root = root;
-	for(node = node->child; node; node = node->next)
+	for (node = node->child; node; node = node->next)
 		nodeSetHierarchyRoot(node, root);
 }
 
 RslNode *
 RslNodeAddChild(RslNode *parent, RslNode *child)
 {
-	if(child->object.parent)
+	if (child->object.parent)
 		RslNodeRemoveChild(child);
 	child->next = parent->child;
 	parent->child = child;
 	child->object.parent = parent;
-	child->root = parent->root;	// not the nodes under it, unlike RenderWare
+	child->root = parent->root; // not the nodes under it, unlike RenderWare
 	RslNodeUpdateObjects(child);
 	return parent;
 }
@@ -104,10 +104,10 @@ RslNodeRemoveChild(RslNode *child)
 {
 	RslNode *parent = child->object.parent;
 	RslNode *current = parent->child;
-	if(current == child)
+	if (current == child)
 		parent->child = child->next;
-	else{
-		while(current->next != child)
+	else {
+		while (current->next != child)
 			current = current->next;
 		current->next = child->next;
 	}
@@ -119,13 +119,13 @@ RslNodeRemoveChild(RslNode *child)
 }
 
 inline void
-DetachTree(RslNode *node)	// name ours
+DetachTree(RslNode *node) // name ours
 {
 	RslTAnimTree *tree = node->tree;
-	if(tree){
-		for(int32 i = 0; i < tree->numNodes; i++)
+	if (tree) {
+		for (int32 i = 0; i < tree->numNodes; i++)
 			tree->nodeInfo[i].node = nil;
-		if(tree->parentNode == node)
+		if (tree->parentNode == node)
 			RslTAnimTreeDestroy(tree);
 	}
 }
@@ -134,12 +134,12 @@ bool
 RslNodeDestroy(RslNode *node)
 {
 	DetachTree(node);
-	if(node->object.parent)
+	if (node->object.parent)
 		RslNodeRemoveChild(node);
-	for(RslNode *child = node->child; child; child = child->next)
+	for (RslNode *child = node->child; child; child = child->next)
 		child->object.parent = nil;
-	for(RslLLLink *link = node->objectList.link.next; link != &node->objectList.link; link = link->next)
-		((RslObject*)((uint8*)link - 8))->parent = nil;
+	for (RslLLLink *link = node->objectList.link.next; link != &node->objectList.link; link = link->next)
+		((RslObject *)((uint8 *)link - 8))->parent = nil;
 	delete node;
 	return true;
 }
@@ -147,11 +147,11 @@ RslNodeDestroy(RslNode *node)
 void
 RslObjectHasNodeSetNode(void *obj, RslNode *node)
 {
-	RslObjectHasNode *object = (RslObjectHasNode*)obj;
-	if(object->object.parent)
+	RslObjectHasNode *object = (RslObjectHasNode *)obj;
+	if (object->object.parent)
 		RslLinkListRemoveLLLink(&object->link);
 	object->object.parent = node;
-	if(node){
+	if (node) {
 		RslLinkListAddLink(&node->objectList, &object->link);
 		RslNodeUpdateObjects(node);
 	}
@@ -160,12 +160,16 @@ RslObjectHasNodeSetNode(void *obj, RslNode *node)
 void
 RslObjectHasNodeReleaseNode(void *obj)
 {
-	RslObjectHasNode *object = (RslObjectHasNode*)obj;
-	if(object->object.parent)
+	RslObjectHasNode *object = (RslObjectHasNode *)obj;
+	if (object->object.parent)
 		RslLinkListRemoveLLLink(&object->link);
 }
 
-void nodeDestroyRecurseDeInitLeaf(RslNode *node) { DetachTree(node); }
+void
+nodeDestroyRecurseDeInitLeaf(RslNode *node)
+{
+	DetachTree(node);
+}
 
 void
 rslNodeDestroyRecurseDestroyLeaf(RslNode *node)
@@ -177,10 +181,10 @@ rslNodeDestroyRecurseDestroyLeaf(RslNode *node)
 void
 rslNodeDestroyRecurse(RslNode *node)
 {
-	if(node == nil)
+	if (node == nil)
 		return;
 	RslNode *child = node->child;
-	while(child){
+	while (child) {
 		RslNode *next = child->next;
 		rslNodeDestroyRecurse(child);
 		child = next;
@@ -199,20 +203,20 @@ RslNode *
 rslNodeDuplicateRecurse(RslNode *oldNode, RslNode *root)
 {
 	RslNode *node = new RslNode;
-	if(root == nil)
+	if (root == nil)
 		root = node;
 	*node = *oldNode;
 	RslNode *child = oldNode->child;
 	RslLinkListInitialize(&node->objectList);
 	node->object.parent = nil;
 	RslMatrixCopy(&node->modelling, &oldNode->modelling);
-	oldNode->root = node;	// RslElementGroupDuplicate finds the new node there; Rsl_NodePurgeDuplicate sets it back
+	oldNode->root = node; // RslElementGroupDuplicate finds the new node there; Rsl_NodePurgeDuplicate sets it back
 	node->child = nil;
 	node->next = nil;
 	node->root = root;
-	while(child){
+	while (child) {
 		RslNode *newChild = rslNodeDuplicateRecurse(child, root);
-		if(newChild == nil){
+		if (newChild == nil) {
 			RslNodeDestroyTree(node);
 			return nil;
 		}
@@ -226,9 +230,10 @@ rslNodeDuplicateRecurse(RslNode *oldNode, RslNode *root)
 	node->unk_9C = oldNode->unk_9C;
 
 	RslTAnimTree *oldTree = oldNode->tree;
-	if(oldTree){
-		RslTAnimTree *tree = RslTAnimTreeCreate(oldTree->numNodes, nil, nil, (RslTAnimTreeFlag)oldTree->flags, oldTree->maxKeyFrameSize);
-		for(int32 i = 0; i < tree->numNodes; i++){
+	if (oldTree) {
+		RslTAnimTree *tree =
+			RslTAnimTreeCreate(oldTree->numNodes, nil, nil, (RslTAnimTreeFlag)oldTree->flags, oldTree->maxKeyFrameSize);
+		for (int32 i = 0; i < tree->numNodes; i++) {
 			tree->nodeInfo[i].node = nil;
 			tree->nodeInfo[i].flags = oldTree->nodeInfo[i].flags;
 			tree->nodeInfo[i].nodeIndex = oldTree->nodeInfo[i].nodeIndex;
@@ -244,7 +249,7 @@ RslNode *
 Rsl_NodeDuplicateAndLinkDuplicates(RslNode *oldNode)
 {
 	RslNode *node = rslNodeDuplicateRecurse(oldNode, nil);
-	if(node){
+	if (node) {
 		node->object.privateFlags &= ~rslHIERARCHYSYNCLTM;
 		RslNodeUpdateObjects(node);
 	}
@@ -255,20 +260,24 @@ void
 Rsl_NodePurgeDuplicate(RslNode *node)
 {
 	RslNode *parent = node->object.parent;
-	if(parent)
+	if (parent)
 		nodeSetHierarchyRoot(node, parent->root);
 	else
 		nodeSetHierarchyRoot(node, node);
 }
 
-int32 RslNodeDirty(const RslNode *node) { return node->root->object.privateFlags & rslHIERARCHYSYNCLTM; }
+int32
+RslNodeDirty(const RslNode *node)
+{
+	return node->root->object.privateFlags & rslHIERARCHYSYNCLTM;
+}
 
 void
 nodeSyncTreeRecurse(RslNode *node, int32 flags)
 {
-	while(node){
+	while (node) {
 		int32 nodeFlags = flags | node->object.privateFlags;
-		if(nodeFlags & rslSUBTREESYNCLTM){
+		if (nodeFlags & rslSUBTREESYNCLTM) {
 			RslMatrixMultiply(&node->ltm, &node->modelling, &node->object.parent->ltm);
 			node->object.privateFlags &= ~rslSUBTREESYNCLTM;
 		}
@@ -281,7 +290,7 @@ void
 Rsl_NodeSyncTreeLTM(RslNode *node)
 {
 	int32 flags = node->object.privateFlags;
-	if(flags & rslSUBTREESYNCLTM)
+	if (flags & rslSUBTREESYNCLTM)
 		RslMatrixCopy(&node->ltm, &node->modelling);
 	nodeSyncTreeRecurse(node->child, flags);
 	node->object.privateFlags = flags & ~(rslHIERARCHYSYNCLTM | rslSUBTREESYNCLTM);
@@ -290,7 +299,7 @@ Rsl_NodeSyncTreeLTM(RslNode *node)
 RslMatrix *
 RslNodeGetLTM(RslNode *node)
 {
-	if(node->root->object.privateFlags & rslHIERARCHYSYNCLTM)
+	if (node->root->object.privateFlags & rslHIERARCHYSYNCLTM)
 		Rsl_NodeSyncTreeLTM(node->root);
 	return &node->ltm;
 }

@@ -3,7 +3,8 @@
 #include "animation.h"
 #include "animblend.h"
 
-RslTAnimTree *RslTAnimTreeCreate(int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTreeFlag flags, int32 maxKeyFrameSize);
+RslTAnimTree *RslTAnimTreeCreate(
+	int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTreeFlag flags, int32 maxKeyFrameSize);
 RslTAnimTree *RslTAnimTreeDestroy(RslTAnimTree *tree);
 #ifdef LCS_LIBRW
 void RslTAnimTreeInitFrames(RslTAnimTree *tree);
@@ -11,33 +12,59 @@ RslElement *RslElementCreate();
 RslElementGroup *RslElementGroupCreate();
 #endif
 
-enum { rslHIERARCHYSYNCLTM = 1, rslSUBTREESYNCLTM = 2 };	// RslNode::object.privateFlags; names after RenderWare (rwFRAMEPRIVATE...)
-enum { rslELEMENTRENDER = 4 };	// RslElement::object.flags
+enum {
+	rslHIERARCHYSYNCLTM = 1,
+	rslSUBTREESYNCLTM = 2
+}; // RslNode::object.privateFlags; names after RenderWare (rwFRAMEPRIVATE...)
+enum { rslELEMENTRENDER = 4 }; // RslElement::object.flags
 
-inline void RslObjectInit(RslObject *object, uint8 type) { object->type = type; object->privateFlags = 0; object->flags = 0; object->parent = nil; }
-inline void RslLinkListInitialize(RslLinkList *list) { list->link.next = list->link.prev = &list->link; }
-inline void RslLinkListAddLink(RslLinkList *list, RslLLLink *link)
+inline void
+RslObjectInit(RslObject *object, uint8 type)
+{
+	object->type = type;
+	object->privateFlags = 0;
+	object->flags = 0;
+	object->parent = nil;
+}
+inline void
+RslLinkListInitialize(RslLinkList *list)
+{
+	list->link.next = list->link.prev = &list->link;
+}
+inline void
+RslLinkListAddLink(RslLinkList *list, RslLLLink *link)
 {
 	link->next = list->link.next;
 	link->prev = &list->link;
 	list->link.next->prev = link;
 	list->link.next = link;
 }
-inline void RslLinkListRemoveLLLink(RslLLLink *link)
+inline void
+RslLinkListRemoveLLLink(RslLLLink *link)
 {
 	link->prev->next = link->next;
 	link->next->prev = link->prev;
 }
-struct RslMatrixRow { float x, y, z, w; } __attribute__((aligned(16)));	// name ours: copied as a quadword
-inline void RslMatrixCopy(RslMatrix *dst, const RslMatrix *src)
+struct RslMatrixRow {
+	float x, y, z, w;
+} __attribute__((aligned(16))); // name ours: copied as a quadword
+inline void
+RslMatrixCopy(RslMatrix *dst, const RslMatrix *src)
 {
-	((RslMatrixRow*)dst)[0] = ((const RslMatrixRow*)src)[0];
-	((RslMatrixRow*)dst)[1] = ((const RslMatrixRow*)src)[1];
-	((RslMatrixRow*)dst)[2] = ((const RslMatrixRow*)src)[2];
-	((RslMatrixRow*)dst)[3] = ((const RslMatrixRow*)src)[3];
+	((RslMatrixRow *)dst)[0] = ((const RslMatrixRow *)src)[0];
+	((RslMatrixRow *)dst)[1] = ((const RslMatrixRow *)src)[1];
+	((RslMatrixRow *)dst)[2] = ((const RslMatrixRow *)src)[2];
+	((RslMatrixRow *)dst)[3] = ((const RslMatrixRow *)src)[3];
 }
-inline void RslV3Scale(RslV3 *out, const RslV3 *in, float scale) { out->x = in->x * scale; out->y = in->y * scale; out->z = in->z * scale; }
-inline float RslV3Normalize(RslV3 *out, const RslV3 *in)	// as RwV3dNormalize: returns the length
+inline void
+RslV3Scale(RslV3 *out, const RslV3 *in, float scale)
+{
+	out->x = in->x * scale;
+	out->y = in->y * scale;
+	out->z = in->z * scale;
+}
+inline float
+RslV3Normalize(RslV3 *out, const RslV3 *in) // as RwV3dNormalize: returns the length
 {
 	float length = __builtin_sqrtf(in->x * in->x + in->y * in->y + in->z * in->z);
 	float recip = 1.0f / length;
@@ -46,7 +73,8 @@ inline float RslV3Normalize(RslV3 *out, const RslV3 *in)	// as RwV3dNormalize: r
 	out->z = in->z * recip;
 	return length;
 }
-inline void RslMatrixSetIdentity(RslMatrix *m)
+inline void
+RslMatrixSetIdentity(RslMatrix *m)
 {
 	m->right.x = m->up.y = m->at.z = 1.0f;
 	m->right.y = m->right.z = m->up.x = 0.0f;
@@ -55,7 +83,8 @@ inline void RslMatrixSetIdentity(RslMatrix *m)
 }
 
 RslMatrix *RslMatrixRotate(RslMatrix *matrix, const RslV3 *axis, float angle, RslOpCombineType op);
-RslMatrix *RslMatrixRotateOneMinusCosineSine(RslMatrix *matrix, const RslV3 *axis, float oneMinusCosine, float sine, RslOpCombineType op);
+RslMatrix *RslMatrixRotateOneMinusCosineSine(
+	RslMatrix *matrix, const RslV3 *axis, float oneMinusCosine, float sine, RslOpCombineType op);
 RslMatrix *RslMatrixScale(RslMatrix *matrix, const RslV3 *scale, RslOpCombineType op);
 RslNode *RslNodeRemoveChild(RslNode *child);
 void RslObjectHasNodeSetNode(void *object, RslNode *node);
@@ -83,16 +112,26 @@ RslElement *RslElementSetGeometry(RslElement *element, RslGeometry *geometry, ui
 bool RslElementDestroy(RslElement *element);
 
 #ifndef LCS_LIBRW
-struct RslTexList { RslObject object; RslLinkList textures; RslLLLink link; };	// size 0x18, as RwTexDictionary; the link of the list of all lists at 0x10
+struct RslTexList {
+	RslObject object;
+	RslLinkList textures;
+	RslLLLink link;
+}; // size 0x18, as RwTexDictionary; the link of the list of all lists at 0x10
 #endif
 
-struct RslMemory { uint8 *start; uint32 length; };	// as RwMemory
-enum { rslNASTREAM, rslSTREAMFILE, rslSTREAMFILENAME_UNUSED, rslSTREAMMEMORY };	// as in RenderWare
-struct RslStream {	// size 0x1C, as RwStream
-	int32 type, access;	// 0x00
+struct RslMemory {
+	uint8 *start;
+	uint32 length;
+}; // as RwMemory
+enum { rslNASTREAM, rslSTREAMFILE, rslSTREAMFILENAME_UNUSED, rslSTREAMMEMORY }; // as in RenderWare
+struct RslStream { // size 0x1C, as RwStream
+	int32 type, access; // 0x00
 	int32 unk_8;
-	union { void *file; uint32 position; };	// 0x0C
-	uint32 size;		// 0x10
-	uint8 *memory;		// 0x14
+	union {
+		void *file;
+		uint32 position;
+	}; // 0x0C
+	uint32 size;  // 0x10
+	uint8 *memory;  // 0x14
 	int32 unk_18;
 };

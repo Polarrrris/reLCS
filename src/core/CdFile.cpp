@@ -16,126 +16,136 @@ struct sceDirent {
 	uint32 mode, attr, size;
 	uint8 ctime[8], atime[8], mtime[8];
 	uint32 hisize, privateData[6];
-	char name[256];		// 0x40
+	char name[256];  // 0x40
 	void *privateName;
 };
 struct sDiscEntry {
 	const char *name;
-	int32 unk_4;		// never set
+	int32 unk_4;  // never set
 	uint32 sector, size;
 };
 struct sDiscFile {
-	const char *name;	// 0x00, nil: free
-	uint32 sector;		// 0x04
-	int32 size;		// 0x08
-	int32 position;		// 0x0C
-	int32 id;		// 0x10
+	const char *name; // 0x00, nil: free
+	uint32 sector;  // 0x04
+	int32 size;  // 0x08
+	int32 position;  // 0x0C
+	int32 id;  // 0x10
 };
 
 extern "C" {
-	int sceDopen(const char *name);
-	int sceDclose(int fd);
-	int sceDread(int fd, sceDirent *dirent);
-	int sceCdSearchFile(sceCdlFILE *file, const char *name);
-#if !defined(LCS_PC) || __GNUC__ >= 16	// otherwise string.h is there: cmake/game_names.h
-	char *strstr(const char *, const char *);
+int sceDopen(const char *name);
+int sceDclose(int fd);
+int sceDread(int fd, sceDirent *dirent);
+int sceCdSearchFile(sceCdlFILE *file, const char *name);
+#if !defined(LCS_PC) || __GNUC__ >= 16 // otherwise string.h is there: cmake/game_names.h
+char *strstr(const char *, const char *);
 #endif
-	char *strcat(char *, const char *);
-	void DelayThread(uint32);
+char *strcat(char *, const char *);
+void DelayThread(uint32);
 }
-void CdStreamUpdate();	// 0x1F4B58
-void ReadDiscDirectory(const char *directory);	// 0x2E5EB8
-void MakeDiscName(char *out, const char *name);	// 0x2E6048
+void CdStreamUpdate(); // 0x1F4B58
+void ReadDiscDirectory(const char *directory); // 0x2E5EB8
+void MakeDiscName(char *out, const char *name); // 0x2E6048
 
-int32 gDiscError = 0;		// 3d7bec
-int32 gDiscNamesUsed = 0;	// 3d7c00
-int32 gNumDiscEntries = 0;	// 3d7c04
-int32 gNumOpenFiles = 0;	// 3d7c1c
-int32 gLastFileId = -1;		// 3d7c20
-int32 gNumReads = 0;		// 3d7c2c
+int32 gDiscError = 0;  // 3d7bec
+int32 gDiscNamesUsed = 0; // 3d7c00
+int32 gNumDiscEntries = 0; // 3d7c04
+int32 gNumOpenFiles = 0; // 3d7c1c
+int32 gLastFileId = -1;  // 3d7c20
+int32 gNumReads = 0;  // 3d7c2c
 
-uint8 gUmdReadTail[16];		// 628a60
-char gDiscNames[DISC_NAMES_SIZE];	// 628a70
-sDiscEntry gDiscEntries[MAX_DISC_FILES];	// 62aa70
-sDiscFile gDiscFiles[MAX_OPEN_FILES];	// 62ca70
-int32 gLastReadSize;		// 3d9ac0
+uint8 gUmdReadTail[16];  // 628a60
+char gDiscNames[DISC_NAMES_SIZE]; // 628a70
+sDiscEntry gDiscEntries[MAX_DISC_FILES]; // 62aa70
+sDiscFile gDiscFiles[MAX_OPEN_FILES]; // 62ca70
+int32 gLastReadSize;  // 3d9ac0
 
-cUmdFile *UmdOpen(const char *name)
+cUmdFile *
+UmdOpen(const char *name)
 {
-	return (cUmdFile*)(intptr)CdFileOpen(name);
+	return (cUmdFile *)(intptr)CdFileOpen(name);
 }
 
-void UmdClose(cUmdFile *file)
+void
+UmdClose(cUmdFile *file)
 {
 	CdFileClose((intptr)file);
 }
 
-int32 UmdSeek(cUmdFile *file, int32 offset, int32 origin)
+int32
+UmdSeek(cUmdFile *file, int32 offset, int32 origin)
 {
 	return CdFileSeek((intptr)file, offset, origin);
 }
 
-int32 UmdLength(cUmdFile *file)
+int32
+UmdLength(cUmdFile *file)
 {
 	return CdFileGetSize((intptr)file);
 }
 
-int32 UmdRead(cUmdFile *file, void *buffer, uint32 size)
+int32
+UmdRead(cUmdFile *file, void *buffer, uint32 size)
 {
-	uint32 fullSize = (size + 15) & ~15;	// so much is written: keep what is behind the buffer
-	if(fullSize != size)
-		memcpy(gUmdReadTail, (uint8*)buffer + size, fullSize - size);
+	uint32 fullSize = (size + 15) & ~15; // so much is written: keep what is behind the buffer
+	if (fullSize != size)
+		memcpy(gUmdReadTail, (uint8 *)buffer + size, fullSize - size);
 	CdFileRead((intptr)file, buffer, size, nil, 5);
-	while(CdStreamGetStatus(5) != STREAM_NONE){
+	while (CdStreamGetStatus(5) != STREAM_NONE) {
 		CdStreamUpdate();
 		DelayThread(1000);
 	}
-	if(fullSize != size)
-		memcpy((uint8*)buffer + size, gUmdReadTail, fullSize - size);
+	if (fullSize != size)
+		memcpy((uint8 *)buffer + size, gUmdReadTail, fullSize - size);
 	return size;
 }
 
-void UmdCancel(cUmdRequest *)
+void
+UmdCancel(cUmdRequest *)
 {
 }
 
-int32 UmdWait(cUmdRequest *, int32 *result)
+int32
+UmdWait(cUmdRequest *, int32 *result)
 {
 	*result = gLastReadSize;
 	return 1;
 }
 
-void InitialiseDiscDirectory()	// 0x2E5E88
+void
+InitialiseDiscDirectory() // 0x2E5E88
 {
 	ReadDiscDirectory("cdrom0:");
 }
 
-bool IsDiscError()
+bool
+IsDiscError()
 {
 	return gDiscError != 0;
 }
 
-void ReadDiscDirectory(const char *directory)
+void
+ReadDiscDirectory(const char *directory)
 {
 	char name[256];
 	sceDirent dirent;
 	sceCdlFILE file;
 
 	int32 fd = sceDopen(directory);
-	if(fd < 0)
+	if (fd < 0)
 		return;
 	int32 more;
-	do{
+	do {
 		more = sceDread(fd, &dirent);
-		if(more == 0)
+		if (more == 0)
 			break;
 		int32 mode = dirent.mode & FIO_S_IFMT;
 		strcpy(name, directory);
 		strcat(name, "\\");
 		strcat(name, dirent.name);
-		if(mode == FIO_S_IFREG){
+		if (mode == FIO_S_IFREG) {
 			char *discName = &gDiscNames[gDiscNamesUsed];
-			strcpy(discName, name + 7);	// without "cdrom0:"
+			strcpy(discName, name + 7); // without "cdrom0:"
 			sceCdSearchFile(&file, discName);
 			gDiscEntries[gNumDiscEntries].name = discName;
 			gDiscEntries[gNumDiscEntries].sector = file.lsn;
@@ -143,69 +153,72 @@ void ReadDiscDirectory(const char *directory)
 			gDiscNamesUsed += strlen(discName) + 1;
 			gNumDiscEntries++;
 		}
-		if(mode == FIO_S_IFDIR && strcmp(dirent.name, ".") != 0 && strcmp(dirent.name, "..") != 0)
+		if (mode == FIO_S_IFDIR && strcmp(dirent.name, ".") != 0 && strcmp(dirent.name, "..") != 0)
 			ReadDiscDirectory(name);
-	}while(more != 0);
+	} while (more != 0);
 	sceDclose(fd);
 }
 
-void MakeDiscName(char *out, const char *name)
+void
+MakeDiscName(char *out, const char *name)
 {
 	const char *in = name;
 	char *end = out;
-	while(*in != '\0'){
+	while (*in != '\0') {
 		char c = *in++;
-		if(c == '/')
+		if (c == '/')
 			c = '\\';
-		else if(c >= 'a' && c <= 'z')
+		else if (c >= 'a' && c <= 'z')
 			c -= 'a' - 'A';
 		*out++ = c;
-		if(c != ' ')	// blanks at the end are left out
+		if (c != ' ') // blanks at the end are left out
 			end = out;
 	}
 	*end = '\0';
-	if(strstr(name, ";1") == nil)
+	if (strstr(name, ";1") == nil)
 		strcat(out, ";1");
 }
 
-int32 FindCdFile(const char *name, const char **entryName, uint32 *sector, uint32 *size)
+int32
+FindCdFile(const char *name, const char **entryName, uint32 *sector, uint32 *size)
 {
 	char discName[256];
 	int32 i = 0;
 
 	MakeDiscName(discName, name);
 	const char *search = strstr(discName, "cdrom0:") ? discName + 7 : discName;
-	for(; i < gNumDiscEntries; i++)
-		if(strcmp(gDiscEntries[i].name, search) == 0)
+	for (; i < gNumDiscEntries; i++)
+		if (strcmp(gDiscEntries[i].name, search) == 0)
 			break;
-	if(i == gNumDiscEntries)
+	if (i == gNumDiscEntries)
 		return 0;
-	if(entryName)
+	if (entryName)
 		*entryName = gDiscEntries[i].name;
-	if(sector)
+	if (sector)
 		*sector = gDiscEntries[i].sector;
-	if(size)
+	if (size)
 		*size = gDiscEntries[i].size;
 	return 1;
 }
 
-int32 CdFileOpen(const char *name)
+int32
+CdFileOpen(const char *name)
 {
 	char discName[256];
 	int32 i = 0;
 
 	MakeDiscName(discName, name);
-	for(; i < gNumDiscEntries; i++)
-		if(strcmp(gDiscEntries[i].name, discName + 7) == 0)	// the name must begin with "cdrom0:"
+	for (; i < gNumDiscEntries; i++)
+		if (strcmp(gDiscEntries[i].name, discName + 7) == 0) // the name must begin with "cdrom0:"
 			break;
-	if(i == gNumDiscEntries)
+	if (i == gNumDiscEntries)
 		return 0;
-	if(gLastFileId == -1)
+	if (gLastFileId == -1)
 		memset(gDiscFiles, 0, sizeof(gDiscFiles));
-	int32 file = 1;		// 0 stands for an error
-	while(file < MAX_OPEN_FILES && gDiscFiles[file].name != nil)
+	int32 file = 1;  // 0 stands for an error
+	while (file < MAX_OPEN_FILES && gDiscFiles[file].name != nil)
 		file++;
-	if(file == MAX_OPEN_FILES)
+	if (file == MAX_OPEN_FILES)
 		return 0;
 	gDiscFiles[file].name = gDiscEntries[i].name;
 	gDiscFiles[file].sector = gDiscEntries[i].sector;
@@ -216,35 +229,41 @@ int32 CdFileOpen(const char *name)
 	return file;
 }
 
-int32 CdFileClose(int32 file)
+int32
+CdFileClose(int32 file)
 {
 	gDiscFiles[file].name = nil;
 	gNumOpenFiles--;
 	return 0;
 }
 
-int32 CdFileSeek(int32 file, int32 offset, int32 origin)
+int32
+CdFileSeek(int32 file, int32 offset, int32 origin)
 {
-	if(origin == 2)
+	if (origin == 2)
 		offset = gDiscFiles[file].size - offset;
-	else if(origin == 1)
+	else if (origin == 1)
 		offset += gDiscFiles[file].position;
 	gDiscFiles[file].position = offset < 0 ? 0 : offset;
-	gDiscFiles[file].position = gDiscFiles[file].size < gDiscFiles[file].position ? gDiscFiles[file].size : gDiscFiles[file].position;
+	gDiscFiles[file].position =
+		gDiscFiles[file].size < gDiscFiles[file].position ? gDiscFiles[file].size : gDiscFiles[file].position;
 	return 0;
 }
 
-int32 CdFileGetSize(int32 file)
+int32
+CdFileGetSize(int32 file)
 {
 	return gDiscFiles[file].size;
 }
 
-int32 CdFileTell(int32 file)
+int32
+CdFileTell(int32 file)
 {
 	return gDiscFiles[file].position;
 }
 
-cUmdRequest *CdFileRead(int32 file, void *buffer, int32 size, void (*)(cUmdRequest*), int32 channel)
+cUmdRequest *
+CdFileRead(int32 file, void *buffer, int32 size, void (*)(cUmdRequest *), int32 channel)
 {
 	if (size & 31)
 		DebugPrintf("UmdStreamRead %s (%x) size %x fpos %x\n", gDiscFiles[file].name, gDiscFiles[file].size, size,
@@ -262,7 +281,8 @@ cUmdRequest *CdFileRead(int32 file, void *buffer, int32 size, void (*)(cUmdReque
 	return (cUmdRequest *)++gNumReads;
 }
 
-cUmdRequest *CdFileReadAsync(int32 file, void *buffer, int32 size, int32, void (*callback)(cUmdRequest*))
+cUmdRequest *
+CdFileReadAsync(int32 file, void *buffer, int32 size, int32, void (*callback)(cUmdRequest *))
 {
 	return CdFileRead(file, buffer, size, callback, 4);
 }

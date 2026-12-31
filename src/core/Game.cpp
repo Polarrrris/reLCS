@@ -73,26 +73,28 @@
 extern CTempColModels *gpTempColModels;
 
 void ResetLoadingScreenBar();
-void LoadingScreen(const char *text1, const char *text2, const char *splash, int32 unused);	// 1f5270, the tables call it CMenuManager::MessageScreen
+void LoadingScreen(const char *text1, const char *text2, const char *splash,
+	int32 unused); // 1f5270, the tables call it CMenuManager::MessageScreen
 RslTexture *LoadSplash(const char *name);
-bool DoRslStuffBeginFrame(int16 topRed, int16 topGreen, int16 topBlue, int16 bottomRed, int16 bottomGreen, int16 bottomBlue, int16 alpha);
+bool DoRslStuffBeginFrame(
+	int16 topRed, int16 topGreen, int16 topBlue, int16 bottomRed, int16 bottomGreen, int16 bottomBlue, int16 alpha);
 void DoRslStuffEndFrame(bool);
 void InitRadioStationPositionList();
-bool RestoreForStartLoad();		// 2f7840
-void DmaStartChain(void *chain, uint32 mode);	// 18a140, name ours
-void DmaWait();				// 18a120, name ours
-void DebugInitTextBuffer();		// 1f2ea8
-uint32 GetTimeInMicroseconds();	// 2b50d0, in Timer.cpp
-void unk_18B718(int32);			// empty
-void unk_2E2A58();			// empty
-void unk_1CAF28();			// empty
+bool RestoreForStartLoad();  // 2f7840
+void DmaStartChain(void *chain, uint32 mode); // 18a140, name ours
+void DmaWait();    // 18a120, name ours
+void DebugInitTextBuffer();  // 1f2ea8
+uint32 GetTimeInMicroseconds(); // 2b50d0, in Timer.cpp
+void unk_18B718(int32);   // empty
+void unk_2E2A58();   // empty
+void unk_1CAF28();   // empty
 
 extern bool b_FoundRecentSavedGameWantToLoad;
-extern int32 gbSplashOnScreen;		// 3d505c, name ours
-extern bool gbLoadCancelled;		// 3da198, name ours
+extern int32 gbSplashOnScreen;  // 3d505c, name ours
+extern bool gbLoadCancelled;  // 3da198, name ours
 extern int32 gUnk3D9200, gUnk3D9204;
-extern char gaDatFile[];		// 670a78, name ours
-extern uint8 gaGifStart[];		// 3865f0
+extern char gaDatFile[];  // 670a78, name ours
+extern uint8 gaGifStart[];  // 3865f0
 
 bool gGameInit = false;
 eLevelName CGame::currLevel;
@@ -103,8 +105,8 @@ void LightsCreate();
 void LoadResourceImage();
 RslCamera *CameraCreate(int32 width, int32 height, int32 depth);
 void CameraSize(RslCamera *camera, void *rect, float viewWindow, float aspectRatio);
-extern bool gbInitialisingLanguage;	// 3d5084, in Main.cpp
-GlobalScene Scene;	// 3d9920
+extern bool gbInitialisingLanguage; // 3d5084, in Main.cpp
+GlobalScene Scene; // 3d9920
 
 // 0x2FAC78
 bool
@@ -125,7 +127,7 @@ bool
 CGame::InitialiseRsl3DEngine()
 {
 	Scene.camera = CameraCreate(640, 448, true);
-	if(Scene.camera == nil)
+	if (Scene.camera == nil)
 		return false;
 	RslCameraSetFarClipPlane(Scene.camera, 2000.0f);
 	RslCameraSetNearClipPlane(Scene.camera, 0.9f);
@@ -136,7 +138,7 @@ CGame::InitialiseRsl3DEngine()
 	CTexListStore::Initialise();
 	gMainHeap.PushMemId(12);
 	CFont::Initialise();
-	if(!gbInitialisingLanguage)
+	if (!gbInitialisingLanguage)
 		CHud::Initialise();
 	gMainHeap.PopMemId();
 	return true;
@@ -202,7 +204,7 @@ CGame::Initialise(const char *datFile)
 	CTheCarGenerators::Init();
 	gMainHeap.PopMemId();
 
-	for(int32 i = 0; i < 1; i++)
+	for (int32 i = 0; i < 1; i++)
 		CWorld::Players[i].Clear();
 	CDraw::SetFOV(120.0f);
 	CDraw::ms_fLODDistance = 500.0f;
@@ -309,7 +311,7 @@ CGame::ReInitGameObjectVariables(bool restart)
 	CEventList::Initialise();
 	CWeapon::InitialiseWeapons();
 	CPopulation::Initialise();
-	for(int16 i = 0; i < 1; i++)
+	for (int16 i = 0; i < 1; i++)
 		CWorld::Players[i].Clear();
 	CWorld::PlayerInFocus = 0;
 	CAntennas::Init();
@@ -327,7 +329,7 @@ CGame::ReInitGameObjectVariables(bool restart)
 	CDarkel::Init();
 	CPickups::Init();
 	CPacManPickups::Init();
-	if(!restart)
+	if (!restart)
 		CGarages::Init();
 	CSpecialFX::Init();
 	CRopes::Init();
@@ -351,7 +353,7 @@ CGame::ShutDownForRestart()
 {
 	DMAudio.DestroyAllGameCreatedEntities();
 	CMovingThings::Shutdown();
-	for(int16 i = 0; i < 1; i++)
+	for (int16 i = 0; i < 1; i++)
 		CWorld::Players[i].Clear();
 	CGarages::SetAllDoorsBackToOriginalHeight();
 	CGarages::Shutdown();
@@ -460,36 +462,36 @@ CGame::InitialiseWhenRestarting()
 void
 CGame::Process()
 {
-	if(FrontEndMenuManager.m_bGameRestarted){
+	if (FrontEndMenuManager.m_bGameRestarted) {
 		CTheScripts::StartTestScript();
 		CTheScripts::Process();
 		TheCamera.Process();
 		CStreaming::LoadScene(TheCamera.GetPosition());
 		unk_2FBEE0();
-		if(!CStreaming::HasModelLoaded(0)){
+		if (!CStreaming::HasModelLoaded(0)) {
 			CStreaming::RequestSpecialModel(0, "player", STREAMFLAGS_DEPENDENCY | STREAMFLAGS_DONT_REMOVE);
 			CStreaming::LoadAllRequestedModels(false);
 		}
-		AudioManager.m_bIsPaused = FALSE;	// 433d19
+		AudioManager.m_bIsPaused = FALSE; // 433d19
 		TheCamera.Process();
 		CStreaming::LoadScene(TheCamera.GetPosition());
 		FrontEndMenuManager.m_bGameRestarted = false;
 	}
 
 	CPad::UpdatePads();
-	if(cVolatileRam::msInstance.m_lockWanted == true && !cVolatileRam::msInstance.m_locked)
+	if (cVolatileRam::msInstance.m_lockWanted == true && !cVolatileRam::msInstance.m_locked)
 		cVolatileRam::msInstance.Lock(false);
 	CCutsceneMgr::Update();
-	if(!CCutsceneMgr::IsCutsceneProcessing() && !CTimer::m_CodePause)
+	if (!CCutsceneMgr::IsCutsceneProcessing() && !CTimer::m_CodePause)
 		FrontEndMenuManager.Process();
-	if(!FrontEndMenuManager.m_bGameRestarted){
+	if (!FrontEndMenuManager.m_bGameRestarted) {
 		gpTheZones->Update();
-		GetTimeInMicroseconds();	// not used
+		GetTimeInMicroseconds(); // not used
 		CStreaming::Update();
-		GetTimeInMicroseconds();	// not used
+		GetTimeInMicroseconds(); // not used
 	}
 	CWindModifiers::Number = 0;
-	if(CTimer::m_UserPause || CTimer::m_CodePause)
+	if (CTimer::m_UserPause || CTimer::m_CodePause)
 		return;
 
 	CSprite2d::SetRecipNearClip();
@@ -499,12 +501,12 @@ CGame::Process()
 	CRecordDataForChase::SaveOrRetrieveDataForThisFrame();
 	CPad::DoCheats();
 	CClock::Update();
-	if(!FrontEndMenuManager.m_bGameRestarted)
+	if (!FrontEndMenuManager.m_bGameRestarted)
 		CWeather::Update();
 	gMainHeap.PushMemId(16);
 	CTheScripts::Process();
 	gMainHeap.PopMemId();
-	if(!FrontEndMenuManager.m_bGameRestarted){
+	if (!FrontEndMenuManager.m_bGameRestarted) {
 		CScriptPaths::Update();
 		CFerry::UpdateFerrys();
 		CTrain::UpdateTrains();
@@ -518,19 +520,19 @@ CGame::Process()
 	CEventList::Update();
 	CParticle::Update();
 	gFireManager.Update();
-	if(!FrontEndMenuManager.m_bGameRestarted){
-		GetTimeInMicroseconds();	// not used
+	if (!FrontEndMenuManager.m_bGameRestarted) {
+		GetTimeInMicroseconds(); // not used
 		CPopulation::Update(true);
-		uint32 time = CTimer::GetCyclesPerFrame() / CTimer::GetCyclesPerMillisecond();	// not used
+		uint32 time = CTimer::GetCyclesPerFrame() / CTimer::GetCyclesPerMillisecond(); // not used
 	}
 	CWeapon::UpdateWeapons();
-	if(!CCutsceneMgr::IsRunning())
+	if (!CCutsceneMgr::IsRunning())
 		CTheCarGenerators::Process();
 	CCranes::UpdateCranes();
 	CClouds::Update();
 	CMovingThings::Update();
 	CWaterCannons::Update();
-	if(!FrontEndMenuManager.m_bGameRestarted)
+	if (!FrontEndMenuManager.m_bGameRestarted)
 		CUserDisplay::Process();
 	gMainHeap.PushMemId(2);
 	CWorld::Process();
@@ -544,11 +546,11 @@ CGame::Process()
 	CRopes::Update();
 	pTimeCycle->Update();
 	CCullZones::Update();
-	if(!FrontEndMenuManager.m_bGameRestarted && !FrontEndMenuManager.m_bWantToRestart)
+	if (!FrontEndMenuManager.m_bGameRestarted && !FrontEndMenuManager.m_bWantToRestart)
 		TheCamera.Process();
 	CGameLogic::Update();
 	CBridge::Update();
-	if(!FrontEndMenuManager.m_bGameRestarted){
+	if (!FrontEndMenuManager.m_bGameRestarted) {
 		CCoronas::DoSunAndMoon();
 		CCoronas::Update();
 		CShadows::UpdateStaticShadows();
@@ -584,13 +586,13 @@ CGame::CanSeeWaterFromCurrArea()
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool CGame::bDemoMode = true;	// 0x3D842C
-bool CGame::nastyGame = true;	// 0x3D8434
-bool CGame::germanGame;	// 0x3D8438
-bool CGame::frenchGame;	// 0x3D843C
-bool CGame::noProstitutes;	// 0x3D8440
-bool CGame::playingIntro;	// 0x3D8444
-int32 gUnk3D9200;	// 0x3D9200
-int32 gUnk3D9204;	// 0x3D9204
-bool gbLoadCancelled;	// 0x3DA198
-char gaDatFile[544];	// 0x670A78
+bool CGame::bDemoMode = true; // 0x3D842C
+bool CGame::nastyGame = true; // 0x3D8434
+bool CGame::germanGame; // 0x3D8438
+bool CGame::frenchGame; // 0x3D843C
+bool CGame::noProstitutes; // 0x3D8440
+bool CGame::playingIntro; // 0x3D8444
+int32 gUnk3D9200; // 0x3D9200
+int32 gUnk3D9204; // 0x3D9204
+bool gbLoadCancelled; // 0x3DA198
+char gaDatFile[544]; // 0x670A78

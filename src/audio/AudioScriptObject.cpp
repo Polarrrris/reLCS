@@ -5,10 +5,19 @@
 
 cAudioScriptObject::cAudioScriptObject() { Reset(); }
 cAudioScriptObject::~cAudioScriptObject() { Reset(); }
-void *cAudioScriptObject::operator new(size_t) { return CPools::ms_pAudioScriptObjectPool->New(); }
-void cAudioScriptObject::operator delete(void *p) { CPools::ms_pAudioScriptObjectPool->Delete((cAudioScriptObject*)p); }
+void *
+cAudioScriptObject::operator new(size_t)
+{
+	return CPools::ms_pAudioScriptObjectPool->New();
+}
+void
+cAudioScriptObject::operator delete(void *p)
+{
+	CPools::ms_pAudioScriptObjectPool->Delete((cAudioScriptObject *)p);
+}
 
-void cAudioScriptObject::Reset()
+void
+cAudioScriptObject::Reset()
 {
 	AudioId = SCRIPT_SOUND_INVALID;
 	Posn.x = 0.0f;
@@ -17,10 +26,11 @@ void cAudioScriptObject::Reset()
 	AudioEntity = AEHANDLE_NONE;
 }
 
-void PlayOneShotScriptObject(uint8 id, const CVector &pos)
+void
+PlayOneShotScriptObject(uint8 id, const CVector &pos)
 {
 	cAudioScriptObject *audioScriptObject = new cAudioScriptObject();
-	if(audioScriptObject){
+	if (audioScriptObject) {
 		audioScriptObject->Posn = pos;
 		audioScriptObject->AudioId = id;
 		audioScriptObject->AudioEntity = AEHANDLE_NONE;

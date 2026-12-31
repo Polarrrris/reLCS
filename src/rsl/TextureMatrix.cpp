@@ -17,7 +17,8 @@ cTextureMatrix::cTextureMatrix()
 
 cTextureMatrix::~cTextureMatrix() {}
 
-void cTextureMatrix::Set(float scaleU, float offsetU, float scaleV, float offsetV)
+void
+cTextureMatrix::Set(float scaleU, float offsetU, float scaleV, float offsetV)
 {
 	m[0][0] = scaleU;
 	m[1][0] = 0.0f;

@@ -1,13 +1,14 @@
-// Two tables of 256 bytes that nobody reads (0x332FF8), called with the start of the display library. The indices look like
-// pairs of blend functions (source << 4 | destination, 4 = source alpha, 5 = inverse ...). Names ours
+// Two tables of 256 bytes that nobody reads (0x332FF8), called with the start of the display library. The indices look
+// like pairs of blend functions (source << 4 | destination, 4 = source alpha, 5 = inverse ...). Names ours
 #include "types.h"
 
-uint8 gBlendTableA[256];	// 0x670A98
-uint8 gBlendTableB[256];	// 0x670B98
+uint8 gBlendTableA[256]; // 0x670A98
+uint8 gBlendTableB[256]; // 0x670B98
 
-void InitCharTables()
+void
+InitCharTables()
 {
-	for(uint32 i = 0; i < 256; i++){
+	for (uint32 i = 0; i < 256; i++) {
 		gBlendTableA[i] = 0;
 		gBlendTableB[i] = 0;
 	}

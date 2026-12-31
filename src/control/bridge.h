@@ -2,8 +2,17 @@
 #pragma once
 #include "types.h"
 class CEntity;
-enum { STATE_BRIDGE_LOCKED, STATE_LIFT_PART_IS_UP, STATE_LIFT_PART_MOVING_DOWN, STATE_LIFT_PART_IS_DOWN, STATE_LIFT_PART_ABOUT_TO_MOVE_UP, STATE_LIFT_PART_MOVING_UP, STATE_BRIDGE_ALWAYS_UNLOCKED };
-class CBridge { public:
+enum {
+	STATE_BRIDGE_LOCKED,
+	STATE_LIFT_PART_IS_UP,
+	STATE_LIFT_PART_MOVING_DOWN,
+	STATE_LIFT_PART_IS_DOWN,
+	STATE_LIFT_PART_ABOUT_TO_MOVE_UP,
+	STATE_LIFT_PART_MOVING_UP,
+	STATE_BRIDGE_ALWAYS_UNLOCKED
+};
+class CBridge {
+public:
 	static CEntity *pLiftRoad, *pLiftPart, *pWeight;
 	static int32 State, OldState;
 	static float DefaultZLiftPart, DefaultZLiftRoad, DefaultZLiftWeight, OldLift;

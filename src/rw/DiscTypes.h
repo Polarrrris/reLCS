@@ -57,9 +57,9 @@ enum eDiscType {
 	DISC_sInstance,
 	DISC_sResourceData,
 	DISC_NUM_TYPES,
-	DISC_RAW = -1,	// no pointers in it: used where it lies in the chunk
-	DISC_POINTERS = -2,	// pointers, the caller says to what
-	DISC_MODEL = -3	// a class of model infos, the hash at the place of the virtual table says which
+	DISC_RAW = -1, // no pointers in it: used where it lies in the chunk
+	DISC_POINTERS = -2, // pointers, the caller says to what
+	DISC_MODEL = -3 // a class of model infos, the hash at the place of the virtual table says which
 };
 #define DISC_SIZES \
 	DISC_SIZE(sResourceImage, 0x180) \
@@ -117,4 +117,5 @@ enum eDiscType {
 	DISC_SIZE(sResource, 0x10) \
 	DISC_SIZE(sSector, 0x60) \
 	DISC_SIZE(sInstance, 0x58) \
-	DISC_SIZE(sResourceData, 0x10) \
+	DISC_SIZE(sResourceData, 0x10)
+\

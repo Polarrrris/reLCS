@@ -1,0 +1,39 @@
+# clang-format 23. Check: ./format.sh --check, apply: ./format.sh
+BasedOnStyle: LLVM
+Standard: c++03
+ColumnLimit: 120
+IndentWidth: 4
+TabWidth: 4
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+UseTab: ForContinuationAndIndentation
+AccessModifierOffset: -4
+SpaceBeforeParens: Custom
+SpaceAfterTemplateKeyword: false
+SpaceAfterCStyleCast: false
+BreakBeforeBraces: Custom
+BraceWrapping: { AfterFunction: true }
+BreakAfterReturnType: TopLevelDefinitions
+BreakTemplateDeclarations: Leave
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: BinPack
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AlignEscapedNewlines: DontAlign
+AlignTrailingComments: { Kind: Leave }
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Empty
+AllowShortEnumsOnASingleLine: true
+Cpp11BracedListStyle: false
+BreakStringLiterals: false
+FixNamespaceComments: false
+SortIncludes: Never
+SortUsingDeclarations: Never
+MaxEmptyLinesToKeep: 1
+KeepEmptyLines: { AtStartOfFile: false, AtStartOfBlock: false, AtEndOfFile: false }
+EmptyLineBeforeAccessModifier: Leave
+InsertNewlineAtEOF: true
+WhitespaceSensitiveMacros: [TIXML_ASSERT] # keeps the text of its condition

@@ -3,19 +3,19 @@
 extern "C" size_t strlen(const char *s);
 namespace base {
 
-uint32 CalcHashKey(const uint8 *data, uint32 length);	// 0x24DCD0, not in the tables
+uint32 CalcHashKey(const uint8 *data, uint32 length); // 0x24DCD0, not in the tables
 
 uint32
 CalcHashKey(const char *str)
 {
-	return CalcHashKey((const uint8*)str, strlen(str));
+	return CalcHashKey((const uint8 *)str, strlen(str));
 }
 
 uint32
 CalcHashKey(const uint8 *data, uint32 length)
 {
 	uint32 hash = 0;
-	while(length--){
+	while (length--) {
 		hash += *data++;
 		hash += hash << 10;
 		hash ^= hash >> 6;

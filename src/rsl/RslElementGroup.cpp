@@ -2,7 +2,7 @@
 #include "rsllib.h"
 #include "visibility.h"
 
-bool DefaultElementGroupVisibilityCB(RslElementGroup *group);	// 2d7a10, name ours
+bool DefaultElementGroupVisibilityCB(RslElementGroup *group); // 2d7a10, name ours
 
 RslElementGroup *
 RslElementGroupCreate()
@@ -17,7 +17,7 @@ RslElementGroupCreate()
 }
 
 static RslElement *
-DestroyElement(RslElement *element, void *data)	// 31e778, name ours
+DestroyElement(RslElement *element, void *data) // 31e778, name ours
 {
 	RslElementDestroy(element);
 	return element;
@@ -26,27 +26,31 @@ DestroyElement(RslElement *element, void *data)	// 31e778, name ours
 bool
 RslElementGroupDestroy(RslElementGroup *group)
 {
-	if(group->animBlend){
+	if (group->animBlend) {
 		RslAnimBlendElementGroupRemoveAllAssociations(group);
 		delete group->animBlend;
 	}
 	RslElementGroupForAllElements(group, DestroyElement, nil);
-	if(group->object.parent)
+	if (group->object.parent)
 		RslNodeDestroyTree(group->object.parent);
 	delete group;
 	return true;
 }
 
-inline RslElement *ElementFromLink(RslLLLink *link) { return (RslElement*)((uint8*)link - 0x1C); }	// name ours
+inline RslElement *
+ElementFromLink(RslLLLink *link)
+{
+	return (RslElement *)((uint8 *)link - 0x1C);
+} // name ours
 
 RslElementGroup *
 RslElementGroupForAllElements(RslElementGroup *group, RslElement *(*callback)(RslElement *, void *), void *data)
 {
 	RslLLLink *link = group->elements.link.next;
 	const RslLLLink *end = &group->elements.link;
-	while(link != end){
+	while (link != end) {
 		RslLLLink *next = link->next;
-		if(callback(ElementFromLink(link), data) == nil)
+		if (callback(ElementFromLink(link), data) == nil)
 			return group;
 		link = next;
 	}
@@ -57,9 +61,9 @@ void
 RslElementGroupRender(RslElementGroup *group)
 {
 	const RslLLLink *end = &group->elements.link;
-	for(RslLLLink *link = group->elements.link.next; link != end; link = link->next){
+	for (RslLLLink *link = group->elements.link.next; link != end; link = link->next) {
 		RslElement *element = ElementFromLink(link);
-		if(element->object.flags & rslELEMENTRENDER){
+		if (element->object.flags & rslELEMENTRENDER) {
 			RslNodeGetLTM(element->object.parent);
 			RslElementRender(element);
 		}
@@ -82,23 +86,26 @@ RslElementGroupRemoveElement(RslElementGroup *group, RslElement *element)
 	return group;
 }
 
-struct sDuplicateGroup { RslElementGroup *source, *group; bool ok; };	// name ours
+struct sDuplicateGroup {
+	RslElementGroup *source, *group;
+	bool ok;
+}; // name ours
 
 RslElement *
 ElementGroupElementDuplicateAndAttach(RslElement *source, void *data)
 {
-	sDuplicateGroup *duplicate = (sDuplicateGroup*)data;
+	sDuplicateGroup *duplicate = (sDuplicateGroup *)data;
 	RslElement *element = RslElementDuplicate(source);
 	//! MAYBE: one return at the end is needed for the match
 	RslElement *result;
-	if(element == nil){
+	if (element == nil) {
 		duplicate->ok = false;
 		result = nil;
-	}else if(source->object.parent == nil){
+	} else if (source->object.parent == nil) {
 		RslElementDestroy(element);
 		result = nil;
-	}else{
-		RslElementSetNode(element, source->object.parent->root);	// for the moment the node that was made from it
+	} else {
+		RslElementSetNode(element, source->object.parent->root); // for the moment the node that was made from it
 		RslElementGroupAddElement(duplicate->group, element);
 		result = source;
 	}
@@ -111,17 +118,17 @@ RslElementGroupDuplicate(RslElementGroup *source)
 	sDuplicateGroup duplicate;
 	duplicate.source = source;
 	duplicate.group = RslElementGroupCreate();
-	if(duplicate.group == nil)
+	if (duplicate.group == nil)
 		return nil;
 	duplicate.group->object.parent = Rsl_NodeDuplicateAndLinkDuplicates(duplicate.source->object.parent);
-	if(duplicate.group->object.parent == nil){
+	if (duplicate.group->object.parent == nil) {
 		RslElementGroupDestroy(duplicate.group);
 		return nil;
 	}
 	duplicate.ok = true;
 	RslElementGroupForAllElements(duplicate.source, ElementGroupElementDuplicateAndAttach, &duplicate);
 	Rsl_NodePurgeDuplicate(duplicate.source->object.parent);
-	if(!duplicate.ok){
+	if (!duplicate.ok) {
 		RslElementGroupDestroy(duplicate.group);
 		return nil;
 	}

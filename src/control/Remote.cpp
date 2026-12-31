@@ -28,16 +28,17 @@ CRemote::GivePlayerRemoteControlledCar(float x, float y, float z, float rot, uin
 	car->AutoPilot.m_nCruiseSpeed = car->AutoPilot.m_fMaxTrafficSpeed = 9.0f;
 	car->bEngineOn = true;
 	CWorld::Add(car);
-	if(FindPlayerVehicle())
+	if (FindPlayerVehicle())
 		FindPlayerVehicle()->SetStatus(STATUS_PLAYER_DISABLED);
 
 	CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle = car;
-	CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->RegisterReference((CEntity**)&CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle);
+	CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->RegisterReference(
+		(CEntity **)&CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle);
 	int32 appearance = CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->GetVehicleAppearance();
-	if(appearance == VEHICLE_APPEARANCE_PLANE || appearance == VEHICLE_APPEARANCE_HELI){
+	if (appearance == VEHICLE_APPEARANCE_PLANE || appearance == VEHICLE_APPEARANCE_HELI) {
 		TheCamera.TakeControl(car, CCam::MODE_CAM_ON_A_STRING, INTERPOLATION, CAMCONTROL_SCRIPT);
 		TheCamera.SetZoomValueCamStringScript(0);
-	}else
+	} else
 		TheCamera.TakeControl(car, CCam::MODE_BEHINDCAR, INTERPOLATION, CAMCONTROL_SCRIPT);
 	return car;
 }
@@ -45,14 +46,16 @@ CRemote::GivePlayerRemoteControlledCar(float x, float y, float z, float rot, uin
 void
 CRemote::TakeRemoteControlledCarFromPlayer(bool blowUp)
 {
-	if(PC_ONLY(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle &&) CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->VehicleCreatedBy == MISSION_VEHICLE){	// (it may be gone already)
-		if(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->GetStatus() == STATUS_WRECKED){}else
+	if (PC_ONLY(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle &&) CWorld::Players[CWorld::PlayerInFocus]
+			.m_pRemoteVehicle->VehicleCreatedBy == MISSION_VEHICLE) { // (it may be gone already)
+		if (CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->GetStatus() == STATUS_WRECKED) {
+		} else
 			CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->SetStatus(STATUS_ABANDONED);
 		CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->VehicleCreatedBy = RANDOM_VEHICLE;
 		CCarCtrl::NumMissionCars--;
 		CCarCtrl::NumRandomCars++;
 	}
-	PC_ONLY(if(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle))
+	PC_ONLY(if (CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle))
 	CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle->bIsLocked = false;
 	CWorld::Players[CWorld::PlayerInFocus].m_nTimeLostRemoteCar = CTimer::GetTimeInMilliseconds();
 	CWorld::Players[CWorld::PlayerInFocus].m_bInRemoteMode = true;

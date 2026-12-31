@@ -12,14 +12,20 @@
 
 extern int32 gbLighting;
 
-void ClearDepthBuffer(int32 contexts, uint32 mask, bool zwrite);	// 263fd8, name ours: sets the frame buffer (inverted mask) and depth buffer registers of the contexts
-void DrawFullScreenAlpha(uint32 colour);	// 2640e8, name ours: draws a rectangle over the screen
-void SoftenPicture();	// draws in white if 3d7498 is set
+void ClearDepthBuffer(int32 contexts, uint32 mask,
+	bool zwrite); // 263fd8, name ours: sets the frame buffer (inverted mask) and depth buffer registers of the contexts
+void DrawFullScreenAlpha(uint32 colour); // 2640e8, name ours: draws a rectangle over the screen
+void SoftenPicture(); // draws in white if 3d7498 is set
 
-namespace base { template<> void cSingleton<CMattRenderer>::CreateInstance(); }
+namespace base {
+template<> void cSingleton<CMattRenderer>::CreateInstance();
+}
 
-
-void MattRenderScene() { CMattRenderer::Instance()->Render(); }
+void
+MattRenderScene()
+{
+	CMattRenderer::Instance()->Render();
+}
 
 CMattRenderer::CMattRenderer() : m_numFrames(0) {}
 
@@ -28,12 +34,15 @@ CMattRenderer::Reset()
 {
 	m_numFrames = 0;
 	m_others.clear();
-	for(_STL::list<CEntity*>::iterator it = m_entities.begin(); it != m_entities.end(); ++it)
+	for (_STL::list<CEntity *>::iterator it = m_entities.begin(); it != m_entities.end(); ++it)
 		(*it)->bImBeingRendered = false;
 	m_entities.clear();
 }
 
-void CMattRenderer::ResetRenderStates() {}
+void
+CMattRenderer::ResetRenderStates()
+{
+}
 
 void
 CMattRenderer::RenderWater()
@@ -49,10 +58,10 @@ CMattRenderer::RenderWater()
 	DrawFullScreenAlpha(0xFF000000);
 	SetGSRegister(GS_TEST_1, 0x50003);
 	CVehiclePool *pool = CPools::ms_pVehiclePool;
-	for(int32 i = 0; i < pool->GetSize(); i++){
+	for (int32 i = 0; i < pool->GetSize(); i++) {
 		CVehicle *veh = pool->GetSlot(i);
-		if(veh && veh->m_vehType == VEHICLE_TYPE_BOAT)
-			((CBoat*)veh)->RenderWaterOutPolys();
+		if (veh && veh->m_vehType == VEHICLE_TYPE_BOAT)
+			((CBoat *)veh)->RenderWaterOutPolys();
 	}
 	ClearDepthBuffer(3, 0xFFFFFF, false);
 	SetGSRegister(GS_TEST_1, 0x5C003);
@@ -61,7 +70,8 @@ CMattRenderer::RenderWater()
 	ClearDepthBuffer(3, 0xFFFFFFFF, false);
 	SetGSRegister(GS_TEST_1, 0x58003);
 	SetGSRegister(GS_TEST_2, 0x58003);
-	bool lighting = true;	//! MAYBE: only for the register of the constant; the original has it ready before RenderTransparentWater
+	bool lighting =
+		true; //! MAYBE: only for the register of the constant; the original has it ready before RenderTransparentWater
 	FlushState();
 	gbLighting = lighting;
 }
@@ -92,9 +102,11 @@ CMattRenderer::Render()
 }
 
 namespace base {
-template<> CMattRenderer *cSingleton<CMattRenderer>::mspInstance = nil;	// behind its first use; perhaps a template of the header in the original
+template<> CMattRenderer *cSingleton<CMattRenderer>::mspInstance =
+	nil; // behind its first use; perhaps a template of the header in the original
 
-template<> void cSingleton<CMattRenderer>::CreateInstance()
+template<> void
+cSingleton<CMattRenderer>::CreateInstance()
 {
 	mspInstance = new CMattRenderer;
 	cResidentList::Instance()->Add(mspInstance);

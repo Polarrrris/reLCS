@@ -10,7 +10,7 @@ void
 CMatrix::Scale(float scale)
 {
 	float *m = &f[0][0];
-	for(int i = 0; i < 12; i += 4){
+	for (int i = 0; i < 12; i += 4) {
 		m[i] *= scale;
 		m[i + 1] *= scale;
 		m[i + 2] *= scale;
@@ -21,7 +21,7 @@ void
 CMatrix::Scale(float sx, float sy, float sz)
 {
 	float *m = &f[0][0];
-	for(int i = 0; i < 12; i += 4){
+	for (int i = 0; i < 12; i += 4) {
 		m[i] *= sx;
 		m[i + 1] *= sy;
 		m[i + 2] *= sz;
@@ -45,10 +45,8 @@ CMatrix::Translate(float x, float y, float z)
 bool
 CMatrix::operator==(const CMatrix &rhs) const
 {
-	if(rx != rhs.rx || ry != rhs.ry || rz != rhs.rz ||
-	   fx != rhs.fx || fy != rhs.fy || fz != rhs.fz ||
-	   ux != rhs.ux || uy != rhs.uy || uz != rhs.uz ||
-	   px != rhs.px || py != rhs.py || pz != rhs.pz)
+	if (rx != rhs.rx || ry != rhs.ry || rz != rhs.rz || fx != rhs.fx || fy != rhs.fy || fz != rhs.fz || ux != rhs.ux ||
+		uy != rhs.uy || uz != rhs.uz || px != rhs.px || py != rhs.py || pz != rhs.pz)
 		return false;
 	return true;
 }
@@ -56,8 +54,8 @@ CMatrix::operator==(const CMatrix &rhs) const
 CMatrix &
 CMatrix::operator=(const CMatrix &rhs)
 {
-	*(RslMatrix*)this = *(const RslMatrix*)&rhs;
-	if(m_attachment)
+	*(RslMatrix *)this = *(const RslMatrix *)&rhs;
+	if (m_attachment)
 		UpdateRW();
 	return *this;
 }
@@ -483,7 +481,7 @@ operator*(const CMatrix &m1, const CMatrix &m2)
 void
 CMatrix::UpdateRW()
 {
-	if(m_attachment){
+	if (m_attachment) {
 		m_attachment->right.x = rx;
 		m_attachment->right.y = ry;
 		m_attachment->right.z = rz;

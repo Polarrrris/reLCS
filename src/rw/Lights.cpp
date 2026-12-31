@@ -10,21 +10,21 @@
 #include "mblur.h"
 #include "animblend.h"
 
-RslLight *pAmbient = nil;	// 3d0b3c
-RslLight *pDirect = nil;	// 3d0b40
-int32 NumExtraDirLightsInWorld = 0;	// 3d0b44
-float gAmbientScale = 1.0f;	// 3d0b48, name ours; nothing changes it
-RslLight *pExtraDirectionals[NUMEXTRADIRECTIONALS] = { nil };	// 38e1f0
-RslRGBAReal FullLight = { 1.0f, 1.0f, 1.0f, 1.0f };	// 38e200
+RslLight *pAmbient = nil; // 3d0b3c
+RslLight *pDirect = nil; // 3d0b40
+int32 NumExtraDirLightsInWorld = 0; // 3d0b44
+float gAmbientScale = 1.0f; // 3d0b48, name ours; nothing changes it
+RslLight *pExtraDirectionals[NUMEXTRADIRECTIONALS] = { nil }; // 38e1f0
+RslRGBAReal FullLight = { 1.0f, 1.0f, 1.0f, 1.0f }; // 38e200
 
-RslRGBAReal AmbientLightColourForFrame;	// 40a170
-RslRGBAReal AmbientLightColourForFrame_PedsCarsAndObjects;	// 40a180
-RslRGBAReal DirectionalLightColourForFrame;	// 40a190
-RslRGBAReal AmbientLightColour;	// 40a1a0
-RslRGBAReal DirectionalLightColour;	// 40a1b0
-int32 LightStrengths[NUMEXTRADIRECTIONALS];	// 40a1c0
+RslRGBAReal AmbientLightColourForFrame; // 40a170
+RslRGBAReal AmbientLightColourForFrame_PedsCarsAndObjects; // 40a180
+RslRGBAReal DirectionalLightColourForFrame; // 40a190
+RslRGBAReal AmbientLightColour; // 40a1a0
+RslRGBAReal DirectionalLightColour; // 40a1b0
+int32 LightStrengths[NUMEXTRADIRECTIONALS]; // 40a1c0
 
-extern uint32 gWorldDiffuse;	// 3d9730
+extern uint32 gWorldDiffuse; // 3d9730
 
 // The colour of the world (cWorldStream::Render)
 void
@@ -42,33 +42,40 @@ SetLightsWithTimeOfDayColour()
 	RslMatrix mat;
 	CVector vec1, vec2;
 
-	if(pAmbient){
-		if(CMBlur::BlurOn){
+	if (pAmbient) {
+		if (CMBlur::BlurOn) {
 			AmbientLightColourForFrame.red = pTimeCycle->m_fCurrentAmbientRed_Bl * CCoronas::LightsMult;
 			AmbientLightColourForFrame.green = pTimeCycle->m_fCurrentAmbientGreen_Bl * CCoronas::LightsMult;
 			AmbientLightColourForFrame.blue = pTimeCycle->m_fCurrentAmbientBlue_Bl * CCoronas::LightsMult;
-		}else{
+		} else {
 			AmbientLightColourForFrame.red = pTimeCycle->m_fCurrentAmbientRed * CCoronas::LightsMult;
 			AmbientLightColourForFrame.green = pTimeCycle->m_fCurrentAmbientGreen * CCoronas::LightsMult;
 			AmbientLightColourForFrame.blue = pTimeCycle->m_fCurrentAmbientBlue * CCoronas::LightsMult;
 		}
-		if(CMBlur::BlurOn){
-			AmbientLightColourForFrame_PedsCarsAndObjects.red = pTimeCycle->m_fCurrentAmbientRed_Obj_Bl * CCoronas::LightsMult;
-			AmbientLightColourForFrame_PedsCarsAndObjects.green = pTimeCycle->m_fCurrentAmbientGreen_Obj_Bl * CCoronas::LightsMult;
-			AmbientLightColourForFrame_PedsCarsAndObjects.blue = pTimeCycle->m_fCurrentAmbientBlue_Obj_Bl * CCoronas::LightsMult;
-		}else{
-			AmbientLightColourForFrame_PedsCarsAndObjects.red = pTimeCycle->m_fCurrentAmbientRed_Obj * CCoronas::LightsMult;
-			AmbientLightColourForFrame_PedsCarsAndObjects.green = pTimeCycle->m_fCurrentAmbientGreen_Obj * CCoronas::LightsMult;
-			AmbientLightColourForFrame_PedsCarsAndObjects.blue = pTimeCycle->m_fCurrentAmbientBlue_Obj * CCoronas::LightsMult;
+		if (CMBlur::BlurOn) {
+			AmbientLightColourForFrame_PedsCarsAndObjects.red =
+				pTimeCycle->m_fCurrentAmbientRed_Obj_Bl * CCoronas::LightsMult;
+			AmbientLightColourForFrame_PedsCarsAndObjects.green =
+				pTimeCycle->m_fCurrentAmbientGreen_Obj_Bl * CCoronas::LightsMult;
+			AmbientLightColourForFrame_PedsCarsAndObjects.blue =
+				pTimeCycle->m_fCurrentAmbientBlue_Obj_Bl * CCoronas::LightsMult;
+		} else {
+			AmbientLightColourForFrame_PedsCarsAndObjects.red =
+				pTimeCycle->m_fCurrentAmbientRed_Obj * CCoronas::LightsMult;
+			AmbientLightColourForFrame_PedsCarsAndObjects.green =
+				pTimeCycle->m_fCurrentAmbientGreen_Obj * CCoronas::LightsMult;
+			AmbientLightColourForFrame_PedsCarsAndObjects.blue =
+				pTimeCycle->m_fCurrentAmbientBlue_Obj * CCoronas::LightsMult;
 		}
-		if(CWeather::LightningFlash && !CCullZones::CamNoRain()){
+		if (CWeather::LightningFlash && !CCullZones::CamNoRain()) {
 			AmbientLightColourForFrame.red = AmbientLightColourForFrame.green = AmbientLightColourForFrame.blue = 1.0f;
-			AmbientLightColourForFrame_PedsCarsAndObjects.red = AmbientLightColourForFrame_PedsCarsAndObjects.green = AmbientLightColourForFrame_PedsCarsAndObjects.blue = 1.0f;
+			AmbientLightColourForFrame_PedsCarsAndObjects.red = AmbientLightColourForFrame_PedsCarsAndObjects.green =
+				AmbientLightColourForFrame_PedsCarsAndObjects.blue = 1.0f;
 		}
 		UpdateAmbientColour(AmbientLightColourForFrame);
 		RslLightSetColour(pAmbient, &AmbientLightColourForFrame);
 	}
-	if(pDirect){
+	if (pDirect) {
 		DirectionalLightColourForFrame.red = pTimeCycle->m_fCurrentDirectionalRed * CCoronas::LightsMult;
 		DirectionalLightColourForFrame.green = pTimeCycle->m_fCurrentDirectionalGreen * CCoronas::LightsMult;
 		DirectionalLightColourForFrame.blue = pTimeCycle->m_fCurrentDirectionalBlue * CCoronas::LightsMult;
@@ -91,16 +98,19 @@ SetLightsWithTimeOfDayColour()
 		RslNodeTransform(RslLightGetNode(pDirect), &mat, rslCOMBINEREPLACE);
 	}
 
-	if(CMenuManager::m_PrefsBrightness > 256){
+	if (CMenuManager::m_PrefsBrightness > 256) {
 		float f1 = 2.0f * (CMenuManager::m_PrefsBrightness / 256.0f - 1.0f) * 0.6f + 1.0f;
 		float f2 = 3.0f * (CMenuManager::m_PrefsBrightness / 256.0f - 1.0f) * 0.6f + 1.0f;
 
 		AmbientLightColourForFrame.red = Min(1.0f, AmbientLightColourForFrame.red * f2);
 		AmbientLightColourForFrame.green = Min(1.0f, AmbientLightColourForFrame.green * f2);
 		AmbientLightColourForFrame.blue = Min(1.0f, AmbientLightColourForFrame.blue * f2);
-		AmbientLightColourForFrame_PedsCarsAndObjects.red = Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.red * f1);
-		AmbientLightColourForFrame_PedsCarsAndObjects.green = Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.green * f1);
-		AmbientLightColourForFrame_PedsCarsAndObjects.blue = Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.blue * f1);
+		AmbientLightColourForFrame_PedsCarsAndObjects.red =
+			Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.red * f1);
+		AmbientLightColourForFrame_PedsCarsAndObjects.green =
+			Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.green * f1);
+		AmbientLightColourForFrame_PedsCarsAndObjects.blue =
+			Min(1.0f, AmbientLightColourForFrame_PedsCarsAndObjects.blue * f1);
 		//! @bug takes the ambient colour, as in Vice City
 		DirectionalLightColourForFrame.red = Min(1.0f, AmbientLightColourForFrame.red * f1);
 		DirectionalLightColourForFrame.green = Min(1.0f, AmbientLightColourForFrame.green * f1);
@@ -135,7 +145,7 @@ LightsCreate()
 	axis.z = 0.0f;
 	RslNodeRotate(node, &axis, 160.0f, rslCOMBINEPRECONCAT);
 
-	for(int16 i = 0; i < NUMEXTRADIRECTIONALS; i++){
+	for (int16 i = 0; i < NUMEXTRADIRECTIONALS; i++) {
 		pExtraDirectionals[i] = RslLightCreate(rslLIGHTDIRECTIONAL);
 		RslLightSetFlags(pExtraDirectionals[i], 0);
 		color.red = 1.0f;
@@ -163,17 +173,17 @@ AddAnExtraDirectionalLight(const CVector &dir, float red, float green, float blu
 {
 	int32 strength = Max(Max(red, green), blue);
 	int32 n = -1;
-	if(NumExtraDirLightsInWorld < NUMEXTRADIRECTIONALS)
+	if (NumExtraDirLightsInWorld < NUMEXTRADIRECTIONALS)
 		n = NumExtraDirLightsInWorld;
-	else{
+	else {
 		int32 weakest = strength;
-		for(int32 i = 0; i < NUMEXTRADIRECTIONALS; i++)
-			if(LightStrengths[i] < weakest){
+		for (int32 i = 0; i < NUMEXTRADIRECTIONALS; i++)
+			if (LightStrengths[i] < weakest) {
 				weakest = LightStrengths[i];
 				n = i;
 			}
 	}
-	if(n < 0)
+	if (n < 0)
 		return;
 
 	RslRGBAReal color;
@@ -196,7 +206,7 @@ AddAnExtraDirectionalLight(const CVector &dir, float red, float green, float blu
 void
 RemoveExtraDirectionalLights()
 {
-	for(int32 i = 0; i < NumExtraDirLightsInWorld; i++)
+	for (int32 i = 0; i < NumExtraDirLightsInWorld; i++)
 		RslLightSetFlags(pExtraDirectionals[i], 0);
 	NumExtraDirLightsInWorld = 0;
 }
@@ -220,9 +230,12 @@ SetBrightMarkerColours(float f)
 	AmbientLightColour.red = 0.6f;
 	AmbientLightColour.green = 0.6f;
 	AmbientLightColour.blue = 0.6f;
-	DirectionalLightColour.red = DirectionalLightColourForFrame.red + (1.0f - DirectionalLightColourForFrame.red) * 0.4f;
-	DirectionalLightColour.green = DirectionalLightColourForFrame.green + (1.0f - DirectionalLightColourForFrame.green) * 0.4f;
-	DirectionalLightColour.blue = DirectionalLightColourForFrame.blue + (1.0f - DirectionalLightColourForFrame.blue) * 0.4f;
+	DirectionalLightColour.red =
+		DirectionalLightColourForFrame.red + (1.0f - DirectionalLightColourForFrame.red) * 0.4f;
+	DirectionalLightColour.green =
+		DirectionalLightColourForFrame.green + (1.0f - DirectionalLightColourForFrame.green) * 0.4f;
+	DirectionalLightColour.blue =
+		DirectionalLightColourForFrame.blue + (1.0f - DirectionalLightColourForFrame.blue) * 0.4f;
 	RslLightSetColour(pAmbient, &AmbientLightColour);
 	RslLightSetColour(pDirect, &DirectionalLightColour);
 }
@@ -235,11 +248,23 @@ ReSetAmbientAndDirectionalColours()
 	RslLightSetColour(pDirect, &DirectionalLightColourForFrame);
 }
 
-void DeActivateDirectional() { RslLightSetFlags(pDirect, 0); }
+void
+DeActivateDirectional()
+{
+	RslLightSetFlags(pDirect, 0);
+}
 
-void ActivateDirectional() { RslLightSetFlags(pDirect, rslLIGHTLIGHTELEMENTS); }
+void
+ActivateDirectional()
+{
+	RslLightSetFlags(pDirect, rslLIGHTLIGHTELEMENTS);
+}
 
-void SetFullAmbient() { RslLightSetColour(pAmbient, &FullLight); }
+void
+SetFullAmbient()
+{
+	RslLightSetColour(pAmbient, &FullLight);
+}
 
 void
 SetAmbientColours()
@@ -248,21 +273,25 @@ SetAmbientColours()
 	UpdateAmbientColour(AmbientLightColourForFrame);
 }
 
-void SetAmbientColoursForPedsCarsAndObjects() { RslLightSetColour(pAmbient, &AmbientLightColourForFrame_PedsCarsAndObjects); }
+void
+SetAmbientColoursForPedsCarsAndObjects()
+{
+	RslLightSetColour(pAmbient, &AmbientLightColourForFrame_PedsCarsAndObjects);
+}
 
 void
 AndysTurnOffTheLights()
 {
 	cLightState *lights = GetDisplayState()->lights;
 	lights->SetAmbient(0, 0, 0);
-	for(int32 i = 0; i != 4; i++)
+	for (int32 i = 0; i != 4; i++)
 		lights->SetColour(i, 0, 0, 0);
 }
 
 void
 ApplyAmbientLight(const RslLight *light, bool)
 {
-	if(light == nil)
+	if (light == nil)
 		return;
 	const RslRGBAReal *color = RslLightGetColour(light);
 	uint32 b = (uint32)(color->blue * 255.0f);
@@ -296,12 +325,12 @@ ApplyDirectionalLight(const RslLight *light, uint8 index, bool)
 	RslV3 *ltmAt = &ltm->at;
 	uint32 r, g, b;
 	ColourToBytes(color, r, g, b);
-	RslV3 dir;	// bug: not used
-	if(pTimeCycle->m_ExtraColourInter > 0.0f){
+	RslV3 dir; // bug: not used
+	if (pTimeCycle->m_ExtraColourInter > 0.0f) {
 		dir.x = -CWeather::ExtraColourLightDir.x;
 		dir.y = -CWeather::ExtraColourLightDir.y;
 		dir.z = -CWeather::ExtraColourLightDir.z;
-	}else{
+	} else {
 		dir.x = ltmAt->x;
 		dir.y = ltmAt->y;
 		dir.z = ltmAt->z;
@@ -320,21 +349,21 @@ void
 PSPLightsForElement(RslElement *element, bool unk)
 {
 	uint32 flags = RslGeometryGetLightFlags(RslElementGetGeometry(element));
-	if(flags & 2){
-		if(RslLightGetFlags(pDirect) & rslLIGHTLIGHTELEMENTS){
+	if (flags & 2) {
+		if (RslLightGetFlags(pDirect) & rslLIGHTLIGHTELEMENTS) {
 			ApplyAmbientLight(pAmbient, unk);
 			ApplyDirectionalLight(pDirect, 0, unk);
-			for(int32 i = 0; i < NumExtraDirLightsInWorld; i++)
+			for (int32 i = 0; i < NumExtraDirLightsInWorld; i++)
 				ApplyDirectionalLight(pExtraDirectionals[i], i + 1, unk);
-		}else
+		} else
 			ApplyAmbientLight(pAmbient, unk);
-	}else if(flags & 8){
+	} else if (flags & 8) {
 		RslRGBAReal white = { 1.0f, 1.0f, 1.0f, 1.0f };
 		RslLightSetColour(pAmbient, &white);
 		ApplyAmbientLight(pAmbient, unk);
-	}else
+	} else
 		AndysTurnOffTheLights();
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-uint32 gWorldDiffuse;	// 0x3D9730
+uint32 gWorldDiffuse; // 0x3D9730

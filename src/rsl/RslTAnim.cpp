@@ -7,28 +7,28 @@ RslTAnimTreeCreate(int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTr
 {
 	int32 i;
 
-	if((uint32)maxKeyFrameSize < sizeof(RslTAnimInterpFrame))
+	if ((uint32)maxKeyFrameSize < sizeof(RslTAnimInterpFrame))
 		maxKeyFrameSize = sizeof(RslTAnimInterpFrame);
-	RslTAnimTree *tree = (RslTAnimTree*)new uint8[sizeof(RslTAnimTree) + maxKeyFrameSize*numNodes];
+	RslTAnimTree *tree = (RslTAnimTree *)new uint8[sizeof(RslTAnimTree) + maxKeyFrameSize * numNodes];
 	memset(tree, 0, sizeof(RslTAnimTree));
 	tree->keyFrameSize = sizeof(RslTAnimInterpFrame);
 	tree->maxKeyFrameSize = maxKeyFrameSize;
 	tree->flags = flags;
 	tree->numNodes = numNodes;
 	tree->parentNode = nil;
-	if((flags & 2) == 0)	// 2: rpHANIMHIERARCHYNOMATRICES
-		tree->matrixArray = (RslMatrix*)new uint8[numNodes*sizeof(RslMatrix)];
+	if ((flags & 2) == 0) // 2: rpHANIMHIERARCHYNOMATRICES
+		tree->matrixArray = (RslMatrix *)new uint8[numNodes * sizeof(RslMatrix)];
 	else
 		tree->matrixArray = nil;
-	tree->nodeInfo = (RslTAnimNodeInfo*)new uint8[numNodes*sizeof(RslTAnimNodeInfo)];
-	for(i = 0; i < numNodes; i++){
+	tree->nodeInfo = (RslTAnimNodeInfo *)new uint8[numNodes * sizeof(RslTAnimNodeInfo)];
+	for (i = 0; i < numNodes; i++) {
 		tree->nodeInfo[i].node = nil;
-		if(nodeIDs)
+		if (nodeIDs)
 			tree->nodeInfo[i].nodeID = nodeIDs[i];
 		tree->nodeInfo[i].nodeIndex = i;
-		if(nodeFlags)
+		if (nodeFlags)
 			tree->nodeInfo[i].flags = nodeFlags[i];
-		RslTAnimInterpFrame *frame = (RslTAnimInterpFrame*)((uint8*)(tree+1) + i*tree->keyFrameSize);
+		RslTAnimInterpFrame *frame = (RslTAnimInterpFrame *)((uint8 *)(tree + 1) + i * tree->keyFrameSize);
 		RslQuat *q = &frame->q;
 		q->imag.x = 0.0f;
 		q->imag.y = 0.0f;
@@ -43,20 +43,21 @@ RslTAnimTreeCreate(int32 numNodes, uint32 *nodeFlags, int32 *nodeIDs, RslTAnimTr
 RslTAnimAnimation *
 RslTAnimAnimationCreate(int32 typeID, int32 numFrames, int32 flags, float duration)
 {
-	RslTAnimAnimation *anim = (RslTAnimAnimation*)new uint8[numFrames*sizeof(RslTAnimInterpFrame) + sizeof(RslTAnimAnimation)];
+	RslTAnimAnimation *anim =
+		(RslTAnimAnimation *)new uint8[numFrames * sizeof(RslTAnimInterpFrame) + sizeof(RslTAnimAnimation)];
 	anim->numFrames = numFrames;
 	anim->duration = duration;
 	anim->flags = flags;
-	anim->frames = (RslTAnimInterpFrame*)(anim+1);
+	anim->frames = (RslTAnimInterpFrame *)(anim + 1);
 	return anim;
 }
 
 RslTAnimTree *
 RslTAnimTreeDestroy(RslTAnimTree *tree)
 {
-	delete[] (uint8*)tree->matrixArray;
-	delete[] (uint8*)tree->nodeInfo;
-	delete[] (uint8*)tree;
+	delete[] (uint8 *)tree->matrixArray;
+	delete[] (uint8 *)tree->nodeInfo;
+	delete[] (uint8 *)tree;
 	return nil;
 }
 
@@ -70,10 +71,10 @@ int32
 RslTAnimIDGetIndex(RslTAnimTree *tree, int32 id)
 {
 	RslTAnimNodeInfo *info;
-	for(info = tree->nodeInfo; info != tree->nodeInfo + tree->numNodes; info++)
-		if(info->nodeID == id)
+	for (info = tree->nodeInfo; info != tree->nodeInfo + tree->numNodes; info++)
+		if (info->nodeID == id)
 			return info - tree->nodeInfo;
-	return 0;	// not -1 as in RenderWare
+	return 0; // not -1 as in RenderWare
 }
 
 static inline void
@@ -96,42 +97,40 @@ RslTAnimTreeUpdateMatrices(RslTAnimTree *tree)
 	RslMatrix *matrix;
 	RslMatrix m;
 
-	if(tree->parentNode && RslObjectGetParent(tree->parentNode)){
+	if (tree->parentNode && RslObjectGetParent(tree->parentNode)) {
 		RslNode *node = RslObjectGetParent(tree->parentNode);
-		if(!RslNodeDirty(node)){
+		if (!RslNodeDirty(node)) {
 			root = *RslNodeGetLTM(node);
-		}else{
+		} else {
 			root = *RslNodeGetMatrix(node);
-			for(node = RslObjectGetParent(node); node; node = RslObjectGetParent(node)){
+			for (node = RslObjectGetParent(node); node; node = RslObjectGetParent(node)) {
 				m = root;
 				RslMatrixMultiply(&root, &m, RslNodeGetMatrix(node));
 			}
 		}
-	}else{
+	} else {
 		RslMatrixSetIdentity(&root);
 	}
 
 	sp = &stack[1];
-	frame = (RslTAnimInterpFrame*)(tree+1);
+	frame = (RslTAnimInterpFrame *)(tree + 1);
 	info = tree->nodeInfo;
 	matrix = tree->matrixArray;
-	for(i = 0; i < tree->numNodes; i++){
+	for (i = 0; i < tree->numNodes; i++) {
 		RslTAnimFrameToMatrix(frame, &m);
 		RslMatrixMultiply(matrix, &m, parent);
 		RslNode *node = info->node;
-		if(node){
+		if (node) {
 			RslMatrixCopy(&node->modelling, &m);
 			RslMatrixCopy(&node->ltm, matrix);
 			node->object.privateFlags &= ~2;
 		}
-		switch(info->flags & 3){
-		case 0:
-			parent = matrix;
-			break;
-		case 1:	// pop
+		switch (info->flags & 3) {
+		case 0: parent = matrix; break;
+		case 1: // pop
 			parent = *--sp;
 			break;
-		case 2:	// push
+		case 2: // push
 			*sp++ = parent;
 			parent = matrix;
 			break;
@@ -159,6 +158,6 @@ RslTAnimTreeSetCurrentAnim(RslTAnimTree *tree, RslTAnimAnimation *anim)
 RslTAnimAnimation *
 RslTAnimAnimationDestroy(RslTAnimAnimation *anim)
 {
-	delete[] (uint8*)anim;
+	delete[] (uint8 *)anim;
 	return nil;
 }

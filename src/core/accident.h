@@ -2,7 +2,8 @@
 #pragma once
 #include "ped.h"
 enum { NUM_ACCIDENTS = 20 };
-class CAccident { public:
+class CAccident {
+public:
 	CPed *m_pVictim;
 	uint32 m_nMedicsAttending;
 	uint32 m_nMedicsPerformingCPR;

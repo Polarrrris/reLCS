@@ -1,5 +1,6 @@
-// CAnimManager (0x1F72D0-0x1F8760) and the table of animation groups. Shape after animation/AnimManager.cpp of reVC, code and data from LCS.
-// The tables were generated from the executable (0x398980-0x399A68 and the small data at 0x3D7ED0).
+// CAnimManager (0x1F72D0-0x1F8760) and the table of animation groups. Shape after animation/AnimManager.cpp of reVC,
+// code and data from LCS. The tables were generated from the executable (0x398980-0x399A68 and the small data at
+// 0x3D7ED0).
 #include "animblend.h"
 #include "modelinfo.h"
 #include "general.h"
@@ -314,8 +315,10 @@ static AnimAssocDesc aManDescs[] = {
 	{ ANIM_STD_TRAIN_GETOUT, ASSOC_DELETEFADEDOUT | ASSOC_FADEOUTWHENDONE },
 	{ ANIM_STD_CRAWLOUT_LHS, ASSOC_FADEOUTWHENDONE | ASSOC_PARTIAL },
 	{ ANIM_STD_CRAWLOUT_RHS, ASSOC_FADEOUTWHENDONE | ASSOC_PARTIAL },
-	{ ANIM_STD_ROLLOUT_LHS, ASSOC_DELETEFADEDOUT | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION | ASSOC_HAS_X_TRANSLATION | ASSOC_FRONTAL },
-	{ ANIM_STD_ROLLOUT_RHS, ASSOC_DELETEFADEDOUT | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION | ASSOC_HAS_X_TRANSLATION | ASSOC_FRONTAL },
+	{ ANIM_STD_ROLLOUT_LHS,
+		ASSOC_DELETEFADEDOUT | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION | ASSOC_HAS_X_TRANSLATION | ASSOC_FRONTAL },
+	{ ANIM_STD_ROLLOUT_RHS,
+		ASSOC_DELETEFADEDOUT | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION | ASSOC_HAS_X_TRANSLATION | ASSOC_FRONTAL },
 	{ ANIM_STD_GET_UP, ASSOC_FADEOUTWHENDONE | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION },
 	{ ANIM_STD_GET_UP_LEFT, ASSOC_FADEOUTWHENDONE | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION },
 	{ ANIM_STD_GET_UP_RIGHT, ASSOC_FADEOUTWHENDONE | ASSOC_PARTIAL | ASSOC_HAS_TRANSLATION },
@@ -1175,100 +1178,101 @@ static const char *aVic7Names[] = {
 	"VIC7_prod_with_foot",
 };
 
-AnimAssocDefinition CAnimManager::ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS] = {	// 0x399A68
-	{ "man", "ped", 1, 169, aManNames, aManDescs },	// ASSOCGRP_STD
-	{ "van", "van", 1, 8, aVanNames, aVanDescs },	// ASSOCGRP_VAN
-	{ "coach", "coach", 1, 5, aCoachNames, aCoachDescs },	// ASSOCGRP_COACH
-	{ "bikes", "bikes", 1, 18, aBikesNames, aBikesDescs },	// ASSOCGRP_BIKE_STANDARD
-	{ "bikev", "bikev", 1, 18, aBikevNames, aBikesDescs },	// ASSOCGRP_BIKE_VESPA
-	{ "bikeh", "bikeh", 1, 18, aBikehNames, aBikesDescs },	// ASSOCGRP_BIKE_HARLEY
-	{ "biked", "biked", 1, 18, aBikedNames, aBikesDescs },	// ASSOCGRP_BIKE_DIRT
-	{ "unarmed", "ped", 1, 3, aUnarmedNames, aUnarmedDescs },	// ASSOCGRP_UNARMED
-	{ "screwdrv", "ped", 1, 5, aScrewdrvNames, aUnarmedDescs },	// ASSOCGRP_SCREWDRIVER
-	{ "knife", "knife", 1, 5, aKnifeNames, aUnarmedDescs },	// ASSOCGRP_KNIFE
-	{ "baseball", "baseball", 1, 5, aBaseballNames, aBaseballDescs },	// ASSOCGRP_BASEBALLBAT
-	{ "golfclub", "baseball", 1, 5, aGolfclubNames, aBaseballDescs },	// ASSOCGRP_GOLFCLUB
-	{ "chainsaw", "chainsaw", 1, 3, aChainsawNames, aUnarmedDescs },	// ASSOCGRP_CHAINSAW
-	{ "python", "python", 1, 4, aPythonNames, aPythonDescs },	// ASSOCGRP_PYTHON
-	{ "colt45", "colt45", 1, 5, aColt45Names, aPythonDescs },	// ASSOCGRP_COLT
-	{ "shotgun", "shotgun", 1, 2, aShotgunNames, aPythonDescs },	// ASSOCGRP_SHOTGUN
-	{ "buddy", "buddy", 1, 3, aBuddyNames, aPythonDescs },	// ASSOCGRP_BUDDY
-	{ "tec", "tec", 1, 4, aTecNames, aPythonDescs },	// ASSOCGRP_TEC
-	{ "uzi", "uzi", 1, 4, aUziNames, aPythonDescs },	// ASSOCGRP_UZI
-	{ "rifle", "rifle", 1, 4, aRifleNames, aPythonDescs },	// ASSOCGRP_RIFLE
-	{ "m60", "m60", 1, 3, aM60Names, aPythonDescs },	// ASSOCGRP_M60
-	{ "sniper", "sniper", 1, 3, aSniperNames, aPythonDescs },	// ASSOCGRP_SNIPER
-	{ "grenade", "grenade", 1, 3, aGrenadeNames, aPythonDescs },	// ASSOCGRP_THROW
-	{ "flame", "flame", 1, 1, aFlameNames, aPythonDescs },	// ASSOCGRP_FLAMETHROWER
-	{ "rocketla", "rocketla", 1, 3, aRocketlaNames, aPythonDescs },	// ASSOCGRP_ROCKETLAUNCHER
-	{ "medic", "medic", 1, 1, aMedicNames, aMedicDescs },	// ASSOCGRP_MEDIC
-	{ "sunbathe", "sunbathe", 1, 1, aSunbatheNames, aSunbatheDescs },	// ASSOCGRP_SUNBATHE
-	{ "playidles", "playidles", 1, 4, aPlayidlesNames, aPlayidlesDescs },	// ASSOCGRP_PLAYER_IDLE
-	{ "riot", "riot", 1, 7, aRiotNames, aRiotDescs },	// ASSOCGRP_RIOT
-	{ "strip", "strip", 1, 7, aStripNames, aStripDescs },	// ASSOCGRP_STRIP
-	{ "lance", "lance", 1, 1, aLanceNames, aSunbatheDescs },	// ASSOCGRP_LANCE
-	{ "player", "ped", 1, 5, aPlayerNames, aManDescs },	// ASSOCGRP_PLAYER
-	{ "playerrocket", "ped", 1, 5, aPlayerrocketNames, aManDescs },	// ASSOCGRP_PLAYERROCKET
-	{ "player1armed", "ped", 1, 5, aPlayer1ArmedNames, aManDescs },	// ASSOCGRP_PLAYER1ARMED
-	{ "player2armed", "ped", 1, 5, aPlayer2ArmedNames, aManDescs },	// ASSOCGRP_PLAYER2ARMED
-	{ "playerBBBat", "ped", 1, 5, aPlayer1ArmedNames, aManDescs },	// ASSOCGRP_PLAYERBBBAT
-	{ "aicsaw2", "ped", 1, 5, aAicsaw2Names, aManDescs },	// ASSOCGRP_AICHAINSAW
-	{ "playercsaw", "ped", 1, 5, aPlayercsawNames, aManDescs },	// ASSOCGRP_PLAYERCHAINSAW
-	{ "shuffle", "ped", 1, 4, aShuffleNames, aManDescs },	// ASSOCGRP_SHUFFLE
-	{ "oldman", "ped", 1, 4, aOldmanNames, aManDescs },	// ASSOCGRP_OLD
-	{ "gang1", "ped", 1, 4, aGang1Names, aManDescs },	// ASSOCGRP_GANG1
-	{ "gang2", "ped", 1, 4, aGang2Names, aManDescs },	// ASSOCGRP_GANG2
-	{ "fatman", "ped", 1, 4, aFatmanNames, aManDescs },	// ASSOCGRP_FAT
-	{ "oldfatman", "ped", 1, 4, aOldfatmanNames, aManDescs },	// ASSOCGRP_OLDFAT
-	{ "jogger", "ped", 1, 4, aJoggerNames, aManDescs },	// ASSOCGRP_JOGGER
-	{ "woman", "ped", 1, 4, aWomanNames, aManDescs },	// ASSOCGRP_WOMAN
-	{ "shopping", "ped", 1, 4, aShoppingNames, aManDescs },	// ASSOCGRP_WOMANSHOP
-	{ "busywoman", "ped", 1, 4, aBusywomanNames, aManDescs },	// ASSOCGRP_BUSYWOMAN
-	{ "sexywoman", "ped", 1, 4, aSexywomanNames, aManDescs },	// ASSOCGRP_SEXYWOMAN
-	{ "fatwoman", "ped", 1, 4, aFatwomanNames, aManDescs },	// ASSOCGRP_FATWOMAN
-	{ "oldwoman", "ped", 1, 4, aOldwomanNames, aManDescs },	// ASSOCGRP_OLDWOMAN
-	{ "jogwoman", "ped", 1, 4, aJogwomanNames, aManDescs },	// ASSOCGRP_JOGWOMAN
-	{ "panicchunky", "ped", 1, 4, aPanicchunkyNames, aManDescs },	// ASSOCGRP_PANICCHUNKY
-	{ "skate", "skate", 1, 4, aSkateNames, aManDescs },	// ASSOCGRP_SKATE
-	{ "playerback", "ped", 1, 5, aPlayerbackNames, aManDescs },	// ASSOCGRP_PLAYERBACK
-	{ "playerleft", "ped", 1, 5, aPlayerleftNames, aPlayerleftDescs },	// ASSOCGRP_PLAYERLEFT
-	{ "playerright", "ped", 1, 5, aPlayerrightNames, aPlayerleftDescs },	// ASSOCGRP_PLAYERRIGHT
-	{ "rocketback", "ped", 1, 5, aRocketbackNames, aManDescs },	// ASSOCGRP_ROCKETBACK
-	{ "rocketleft", "ped", 1, 5, aRocketleftNames, aPlayerleftDescs },	// ASSOCGRP_ROCKETLEFT
-	{ "rocketright", "ped", 1, 5, aRocketrightNames, aPlayerleftDescs },	// ASSOCGRP_ROCKETRIGHT
-	{ "MPNote", "MPNote", 1, 2, aMpnoteNames, aMpnoteDescs },	// ASSOCGRP_MPNOTE
-	{ "CS_MISC", "CS_MISC", 1, 8, aCs_MiscNames, aCs_MiscDescs },	// 61
-	{ "DONH2", "DONH2", 1, 1, aDonh2Names, aDonh2Descs },	// 62
-	{ "DONH3", "DONH3", 1, 1, aDonh3Names, aDonh3Descs },	// 63
-	{ "JDT2", "JDT2", 1, 2, aJdt2Names, aJdt2Descs },	// 64
-	{ "JDT4", "JDT4", 1, 1, aJdt4Names, aJdt4Descs },	// 65
-	{ "JDT5", "JDT5", 1, 2, aJdt5Names, aJdt5Descs },	// 66
-	{ "JDT6", "JDT6", 1, 2, aJdt6Names, aJdt6Descs },	// 67
-	{ "MAR1", "MAR1", 1, 1, aMar1Names, aMar1Descs },	// 68
-	{ "MAR2", "MAR2", 1, 4, aMar2Names, aMar2Descs },	// 69
-	{ "MAR3", "MAR3", 1, 3, aMar3Names, aMar3Descs },	// 70
-	{ "SAL1", "SAL1", 1, 1, aSal1Names, aSal1Descs },	// 71
-	{ "SAL2", "SAL2", 1, 2, aSal2Names, aSal2Descs },	// 72
-	{ "SAL3", "SAL3", 1, 3, aSal3Names, aSal3Descs },	// 73
-	{ "SAL4", "SAL4", 1, 2, aSal4Names, aSal4Descs },	// 74
-	{ "SAL6", "SAL6", 1, 2, aSal6Names, aSal6Descs },	// 75
-	{ "SAL7", "SAL7", 1, 1, aSal7Names, aSal7Descs },	// 76
-	{ "VIC2", "VIC2", 1, 1, aVic2Names, aVic2Descs },	// 77
-	{ "VIC3", "VIC3", 1, 2, aVic3Names, aVic3Descs },	// 78
-	{ "VIC4", "VIC4", 1, 3, aVic4Names, aVic4Descs },	// 79
-	{ "VIC6", "VIC6", 1, 1, aVic6Names, aVic6Descs },	// 80
-	{ "TOURIST", "TOURIST", 1, 3, aTouristNames, aTouristDescs },	// 81
-	{ "MAC2", "MAC2", 1, 1, aMac2Names, aMac2Descs },	// 82
-	{ "VIC7", "VIC7", 1, 1, aVic7Names, aVic7Descs },	// 83
+AnimAssocDefinition CAnimManager::ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS] = {
+	// 0x399A68
+	{ "man", "ped", 1, 169, aManNames, aManDescs }, // ASSOCGRP_STD
+	{ "van", "van", 1, 8, aVanNames, aVanDescs }, // ASSOCGRP_VAN
+	{ "coach", "coach", 1, 5, aCoachNames, aCoachDescs }, // ASSOCGRP_COACH
+	{ "bikes", "bikes", 1, 18, aBikesNames, aBikesDescs }, // ASSOCGRP_BIKE_STANDARD
+	{ "bikev", "bikev", 1, 18, aBikevNames, aBikesDescs }, // ASSOCGRP_BIKE_VESPA
+	{ "bikeh", "bikeh", 1, 18, aBikehNames, aBikesDescs }, // ASSOCGRP_BIKE_HARLEY
+	{ "biked", "biked", 1, 18, aBikedNames, aBikesDescs }, // ASSOCGRP_BIKE_DIRT
+	{ "unarmed", "ped", 1, 3, aUnarmedNames, aUnarmedDescs }, // ASSOCGRP_UNARMED
+	{ "screwdrv", "ped", 1, 5, aScrewdrvNames, aUnarmedDescs }, // ASSOCGRP_SCREWDRIVER
+	{ "knife", "knife", 1, 5, aKnifeNames, aUnarmedDescs }, // ASSOCGRP_KNIFE
+	{ "baseball", "baseball", 1, 5, aBaseballNames, aBaseballDescs }, // ASSOCGRP_BASEBALLBAT
+	{ "golfclub", "baseball", 1, 5, aGolfclubNames, aBaseballDescs }, // ASSOCGRP_GOLFCLUB
+	{ "chainsaw", "chainsaw", 1, 3, aChainsawNames, aUnarmedDescs }, // ASSOCGRP_CHAINSAW
+	{ "python", "python", 1, 4, aPythonNames, aPythonDescs }, // ASSOCGRP_PYTHON
+	{ "colt45", "colt45", 1, 5, aColt45Names, aPythonDescs }, // ASSOCGRP_COLT
+	{ "shotgun", "shotgun", 1, 2, aShotgunNames, aPythonDescs }, // ASSOCGRP_SHOTGUN
+	{ "buddy", "buddy", 1, 3, aBuddyNames, aPythonDescs }, // ASSOCGRP_BUDDY
+	{ "tec", "tec", 1, 4, aTecNames, aPythonDescs }, // ASSOCGRP_TEC
+	{ "uzi", "uzi", 1, 4, aUziNames, aPythonDescs }, // ASSOCGRP_UZI
+	{ "rifle", "rifle", 1, 4, aRifleNames, aPythonDescs }, // ASSOCGRP_RIFLE
+	{ "m60", "m60", 1, 3, aM60Names, aPythonDescs }, // ASSOCGRP_M60
+	{ "sniper", "sniper", 1, 3, aSniperNames, aPythonDescs }, // ASSOCGRP_SNIPER
+	{ "grenade", "grenade", 1, 3, aGrenadeNames, aPythonDescs }, // ASSOCGRP_THROW
+	{ "flame", "flame", 1, 1, aFlameNames, aPythonDescs }, // ASSOCGRP_FLAMETHROWER
+	{ "rocketla", "rocketla", 1, 3, aRocketlaNames, aPythonDescs }, // ASSOCGRP_ROCKETLAUNCHER
+	{ "medic", "medic", 1, 1, aMedicNames, aMedicDescs }, // ASSOCGRP_MEDIC
+	{ "sunbathe", "sunbathe", 1, 1, aSunbatheNames, aSunbatheDescs }, // ASSOCGRP_SUNBATHE
+	{ "playidles", "playidles", 1, 4, aPlayidlesNames, aPlayidlesDescs }, // ASSOCGRP_PLAYER_IDLE
+	{ "riot", "riot", 1, 7, aRiotNames, aRiotDescs }, // ASSOCGRP_RIOT
+	{ "strip", "strip", 1, 7, aStripNames, aStripDescs }, // ASSOCGRP_STRIP
+	{ "lance", "lance", 1, 1, aLanceNames, aSunbatheDescs }, // ASSOCGRP_LANCE
+	{ "player", "ped", 1, 5, aPlayerNames, aManDescs }, // ASSOCGRP_PLAYER
+	{ "playerrocket", "ped", 1, 5, aPlayerrocketNames, aManDescs }, // ASSOCGRP_PLAYERROCKET
+	{ "player1armed", "ped", 1, 5, aPlayer1ArmedNames, aManDescs }, // ASSOCGRP_PLAYER1ARMED
+	{ "player2armed", "ped", 1, 5, aPlayer2ArmedNames, aManDescs }, // ASSOCGRP_PLAYER2ARMED
+	{ "playerBBBat", "ped", 1, 5, aPlayer1ArmedNames, aManDescs }, // ASSOCGRP_PLAYERBBBAT
+	{ "aicsaw2", "ped", 1, 5, aAicsaw2Names, aManDescs }, // ASSOCGRP_AICHAINSAW
+	{ "playercsaw", "ped", 1, 5, aPlayercsawNames, aManDescs }, // ASSOCGRP_PLAYERCHAINSAW
+	{ "shuffle", "ped", 1, 4, aShuffleNames, aManDescs }, // ASSOCGRP_SHUFFLE
+	{ "oldman", "ped", 1, 4, aOldmanNames, aManDescs }, // ASSOCGRP_OLD
+	{ "gang1", "ped", 1, 4, aGang1Names, aManDescs }, // ASSOCGRP_GANG1
+	{ "gang2", "ped", 1, 4, aGang2Names, aManDescs }, // ASSOCGRP_GANG2
+	{ "fatman", "ped", 1, 4, aFatmanNames, aManDescs }, // ASSOCGRP_FAT
+	{ "oldfatman", "ped", 1, 4, aOldfatmanNames, aManDescs }, // ASSOCGRP_OLDFAT
+	{ "jogger", "ped", 1, 4, aJoggerNames, aManDescs }, // ASSOCGRP_JOGGER
+	{ "woman", "ped", 1, 4, aWomanNames, aManDescs }, // ASSOCGRP_WOMAN
+	{ "shopping", "ped", 1, 4, aShoppingNames, aManDescs }, // ASSOCGRP_WOMANSHOP
+	{ "busywoman", "ped", 1, 4, aBusywomanNames, aManDescs }, // ASSOCGRP_BUSYWOMAN
+	{ "sexywoman", "ped", 1, 4, aSexywomanNames, aManDescs }, // ASSOCGRP_SEXYWOMAN
+	{ "fatwoman", "ped", 1, 4, aFatwomanNames, aManDescs }, // ASSOCGRP_FATWOMAN
+	{ "oldwoman", "ped", 1, 4, aOldwomanNames, aManDescs }, // ASSOCGRP_OLDWOMAN
+	{ "jogwoman", "ped", 1, 4, aJogwomanNames, aManDescs }, // ASSOCGRP_JOGWOMAN
+	{ "panicchunky", "ped", 1, 4, aPanicchunkyNames, aManDescs }, // ASSOCGRP_PANICCHUNKY
+	{ "skate", "skate", 1, 4, aSkateNames, aManDescs }, // ASSOCGRP_SKATE
+	{ "playerback", "ped", 1, 5, aPlayerbackNames, aManDescs }, // ASSOCGRP_PLAYERBACK
+	{ "playerleft", "ped", 1, 5, aPlayerleftNames, aPlayerleftDescs }, // ASSOCGRP_PLAYERLEFT
+	{ "playerright", "ped", 1, 5, aPlayerrightNames, aPlayerleftDescs }, // ASSOCGRP_PLAYERRIGHT
+	{ "rocketback", "ped", 1, 5, aRocketbackNames, aManDescs }, // ASSOCGRP_ROCKETBACK
+	{ "rocketleft", "ped", 1, 5, aRocketleftNames, aPlayerleftDescs }, // ASSOCGRP_ROCKETLEFT
+	{ "rocketright", "ped", 1, 5, aRocketrightNames, aPlayerleftDescs }, // ASSOCGRP_ROCKETRIGHT
+	{ "MPNote", "MPNote", 1, 2, aMpnoteNames, aMpnoteDescs }, // ASSOCGRP_MPNOTE
+	{ "CS_MISC", "CS_MISC", 1, 8, aCs_MiscNames, aCs_MiscDescs }, // 61
+	{ "DONH2", "DONH2", 1, 1, aDonh2Names, aDonh2Descs }, // 62
+	{ "DONH3", "DONH3", 1, 1, aDonh3Names, aDonh3Descs }, // 63
+	{ "JDT2", "JDT2", 1, 2, aJdt2Names, aJdt2Descs }, // 64
+	{ "JDT4", "JDT4", 1, 1, aJdt4Names, aJdt4Descs }, // 65
+	{ "JDT5", "JDT5", 1, 2, aJdt5Names, aJdt5Descs }, // 66
+	{ "JDT6", "JDT6", 1, 2, aJdt6Names, aJdt6Descs }, // 67
+	{ "MAR1", "MAR1", 1, 1, aMar1Names, aMar1Descs }, // 68
+	{ "MAR2", "MAR2", 1, 4, aMar2Names, aMar2Descs }, // 69
+	{ "MAR3", "MAR3", 1, 3, aMar3Names, aMar3Descs }, // 70
+	{ "SAL1", "SAL1", 1, 1, aSal1Names, aSal1Descs }, // 71
+	{ "SAL2", "SAL2", 1, 2, aSal2Names, aSal2Descs }, // 72
+	{ "SAL3", "SAL3", 1, 3, aSal3Names, aSal3Descs }, // 73
+	{ "SAL4", "SAL4", 1, 2, aSal4Names, aSal4Descs }, // 74
+	{ "SAL6", "SAL6", 1, 2, aSal6Names, aSal6Descs }, // 75
+	{ "SAL7", "SAL7", 1, 1, aSal7Names, aSal7Descs }, // 76
+	{ "VIC2", "VIC2", 1, 1, aVic2Names, aVic2Descs }, // 77
+	{ "VIC3", "VIC3", 1, 2, aVic3Names, aVic3Descs }, // 78
+	{ "VIC4", "VIC4", 1, 3, aVic4Names, aVic4Descs }, // 79
+	{ "VIC6", "VIC6", 1, 1, aVic6Names, aVic6Descs }, // 80
+	{ "TOURIST", "TOURIST", 1, 3, aTouristNames, aTouristDescs }, // 81
+	{ "MAC2", "MAC2", 1, 1, aMac2Names, aMac2Descs }, // 82
+	{ "VIC7", "VIC7", 1, 1, aVic7Names, aVic7Descs }, // 83
 };
 
-CAnimBlock*
+CAnimBlock *
 CAnimManager::GetAnimationBlock(const char *name)
 {
 	int32 i;
 
-	for(i = 0; i < mspInst->numAnimBlocks; i++)
-		if(strcasecmp(mspInst->animBlocks[i].name, name) == 0)
+	for (i = 0; i < mspInst->numAnimBlocks; i++)
+		if (strcasecmp(mspInst->animBlocks[i].name, name) == 0)
 			return &mspInst->animBlocks[i];
 	return nil;
 }
@@ -1277,69 +1281,70 @@ int32
 CAnimManager::GetAnimationBlockIndex(const char *name)
 {
 	CAnimBlock *block = GetAnimationBlock(name);
-	if(block == nil)
+	if (block == nil)
 		return -1;
 	return block - mspInst->animBlocks;
 }
 
-CAnimBlendTree*
+CAnimBlendTree *
 CAnimManager::GetAnimation(const char *name, CAnimBlock *block)
 {
 	int32 i;
 	CAnimBlendTree *tree = &mspInst->trees[block->firstIndex];
 
-	for(i = 0; i < block->numAnims; i++){
-		if(strcasecmp(tree->name, name) == 0)
+	for (i = 0; i < block->numAnims; i++) {
+		if (strcasecmp(tree->name, name) == 0)
 			return tree;
 		tree++;
 	}
 	return nil;
 }
 
-const char*
+const char *
 CAnimManager::GetAnimGroupName(AssocGroupId group)
 {
 	return ms_aAnimAssocDefinitions[group].name;
 }
 
-CAnimBlendAssociation*
+CAnimBlendAssociation *
 CAnimManager::CreateAnimAssociation(AssocGroupId group, AnimationId anim)
 {
 	return mspInst->assocGroups[group].CopyAnimation(anim);
 }
 
-CAnimBlendAssociation*
+CAnimBlendAssociation *
 CAnimManager::GetAnimAssociation(AssocGroupId group, AnimationId anim)
 {
 	return mspInst->assocGroups[group].GetAnimation(anim);
 }
 
 inline void
-PrependAssociation(CAnimBlendElementGroupData *data, CAnimBlendAssociation *anim)	// CAnimBlendLink::Prepend of Vice City
+PrependAssociation(
+	CAnimBlendElementGroupData *data, CAnimBlendAssociation *anim) // CAnimBlendLink::Prepend of Vice City
 {
-	if(data->link.next)
-		data->link.next->prev = (CAnimBlendLink*)anim;
-	anim->next = (CAnimBlendAssociation*)data->link.next;
-	anim->prev = (CAnimBlendAssociation*)data;
-	data->link.next = (CAnimBlendLink*)anim;
+	if (data->link.next)
+		data->link.next->prev = (CAnimBlendLink *)anim;
+	anim->next = (CAnimBlendAssociation *)data->link.next;
+	anim->prev = (CAnimBlendAssociation *)data;
+	data->link.next = (CAnimBlendLink *)anim;
 }
 
-CAnimBlendAssociation*
+CAnimBlendAssociation *
 CAnimManager::AddAnimation(RslElementGroup *group, AssocGroupId groupId, AnimationId animId)
 {
 	CAnimBlendAssociation *anim = CreateAnimAssociation(groupId, animId);
 	CAnimBlendElementGroupData *data = RslElementGroupGetAnimBlend(group);
-	if(anim->flags & ASSOC_MOVEMENT){
+	if (anim->flags & ASSOC_MOVEMENT) {
 		CAnimBlendAssociation *sync;
-		for(sync = (CAnimBlendAssociation*)data->link.next; sync; sync = sync->next)
-			if(sync->flags & ASSOC_MOVEMENT)
+		for (sync = (CAnimBlendAssociation *)data->link.next; sync; sync = sync->next)
+			if (sync->flags & ASSOC_MOVEMENT)
 				break;
-		if(sync){
+		if (sync) {
 			anim->SyncAnimation(sync);
 			anim->flags |= ASSOC_RUNNING;
-		}else
+		} else
 			anim->Start(0.0f);
-	}else
+	} else
 		anim->Start(0.0f);
 
 	anim->unk_40 = 1;
@@ -1347,15 +1352,16 @@ CAnimManager::AddAnimation(RslElementGroup *group, AssocGroupId groupId, Animati
 	return anim;
 }
 
-CAnimBlendAssociation*
-CAnimManager::AddAnimationAndSync(RslElementGroup *group, CAnimBlendAssociation *sync, AssocGroupId groupId, AnimationId animId)
+CAnimBlendAssociation *
+CAnimManager::AddAnimationAndSync(
+	RslElementGroup *group, CAnimBlendAssociation *sync, AssocGroupId groupId, AnimationId animId)
 {
 	CAnimBlendAssociation *anim = CreateAnimAssociation(groupId, animId);
 	CAnimBlendElementGroupData *data = RslElementGroupGetAnimBlend(group);
-	if(anim->flags & ASSOC_MOVEMENT && sync){
+	if (anim->flags & ASSOC_MOVEMENT && sync) {
 		anim->SyncAnimation(sync);
 		anim->flags |= ASSOC_RUNNING;
-	}else
+	} else
 		anim->Start(0.0f);
 
 	PrependAssociation(data, anim);
@@ -1363,7 +1369,7 @@ CAnimManager::AddAnimationAndSync(RslElementGroup *group, CAnimBlendAssociation 
 	return anim;
 }
 
-CAnimBlendAssociation*
+CAnimBlendAssociation *
 CAnimManager::BlendAnimation(RslElementGroup *group, AssocGroupId groupId, AnimationId animId, float delta)
 {
 	CAnimBlendAssociation *anim, *movementAnim, *found;
@@ -1375,35 +1381,35 @@ CAnimManager::BlendAnimation(RslElementGroup *group, AssocGroupId groupId, Anima
 	bool isMovement = GetAnimAssociation(groupId, animId)->HasFlag(ASSOC_MOVEMENT) != 0;
 	bool isPartial = GetAnimAssociation(groupId, animId)->HasFlag(ASSOC_PARTIAL) != 0;
 
-	for(anim = (CAnimBlendAssociation*)data->link.next; anim; anim = anim->next){
-		if(isMovement && anim->flags & ASSOC_MOVEMENT)
+	for (anim = (CAnimBlendAssociation *)data->link.next; anim; anim = anim->next) {
+		if (isMovement && anim->flags & ASSOC_MOVEMENT)
 			movementAnim = anim;
-		if(anim->animId == animId)
+		if (anim->animId == animId)
 			found = anim;
-		else{
-			if((anim->HasFlag(ASSOC_PARTIAL) != 0) == isPartial){
-				if(anim->blendAmount > 0.0f){
+		else {
+			if ((anim->HasFlag(ASSOC_PARTIAL) != 0) == isPartial) {
+				if (anim->blendAmount > 0.0f) {
 					float blendDelta = -delta * anim->blendAmount;
-					if(blendDelta < anim->blendDelta || !isPartial)
+					if (blendDelta < anim->blendDelta || !isPartial)
 						anim->blendDelta = blendDelta;
-				}else
+				} else
 					anim->blendDelta = -1.0f;
 				anim->flags |= ASSOC_DELETEFADEDOUT;
 				removePrevAnim = 1;
 			}
 		}
 	}
-	if(found == nil){
+	if (found == nil) {
 		found = AddAnimationAndSync(group, movementAnim, groupId, animId);
-		if(!removePrevAnim && !isPartial){
+		if (!removePrevAnim && !isPartial) {
 			found->blendAmount = 1.0f;
 			return found;
 		}
 		found->blendDelta = delta;
 		found->blendAmount = 0.0f;
-	}else{
+	} else {
 		found->blendDelta = (1.0f - found->blendAmount) * delta;
-		if((found->flags & ASSOC_RUNNING) == 0 && found->currentTime == found->hierarchy->totalLength)
+		if ((found->flags & ASSOC_RUNNING) == 0 && found->currentTime == found->hierarchy->totalLength)
 			found->Start(0.0f);
 	}
 	return found;
@@ -1412,32 +1418,37 @@ CAnimManager::BlendAnimation(RslElementGroup *group, AssocGroupId groupId, Anima
 void
 CAnimManager::CreateAnimAssocGroups()
 {
-	int32 i; uint32 j;
+	int32 i;
+	uint32 j;
 
-	for(i = 0; i < NUM_ANIM_ASSOC_GROUPS; i++){
+	for (i = 0; i < NUM_ANIM_ASSOC_GROUPS; i++) {
 		mspInst->assocGroups[i].groupId = i;
 		CAnimBlock *block = GetAnimationBlock(ms_aAnimAssocDefinitions[i].blockName);
-		if(block == nil || !block->isLoaded || mspInst->assocGroups[i].animBlock)
+		if (block == nil || !block->isLoaded || mspInst->assocGroups[i].animBlock)
 			continue;
 
 		CBaseModelInfo *mi = CModelInfo::GetModelInfo(ms_aAnimAssocDefinitions[i].modelIndex);
-		mi->GetRslObject();	// result unused
-		RslElementGroup *group = (RslElementGroup*)mi->CreateInstance();
+		mi->GetRslObject(); // result unused
+		RslElementGroup *group = (RslElementGroup *)mi->CreateInstance();
 		RslAnimBlendElementGroupInit(group);
 		mspInst->assocGroups[i].firstAnimId = ms_aAnimAssocDefinitions[i].animDescs[0].animId;
-		mspInst->assocGroups[i].CreateAssociations(ms_aAnimAssocDefinitions[i].blockName, group, ms_aAnimAssocDefinitions[i].animNames, ms_aAnimAssocDefinitions[i].numAnims);
-		for(j = 0; j < mspInst->assocGroups[i].GetNumAssociations(); j++){
+		mspInst->assocGroups[i].CreateAssociations(ms_aAnimAssocDefinitions[i].blockName, group,
+			ms_aAnimAssocDefinitions[i].animNames, ms_aAnimAssocDefinitions[i].numAnims);
+		for (j = 0; j < mspInst->assocGroups[i].GetNumAssociations(); j++) {
 			const AnimAssocDesc *desc = &ms_aAnimAssocDefinitions[i].animDescs[j];
 			mspInst->assocGroups[i].GetAnimation(desc->animId)->SetFlags(desc->flags);
 		}
-		if(IsElementGroupSkinned(group))
+		if (IsElementGroupSkinned(group))
 			RslElementGroupForAllElements(group, ElementRemoveAnimFromSkinCB, nil);
 		RslElementGroupDestroy(group);
 	}
 }
 
 #define ROUNDSIZE(x) (x) = ((x) + 3) & ~3
-struct IfpHeader { char ident[4]; int32 size; };
+struct IfpHeader {
+	char ident[4];
+	int32 size;
+};
 
 inline const char *
 GetAnimName(const CAnimBlendTree *tree)
@@ -1452,7 +1463,7 @@ ReadRotation(const float *fbuf)
 }
 
 inline void
-SetRotation(KeyFrame *frame, const CQuaternion &rot)	// names ours
+SetRotation(KeyFrame *frame, const CQuaternion &rot) // names ours
 {
 	CompressedAnimQuat q;
 	q.x.v = FloatToHalf(rot.x);
@@ -1485,13 +1496,13 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 	ROUNDSIZE(info.size);
 	RslStreamRead(stream, buf, info.size);
 	CAnimBlock *block = GetAnimationBlock(buf + 4);
-	if(block == nil){
+	if (block == nil) {
 		block = &mspInst->animBlocks[mspInst->numAnimBlocks++];
 		strncpy(block->name, buf + 4, 20);
-		block->numAnims = *(int32*)buf;
+		block->numAnims = *(int32 *)buf;
 		block->firstIndex = mspInst->numAnimations;
-	}else if(block->numAnims == 0){
-		block->numAnims = *(int32*)buf;
+	} else if (block->numAnims == 0) {
+		block->numAnims = *(int32 *)buf;
 		block->firstIndex = mspInst->numAnimations;
 	}
 
@@ -1500,7 +1511,7 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 	block->chunk = nil;
 
 	int32 animIndex = block->firstIndex;
-	for(j = 0; j < block->numAnims; j++){
+	for (j = 0; j < block->numAnims; j++) {
 		// animation name
 		RslStreamRead(stream, &info, sizeof(IfpHeader));
 		ROUNDSIZE(info.size);
@@ -1508,9 +1519,9 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 		CAnimBlendTree *tree = &mspInst->trees[animIndex++];
 		tree->SetName(buf);
 
-		if(uncompressedAnims)
-			for(i = 0; uncompressedAnims[i][0]; i++)
-				if(strcasecmp(uncompressedAnims[i], tree->name) == 0)
+		if (uncompressedAnims)
+			for (i = 0; uncompressedAnims[i][0]; i++)
+				if (strcasecmp(uncompressedAnims[i], tree->name) == 0)
 					debug("Loading %s uncompressed\n", tree->name);
 
 		// number of sequences
@@ -1519,11 +1530,11 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 		RslStreamRead(stream, &info, sizeof(IfpHeader));
 		ROUNDSIZE(info.size);
 		RslStreamRead(stream, buf, info.size);
-		int32 numSequences = *(int32*)buf;
+		int32 numSequences = *(int32 *)buf;
 		tree->numSequences = numSequences;
 		tree->sequences = new CAnimBlendSequence[numSequences];
 
-		for(i = 0; i < numSequences; i++){
+		for (i = 0; i < numSequences; i++) {
 			RslStreamRead(stream, &info, sizeof(IfpHeader));
 			ROUNDSIZE(info.size);
 			RslStreamRead(stream, &info, sizeof(IfpHeader));
@@ -1531,28 +1542,28 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 			RslStreamRead(stream, buf, info.size);
 			CAnimBlendSequence *seq = &tree->sequences[i];
 			seq->SetName(buf);
-			if(info.size == 44)
-				seq->SetBoneTag(*(int32*)(buf + 40));
-			if(*(int32*)(buf + 28) == 0)
+			if (info.size == 44)
+				seq->SetBoneTag(*(int32 *)(buf + 40));
+			if (*(int32 *)(buf + 28) == 0)
 				continue;
 
 			bool hasScale = false;
 			RslStreamRead(stream, &info, sizeof(IfpHeader));
 			bool hasTranslation = false;
-			if(strncmp(info.ident, "KRTS", 4) == 0){
+			if (strncmp(info.ident, "KRTS", 4) == 0) {
 				hasScale = true;
-				seq->SetNumFrames(*(int32*)(buf + 28), true, false);
-			}else if(strncmp(info.ident, "KRT0", 4) == 0){
+				seq->SetNumFrames(*(int32 *)(buf + 28), true, false);
+			} else if (strncmp(info.ident, "KRT0", 4) == 0) {
 				hasTranslation = true;
-				seq->SetNumFrames(*(int32*)(buf + 28), true, false);
-			}else if(strncmp(info.ident, "KR00", 4) == 0)
-				seq->SetNumFrames(*(int32*)(buf + 28), false, false);
-			if(CKeyGen::GetUppercaseKey("L Toe") == seq->nameKey)
+				seq->SetNumFrames(*(int32 *)(buf + 28), true, false);
+			} else if (strncmp(info.ident, "KR00", 4) == 0)
+				seq->SetNumFrames(*(int32 *)(buf + 28), false, false);
+			if (CKeyGen::GetUppercaseKey("L Toe") == seq->nameKey)
 				debug("anim %s has toe keyframes\n", GetAnimName(tree));
 
-			for(l = 0; l < seq->numFrames; l++){
+			for (l = 0; l < seq->numFrames; l++) {
 				KeyFrame *frame;
-				if(hasScale){
+				if (hasScale) {
 					float fbuf[11];
 					RslStreamRead(stream, fbuf, sizeof(fbuf));
 					CQuaternion rot;
@@ -1561,10 +1572,10 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 					frame = seq->GetKeyFrame(l);
 					SetRotation(frame, rot);
 					CVector trans(fbuf[4], fbuf[5], fbuf[6]);
-					SetTranslation((KeyFrameTrans*)frame, trans);
+					SetTranslation((KeyFrameTrans *)frame, trans);
 					// the scale fbuf[7..9] is dropped
 					frame->deltaTime.v = FloatToHalf(fbuf[10]);
-				}else if(hasTranslation){
+				} else if (hasTranslation) {
 					float fbuf[8];
 					RslStreamRead(stream, fbuf, sizeof(fbuf));
 					CQuaternion rot;
@@ -1573,9 +1584,9 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 					frame = seq->GetKeyFrame(l);
 					SetRotation(frame, rot);
 					CVector trans(fbuf[4], fbuf[5], fbuf[6]);
-					SetTranslation((KeyFrameTrans*)frame, trans);
+					SetTranslation((KeyFrameTrans *)frame, trans);
 					frame->deltaTime.v = FloatToHalf(fbuf[7]);
-				}else{
+				} else {
 					float fbuf[5];
 					RslStreamRead(stream, fbuf, sizeof(fbuf));
 					CQuaternion rot;
@@ -1590,22 +1601,22 @@ CAnimManager::LoadAnimFile(RslStream *stream, bool compress, const char (*uncomp
 		tree->RemoveQuaternionFlips();
 		tree->CalcTotalTime();
 	}
-	if(animIndex > mspInst->numAnimations)
+	if (animIndex > mspInst->numAnimations)
 		mspInst->numAnimations = animIndex;
 }
 
 #ifdef LCS_64
 #include "../rw/DiscObjects.h"
-static void *gAnimChunks[60], *gAnimObjects[60];	// for each block: copy of the chunk, the trees made from it
+static void *gAnimChunks[60], *gAnimObjects[60]; // for each block: copy of the chunk, the trees made from it
 #endif
 
 inline void
-UnloadAnimBlock(CAnimBlock *block)	// name ours
+UnloadAnimBlock(CAnimBlock *block) // name ours
 {
 	uint32 i;
 
-	if(block->chunk){
-		for(i = 0; i < (uint32)block->numAnims; i++)
+	if (block->chunk) {
+		for (i = 0; i < (uint32)block->numAnims; i++)
 			CStreaming::UnregisterPointer(&CAnimManager::mspInst->trees[block->firstIndex + i], 4);
 		CStreaming::UnregisterPointer(&block->chunk, 4);
 		cSmallHeap::msInstance.Free(block->chunk);
@@ -1613,7 +1624,7 @@ UnloadAnimBlock(CAnimBlock *block)	// name ours
 	block->chunk = nil;
 #ifdef LCS_64
 	int32 id = block - CAnimManager::mspInst->animBlocks;
-	if(gAnimChunks[id]){
+	if (gAnimChunks[id]) {
 		cMainMemoryManager::Instance()->Free(gAnimChunks[id]);
 		cDiscObjects::FreeMemory(gAnimObjects[id]);
 		gAnimChunks[id] = gAnimObjects[id] = nil;
@@ -1628,10 +1639,10 @@ CAnimManager::RemoveLastAnimFile(bool all)
 
 	mspInst->numAnimBlocks--;
 	mspInst->numAnimations = mspInst->animBlocks[mspInst->numAnimBlocks].firstIndex;
-	if(all){
-		for(i = 0; i < mspInst->animBlocks[mspInst->numAnimBlocks].numAnims; i++)
+	if (all) {
+		for (i = 0; i < mspInst->animBlocks[mspInst->numAnimBlocks].numAnims; i++)
 			mspInst->trees[i + mspInst->animBlocks[mspInst->numAnimBlocks].firstIndex].Shutdown();
-	}else
+	} else
 		UnloadAnimBlock(GetAnimationBlock(mspInst->numAnimBlocks));
 	mspInst->animBlocks[mspInst->numAnimBlocks].isLoaded = false;
 }
@@ -1643,8 +1654,8 @@ CAnimManager::RemoveAnimBlock(int32 id)
 	CAnimBlock *block = GetAnimationBlock(id);
 
 	debug("Removing ANIMS %s\n", block->name);
-	for(i = 0; i < NUM_ANIM_ASSOC_GROUPS; i++)
-		if(mspInst->assocGroups[i].animBlock == block)
+	for (i = 0; i < NUM_ANIM_ASSOC_GROUPS; i++)
+		if (mspInst->assocGroups[i].animBlock == block)
 			mspInst->assocGroups[i].DestroyAssociations();
 	UnloadAnimBlock(block);
 	block->isLoaded = false;
@@ -1660,7 +1671,7 @@ CAnimManager::AddAnimBlockRef(int32 id)
 void
 CAnimManager::RemoveAnimBlockRef(int32 id)
 {
-	if(--GetAnimationBlock(id)->refCount == 0){
+	if (--GetAnimationBlock(id)->refCount == 0) {
 		CStreaming::RemoveModel(STREAM_OFFSET_ANIM + id);
 		AnimBlockRemoved(id);
 	}
@@ -1683,8 +1694,8 @@ CAnimManager::IsAnimPlaying(RslElementGroup *group, AnimationId anim)
 {
 	CAnimBlendAssociation *assoc;
 
-	for(assoc = (CAnimBlendAssociation*)RslElementGroupGetAnimBlend(group); assoc; assoc = assoc->next)
-		if(assoc->animId != 0)	//! @bug the parameter is not used
+	for (assoc = (CAnimBlendAssociation *)RslElementGroupGetAnimBlend(group); assoc; assoc = assoc->next)
+		if (assoc->animId != 0) //! @bug the parameter is not used
 			return true;
 	return false;
 }
@@ -1694,14 +1705,15 @@ CAnimManager::LoadAnimBlock(int32 id, void *data, void *chunk)
 {
 	uint32 i;
 	CAnimBlock *block = GetAnimationBlock(id);
-	CAnimBlendTree **trees = (CAnimBlendTree**)data;
+	CAnimBlendTree **trees = (CAnimBlendTree **)data;
 
 #ifdef LCS_64
 	{
-		base::sChunkHeader *header = (base::sChunkHeader*)data - 1;
+		base::sChunkHeader *header = (base::sChunkHeader *)data - 1;
 		cDiscObjects disc(header, "animation");
-		trees = (CAnimBlendTree**)disc.Array(cDiscObjects::Address(data), DISC_POINTERS, block->numAnims, DISC_CAnimBlendTree);
-		for(i = 0; i < (uint32)block->numAnims; i++){
+		trees = (CAnimBlendTree **)disc.Array(
+			cDiscObjects::Address(data), DISC_POINTERS, block->numAnims, DISC_CAnimBlendTree);
+		for (i = 0; i < (uint32)block->numAnims; i++) {
 			CAnimBlendTree *tree = disc.Of(trees[i], DISC_CAnimBlendTree, 1);
 			disc.Of(tree->sequences, DISC_CAnimBlendSequence, tree->numSequences);
 		}
@@ -1711,7 +1723,7 @@ CAnimManager::LoadAnimBlock(int32 id, void *data, void *chunk)
 		gAnimObjects[id] = disc.TakeMemory();
 	}
 #endif
-	for(i = 0; i < (uint32)block->numAnims; i++){
+	for (i = 0; i < (uint32)block->numAnims; i++) {
 		CAnimBlendTree *tree = &mspInst->trees[block->firstIndex + i];
 		*tree = *trees[i];
 		CStreaming::RegisterPointer(tree, 4, true);

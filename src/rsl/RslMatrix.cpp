@@ -1,7 +1,11 @@
 // Matrices of the renderer library (0x32f360-0x32fa90), as RwMatrix of RenderWare
 #include "rsllib.h"
 
-RslMatrix *RslMatrixCreate() { return new RslMatrix; }
+RslMatrix *
+RslMatrixCreate()
+{
+	return new RslMatrix;
+}
 
 bool
 RslMatrixDestroy(RslMatrix *matrix)
@@ -13,7 +17,7 @@ RslMatrixDestroy(RslMatrix *matrix)
 RslMatrix *
 RslMatrixScale(RslMatrix *matrix, const RslV3 *scale, RslOpCombineType op)
 {
-	switch(op){
+	switch (op) {
 	case rslCOMBINEREPLACE:
 		RslMatrixSetIdentity(matrix);
 		matrix->right.x = scale->x;
@@ -39,15 +43,14 @@ RslMatrixScale(RslMatrix *matrix, const RslV3 *scale, RslOpCombineType op)
 		matrix->pos.y *= scale->y;
 		matrix->pos.z *= scale->z;
 		break;
-	default:
-		matrix = nil;
-		break;
+	default: matrix = nil; break;
 	}
 	return matrix;
 }
 
 RslMatrix *
-RslMatrixRotateOneMinusCosineSine(RslMatrix *matrix, const RslV3 *axis, float oneMinusCosine, float sine, RslOpCombineType op)
+RslMatrixRotateOneMinusCosineSine(
+	RslMatrix *matrix, const RslV3 *axis, float oneMinusCosine, float sine, RslOpCombineType op)
 {
 	RslV3 leading, crossed, scaled;
 	RslMatrix rotation;
@@ -75,23 +78,21 @@ RslMatrixRotateOneMinusCosineSine(RslMatrix *matrix, const RslV3 *axis, float on
 	rotation.at.y = crossed.x - scaled.x;
 	rotation.at.z = 1.0f - leading.z;
 
-	switch(op){
-	case rslCOMBINEREPLACE:
-		RslMatrixCopy(matrix, &rotation);
-		break;
+	switch (op) {
+	case rslCOMBINEREPLACE: RslMatrixCopy(matrix, &rotation); break;
 	case rslCOMBINEPRECONCAT: {
 		RslMatrix result;
 		RslMatrixMultiply(&result, &rotation, matrix);
 		RslMatrixCopy(matrix, &result);
-		break; }
+		break;
+	}
 	case rslCOMBINEPOSTCONCAT: {
 		RslMatrix result;
 		RslMatrixMultiply(&result, matrix, &rotation);
 		RslMatrixCopy(matrix, &result);
-		break; }
-	default:
-		matrix = nil;
 		break;
+	}
+	default: matrix = nil; break;
 	}
 	return matrix;
 }
@@ -100,11 +101,11 @@ RslMatrix *
 RslMatrixRotate(RslMatrix *matrix, const RslV3 *axis, float angle, RslOpCombineType op)
 {
 	RslV3 dir;
-	if(axis->x == 0.0f && axis->y == 0.0f && axis->z == 0.0f){
+	if (axis->x == 0.0f && axis->y == 0.0f && axis->z == 0.0f) {
 		dir.x = 0.0f;
 		dir.y = 1.0f;
 		dir.z = 0.0f;
-	}else{
+	} else {
 		float recip = 1.0f / SqrtAsm(axis->x * axis->x + axis->y * axis->y + axis->z * axis->z);
 		RslV3Scale(&dir, axis, recip);
 	}
@@ -118,10 +119,8 @@ RslMatrix *
 RslMatrixTransform(RslMatrix *matrix, const RslMatrix *transform, RslOpCombineType op)
 {
 	RslMatrix result;
-	switch(op){
-	case rslCOMBINEREPLACE:
-		RslMatrixCopy(matrix, transform);
-		break;
+	switch (op) {
+	case rslCOMBINEREPLACE: RslMatrixCopy(matrix, transform); break;
 	case rslCOMBINEPRECONCAT:
 		RslMatrixMultiply(&result, transform, matrix);
 		RslMatrixCopy(matrix, &result);
@@ -130,9 +129,7 @@ RslMatrixTransform(RslMatrix *matrix, const RslMatrix *transform, RslOpCombineTy
 		RslMatrixMultiply(&result, matrix, transform);
 		RslMatrixCopy(matrix, &result);
 		break;
-	default:
-		matrix = nil;
-		break;
+	default: matrix = nil; break;
 	}
 	return matrix;
 }
@@ -144,19 +141,27 @@ RslMatrixMultiply(RslMatrix *dst, const RslMatrix *a, const RslMatrix *b)
 	float zx = b->at.x, zy = b->at.y, zz = b->at.z;
 	float x, y, z;
 
-	x = a->right.x; y = a->right.y; z = a->right.z;
+	x = a->right.x;
+	y = a->right.y;
+	z = a->right.z;
 	dst->right.x = x * xx + y * yx + z * zx;
 	dst->right.y = x * xy + y * yy + z * zy;
 	dst->right.z = x * xz + y * yz + z * zz;
-	x = a->up.x; y = a->up.y; z = a->up.z;
+	x = a->up.x;
+	y = a->up.y;
+	z = a->up.z;
 	dst->up.x = x * xx + y * yx + z * zx;
 	dst->up.y = x * xy + y * yy + z * zy;
 	dst->up.z = x * xz + y * yz + z * zz;
-	x = a->at.x; y = a->at.y; z = a->at.z;
+	x = a->at.x;
+	y = a->at.y;
+	z = a->at.z;
 	dst->at.x = x * xx + y * yx + z * zx;
 	dst->at.y = x * xy + y * yy + z * zy;
 	dst->at.z = x * xz + y * yz + z * zz;
-	x = a->pos.x; y = a->pos.y; z = a->pos.z;
+	x = a->pos.x;
+	y = a->pos.y;
+	z = a->pos.z;
 	dst->pos.x = x * xx + y * yx + z * zx + b->pos.x;
 	dst->pos.y = x * xy + y * yy + z * zy + b->pos.y;
 	dst->pos.z = x * xz + y * yz + z * zz + b->pos.z;

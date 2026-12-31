@@ -31,7 +31,7 @@ CBaseModelInfo::Shutdown()
 void
 CBaseModelInfo::DeleteCollisionModel()
 {
-	if(m_colModel && m_bOwnsColModel)
+	if (m_colModel && m_bOwnsColModel)
 		delete m_colModel;
 	m_colModel = nil;
 }
@@ -40,16 +40,40 @@ void
 CBaseModelInfo::SetTexList(const char *name)
 {
 	m_texlistSlot = CTexListStore::FindTexListSlot(name);
-	if(m_texlistSlot == -1)
+	if (m_texlistSlot == -1)
 		m_texlistSlot = CTexListStore::AddTexListSlot(name);
 }
 
-void CBaseModelInfo::ClearTexList() { m_texlistSlot = -1; }
-int CBaseModelInfo::GetNumTexListRefs() { return CTexListStore::GetNumRefs(m_texlistSlot); }
-void CBaseModelInfo::AddTexListRef() { CTexListStore::AddRef(m_texlistSlot); }
-void CBaseModelInfo::AddTexListRefGu() { CTexListStore::AddRefGu(m_texlistSlot); }
-void CBaseModelInfo::RemoveTexListRef() { CTexListStore::RemoveRef(m_texlistSlot); }
-void CBaseModelInfo::RemoveTexListRefGu() { CTexListStore::RemoveRefGu(m_texlistSlot); }
+void
+CBaseModelInfo::ClearTexList()
+{
+	m_texlistSlot = -1;
+}
+int
+CBaseModelInfo::GetNumTexListRefs()
+{
+	return CTexListStore::GetNumRefs(m_texlistSlot);
+}
+void
+CBaseModelInfo::AddTexListRef()
+{
+	CTexListStore::AddRef(m_texlistSlot);
+}
+void
+CBaseModelInfo::AddTexListRefGu()
+{
+	CTexListStore::AddRefGu(m_texlistSlot);
+}
+void
+CBaseModelInfo::RemoveTexListRef()
+{
+	CTexListStore::RemoveRef(m_texlistSlot);
+}
+void
+CBaseModelInfo::RemoveTexListRefGu()
+{
+	CTexListStore::RemoveRefGu(m_texlistSlot);
+}
 
 void
 CBaseModelInfo::AddRef()
@@ -61,7 +85,7 @@ CBaseModelInfo::AddRef()
 void
 CBaseModelInfo::RemoveRef()
 {
-	if(m_refCount > 0){
+	if (m_refCount > 0) {
 		m_refCount--;
 		RemoveTexListRef();
 	}
@@ -76,7 +100,7 @@ CBaseModelInfo::SetModelName(const char *name)
 void
 CBaseModelInfo::DeleteChunk()
 {
-	if(m_chunk){
+	if (m_chunk) {
 		CStreaming::UnregisterPointer(&m_chunk, 2);
 		cSmallHeap::msInstance.Free(m_chunk);
 		m_chunk = nil;

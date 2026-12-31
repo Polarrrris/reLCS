@@ -31,7 +31,7 @@
 #include "script.h"
 #include "mblur.h"
 extern "C" int sprintf(char *, const char *, ...);
-void gpuFlush();	// 0x31ED18, name ours
+void gpuFlush(); // 0x31ED18, name ours
 
 enum { SHORTCUT_TAXI_COST = 9, TOTAL_BUSTED_AUDIO = 28 };
 enum { BUSTEDAUDIO_NONE, BUSTEDAUDIO_LOADING, BUSTEDAUDIO_DONE };
@@ -65,12 +65,12 @@ CGameLogic::InitAtStartOfGame()
 static inline void
 TakePlayerOutOfVehicle(CPlayerInfo *pPlayerInfo)
 {
-	if(pPlayerInfo->m_pPed->bInVehicle && pPlayerInfo->m_pPed->m_pMyVehicle){
-		if(pPlayerInfo->m_pPed->m_pMyVehicle->pDriver == pPlayerInfo->m_pPed){
+	if (pPlayerInfo->m_pPed->bInVehicle && pPlayerInfo->m_pPed->m_pMyVehicle) {
+		if (pPlayerInfo->m_pPed->m_pMyVehicle->pDriver == pPlayerInfo->m_pPed) {
 			pPlayerInfo->m_pPed->m_pMyVehicle->pDriver = nil;
-			if(pPlayerInfo->m_pPed->m_pMyVehicle->GetStatus() != STATUS_WRECKED)
+			if (pPlayerInfo->m_pPed->m_pMyVehicle->GetStatus() != STATUS_WRECKED)
 				pPlayerInfo->m_pPed->m_pMyVehicle->SetStatus(STATUS_ABANDONED);
-		}else
+		} else
 			pPlayerInfo->m_pPed->m_pMyVehicle->RemovePassenger(pPlayerInfo->m_pPed);
 	}
 }
@@ -78,22 +78,22 @@ TakePlayerOutOfVehicle(CPlayerInfo *pPlayerInfo)
 void
 CGameLogic::Update()
 {
-	if(CCutsceneMgr::IsCutsceneProcessing())
+	if (CCutsceneMgr::IsCutsceneProcessing())
 		return;
 	UpdateShortCut();
-	if(FrontEndMenuManager.m_bGameRestarted)
+	if (FrontEndMenuManager.m_bGameRestarted)
 		return;
 
 	CPlayerInfo *pPlayerInfo = &CWorld::Players[CWorld::PlayerInFocus];
 	uint32 time, previousTime;
 	float fRestartHeading;
-	switch(pPlayerInfo->m_WBState){
+	switch (pPlayerInfo->m_WBState) {
 	case WBSTATE_PLAYING:
-		if(pPlayerInfo->m_pPed->m_nPedState == PED_DEAD){
+		if (pPlayerInfo->m_pPed->m_nPedState == PED_DEAD) {
 			pPlayerInfo->m_pPed->ClearAdrenaline();
 			pPlayerInfo->KillPlayer();
 		}
-		if(pPlayerInfo->m_pPed->m_nPedState == PED_ARRESTED){
+		if (pPlayerInfo->m_pPed->m_nPedState == PED_ARRESTED) {
 			pPlayerInfo->m_pPed->ClearAdrenaline();
 			pPlayerInfo->ArrestPlayer();
 		}
@@ -101,15 +101,15 @@ CGameLogic::Update()
 	case WBSTATE_WASTED:
 		time = CTimer::GetTimeInMilliseconds() - pPlayerInfo->m_nWBTime;
 		previousTime = CTimer::GetPreviousTimeInMilliseconds() - pPlayerInfo->m_nWBTime;
-		if(time > 0x800 && previousTime <= 0x800){
+		if (time > 0x800 && previousTime <= 0x800) {
 			TheCamera.SetFadeColour(200, 200, 200);
 			TheCamera.Fade(2.0f, FADE_OUT);
 		}
-		if(time >= 0x1000 && previousTime <= 0x1000){
+		if (time >= 0x1000 && previousTime <= 0x1000) {
 			CVector vecRestartPos;
-			if(pPlayerInfo->m_bGetOutOfHospitalFree)
+			if (pPlayerInfo->m_bGetOutOfHospitalFree)
 				pPlayerInfo->m_bGetOutOfHospitalFree = false;
-			else{
+			else {
 				pPlayerInfo->m_nMoney = Max(0, pPlayerInfo->m_nMoney - 100);
 				pPlayerInfo->m_pPed->ClearWeapons();
 			}
@@ -118,7 +118,8 @@ CGameLogic::Update()
 			CMessages::ClearMessages();
 			CCarCtrl::ClearInterestingVehicleList();
 			CWorld::ClearExcitingStuffFromArea(pPlayerInfo->GetPos(), 4000.0f, true);
-			CRestart::FindClosestHospitalRestartPoint(pPlayerInfo->m_pPed->GetPosition(), &vecRestartPos, &fRestartHeading);
+			CRestart::FindClosestHospitalRestartPoint(
+				pPlayerInfo->m_pPed->GetPosition(), &vecRestartPos, &fRestartHeading);
 			CRestart::OverrideHospitalLevel = LEVEL_GENERIC;
 			CRestart::OverridePoliceStationLevel = LEVEL_GENERIC;
 			PassTime(720);
@@ -135,44 +136,44 @@ CGameLogic::Update()
 			CCarCtrl::CountDownToCarsAtStart = 10;
 			CPopulation::m_CountDownToPedsAtStart = 10;
 		}
-		if(time >= 0x1200){
+		if (time >= 0x1200) {
 			pPlayerInfo->m_WBState = WBSTATE_PLAYING;
 			CPad::GetPad(CWorld::PlayerInFocus)->DisablePlayerControls = 0;
-			if(CRestart::bFadeInAfterNextDeath){
+			if (CRestart::bFadeInAfterNextDeath) {
 				TheCamera.SetFadeColour(200, 200, 200);
 				TheCamera.Fade(3.0f, FADE_IN);
-			}else
+			} else
 				CRestart::bFadeInAfterNextDeath = true;
 		}
 		break;
 	case WBSTATE_BUSTED:
 		time = CTimer::GetTimeInMilliseconds() - pPlayerInfo->m_nWBTime;
 		previousTime = CTimer::GetPreviousTimeInMilliseconds() - pPlayerInfo->m_nWBTime;
-		if(time > 0x800 && previousTime <= 0x800){
+		if (time > 0x800 && previousTime <= 0x800) {
 			TheCamera.SetFadeColour(0, 0, 0);
 			TheCamera.Fade(2.0f, FADE_OUT);
 		}
 		// the names of the files with what the police says are made, but nothing is loaded
-		if(!CTheScripts::IsPlayerOnAMission() && pPlayerInfo->m_nBustedAudioStatus == BUSTEDAUDIO_NONE){
-			if(CGeneral::GetRandomNumberInRange((int32)0, 4) == 0){
+		if (!CTheScripts::IsPlayerOnAMission() && pPlayerInfo->m_nBustedAudioStatus == BUSTEDAUDIO_NONE) {
+			if (CGeneral::GetRandomNumberInRange((int32)0, 4) == 0) {
 				char name[12];
 				pPlayerInfo->m_nBustedAudioStatus = BUSTEDAUDIO_LOADING;
-				if(pPlayerInfo->m_nCurrentBustedAudio < 10)
+				if (pPlayerInfo->m_nCurrentBustedAudio < 10)
 					sprintf(name, "bust_0%d", pPlayerInfo->m_nCurrentBustedAudio);
 				else
 					sprintf(name, "bust_%d", pPlayerInfo->m_nCurrentBustedAudio);
 				pPlayerInfo->m_nCurrentBustedAudio++;
-				if(pPlayerInfo->m_nCurrentBustedAudio > TOTAL_BUSTED_AUDIO)
+				if (pPlayerInfo->m_nCurrentBustedAudio > TOTAL_BUSTED_AUDIO)
 					pPlayerInfo->m_nCurrentBustedAudio = 20;
-			}else
+			} else
 				pPlayerInfo->m_nBustedAudioStatus = BUSTEDAUDIO_DONE;
 		}
-		if(time > 4000 && pPlayerInfo->m_nBustedAudioStatus == BUSTEDAUDIO_LOADING)
+		if (time > 4000 && pPlayerInfo->m_nBustedAudioStatus == BUSTEDAUDIO_LOADING)
 			pPlayerInfo->m_nBustedAudioStatus = BUSTEDAUDIO_DONE;
-		if(time >= 0x1000 && previousTime <= 0x1000){
+		if (time >= 0x1000 && previousTime <= 0x1000) {
 			CVector vecRestartPos;
 			int32 takeMoney;
-			switch(pPlayerInfo->m_pPed->m_Wanted.GetWantedLevel()){
+			switch (pPlayerInfo->m_pPed->m_Wanted.GetWantedLevel()) {
 			case 0:
 			case 1:
 			default: takeMoney = 100; break;
@@ -182,9 +183,9 @@ CGameLogic::Update()
 			case 5: takeMoney = 900; break;
 			case 6: takeMoney = 1500; break;
 			}
-			if(pPlayerInfo->m_bGetOutOfJailFree)
+			if (pPlayerInfo->m_bGetOutOfJailFree)
 				pPlayerInfo->m_bGetOutOfJailFree = false;
-			else{
+			else {
 				pPlayerInfo->m_nMoney = Max(0, pPlayerInfo->m_nMoney - takeMoney);
 				pPlayerInfo->m_pPed->ClearWeapons();
 			}
@@ -193,7 +194,8 @@ CGameLogic::Update()
 			CMessages::ClearMessages();
 			CCarCtrl::ClearInterestingVehicleList();
 			CWorld::ClearExcitingStuffFromArea(pPlayerInfo->GetPos(), 4000.0f, true);
-			CRestart::FindClosestPoliceRestartPoint(pPlayerInfo->m_pPed->GetPosition(), &vecRestartPos, &fRestartHeading);
+			CRestart::FindClosestPoliceRestartPoint(
+				pPlayerInfo->m_pPed->GetPosition(), &vecRestartPos, &fRestartHeading);
 			CRestart::OverrideHospitalLevel = LEVEL_GENERIC;
 			CRestart::OverridePoliceStationLevel = LEVEL_GENERIC;
 			PassTime(720);
@@ -208,31 +210,32 @@ CGameLogic::Update()
 			CCarCtrl::CountDownToCarsAtStart = 10;
 			CPopulation::m_CountDownToPedsAtStart = 10;
 		}
-		if(time >= 0x1200){
+		if (time >= 0x1200) {
 			pPlayerInfo->m_WBState = WBSTATE_PLAYING;
 			CPad::GetPad(CWorld::PlayerInFocus)->DisablePlayerControls = 0;
-			if(CRestart::bFadeInAfterNextArrest){
+			if (CRestart::bFadeInAfterNextArrest) {
 				TheCamera.SetFadeColour(0, 0, 0);
 				TheCamera.Fade(3.0f, FADE_IN);
-			}else
+			} else
 				CRestart::bFadeInAfterNextArrest = true;
 		}
 		break;
 	case WBSTATE_FAILED_CRITICAL_MISSION:
 		time = CTimer::GetTimeInMilliseconds() - pPlayerInfo->m_nWBTime;
 		previousTime = CTimer::GetPreviousTimeInMilliseconds() - pPlayerInfo->m_nWBTime;
-		if(time > 0x800 && previousTime <= 0x800){
+		if (time > 0x800 && previousTime <= 0x800) {
 			TheCamera.SetFadeColour(0, 0, 0);
 			TheCamera.Fade(2.0f, FADE_OUT);
 		}
-		if(time >= 0x1000 && previousTime <= 0x1000){
+		if (time >= 0x1000 && previousTime <= 0x1000) {
 			CVector vecRestartPos;
 			TakePlayerOutOfVehicle(pPlayerInfo);
 			CEventList::Initialise();
 			CMessages::ClearMessages();
 			CCarCtrl::ClearInterestingVehicleList();
 			CWorld::ClearExcitingStuffFromArea(pPlayerInfo->GetPos(), 4000.0f, true);
-			CRestart::FindClosestPoliceRestartPoint(pPlayerInfo->m_pPed->GetPosition(), &vecRestartPos, &fRestartHeading);
+			CRestart::FindClosestPoliceRestartPoint(
+				pPlayerInfo->m_pPed->GetPosition(), &vecRestartPos, &fRestartHeading);
 			CRestart::OverrideHospitalLevel = LEVEL_GENERIC;
 			CRestart::OverridePoliceStationLevel = LEVEL_GENERIC;
 			RestorePlayerStuffDuringResurrection(pPlayerInfo->m_pPed, vecRestartPos, fRestartHeading);
@@ -245,15 +248,14 @@ CGameLogic::Update()
 			CCarCtrl::CountDownToCarsAtStart = 10;
 			CPopulation::m_CountDownToPedsAtStart = 10;
 		}
-		if(time >= 0x1200){
+		if (time >= 0x1200) {
 			pPlayerInfo->m_WBState = WBSTATE_PLAYING;
 			CPad::GetPad(CWorld::PlayerInFocus)->DisablePlayerControls = 0;
 			TheCamera.SetFadeColour(0, 0, 0);
 			TheCamera.Fade(3.0f, FADE_IN);
 		}
 		break;
-	case 4:
-		break;
+	case 4: break;
 	}
 }
 
@@ -283,7 +285,7 @@ CGameLogic::RestorePlayerStuffDuringResurrection(CPlayerPed *pPlayerPed, CVector
 	pPlayerPed->m_nDrunkCountdown = 0;
 	pPlayerPed->ClearAdrenaline();
 	pPlayerPed->m_fCurrentStamina = pPlayerPed->m_fMaxStamina;
-	if(pPlayerPed->m_pFire)
+	if (pPlayerPed->m_pFire)
 		pPlayerPed->m_pFire->Extinguish();
 	pPlayerPed->bInVehicle = false;
 	pPlayerPed->m_pMyVehicle = nil;
@@ -332,11 +334,11 @@ CGameLogic::PassTime(uint32 time)
 	int32 minutes = CClock::GetMinutes();
 	minutes += time;
 	int32 hours = CClock::GetHours();
-	for(; minutes >= 60; minutes -= 60)
+	for (; minutes >= 60; minutes -= 60)
 		hours++;
-	if(hours > 23){
+	if (hours > 23) {
 		int32 days = CStats::DaysPassed;
-		for(; hours >= 24; hours -= 24)
+		for (; hours >= 24; hours -= 24)
 			days++;
 		CStats::DaysPassed = days;
 	}
@@ -360,8 +362,8 @@ CGameLogic::SetUpShortCut(CVector vStartPos, float fStartAngle, CVector vEndPos,
 void
 CGameLogic::ClearShortCut()
 {
-	if(pShortCutTaxi){
-		if(pShortCutTaxi->VehicleCreatedBy == MISSION_VEHICLE){
+	if (pShortCutTaxi) {
+		if (pShortCutTaxi->VehicleCreatedBy == MISSION_VEHICLE) {
 			pShortCutTaxi->VehicleCreatedBy = RANDOM_VEHICLE;
 			CCarCtrl::NumMissionCars--;
 			CCarCtrl::NumRandomCars++;
@@ -375,13 +377,12 @@ CGameLogic::ClearShortCut()
 void
 CGameLogic::UpdateShortCut()
 {
-	switch(ShortCutState){
-	case SHORTCUT_NONE:
-		break;
+	switch (ShortCutState) {
+	case SHORTCUT_NONE: break;
 	case SHORTCUT_INIT:
-		if(CStreaming::HasModelLoaded(MI_CABBIE)){
+		if (CStreaming::HasModelLoaded(MI_CABBIE)) {
 			pShortCutTaxi = new CAutomobile(MI_CABBIE, RANDOM_VEHICLE);
-			if(!pShortCutTaxi)
+			if (!pShortCutTaxi)
 				return;
 			pShortCutTaxi->SetPosition(ShortCutStart);
 			pShortCutTaxi->SetHeading(DEGTORAD(ShortCutStartOrientation));
@@ -395,19 +396,22 @@ CGameLogic::UpdateShortCut()
 			CCarCtrl::NumRandomCars--;
 			CTheScripts::ClearSpaceForMissionEntity(ShortCutStart, pShortCutTaxi);
 			CWorld::Add(pShortCutTaxi);
-			CRadar::SetEntityBlip(BLIP_CAR, CPools::GetVehiclePool()->GetIndex(pShortCutTaxi), 2, BLIP_DISPLAY_MARKER_ONLY);
+			CRadar::SetEntityBlip(
+				BLIP_CAR, CPools::GetVehiclePool()->GetIndex(pShortCutTaxi), 2, BLIP_DISPLAY_MARKER_ONLY);
 			ShortCutState = SHORTCUT_IDLE;
-		}else{
+		} else {
 			CStreaming::RequestModel(MI_CABBIE, STREAMFLAGS_PRIORITY);
 			CStreaming::LoadAllRequestedModels(true);
 		}
 		break;
 	case SHORTCUT_IDLE:
-		if((FindPlayerPed()->m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER || FindPlayerPed()->m_objective == OBJECTIVE_ENTER_CAR_AS_PASSENGER) &&
-		   FindPlayerPed()->m_carInObjective == pShortCutTaxi){
+		if ((FindPlayerPed()->m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER ||
+				FindPlayerPed()->m_objective == OBJECTIVE_ENTER_CAR_AS_PASSENGER) &&
+			FindPlayerPed()->m_carInObjective == pShortCutTaxi) {
 			FindPlayerPed()->SetUnk1A0_9(true);
 			FindPlayerPed()->SetObjective(OBJECTIVE_ENTER_CAR_AS_PASSENGER, pShortCutTaxi);
-			if(FindPlayerPed()->m_nPedState == PED_ENTER_CAR && FindPlayerPed()->m_carInObjective == pShortCutTaxi && pShortCutTaxi->pDriver){
+			if (FindPlayerPed()->m_nPedState == PED_ENTER_CAR && FindPlayerPed()->m_carInObjective == pShortCutTaxi &&
+				pShortCutTaxi->pDriver) {
 				ShortCutState = SHORTCUT_GETTING_IN;
 				CPad::GetPad(0)->DisablePlayerControls |= PLAYERCONTROL_SHORTCUT_TAXI;
 				FindPlayerPed()->m_Wanted.m_bIgnoredByCops = true;
@@ -417,13 +421,13 @@ CGameLogic::UpdateShortCut()
 		AbandonShortCutIfPlayerMilesAway();
 		break;
 	case SHORTCUT_GETTING_IN:
-		if((pShortCutTaxi->pPassengers[0] == FindPlayerPed() ||
-		    pShortCutTaxi->pPassengers[1] == FindPlayerPed() ||
-		    pShortCutTaxi->pPassengers[2] == FindPlayerPed()) && pShortCutTaxi->pDriver){
-			if(FindPlayerPed() && pShortCutTaxi->m_fHealth < 1000.0f){
+		if ((pShortCutTaxi->pPassengers[0] == FindPlayerPed() || pShortCutTaxi->pPassengers[1] == FindPlayerPed() ||
+				pShortCutTaxi->pPassengers[2] == FindPlayerPed()) &&
+			pShortCutTaxi->pDriver) {
+			if (FindPlayerPed() && pShortCutTaxi->m_fHealth < 1000.0f) {
 				FindPlayerPed()->SetObjective(OBJECTIVE_LEAVE_CAR, pShortCutTaxi);
 				AbandonShortCutIfTaxiHasBeenMessedWith();
-			}else{
+			} else {
 				pShortCutTaxi->AutoPilot.m_nTempAction = TEMPACT_GOFORWARD;
 				pShortCutTaxi->AutoPilot.m_nTimeTempAction = CTimer::GetTimeInMilliseconds() + 2500;
 				TheCamera.SetFadeColour(0, 0, 0);
@@ -433,11 +437,11 @@ CGameLogic::UpdateShortCut()
 				CMessages::AddBigMessage(TheText.Get("TAXI"), 4500, 6);
 				CRadar::ClearBlipForEntity(BLIP_CAR, CPools::GetVehiclePool()->GetIndex(pShortCutTaxi));
 			}
-		}else
+		} else
 			AbandonShortCutIfTaxiHasBeenMessedWith();
 		break;
 	case SHORTCUT_TRANSITION:
-		if(CTimer::GetTimeInMilliseconds() > ShortCutTimer){
+		if (CTimer::GetTimeInMilliseconds() > ShortCutTimer) {
 			CTimer::Suspend();
 			CColStore::RequestCollision(ShortCutDestination);
 			CStreaming::LoadSceneCollision(ShortCutDestination);
@@ -460,8 +464,9 @@ CGameLogic::UpdateShortCut()
 		}
 		break;
 	case SHORTCUT_ARRIVING:
-		if(CTimer::GetTimeInMilliseconds() > ShortCutTimer){
-			CWorld::Players[CWorld::PlayerInFocus].m_nMoney = Max(0, CWorld::Players[CWorld::PlayerInFocus].m_nMoney - SHORTCUT_TAXI_COST);
+		if (CTimer::GetTimeInMilliseconds() > ShortCutTimer) {
+			CWorld::Players[CWorld::PlayerInFocus].m_nMoney =
+				Max(0, CWorld::Players[CWorld::PlayerInFocus].m_nMoney - SHORTCUT_TAXI_COST);
 			FindPlayerPed()->SetObjective(OBJECTIVE_LEAVE_CAR, pShortCutTaxi);
 			FindPlayerPed()->m_carInObjective = pShortCutTaxi;
 			ShortCutState = SHORTCUT_GETTING_OUT;
@@ -470,9 +475,8 @@ CGameLogic::UpdateShortCut()
 		}
 		break;
 	case SHORTCUT_GETTING_OUT:
-		if(pShortCutTaxi->pPassengers[0] != FindPlayerPed() &&
-		   pShortCutTaxi->pPassengers[1] != FindPlayerPed() &&
-		   pShortCutTaxi->pPassengers[2] != FindPlayerPed()){
+		if (pShortCutTaxi->pPassengers[0] != FindPlayerPed() && pShortCutTaxi->pPassengers[1] != FindPlayerPed() &&
+			pShortCutTaxi->pPassengers[2] != FindPlayerPed()) {
 			CPad::GetPad(0)->DisablePlayerControls &= ~PLAYERCONTROL_SHORTCUT_TAXI;
 			pShortCutTaxi->AutoPilot.m_nCarMission = MISSION_CRUISE;
 			pShortCutTaxi->AutoPilot.m_nCruiseSpeed = 18;
@@ -490,19 +494,16 @@ CGameLogic::UpdateShortCut()
 void
 CGameLogic::AbandonShortCutIfTaxiHasBeenMessedWith()
 {
-	if(!pShortCutTaxi)
+	if (!pShortCutTaxi)
 		return;
-	if(pShortCutTaxi->pDriver == nil ||
-	   pShortCutTaxi->pDriver->m_nPedState == PED_DEAD ||
-	   pShortCutTaxi->pDriver->m_nPedState == PED_DIE ||
-	   pShortCutTaxi->pDriver->m_nPedState == PED_DRAG_FROM_CAR ||
-	   pShortCutTaxi->pDriver->m_nPedState == PED_ON_FIRE ||
-	   pShortCutTaxi->pDriver->m_objective == OBJECTIVE_LEAVE_CAR_AND_DIE ||
-	   pShortCutTaxi->m_fHealth < 1000.0f ||
-	   pShortCutTaxi->bRenderScorched != 0){
-		if(FindPlayerPed())
+	if (pShortCutTaxi->pDriver == nil || pShortCutTaxi->pDriver->m_nPedState == PED_DEAD ||
+		pShortCutTaxi->pDriver->m_nPedState == PED_DIE || pShortCutTaxi->pDriver->m_nPedState == PED_DRAG_FROM_CAR ||
+		pShortCutTaxi->pDriver->m_nPedState == PED_ON_FIRE ||
+		pShortCutTaxi->pDriver->m_objective == OBJECTIVE_LEAVE_CAR_AND_DIE || pShortCutTaxi->m_fHealth < 1000.0f ||
+		pShortCutTaxi->bRenderScorched != 0) {
+		if (FindPlayerPed())
 			CWorld::Players[CWorld::PlayerInFocus].CancelPlayerEnteringCars(pShortCutTaxi);
-		if(pShortCutTaxi->pDriver){
+		if (pShortCutTaxi->pDriver) {
 			pShortCutTaxi->AutoPilot.m_nCarMission = MISSION_CRUISE;
 			pShortCutTaxi->AutoPilot.m_nCruiseSpeed = 18;
 			CCarCtrl::JoinCarWithRoadSystem(pShortCutTaxi);
@@ -516,10 +517,10 @@ CGameLogic::AbandonShortCutIfTaxiHasBeenMessedWith()
 void
 CGameLogic::AbandonShortCutIfPlayerMilesAway()
 {
-	if(!pShortCutTaxi)
+	if (!pShortCutTaxi)
 		return;
-	if((pShortCutTaxi->GetPosition() - FindPlayerCoors()).Magnitude() > 200.0f){
-		if(pShortCutTaxi->pDriver){
+	if ((pShortCutTaxi->GetPosition() - FindPlayerCoors()).Magnitude() > 200.0f) {
+		if (pShortCutTaxi->pDriver) {
 			pShortCutTaxi->AutoPilot.m_nCarMission = MISSION_CRUISE;
 			pShortCutTaxi->AutoPilot.m_nCruiseSpeed = 18;
 			CCarCtrl::JoinCarWithRoadSystem(pShortCutTaxi);
@@ -531,7 +532,7 @@ CGameLogic::AbandonShortCutIfPlayerMilesAway()
 void
 CGameLogic::AddShortCutPointAfterDeath(CVector point, float angle)
 {
-	if(NumAfterDeathStartPoints >= NUM_SHORTCUT_START_POINTS)
+	if (NumAfterDeathStartPoints >= NUM_SHORTCUT_START_POINTS)
 		return;
 	AfterDeathStartPoints[NumAfterDeathStartPoints] = point;
 	AfterDeathStartPointOrientation[NumAfterDeathStartPoints] = angle;
@@ -555,18 +556,18 @@ CGameLogic::RemoveShortCutDropOffPointForMission()
 void
 CGameLogic::AfterDeathArrestSetUpShortCutTaxi()
 {
-	if(!MissionDropOffReadyToBeUsed)
+	if (!MissionDropOffReadyToBeUsed)
 		return;
 	int32 nClosestPoint = -1;
 	float fClosestDistance = 99999.9f;
-	for(int32 i = 0; i < NumAfterDeathStartPoints; i++){
+	for (int32 i = 0; i < NumAfterDeathStartPoints; i++) {
 		float fDistance = (AfterDeathStartPoints[i] - FindPlayerCoors()).Magnitude();
-		if(fDistance < fClosestDistance){
+		if (fDistance < fClosestDistance) {
 			fClosestDistance = fDistance;
 			nClosestPoint = i;
 		}
 	}
-	if(fClosestDistance < 100.0f)
+	if (fClosestDistance < 100.0f)
 		SetUpShortCut(AfterDeathStartPoints[nClosestPoint], AfterDeathStartPointOrientation[nClosestPoint],
 			ShortCutDropOffForMission, ShortCutDropOffOrientationForMission);
 	MissionDropOffReadyToBeUsed = false;

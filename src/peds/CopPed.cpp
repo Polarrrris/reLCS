@@ -144,7 +144,8 @@ CCopPed::ProcessControl()
 			ProcessStingerCop();
 		return;
 	}
-	if (m_pStinger && m_pStinger->bIsDeployed && m_pStinger->m_nSpikeState == STINGERSTATE_DEPLOYED && CGame::currArea != AREA_MALL)
+	if (m_pStinger && m_pStinger->bIsDeployed && m_pStinger->m_nSpikeState == STINGERSTATE_DEPLOYED &&
+		CGame::currArea != AREA_MALL)
 		m_pStinger->Process();
 
 	if (bWasPostponed)
@@ -164,152 +165,159 @@ CCopPed::ProcessControl()
 	if (m_moved.Magnitude() > 0.0f)
 		Avoid();
 
-	{	// a scope of its own: the slot of dist is used again by centre below, but not in between
-	CPhysical *playerOrHisVeh;
-	if (FindPlayerVehicle())
-		playerOrHisVeh = FindPlayerVehicle();
-	else
-		playerOrHisVeh = CWorld::Players[CWorld::PlayerInFocus].m_pPed;
-	CVector dist = playerOrHisVeh->GetPosition() - GetPosition();
-	m_fDistanceToTarget = dist.Magnitude();
-	if (CWorld::Players[CWorld::PlayerInFocus].m_pPed->GetPedState() == PED_ARRESTED || CWorld::Players[CWorld::PlayerInFocus].m_pPed->GetPedState() == PED_DEAD || CWorld::Players[CWorld::PlayerInFocus].m_pPed->GetPedState() == PED_DIE) {
-		if (m_fDistanceToTarget < 5.0f) {
-			SetArrestPlayer(CWorld::Players[CWorld::PlayerInFocus].m_pPed);
-			return;
-		}
-		if (IsPedInControl())
-			SetIdle();
-	}
-	CPlayerPed *player = FindPlayerPed();
-	if (m_bIsInPursuit && player->GetPedState() != PED_ARRESTED && player->GetPedState() != PED_DEAD && player->GetPedState() != PED_DIE) {
-		if (player->m_Wanted.m_CurrentCops == 1) {
-			Say(SOUND_PED_COP_ALONE);
-		} else {
-			int numCopsNear = 0;
-			for (int i = 0; i < player->m_numNearPeds; ++i) {
-				if (player->m_nearPeds[i]->m_nPedType == PEDTYPE_COP && player->m_nearPeds[i]->m_nPedState != PED_DEAD)
-					++numCopsNear;
+	{ // a scope of its own: the slot of dist is used again by centre below, but not in between
+		CPhysical *playerOrHisVeh;
+		if (FindPlayerVehicle())
+			playerOrHisVeh = FindPlayerVehicle();
+		else
+			playerOrHisVeh = CWorld::Players[CWorld::PlayerInFocus].m_pPed;
+		CVector dist = playerOrHisVeh->GetPosition() - GetPosition();
+		m_fDistanceToTarget = dist.Magnitude();
+		if (CWorld::Players[CWorld::PlayerInFocus].m_pPed->GetPedState() == PED_ARRESTED ||
+			CWorld::Players[CWorld::PlayerInFocus].m_pPed->GetPedState() == PED_DEAD ||
+			CWorld::Players[CWorld::PlayerInFocus].m_pPed->GetPedState() == PED_DIE) {
+			if (m_fDistanceToTarget < 5.0f) {
+				SetArrestPlayer(CWorld::Players[CWorld::PlayerInFocus].m_pPed);
+				return;
 			}
-			if (numCopsNear > 3) {
-				if ((CGeneral::GetRandomNumber() % 16) == 1)
-					Say(SOUND_PED_COP_MANYCOPSAROUND);
+			if (IsPedInControl())
+				SetIdle();
+		}
+		CPlayerPed *player = FindPlayerPed();
+		if (m_bIsInPursuit && player->GetPedState() != PED_ARRESTED && player->GetPedState() != PED_DEAD &&
+			player->GetPedState() != PED_DIE) {
+			if (player->m_Wanted.m_CurrentCops == 1) {
+				Say(SOUND_PED_COP_ALONE);
 			} else {
-				Say(SOUND_PED_COP_LITTLECOPSAROUND);
-				if (!player->bInVehicle) {
-					CVector distToPlayer = player->GetPosition() - GetPosition();
-					if (distToPlayer.MagnitudeSqr() < sq(20.0f)) {
-						player->Say(SOUND_PED_PLAYER_FARFROMCOPS);
-						if (player->m_nPedState != PED_ATTACK && player->m_nPedState != PED_AIM_GUN) {
-							player->SetLookFlag(this, false);
-							player->SetLookTimer(1000);
+				int numCopsNear = 0;
+				for (int i = 0; i < player->m_numNearPeds; ++i) {
+					if (player->m_nearPeds[i]->m_nPedType == PEDTYPE_COP &&
+						player->m_nearPeds[i]->m_nPedState != PED_DEAD)
+						++numCopsNear;
+				}
+				if (numCopsNear > 3) {
+					if ((CGeneral::GetRandomNumber() % 16) == 1)
+						Say(SOUND_PED_COP_MANYCOPSAROUND);
+				} else {
+					Say(SOUND_PED_COP_LITTLECOPSAROUND);
+					if (!player->bInVehicle) {
+						CVector distToPlayer = player->GetPosition() - GetPosition();
+						if (distToPlayer.MagnitudeSqr() < sq(20.0f)) {
+							player->Say(SOUND_PED_PLAYER_FARFROMCOPS);
+							if (player->m_nPedState != PED_ATTACK && player->m_nPedState != PED_AIM_GUN) {
+								player->SetLookFlag(this, false);
+								player->SetLookTimer(1000);
+							}
 						}
 					}
 				}
 			}
 		}
-	}
 
-	if (IsPedInControl()) {
-		switch (m_nCopType) {
-		case COP_STREET:
-		case COP_FBI:
-		case COP_SWAT:
-		case COP_ARMY:
-		case 5:
-			CopAI();
-			break;
-		case COP_HELI_SWAT:
-			break;
+		if (IsPedInControl()) {
+			switch (m_nCopType) {
+			case COP_STREET:
+			case COP_FBI:
+			case COP_SWAT:
+			case COP_ARMY:
+			case 5: CopAI(); break;
+			case COP_HELI_SWAT: break;
+			}
+		} else if (bInVehicle && m_pMyVehicle) {
+			if (m_pMyVehicle->pDriver == this && m_pMyVehicle->AutoPilot.m_nCarMission == MISSION_NONE &&
+				CanPedDriveOff() && m_pMyVehicle->VehicleCreatedBy != MISSION_VEHICLE) {
+				CCarCtrl::JoinCarWithRoadSystem(m_pMyVehicle);
+				m_pMyVehicle->AutoPilot.m_nCarMission = MISSION_CRUISE;
+				m_pMyVehicle->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_STOP_FOR_CARS;
+				m_pMyVehicle->AutoPilot.m_nCruiseSpeed = 17;
+			}
 		}
-	} else if (bInVehicle && m_pMyVehicle) {
-		if (m_pMyVehicle->pDriver == this && m_pMyVehicle->AutoPilot.m_nCarMission == MISSION_NONE &&
-		    CanPedDriveOff() && m_pMyVehicle->VehicleCreatedBy != MISSION_VEHICLE) {
-			CCarCtrl::JoinCarWithRoadSystem(m_pMyVehicle);
-			m_pMyVehicle->AutoPilot.m_nCarMission = MISSION_CRUISE;
-			m_pMyVehicle->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_STOP_FOR_CARS;
-			m_pMyVehicle->AutoPilot.m_nCruiseSpeed = 17;
-		}
-	}
-	if (IsPedInControl() || m_nPedState == PED_DRIVING)
-		ScanForCrimes();
+		if (IsPedInControl() || m_nPedState == PED_DRIVING)
+			ScanForCrimes();
 
-	switch (m_nPedState) {
-	case PED_SEEK_ENTITY:
-		if (m_pSeekTarget) {
-			m_vecSeekPos = m_pSeekTarget->GetPosition();
-			if (!Seek())
-				break;
-			if (m_objective == OBJECTIVE_KILL_CHAR_ON_FOOT && m_fDistanceToTarget < 2.5f && FindPlayerPed()) {
-				if (FindPlayerPed()->m_nPedState == PED_ARRESTED ||
-				    m_fDistanceToTarget < 1.3f && (FindPlayerPed()->GetPedState() == PED_ENTER_CAR || FindPlayerPed()->GetPedState() == PED_CARJACK)) {
-					SetArrestPlayer(FindPlayerPed());
+		switch (m_nPedState) {
+		case PED_SEEK_ENTITY:
+			if (m_pSeekTarget) {
+				m_vecSeekPos = m_pSeekTarget->GetPosition();
+				if (!Seek())
 					break;
+				if (m_objective == OBJECTIVE_KILL_CHAR_ON_FOOT && m_fDistanceToTarget < 2.5f && FindPlayerPed()) {
+					if (FindPlayerPed()->m_nPedState == PED_ARRESTED ||
+						m_fDistanceToTarget < 1.3f &&
+							(FindPlayerPed()->GetPedState() == PED_ENTER_CAR ||
+								FindPlayerPed()->GetPedState() == PED_CARJACK)) {
+						SetArrestPlayer(FindPlayerPed());
+						break;
+					}
 				}
 			}
+			RestorePreviousState();
+			break;
+		case PED_SEEK_POS:
+			if (FindPlayerPed()->m_nPedState != PED_ARRESTED) {
+				if (FindPlayerPed()->m_pMyVehicle && FindPlayerPed()->m_pMyVehicle->m_nNumGettingIn != 0)
+					m_distanceToCountSeekDone = 1.3f;
+				if (bDuckAndCover || !Seek())
+					break;
+				if (!FindPlayerVehicle() && FindPlayerPed() &&
+					(FindPlayerPed()->GetPedState() == PED_ENTER_CAR ||
+						FindPlayerPed()->GetPedState() == PED_CARJACK)) {
+					SetArrestPlayer(CWorld::Players[CWorld::PlayerInFocus].m_pPed);
+				} else if (m_vecSeekPos.z < GetPosition().z + 1.5f && m_vecSeekPos.z > GetPosition().z - 0.3f) {
+					if (FindPlayerVehicle() && FindPlayerVehicle()->CanPedEnterCar() &&
+						FindPlayerVehicle()->m_nNumGettingIn == 0 && FindPlayerVehicle()->m_vehType != 2)
+						SetCarJack(FindPlayerVehicle());
+				} else
+					SetMoveState(PEDMOVE_STILL);
+			} else {
+				SetIdle();
+				SetLookFlag(CWorld::Players[CWorld::PlayerInFocus].m_pPed, false);
+				SetLookTimer(1000);
+				RestorePreviousObjective();
+			}
+			break;
+		case PED_IDLE:
+		case PED_ATTACK:
+			if (m_objective == OBJECTIVE_KILL_CHAR_ON_FOOT && FindPlayerPed() &&
+				(FindPlayerPed()->GetPedState() == PED_ENTER_CAR || FindPlayerPed()->GetPedState() == PED_CARJACK) &&
+				m_fDistanceToTarget < 1.3f)
+				SetArrestPlayer(FindPlayerPed());
+			break;
+		case PED_DRIVING:
+		default: break;
 		}
-		RestorePreviousState();
-		break;
-	case PED_SEEK_POS:
-		if (FindPlayerPed()->m_nPedState != PED_ARRESTED) {
-			if (FindPlayerPed()->m_pMyVehicle && FindPlayerPed()->m_pMyVehicle->m_nNumGettingIn != 0)
-				m_distanceToCountSeekDone = 1.3f;
-			if (bDuckAndCover || !Seek())
-				break;
-			if (!FindPlayerVehicle() && FindPlayerPed() && (FindPlayerPed()->GetPedState() == PED_ENTER_CAR || FindPlayerPed()->GetPedState() == PED_CARJACK)) {
-				SetArrestPlayer(CWorld::Players[CWorld::PlayerInFocus].m_pPed);
-			} else if (m_vecSeekPos.z < GetPosition().z + 1.5f && m_vecSeekPos.z > GetPosition().z - 0.3f) {
-				if (FindPlayerVehicle() && FindPlayerVehicle()->CanPedEnterCar() && FindPlayerVehicle()->m_nNumGettingIn == 0 &&
-				    FindPlayerVehicle()->m_vehType != 2)
-					SetCarJack(FindPlayerVehicle());
-			} else
-				SetMoveState(PEDMOVE_STILL);
-		} else {
-			SetIdle();
-			SetLookFlag(CWorld::Players[CWorld::PlayerInFocus].m_pPed, false);
-			SetLookTimer(1000);
-			RestorePreviousObjective();
-		}
-		break;
-	case PED_IDLE:
-	case PED_ATTACK:
-		if (m_objective == OBJECTIVE_KILL_CHAR_ON_FOOT && FindPlayerPed() && (FindPlayerPed()->GetPedState() == PED_ENTER_CAR || FindPlayerPed()->GetPedState() == PED_CARJACK) && m_fDistanceToTarget < 1.3f)
-			SetArrestPlayer(FindPlayerPed());
-		break;
-	case PED_DRIVING:
-	default:
-		break;
-	}
 
-	if (m_pPointGunAt)
-		Say(SOUND_PED_COP_TARGETING);
+		if (m_pPointGunAt)
+			Say(SOUND_PED_COP_TARGETING);
 
-	if (m_bStopAndShootDisabledZone) {
-		bool dontShoot = false;
-		if (!GetIsOnScreen()) {
-			FlagToDestroyWhenNextProcessed();
-			dontShoot = true;
-		} else {
-			if (((CTimer::GetFrameCounter() + m_randomSeed) & 0x1F) == 17) {
-				CEntity *foundBuilding = NULL;
-				CColPoint foundCol;
-				CWorld::ProcessLineOfSight(TheCamera.GetGameCamPosition(), GetPosition() + CVector(0.0f, 0.0f, 0.7f), foundCol, foundBuilding,
-					true, false, false, false, false, false, false);
-				// He's at least 15.0 far, in disabled zone, collided into somewhere (that's why m_bStopAndShootDisabledZone set),
-				// and now has building on front of him. He's stupid, we don't need him.
-				if (foundBuilding) {
-					FlagToDestroyWhenNextProcessed();
-					dontShoot = true;
+		if (m_bStopAndShootDisabledZone) {
+			bool dontShoot = false;
+			if (!GetIsOnScreen()) {
+				FlagToDestroyWhenNextProcessed();
+				dontShoot = true;
+			} else {
+				if (((CTimer::GetFrameCounter() + m_randomSeed) & 0x1F) == 17) {
+					CEntity *foundBuilding = NULL;
+					CColPoint foundCol;
+					CWorld::ProcessLineOfSight(TheCamera.GetGameCamPosition(),
+						GetPosition() + CVector(0.0f, 0.0f, 0.7f), foundCol, foundBuilding, true, false, false, false,
+						false, false, false);
+					// He's at least 15.0 far, in disabled zone, collided into somewhere (that's why
+					// m_bStopAndShootDisabledZone set), and now has building on front of him. He's stupid, we don't
+					// need him.
+					if (foundBuilding) {
+						FlagToDestroyWhenNextProcessed();
+						dontShoot = true;
+					}
 				}
 			}
+			if (!dontShoot) {
+				bStopAndShoot = true;
+				bKindaStayInSamePlace = true;
+				bIsPointingGunAt = true;
+				SetAttack(m_pedInObjective);
+			}
 		}
-		if (!dontShoot) {
-			bStopAndShoot = true;
-			bKindaStayInSamePlace = true;
-			bIsPointingGunAt = true;
-			SetAttack(m_pedInObjective);
-		}
-	}
-
 	}
 	if (field_624 >= 2 && m_objective == OBJECTIVE_KILL_CHAR_ON_FOOT) {
 		CVector centre = GetPosition() + CVector(0.0f, 0.0f, 0.65f);
@@ -342,7 +350,7 @@ CCopPed::CopAI()
 {
 	CWanted *wanted = &CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted;
 	int wantedLevel = wanted->GetWantedLevel();
-	CVector2D unused;	//! GUESS: unused, inferred from the size of the frame
+	CVector2D unused; //! GUESS: unused, inferred from the size of the frame
 	CPhysical *playerOrHisVeh;
 	if (FindPlayerVehicle())
 		playerOrHisVeh = FindPlayerVehicle();
@@ -383,7 +391,8 @@ CCopPed::CopAI()
 	if (wantedLevel > 0) {
 		if (!m_bIsDisabledCop) {
 			// Turn and shoot the player's vehicle, if possible
-			if (!m_bIsInPursuit && !GetWeapon()->IsTypeMelee() && FindPlayerVehicle() && m_fDistanceToTarget < CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_fRange) {
+			if (!m_bIsInPursuit && !GetWeapon()->IsTypeMelee() && FindPlayerVehicle() &&
+				m_fDistanceToTarget < CWeaponInfo::GetWeaponInfo(GetWeapon()->m_eWeaponType)->m_fRange) {
 				const CVector &moveSpeed = FindPlayerVehicle()->m_vecMoveSpeed;
 				CVector2D vehSpeed(moveSpeed.x, moveSpeed.y);
 				if (vehSpeed.Magnitude() > 0.1f) {
@@ -421,7 +430,8 @@ CCopPed::CopAI()
 					if (wanted->m_CurrentCops < wanted->m_MaxCops) {
 						SetPursuit(true);
 					} else {
-						if (m_fDistanceToTarget <= 10.0f || copFarthestToTarget && m_fDistanceToTarget < copFarthestToTargetDist) {
+						if (m_fDistanceToTarget <= 10.0f ||
+							copFarthestToTarget && m_fDistanceToTarget < copFarthestToTargetDist) {
 							if (copFarthestToTarget && copFarthestToTargetDist > 10.0f)
 								copFarthestToTarget->ClearPursuit();
 							SetPursuit(true);
@@ -431,7 +441,7 @@ CCopPed::CopAI()
 					if (copFarthestToTarget && wanted->m_CurrentCops > wanted->m_MaxCops) {
 						if (copFarthestToTarget == this && m_fDistanceToTarget > 10.0f) {
 							ClearPursuit();
-						} else if(copFarthestToTargetDist > 10.0f)
+						} else if (copFarthestToTargetDist > 10.0f)
 							copFarthestToTarget->ClearPursuit();
 					}
 				}
@@ -441,7 +451,8 @@ CCopPed::CopAI()
 				return;
 			if (wantedLevel > 1 && GetWeapon()->m_eWeaponType == WEAPONTYPE_UNARMED)
 				SetCurrentWeapon(WEAPONTYPE_COLT45);
-			else if (wantedLevel == 1 && GetWeapon()->m_eWeaponType == WEAPONTYPE_UNARMED && !FindPlayerPed()->m_pCurrentPhysSurface) {
+			else if (wantedLevel == 1 && GetWeapon()->m_eWeaponType == WEAPONTYPE_UNARMED &&
+				!FindPlayerPed()->m_pCurrentPhysSurface) {
 				// i.e. if player is on top of car, cop will still use colt45.
 				if (GetWeaponSlot(WEAPONTYPE_NIGHTSTICK) >= 0)
 					SetCurrentWeapon(WEAPONTYPE_NIGHTSTICK);
@@ -475,9 +486,9 @@ CCopPed::CopAI()
 					RslV3TransformPoints(&gunPos, &gunPos, 1, mat);
 					CColPoint foundCol;
 					CEntity *foundEnt;
-					if (!CWorld::ProcessLineOfSight(gunPos, playerOrHisVeh->GetPosition(), foundCol, foundEnt,
-						false, true, false, false, true, false, false)
-						|| foundEnt && foundEnt == playerOrHisVeh) {
+					if (!CWorld::ProcessLineOfSight(gunPos, playerOrHisVeh->GetPosition(), foundCol, foundEnt, false,
+							true, false, false, true, false, false) ||
+						foundEnt && foundEnt == playerOrHisVeh) {
 						SetWeaponLockOnTarget(playerOrHisVeh);
 						SetAttack(playerOrHisVeh);
 						SetShootTimer(CGeneral::GetRandomNumberInRange(500, 1000));
@@ -499,8 +510,9 @@ CCopPed::CopAI()
 							SetPursuit(false);
 							SetObjective(OBJECTIVE_KILL_CHAR_ANY_MEANS, FindPlayerPed());
 						}
-					} else if (m_fDistanceToTarget < 5.0f
-						&& (!FindPlayerVehicle() || FindPlayerVehicle()->m_vecMoveSpeed.MagnitudeSqr() < sq(1.f/200.f))) {
+					} else if (m_fDistanceToTarget < 5.0f &&
+						(!FindPlayerVehicle() ||
+							FindPlayerVehicle()->m_vecMoveSpeed.MagnitudeSqr() < sq(1.f / 200.f))) {
 						m_bIsDisabledCop = false;
 						bKindaStayInSamePlace = false;
 						bCrouchWhenShooting = false;
@@ -508,8 +520,10 @@ CCopPed::CopAI()
 					} else {
 						float dotProd;
 						if (m_nRoadblockVeh) {
-							dotProd = (GetPosition().x - m_nRoadblockVeh->GetPosition().x) * (playerOrHisVeh->GetPosition().x - m_nRoadblockVeh->GetPosition().x)
-								+ (GetPosition().y - m_nRoadblockVeh->GetPosition().y) * (playerOrHisVeh->GetPosition().y - m_nRoadblockVeh->GetPosition().y);
+							dotProd = (GetPosition().x - m_nRoadblockVeh->GetPosition().x) *
+									(playerOrHisVeh->GetPosition().x - m_nRoadblockVeh->GetPosition().x) +
+								(GetPosition().y - m_nRoadblockVeh->GetPosition().y) *
+									(playerOrHisVeh->GetPosition().y - m_nRoadblockVeh->GetPosition().y);
 						} else
 							dotProd = -1.0f;
 
@@ -566,16 +580,16 @@ CCopPed::CopAI()
 						ClearObjective();
 						SetWanderPath(CGeneral::GetRandomNumber() & 7);
 					}
-				} else if (GetObjective() != OBJECTIVE_KILL_CHAR_ON_FOOT && GetObjective() != OBJECTIVE_HASSLE_CHAR && CharCreatedBy == RANDOM_CHAR) {
+				} else if (GetObjective() != OBJECTIVE_KILL_CHAR_ON_FOOT && GetObjective() != OBJECTIVE_HASSLE_CHAR &&
+					CharCreatedBy == RANDOM_CHAR) {
 					for (int i = 0; i < m_numNearPeds; i++) {
 						if (m_nearPeds[i]->CharCreatedBy == RANDOM_CHAR) {
-							if ((m_nearPeds[i]->m_nPedType == PEDTYPE_CRIMINAL || m_nearPeds[i]->IsGangMember())
-								&& m_nearPeds[i]->IsPedInControl()) {
-
+							if ((m_nearPeds[i]->m_nPedType == PEDTYPE_CRIMINAL || m_nearPeds[i]->IsGangMember()) &&
+								m_nearPeds[i]->IsPedInControl()) {
 								bool anotherCopChasesHim = false;
 								if (m_nearPeds[i]->m_nPedState == PED_FLEE_ENTITY) {
 									if (m_nearPeds[i]->m_fleeFrom && m_nearPeds[i]->m_fleeFrom->IsPed() &&
-										((CPed*)m_nearPeds[i]->m_fleeFrom)->m_nPedType == PEDTYPE_COP) {
+										((CPed *)m_nearPeds[i]->m_fleeFrom)->m_nPedType == PEDTYPE_COP) {
 										anotherCopChasesHim = true;
 									}
 								}
@@ -586,16 +600,17 @@ CCopPed::CopAI()
 									return;
 								}
 							} else {
-								if (m_nearPeds[i]->m_nPedType != PEDTYPE_COP && !m_nearPeds[i]->IsPlayer()
-									&& m_nearPeds[i]->IsPedInControl() && m_nHassleTimer < CTimer::GetTimeInMilliseconds()) {
-
+								if (m_nearPeds[i]->m_nPedType != PEDTYPE_COP && !m_nearPeds[i]->IsPlayer() &&
+									m_nearPeds[i]->IsPedInControl() &&
+									m_nHassleTimer < CTimer::GetTimeInMilliseconds()) {
 									CPed *nearPed = m_nearPeds[i];
-									if (nearPed->m_objective == OBJECTIVE_NONE && nearPed->m_nPedState == PED_WANDER_PATH
-										&& !nearPed->m_pLookTarget && nearPed->m_lookTimer < CTimer::GetTimeInMilliseconds()) {
+									if (nearPed->m_objective == OBJECTIVE_NONE &&
+										nearPed->m_nPedState == PED_WANDER_PATH && !nearPed->m_pLookTarget &&
+										nearPed->m_lookTimer < CTimer::GetTimeInMilliseconds()) {
 										CVector distToPed = GetPosition() - nearPed->GetPosition();
 										if (distToPed.MagnitudeSqr() < 25.0f) {
 											if (CWorld::GetIsLineOfSightClear(GetPosition(), nearPed->GetPosition(),
-												true, false, false, false, false, false, false)) {
+													true, false, false, false, false, false, false)) {
 												Say(SOUND_PED_COP_ASK_FOR_ID);
 												SetObjective(OBJECTIVE_HASSLE_CHAR, nearPed);
 												nearPed->SetObjective(OBJECTIVE_WAIT_ON_FOOT_FOR_COP, this);
@@ -617,7 +632,7 @@ CCopPed::CopAI()
 void
 CCopPed::ScanForCrimes()
 {
-	CVector unused;	//! GUESS: unused, inferred from the size of the frame
+	CVector unused; //! GUESS: unused, inferred from the size of the frame
 
 	// Look for car alarms
 	if (FindPlayerVehicle() && FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_CAR && FindPlayerVehicle()->IsAlarmOn()) {
@@ -628,7 +643,8 @@ CCopPed::ScanForCrimes()
 	}
 
 	// Look for stolen cop cars
-	if (!m_bIsInPursuit && (m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER || m_objective == OBJECTIVE_ENTER_CAR_AS_PASSENGER) &&
+	if (!m_bIsInPursuit &&
+		(m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER || m_objective == OBJECTIVE_ENTER_CAR_AS_PASSENGER) &&
 		FindPlayerPed()->m_Wanted.GetWantedLevel() == 0) {
 		if (FindPlayerPed()->m_pMyVehicle && FindPlayerPed()->m_pMyVehicle->bIsLawEnforcer)
 			CWorld::Players[CWorld::PlayerInFocus].m_pPed->SetWantedLevelNoDrop(1);
@@ -719,7 +735,7 @@ CCopPed::ClearPursuit()
 			dist.z = dz;
 			if (dist.MagnitudeSqr() < sq(5.0f)) {
 				m_nLastPedState = PED_IDLE;
-				SetSeek((CEntity*)m_pMyVehicle, 2.5f);
+				SetSeek((CEntity *)m_pMyVehicle, 2.5f);
 				return;
 			}
 		}
@@ -728,7 +744,6 @@ CCopPed::ClearPursuit()
 		SetFindPathAndFlee(CVector2D(playerPed->GetPosition().x, playerPed->GetPosition().y), 10000, true);
 	}
 }
-
 
 void
 CCopPed::SetArrestPlayer(CPed *player)
@@ -746,14 +761,15 @@ CCopPed::SetArrestPlayer(CPed *player)
 		player->bGonnaKillTheCarJacker = true;
 		// Genius
 		FindPlayerPed()->m_bCanBeDamaged = false;
-		((CPlayerPed*)player)->m_pArrestingCop = this;
-		this->RegisterReference((CEntity**) &((CPlayerPed*)player)->m_pArrestingCop);
-	} else if (player->GetPedState() != PED_DIE && player->GetPedState() != PED_DEAD && player->GetPedState() != PED_ARRESTED) {
+		((CPlayerPed *)player)->m_pArrestingCop = this;
+		this->RegisterReference((CEntity **)&((CPlayerPed *)player)->m_pArrestingCop);
+	} else if (player->GetPedState() != PED_DIE && player->GetPedState() != PED_DEAD &&
+		player->GetPedState() != PED_ARRESTED) {
 		player->m_nLastPedState = player->m_nPedState;
 		player->SetPedState(PED_ARRESTED);
 		FindPlayerPed()->m_bCanBeDamaged = false;
-		((CPlayerPed*)player)->m_pArrestingCop = this;
-		this->RegisterReference((CEntity**) &((CPlayerPed*)player)->m_pArrestingCop);
+		((CPlayerPed *)player)->m_pArrestingCop = this;
+		this->RegisterReference((CEntity **)&((CPlayerPed *)player)->m_pArrestingCop);
 	}
 
 	SetPedState(PED_ARREST_PLAYER);
@@ -761,7 +777,7 @@ CCopPed::SetArrestPlayer(CPed *player)
 	m_prevObjective = OBJECTIVE_NONE;
 	bIsPointingGunAt = false;
 	m_pSeekTarget = player;
-	m_pSeekTarget->RegisterReference((CEntity**) &m_pSeekTarget);
+	m_pSeekTarget->RegisterReference((CEntity **)&m_pSeekTarget);
 	SetCurrentWeapon(WEAPONTYPE_COLT45);
 	if (player->bInVehicle && player->m_pMyVehicle) {
 		player->m_pMyVehicle->m_nNumGettingIn = 0;
@@ -788,8 +804,10 @@ CCopPed::ArrestPlayer()
 	if (suspect->bInVehicle && m_pMyVehicle && suspect->m_pMyVehicle == m_pMyVehicle)
 		LineUpPedWithCar(LINE_UP_TO_CAR_2);
 
-	if (!(suspect && (suspect->GetPedState() == PED_ARRESTED || suspect->GetPedState() == PED_DIE || suspect->GetPedState() == PED_DEAD ||
-		suspect->GetPedState() == PED_ENTER_CAR || suspect->GetPedState() == PED_CARJACK))) {
+	if (!(suspect &&
+			(suspect->GetPedState() == PED_ARRESTED || suspect->GetPedState() == PED_DIE ||
+				suspect->GetPedState() == PED_DEAD || suspect->GetPedState() == PED_ENTER_CAR ||
+				suspect->GetPedState() == PED_CARJACK))) {
 		ClearPursuit();
 		return;
 	}
@@ -841,7 +859,10 @@ CCopPed::ProcessHeliSwat()
 void
 CCopPed::ProcessStingerCop()
 {
-	if (m_pStinger->bIsDeployed || (FindPlayerVehicle() && (FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_CAR || FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_BIKE))) {
+	if (m_pStinger->bIsDeployed ||
+		(FindPlayerVehicle() &&
+			(FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_CAR ||
+				FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_BIKE))) {
 		if (m_pStinger->bIsDeployed) {
 			m_pStinger->Process();
 		} else if (CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted.GetWantedLevel() > 0) {
@@ -853,7 +874,8 @@ CCopPed::ProcessStingerCop()
 				vehDist.Normalise();
 				dirVehGoing.Normalise();
 				if (DotProduct2D(vehDist, dirVehGoing) > 0.8f) {
-					int32 node = gpThePaths->FindNodeClosestToCoors(GetPosition(), PATH_CAR, 5.0f, true, true, true, false);
+					int32 node =
+						gpThePaths->FindNodeClosestToCoors(GetPosition(), PATH_CAR, 5.0f, true, true, true, false);
 					if (node != -1 && m_pNextPathNode) {
 						CVector2D nodePos;
 						nodePos.x = m_pNextPathNode->x / 8.0f;
@@ -874,12 +896,12 @@ CCopPed::ProcessStingerCop()
 							CVector cross = CrossProduct(toNode, dir);
 							float angle = 0.0f;
 							if (cross.z < 0.0f) {
-								angle = toNode.Heading () + HALFPI;
+								angle = toNode.Heading() + HALFPI;
 								SetHeading(angle);
 								m_fRotationDest = m_fRotationCur = angle;
 								m_pStinger->Deploy(this);
 							} else if (cross.z > 0.0f) {
-								angle = toNode.Heading () - HALFPI;
+								angle = toNode.Heading() - HALFPI;
 								SetHeading(angle);
 								m_fRotationDest = m_fRotationCur = angle;
 								m_pStinger->Deploy(this);

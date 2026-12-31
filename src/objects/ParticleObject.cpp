@@ -13,11 +13,13 @@ CParticleObject *CParticleObject::pUnusedListHead = nil;
 CParticleObject gPObjectArray[MAX_PARTICLEOBJECTS];
 CAudioHydrant List[MAX_AUDIOHYDRANTS];
 
-bool CAudioHydrant::Add(CParticleObject *particleobject) {
-	for(int32 i = 0; i < MAX_AUDIOHYDRANTS; i++) {
-		if(List[i].AudioEntity == AEHANDLE_NONE) {
+bool
+CAudioHydrant::Add(CParticleObject *particleobject)
+{
+	for (int32 i = 0; i < MAX_AUDIOHYDRANTS; i++) {
+		if (List[i].AudioEntity == AEHANDLE_NONE) {
 			List[i].AudioEntity = DMAudio.CreateEntity(AUDIOTYPE_FIREHYDRANT, particleobject);
-			if(List[i].AudioEntity < 0)
+			if (List[i].AudioEntity < 0)
 				return false;
 			DMAudio.SetEntityStatus(List[i].AudioEntity, true);
 			List[i].pParticleObject = particleobject;
@@ -27,9 +29,11 @@ bool CAudioHydrant::Add(CParticleObject *particleobject) {
 	return false;
 }
 
-void CAudioHydrant::Remove(CParticleObject *particleobject) {
-	for(int32 i = 0; i < MAX_AUDIOHYDRANTS; i++) {
-		if(List[i].pParticleObject == particleobject) {
+void
+CAudioHydrant::Remove(CParticleObject *particleobject)
+{
+	for (int32 i = 0; i < MAX_AUDIOHYDRANTS; i++) {
+		if (List[i].pParticleObject == particleobject) {
 			DMAudio.DestroyEntity(List[i].AudioEntity);
 			List[i].AudioEntity = AEHANDLE_NONE;
 			List[i].pParticleObject = nil;
@@ -37,7 +41,8 @@ void CAudioHydrant::Remove(CParticleObject *particleobject) {
 	}
 }
 
-CParticleObject::CParticleObject() {
+CParticleObject::CParticleObject()
+{
 	m_nFrameCounter = 0;
 	m_nState = POBJECTSTATE_INITIALISED;
 	m_pNext = nil;
@@ -45,16 +50,18 @@ CParticleObject::CParticleObject() {
 	m_nRemoveTimer = 0;
 }
 
-void CParticleObject::Initialise() {
+void
+CParticleObject::Initialise()
+{
 	pCloseListHead = nil;
 	pFarListHead = nil;
 	pUnusedListHead = &gPObjectArray[0];
-	for(int32 i = 0; i < MAX_PARTICLEOBJECTS; i++) {
-		if(i == 0)
+	for (int32 i = 0; i < MAX_PARTICLEOBJECTS; i++) {
+		if (i == 0)
 			gPObjectArray[i].m_pPrev = nil;
 		else
 			gPObjectArray[i].m_pPrev = &gPObjectArray[i - 1];
-		if(i == MAX_PARTICLEOBJECTS - 1)
+		if (i == MAX_PARTICLEOBJECTS - 1)
 			gPObjectArray[i].m_pNext = nil;
 		else
 			gPObjectArray[i].m_pNext = &gPObjectArray[i + 1];
@@ -62,304 +69,291 @@ void CParticleObject::Initialise() {
 	}
 }
 
-CParticleObject *CParticleObject::AddObject(uint16 type, const CVector &pos, uint8 remove) {
+CParticleObject *
+CParticleObject::AddObject(uint16 type, const CVector &pos, uint8 remove)
+{
 	RslRGBA color = { 0, 0, 0, 0 };
 	return AddObject(type, pos, CVector(0.0f, 0.0f, 0.0f), 0.0f, 0, color, remove);
 }
 
-CParticleObject *CParticleObject::AddObject(uint16 type, const CVector &pos, float size, uint8 remove) {
+CParticleObject *
+CParticleObject::AddObject(uint16 type, const CVector &pos, float size, uint8 remove)
+{
 	RslRGBA color = { 0, 0, 0, 0 };
 	return AddObject(type, pos, CVector(0.0f, 0.0f, 0.0f), size, 0, color, remove);
 }
 
-CParticleObject *CParticleObject::AddObject(uint16 type, const CVector &pos, const CVector &target, float size, uint8 remove) {
+CParticleObject *
+CParticleObject::AddObject(uint16 type, const CVector &pos, const CVector &target, float size, uint8 remove)
+{
 	RslRGBA color = { 0, 0, 0, 0 };
 	return AddObject(type, pos, target, size, 0, color, remove);
 }
 
 CParticleObject *
-CParticleObject::AddObject(uint16 type, CVector const &pos, CVector const &target, float size, uint32 lifeTime, RslRGBA const &color, uint8 remove)
+CParticleObject::AddObject(uint16 type, CVector const &pos, CVector const &target, float size, uint32 lifeTime,
+	RslRGBA const &color, uint8 remove)
 {
 	CParticleObject *pobj = pUnusedListHead;
-	
-	if ( pobj == nil )
-	{
+
+	if (pobj == nil) {
 		debug("Error: No particle objects available!\n");
 		return nil;
 	}
-	
+
 	MoveToList(&pUnusedListHead, &pCloseListHead, pobj);
-	
-	pobj->m_nState           = POBJECTSTATE_UPDATE_CLOSE;
-	pobj->m_Type             = (eParticleObjectType)type;
-	
+
+	pobj->m_nState = POBJECTSTATE_UPDATE_CLOSE;
+	pobj->m_Type = (eParticleObjectType)type;
+
 	pobj->SetTranslateOnly(pos.x, pos.y, pos.z);
-	pobj->m_vecTarget        = target;
-	
+	pobj->m_vecTarget = target;
+
 	pobj->m_nNumEffectCycles = 1;
-	pobj->m_nSkipFrames      = 1;
-	pobj->m_nCreationChance  = 0;
-	pobj->m_nFrameCounter    = 0;
-	
-	pobj->m_bRemove          = remove;
-	
-	pobj->m_pParticle        = nil;
-	
-	if ( lifeTime != 0 )
+	pobj->m_nSkipFrames = 1;
+	pobj->m_nCreationChance = 0;
+	pobj->m_nFrameCounter = 0;
+
+	pobj->m_bRemove = remove;
+
+	pobj->m_pParticle = nil;
+
+	if (lifeTime != 0)
 		pobj->m_nRemoveTimer = CTimer::GetTimeInMilliseconds() + lifeTime;
 	else
 		pobj->m_nRemoveTimer = 0;
-	
-	if ( color.a != 0 )
+
+	if (color.a != 0)
 		pobj->m_Color = color;
 	else
-		pobj->m_Color.a  = 0;
-	
-	pobj->m_fSize            = size;
-	pobj->m_fRandVal         = 0.0f;
-	
-	switch ( type )
-	{
-		case POBJECT_PAVEMENT_STEAM:
-		{
-			pobj->m_ParticleType     = PARTICLE_STEAM_NY;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 3;
-			pobj->m_nCreationChance  = 8;
-			break;
-		}
-		
-		case POBJECT_PAVEMENT_STEAM_SLOWMOTION:
-		{
-			pobj->m_ParticleType     = PARTICLE_STEAM_NY_SLOWMOTION;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 8;
-			break;
-		}
-		
-		case POBJECT_WALL_STEAM:
-		{
-			pobj->m_ParticleType     = PARTICLE_STEAM_NY;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 3;
-			pobj->m_nCreationChance  = 8;
-			break;
-		}
-		
-		case POBJECT_WALL_STEAM_SLOWMOTION:
-		{
-			pobj->m_ParticleType     = PARTICLE_STEAM_NY_SLOWMOTION;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 8;
-			break;
-		}
-		
-		case POBJECT_DARK_SMOKE:
-		{
-			pobj->m_ParticleType     = PARTICLE_STEAM_NY;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 3;
-			pobj->m_nCreationChance  = 8;
-			{ RslRGBA c = { 16, 16, 16, 255 }; pobj->m_Color = c; }
-			break;
-		}
-		
-		case POBJECT_WATER_FOUNTAIN_VERT:
-		{
-			pobj->m_ParticleType     = PARTICLE_WATER_HYDRANT;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			pobj->m_vecTarget        = CVector(0.0f, 0.0f, 0.1f);
-			break;
-		}
-		
-		case POBJECT_WATER_FOUNTAIN_HORIZ:
-		{
-			pobj->m_ParticleType     = PARTICLE_WATER_HYDRANT;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			break;
-		}
-		
-		case POBJECT_FIRE_HYDRANT:
-		{
-			pobj->m_ParticleType     = PARTICLE_WATER_HYDRANT;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			pobj->m_vecTarget        = CVector(0.0f, 0.0f, 0.3f);
-			pobj->m_nRemoveTimer     = CTimer::GetTimeInMilliseconds() + 5000;
-			CAudioHydrant::Add(pobj);
-			break;
-		}
-		
-		case POBJECT_FIRE_HYDRANT_STEAM:
-		{
-			pobj->m_ParticleType     = (tParticleType)81;	// new in LCS, behind PARTICLE_HEATHAZE_IN_DIST
-			pobj->m_nNumEffectCycles = 2;
-			pobj->m_nSkipFrames      = 2;
-			pobj->m_nCreationChance  = 8;
-			pobj->m_nRemoveTimer     = CTimer::GetTimeInMilliseconds() + 5000;
-			break;
-		}
+		pobj->m_Color.a = 0;
 
-		case POBJECT_CAR_WATER_SPLASH:
-		case POBJECT_PED_WATER_SPLASH:
-		{
-			pobj->m_ParticleType     = PARTICLE_CAR_SPLASH;
-			pobj->m_nNumEffectCycles = 0;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			break;
-		}
-		
-		case POBJECT_SPLASHES_AROUND:
-		{
-			pobj->m_ParticleType     = PARTICLE_SPLASH;
-			pobj->m_nNumEffectCycles = 15;
-			pobj->m_nSkipFrames      = 2;
-			pobj->m_nCreationChance  = 0;
-			break;
-		}
-		
-		case POBJECT_SMALL_FIRE:
-		{
-			pobj->m_ParticleType     = PARTICLE_FLAME;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 2;
-			pobj->m_nCreationChance  = 2;
-			pobj->m_vecTarget        = CVector(0.0f, 0.0f, 0.0f);
-			break;
-		}
-		
-		case POBJECT_BIG_FIRE:
-		{
-			pobj->m_ParticleType     = PARTICLE_FLAME;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 2;
-			pobj->m_nCreationChance  = 4;
-			pobj->m_vecTarget        = CVector(0.0f, 0.0f, 0.0f);
-			break;
-		}
-		
-		case POBJECT_DRY_ICE:
-		{
-			pobj->m_ParticleType     = PARTICLE_SMOKE;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			pobj->m_vecTarget        = CVector(0.0f, 0.0f, 0.0f);
-			break;
-		}
-		
-		case POBJECT_DRY_ICE_SLOWMOTION:
-		{
-			pobj->m_ParticleType     = PARTICLE_SMOKE_SLOWMOTION;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			pobj->m_vecTarget        = CVector(0.0f, 0.0f, 0.0f);
-			break;
-		}
-		
-		case POBJECT_FIRE_TRAIL:
-		{
-			pobj->m_ParticleType     = PARTICLE_EXPLOSION_MEDIUM;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 3;
-			pobj->m_nCreationChance  = 2;
-			pobj->m_fRandVal         = 0.01f;
-			break;
-		}
-		
-		case POBJECT_SMOKE_TRAIL:
-		{
-			pobj->m_ParticleType     = PARTICLE_FIREBALL_SMOKE;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 2;
-			pobj->m_fRandVal         = 0.02f;
-			break;
-		}
-		
-		case POBJECT_FIREBALL_AND_SMOKE:
-		{
-			pobj->m_ParticleType     = PARTICLE_FLAME;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			pobj->m_fRandVal         = 0.1f;
-			break;
-		}
-		
-		case POBJECT_ROCKET_TRAIL:
-		{
-			pobj->m_ParticleType     = PARTICLE_FLAME;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 2;
-			pobj->m_nCreationChance  = 8;
-			pobj->m_fRandVal         = 0.1f;
-			break;
-		}
-		
-		case POBJECT_EXPLOSION_ONCE:
-		{
-			pobj->m_ParticleType     = PARTICLE_EXPLOSION_LARGE;
-			pobj->m_nNumEffectCycles = 1;
-			pobj->m_nSkipFrames      = 1;
-			pobj->m_nCreationChance  = 0;
-			pobj->m_nRemoveTimer     = CTimer::GetTimeInMilliseconds();
-			break;
-		}
+	pobj->m_fSize = size;
+	pobj->m_fRandVal = 0.0f;
+
+	switch (type) {
+	case POBJECT_PAVEMENT_STEAM: {
+		pobj->m_ParticleType = PARTICLE_STEAM_NY;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 3;
+		pobj->m_nCreationChance = 8;
+		break;
 	}
-	
+
+	case POBJECT_PAVEMENT_STEAM_SLOWMOTION: {
+		pobj->m_ParticleType = PARTICLE_STEAM_NY_SLOWMOTION;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 8;
+		break;
+	}
+
+	case POBJECT_WALL_STEAM: {
+		pobj->m_ParticleType = PARTICLE_STEAM_NY;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 3;
+		pobj->m_nCreationChance = 8;
+		break;
+	}
+
+	case POBJECT_WALL_STEAM_SLOWMOTION: {
+		pobj->m_ParticleType = PARTICLE_STEAM_NY_SLOWMOTION;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 8;
+		break;
+	}
+
+	case POBJECT_DARK_SMOKE: {
+		pobj->m_ParticleType = PARTICLE_STEAM_NY;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 3;
+		pobj->m_nCreationChance = 8;
+		{
+			RslRGBA c = { 16, 16, 16, 255 };
+			pobj->m_Color = c;
+		}
+		break;
+	}
+
+	case POBJECT_WATER_FOUNTAIN_VERT: {
+		pobj->m_ParticleType = PARTICLE_WATER_HYDRANT;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		pobj->m_vecTarget = CVector(0.0f, 0.0f, 0.1f);
+		break;
+	}
+
+	case POBJECT_WATER_FOUNTAIN_HORIZ: {
+		pobj->m_ParticleType = PARTICLE_WATER_HYDRANT;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		break;
+	}
+
+	case POBJECT_FIRE_HYDRANT: {
+		pobj->m_ParticleType = PARTICLE_WATER_HYDRANT;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		pobj->m_vecTarget = CVector(0.0f, 0.0f, 0.3f);
+		pobj->m_nRemoveTimer = CTimer::GetTimeInMilliseconds() + 5000;
+		CAudioHydrant::Add(pobj);
+		break;
+	}
+
+	case POBJECT_FIRE_HYDRANT_STEAM: {
+		pobj->m_ParticleType = (tParticleType)81; // new in LCS, behind PARTICLE_HEATHAZE_IN_DIST
+		pobj->m_nNumEffectCycles = 2;
+		pobj->m_nSkipFrames = 2;
+		pobj->m_nCreationChance = 8;
+		pobj->m_nRemoveTimer = CTimer::GetTimeInMilliseconds() + 5000;
+		break;
+	}
+
+	case POBJECT_CAR_WATER_SPLASH:
+	case POBJECT_PED_WATER_SPLASH: {
+		pobj->m_ParticleType = PARTICLE_CAR_SPLASH;
+		pobj->m_nNumEffectCycles = 0;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		break;
+	}
+
+	case POBJECT_SPLASHES_AROUND: {
+		pobj->m_ParticleType = PARTICLE_SPLASH;
+		pobj->m_nNumEffectCycles = 15;
+		pobj->m_nSkipFrames = 2;
+		pobj->m_nCreationChance = 0;
+		break;
+	}
+
+	case POBJECT_SMALL_FIRE: {
+		pobj->m_ParticleType = PARTICLE_FLAME;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 2;
+		pobj->m_nCreationChance = 2;
+		pobj->m_vecTarget = CVector(0.0f, 0.0f, 0.0f);
+		break;
+	}
+
+	case POBJECT_BIG_FIRE: {
+		pobj->m_ParticleType = PARTICLE_FLAME;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 2;
+		pobj->m_nCreationChance = 4;
+		pobj->m_vecTarget = CVector(0.0f, 0.0f, 0.0f);
+		break;
+	}
+
+	case POBJECT_DRY_ICE: {
+		pobj->m_ParticleType = PARTICLE_SMOKE;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		pobj->m_vecTarget = CVector(0.0f, 0.0f, 0.0f);
+		break;
+	}
+
+	case POBJECT_DRY_ICE_SLOWMOTION: {
+		pobj->m_ParticleType = PARTICLE_SMOKE_SLOWMOTION;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		pobj->m_vecTarget = CVector(0.0f, 0.0f, 0.0f);
+		break;
+	}
+
+	case POBJECT_FIRE_TRAIL: {
+		pobj->m_ParticleType = PARTICLE_EXPLOSION_MEDIUM;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 3;
+		pobj->m_nCreationChance = 2;
+		pobj->m_fRandVal = 0.01f;
+		break;
+	}
+
+	case POBJECT_SMOKE_TRAIL: {
+		pobj->m_ParticleType = PARTICLE_FIREBALL_SMOKE;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 2;
+		pobj->m_fRandVal = 0.02f;
+		break;
+	}
+
+	case POBJECT_FIREBALL_AND_SMOKE: {
+		pobj->m_ParticleType = PARTICLE_FLAME;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		pobj->m_fRandVal = 0.1f;
+		break;
+	}
+
+	case POBJECT_ROCKET_TRAIL: {
+		pobj->m_ParticleType = PARTICLE_FLAME;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 2;
+		pobj->m_nCreationChance = 8;
+		pobj->m_fRandVal = 0.1f;
+		break;
+	}
+
+	case POBJECT_EXPLOSION_ONCE: {
+		pobj->m_ParticleType = PARTICLE_EXPLOSION_LARGE;
+		pobj->m_nNumEffectCycles = 1;
+		pobj->m_nSkipFrames = 1;
+		pobj->m_nCreationChance = 0;
+		pobj->m_nRemoveTimer = CTimer::GetTimeInMilliseconds();
+		break;
+	}
+	}
+
 	return pobj;
 }
 
-// This overload is not in the executable (never called, removed by the linker), but its copy of the message is in .rodata at 3b7308.
-// The body is Vice City's.
-// The original text is the same as above; it is shortened here because the compiler would merge two equal strings.
+// This overload is not in the executable (never called, removed by the linker), but its copy of the message is in
+// .rodata at 3b7308. The body is Vice City's. The original text is the same as above; it is shortened here because the
+// compiler would merge two equal strings.
 CParticleObject *
-CParticleObject::AddObject(tParticleType type, CVector const &pos, CVector const &target, float size, uint32 lifeTime, uint8 numEffectCycles, uint8 skipFrames, uint16 creationChance, uint8 remove)
+CParticleObject::AddObject(tParticleType type, CVector const &pos, CVector const &target, float size, uint32 lifeTime,
+	uint8 numEffectCycles, uint8 skipFrames, uint16 creationChance, uint8 remove)
 {
 	CParticleObject *pobj = pUnusedListHead;
-	
-	
-	if ( pobj == nil )
-	{
+
+	if (pobj == nil) {
 		debug("Error: No particle objects available");
 		return nil;
 	}
-	
+
 	MoveToList(&pUnusedListHead, &pCloseListHead, pobj);
-	
-	pobj->m_nState           = POBJECTSTATE_UPDATE_CLOSE;
-	pobj->m_Type             = (eParticleObjectType)-1;
-	pobj->m_ParticleType     = type;
-	
+
+	pobj->m_nState = POBJECTSTATE_UPDATE_CLOSE;
+	pobj->m_Type = (eParticleObjectType)-1;
+	pobj->m_ParticleType = type;
+
 	pobj->SetTranslateOnly(pos.x, pos.y, pos.z);
-	pobj->m_vecTarget        = target;
-	
+	pobj->m_vecTarget = target;
+
 	pobj->m_nNumEffectCycles = numEffectCycles;
-	pobj->m_nSkipFrames      = skipFrames;
-	pobj->m_nCreationChance  = creationChance;
-	pobj->m_nFrameCounter    = 0;
-	
-	pobj->m_bRemove          = remove;
-	
-	if ( lifeTime != 0 )
+	pobj->m_nSkipFrames = skipFrames;
+	pobj->m_nCreationChance = creationChance;
+	pobj->m_nFrameCounter = 0;
+
+	pobj->m_bRemove = remove;
+
+	if (lifeTime != 0)
 		pobj->m_nRemoveTimer = CTimer::GetTimeInMilliseconds() + lifeTime;
 	else
 		pobj->m_nRemoveTimer = 0;
-	
-	pobj->m_Color.a  = 0;
-	
-	pobj->m_fSize            = size;
-	pobj->m_fRandVal         = 0.0f;
+
+	pobj->m_Color.a = 0;
+
+	pobj->m_fSize = size;
+	pobj->m_fRandVal = 0.0f;
 
 	return pobj;
 }
@@ -367,7 +361,7 @@ CParticleObject::AddObject(tParticleType type, CVector const &pos, CVector const
 void
 CParticleObject::RemoveObject(void)
 {
-	switch(m_nState) {
+	switch (m_nState) {
 	case POBJECTSTATE_UPDATE_CLOSE:
 		MoveToList(&pCloseListHead, &pUnusedListHead, this);
 		m_nState = POBJECTSTATE_FREE;
@@ -376,8 +370,7 @@ CParticleObject::RemoveObject(void)
 		MoveToList(&pFarListHead, &pUnusedListHead, this);
 		m_nState = POBJECTSTATE_FREE;
 		break;
-	case POBJECTSTATE_FREE:
-		break;
+	case POBJECTSTATE_FREE: break;
 	}
 }
 
@@ -387,46 +380,39 @@ CParticleObject::UpdateAll(void)
 	CParticleObject *pobj, *nextpobj;
 	{
 		pobj = pCloseListHead;
-		if ( pobj != nil )
-		{
-			do
-			{
+		if (pobj != nil) {
+			do {
 				nextpobj = pobj->m_pNext;
 				pobj->UpdateClose();
 				pobj = nextpobj;
-			}
-			while ( pobj != nil );
+			} while (pobj != nil);
 		}
 	}
 
 	{
 		int32 frame = CTimer::GetFrameCounter() & 31;
 		int32 counter = 0;
-	
+
 		pobj = pFarListHead;
-		if ( pobj != nil )
-		{
-			do
-			{
+		if (pobj != nil) {
+			do {
 				nextpobj = pobj->m_pNext;
-				
-				if ( counter == frame )
-				{
+
+				if (counter == frame) {
 					pobj->UpdateFar();
 					frame += 32;
 				}
-				
+
 				counter++;
-				
+
 				pobj = nextpobj;
-			}
-			while ( pobj != nil );
+			} while (pobj != nil);
 		}
 	}
 }
 
-
-void CParticleObject::UpdateClose(void)
+void
+CParticleObject::UpdateClose(void)
 {
 	if (!CGame::playingIntro) {
 		if (SQR(this->GetPosition().x - TheCamera.GetPosition().x) +
@@ -507,12 +493,12 @@ void CParticleObject::UpdateClose(void)
 					float size = m_fSize;
 					CVector veloffset = fireballvel * 0.35f;
 					for (int32 i = 0; i < m_nNumEffectCycles; i++) {
-						//! MAYBE: float(..) here and below makes the copy that the original has; without it the value is read again
+						//! MAYBE: float(..) here and below makes the copy that the original has; without it the value
+						//! is read again
 						fireballvel.x += CGeneral::GetRandomNumberInRange(-veloffset.x, float(veloffset.x));
 						fireballvel.y += CGeneral::GetRandomNumberInRange(-veloffset.y, float(veloffset.y));
 						fireballvel.z += CGeneral::GetRandomNumberInRange(-veloffset.z, float(veloffset.z));
-						CParticle::AddParticle(
-							PARTICLE_FIREBALL_SMOKE, pos, fireballvel, nil, size);
+						CParticle::AddParticle(PARTICLE_FIREBALL_SMOKE, pos, fireballvel, nil, size);
 					}
 				}
 				break;
@@ -916,17 +902,17 @@ void CParticleObject::UpdateClose(void)
 void
 CParticleObject::UpdateFar(void)
 {
-	if ( this->m_nRemoveTimer != 0 && this->m_nRemoveTimer < CTimer::GetTimeInMilliseconds() )
-	{
+	if (this->m_nRemoveTimer != 0 && this->m_nRemoveTimer < CTimer::GetTimeInMilliseconds()) {
 		MoveToList(&pFarListHead, &pUnusedListHead, this);
 		this->m_nState = POBJECTSTATE_FREE;
-		
-		if ( this->m_Type == POBJECT_FIRE_HYDRANT )
+
+		if (this->m_Type == POBJECT_FIRE_HYDRANT)
 			CAudioHydrant::Remove(this);
 	}
-	
-	if ( SQR(this->GetPosition().x - TheCamera.GetPosition().x) + SQR(this->GetPosition().y - TheCamera.GetPosition().y) < SQR(100.0f) )
-	{
+
+	if (SQR(this->GetPosition().x - TheCamera.GetPosition().x) +
+			SQR(this->GetPosition().y - TheCamera.GetPosition().y) <
+		SQR(100.0f)) {
 		MoveToList(&pFarListHead, &pCloseListHead, this);
 		this->m_nState = POBJECTSTATE_UPDATE_CLOSE;
 	}
@@ -938,38 +924,30 @@ CParticleObject::RemoveAllExpireableParticleObjects(void)
 	{
 		CParticleObject *pobj = pCloseListHead;
 		CParticleObject *nextpobj;
-		if ( pobj != nil )
-		{
-			do
-			{
+		if (pobj != nil) {
+			do {
 				nextpobj = pobj->m_pNext;
-				if ( pobj->m_nRemoveTimer != 0 )
-				{
+				if (pobj->m_nRemoveTimer != 0) {
 					MoveToList(&pCloseListHead, &pUnusedListHead, pobj);
 					pobj->m_nState = POBJECTSTATE_FREE;
 				}
 				pobj = nextpobj;
-			}
-			while ( pobj != nil );
+			} while (pobj != nil);
 		}
 	}
-	
+
 	{
 		CParticleObject *pobj = pFarListHead;
 		CParticleObject *nextpobj;
-		if ( pobj != nil )
-		{
-			do
-			{
+		if (pobj != nil) {
+			do {
 				nextpobj = pobj->m_pNext;
-				if ( pobj->m_nRemoveTimer != 0 )
-				{
+				if (pobj->m_nRemoveTimer != 0) {
 					MoveToList(&pFarListHead, &pUnusedListHead, pobj);
 					pobj->m_nState = POBJECTSTATE_FREE;
 				}
 				pobj = nextpobj;
-			}
-			while ( pobj != nil );
+			} while (pobj != nil);
 		}
 	}
 }
@@ -977,28 +955,23 @@ CParticleObject::RemoveAllExpireableParticleObjects(void)
 void
 CParticleObject::MoveToList(CParticleObject **from, CParticleObject **to, CParticleObject *obj)
 {
-	
-	if ( obj->m_pPrev == nil )
-	{
+	if (obj->m_pPrev == nil) {
 		*from = obj->m_pNext;
-		if ( *from )
+		if (*from)
 			(*from)->m_pPrev = nil;
-	}
-	else
-	{
-		if ( obj->m_pNext == nil )
+	} else {
+		if (obj->m_pNext == nil)
 			obj->m_pPrev->m_pNext = nil;
-		else
-		{
+		else {
 			obj->m_pNext->m_pPrev = obj->m_pPrev;
 			obj->m_pPrev->m_pNext = obj->m_pNext;
 		}
 	}
-	
+
 	obj->m_pNext = *to;
 	obj->m_pPrev = nil;
 	*to = obj;
 
-	if ( obj->m_pNext )
+	if (obj->m_pNext)
 		obj->m_pNext->m_pPrev = obj;
 }

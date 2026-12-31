@@ -7,20 +7,52 @@ enum ePanelStatus { PANEL_STATUS_OK, PANEL_STATUS_SMASHED1, PANEL_STATUS_SMASHED
 enum eWheelStatus { WHEEL_STATUS_OK, WHEEL_STATUS_BURST, WHEEL_STATUS_MISSING };
 enum eLightStatus { LIGHT_STATUS_OK, LIGHT_STATUS_BROKEN };
 enum eLights { VEHLIGHT_FRONT_LEFT, VEHLIGHT_FRONT_RIGHT, VEHLIGHT_REAR_LEFT, VEHLIGHT_REAR_RIGHT };
-enum tComponent { COMPONENT_DEFAULT, COMPONENT_WHEEL_FRONT_LEFT, COMPONENT_WHEEL_FRONT_RIGHT, COMPONENT_WHEEL_REAR_LEFT, COMPONENT_WHEEL_REAR_RIGHT, COMPONENT_DOOR_BONNET, COMPONENT_DOOR_BOOT,
-	COMPONENT_DOOR_FRONT_LEFT, COMPONENT_DOOR_FRONT_RIGHT, COMPONENT_DOOR_REAR_LEFT, COMPONENT_DOOR_REAR_RIGHT, COMPONENT_PANEL_FRONT_LEFT, COMPONENT_PANEL_FRONT_RIGHT, COMPONENT_PANEL_REAR_LEFT,
-	COMPONENT_PANEL_REAR_RIGHT, COMPONENT_PANEL_WINDSCREEN, COMPONENT_BUMPER_FRONT, COMPONENT_BUMPER_REAR };
-enum tComponentGroup { COMPGROUP_BUMPER, COMPGROUP_WHEEL, COMPGROUP_DOOR, COMPGROUP_BONNET, COMPGROUP_BOOT, COMPGROUP_PANEL, COMPGROUP_DEFAULT };
-class CDamageManager { public:	// size 0x1C ok
-	float m_fWheelDamageEffect;	// 0x00
-	uint8 unk_4;			// 0x04 ok: counts smashing of the bonnet as one step more; name not known
-	uint8 m_engineStatus;		// 0x05 ok
-	uint8 m_wheelStatus[4];		// 0x06 ok
-	uint8 m_doorStatus[6];		// 0x0A ok
-	uint32 m_lightStatus;		// 0x10 ok
-	uint32 m_panelStatus;		// 0x14 ok
-	uint8 unk_18;			// 0x18 ok, 1 after the constructor
-	CDamageManager() { ResetDamageStatus(); m_fWheelDamageEffect = 0.65f; unk_18 = 1; unk_4 = 0; }
+enum tComponent {
+	COMPONENT_DEFAULT,
+	COMPONENT_WHEEL_FRONT_LEFT,
+	COMPONENT_WHEEL_FRONT_RIGHT,
+	COMPONENT_WHEEL_REAR_LEFT,
+	COMPONENT_WHEEL_REAR_RIGHT,
+	COMPONENT_DOOR_BONNET,
+	COMPONENT_DOOR_BOOT,
+	COMPONENT_DOOR_FRONT_LEFT,
+	COMPONENT_DOOR_FRONT_RIGHT,
+	COMPONENT_DOOR_REAR_LEFT,
+	COMPONENT_DOOR_REAR_RIGHT,
+	COMPONENT_PANEL_FRONT_LEFT,
+	COMPONENT_PANEL_FRONT_RIGHT,
+	COMPONENT_PANEL_REAR_LEFT,
+	COMPONENT_PANEL_REAR_RIGHT,
+	COMPONENT_PANEL_WINDSCREEN,
+	COMPONENT_BUMPER_FRONT,
+	COMPONENT_BUMPER_REAR
+};
+enum tComponentGroup {
+	COMPGROUP_BUMPER,
+	COMPGROUP_WHEEL,
+	COMPGROUP_DOOR,
+	COMPGROUP_BONNET,
+	COMPGROUP_BOOT,
+	COMPGROUP_PANEL,
+	COMPGROUP_DEFAULT
+};
+class CDamageManager {
+public: // size 0x1C ok
+	float m_fWheelDamageEffect; // 0x00
+	uint8 unk_4;   // 0x04 ok: counts smashing of the bonnet as one step more; name not known
+	uint8 m_engineStatus;  // 0x05 ok
+	uint8 m_wheelStatus[4];  // 0x06 ok
+	uint8 m_doorStatus[6];  // 0x0A ok
+	uint32 m_lightStatus;  // 0x10 ok
+	uint32 m_panelStatus;  // 0x14 ok
+	uint8 unk_18;   // 0x18 ok, 1 after the constructor
+	CDamageManager()
+	{
+		ResetDamageStatus();
+		m_fWheelDamageEffect = 0.65f;
+		unk_18 = 1;
+		unk_4 = 0;
+	}
 	void ResetDamageStatus();
 	void FuckCarCompletely();
 	bool ApplyDamage(tComponent component, float damage, float unused);

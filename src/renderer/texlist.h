@@ -3,9 +3,15 @@
 #include "types.h"
 #include "rsl.h"
 template<class T, class U> class CPool;
-struct TexListDef { RslTexList *texList; int16 refCount; int16 refCountGu; char name[20]; };	// size 0x1C ok; refCountGu: references by display lists that are still being drawn
-class CTexListStore { public:
-	static CPool<TexListDef, TexListDef> *ms_pTexListPool;	// 0x3D7CA0
+struct TexListDef {
+	RslTexList *texList;
+	int16 refCount;
+	int16 refCountGu;
+	char name[20];
+}; // size 0x1C ok; refCountGu: references by display lists that are still being drawn
+class CTexListStore {
+public:
+	static CPool<TexListDef, TexListDef> *ms_pTexListPool; // 0x3D7CA0
 	static RslTexList *ms_pStoredTexList;
 	static void Initialise();
 	static int FindTexListSlot(const char *name);

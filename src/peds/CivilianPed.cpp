@@ -67,7 +67,7 @@ CCivilianPed::CCivilianPed(ePedType pedtype, uint32 mi) : CPed(pedtype)
 		else
 			m_nStealWishList[i] = 146;
 	}
-	if(base::RandomReal() < CPedAttractorManager::ms_fAttractorPopulation)
+	if (base::RandomReal() < CPedAttractorManager::ms_fAttractorPopulation)
 		m_bAttractorUnk = true;
 	else
 		m_bAttractorUnk = false;
@@ -75,7 +75,10 @@ CCivilianPed::CCivilianPed(ePedType pedtype, uint32 mi) : CPed(pedtype)
 }
 
 // written out in the original: no trace of an inline function
-#define IS_USE_ATTRACTOR_OBJECTIVE(o) (GetObjective() == OBJECTIVE_GOTO_SEAT_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_ATM_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_BUS_STOP_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_PIZZA_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_SHELTER_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_ICE_CREAM_VAN_ON_FOOT)
+#define IS_USE_ATTRACTOR_OBJECTIVE(o) \
+	(GetObjective() == OBJECTIVE_GOTO_SEAT_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_ATM_ON_FOOT || \
+		GetObjective() == OBJECTIVE_GOTO_BUS_STOP_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_PIZZA_ON_FOOT || \
+		GetObjective() == OBJECTIVE_GOTO_SHELTER_ON_FOOT || GetObjective() == OBJECTIVE_GOTO_ICE_CREAM_VAN_ON_FOOT)
 void
 CCivilianPed::ProcessControl()
 {
@@ -86,155 +89,163 @@ CCivilianPed::ProcessControl()
 		return;
 	GetWeapon()->Update(m_audioEntityId, NULL);
 	switch (m_nPedState) {
-		case PED_DRIVING:
-			if (m_nPedType != PEDTYPE_PROSTITUTE)
-				break;
-			if (CWorld::Players[CWorld::PlayerInFocus].m_pHooker != this)
-				break;
-			if (CTimer::GetTimeInMilliseconds() > CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime) {
-				if (m_nPedState == PED_DRIVING
-					&& m_pMyVehicle->pDriver && m_pMyVehicle->pDriver->IsPlayer() && m_pMyVehicle->pDriver->m_nPedState == PED_DRIVING) {
-					CColPoint foundCol;
-					CEntity* foundEnt;
-					CWorld::ProcessVerticalLine(m_pMyVehicle->GetPosition(), -100.0f,
-						foundCol, foundEnt, true, false, false, false, false, false, NULL);
-					if (m_pMyVehicle->m_vecMoveSpeed.MagnitudeSqr() < sq(0.01f)
-						&& foundCol.GetSurfaceB() != SURFACE_DEFAULT && foundCol.GetSurfaceB() != SURFACE_TARMAC && foundCol.GetSurfaceB() != SURFACE_PAVEMENT) {
-						if (m_pMyVehicle->CarHasRoof()) {
-							m_pMyVehicle->ApplyTurnForce(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(-0.8f, -1.2f) * m_fMass,
-								GetPosition().x - m_pMyVehicle->GetPosition().x, GetPosition().y - m_pMyVehicle->GetPosition().y, 0.0f);
-							DMAudio.PlayOneShot(m_pMyVehicle->m_audioEntityId, SOUND_CAR_JERK, 0.0f);
-							m_pMyVehicle->pDriver->Say(SOUND_PED_PLAYER_BEFORESEX);
-							Say(SOUND_PED_PLAYER_BEFORESEX);
-							if (CWorld::Players[CWorld::PlayerInFocus].m_nMoney >= 10 && CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency > 250) {
-								CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime = CTimer::GetTimeInMilliseconds() + CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency;
-								if (CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency >= 350)
-									CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = Max((uint32)250, CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency - 30);
-								else
-									CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = Max((uint32)250, CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency - 10);
-								m_pMyVehicle->pDriver->m_fHealth = (int32)Min(125.0f, m_pMyVehicle->pDriver->m_fHealth + 1.0f);
-								if (CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency == 250)
-									CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime = CTimer::GetTimeInMilliseconds() + 3000;
-							} else {
-								bWanderPathAfterExitingCar = true;
-								CWorld::Players[CWorld::PlayerInFocus].m_pHooker = NULL;
-								ClearLeader();
-								SetObjective(OBJECTIVE_LEAVE_CAR, m_pMyVehicle);
-								m_pMyVehicle->pDriver->Say(SOUND_PED_PLAYER_AFTERSEX);
-							}
+	case PED_DRIVING:
+		if (m_nPedType != PEDTYPE_PROSTITUTE)
+			break;
+		if (CWorld::Players[CWorld::PlayerInFocus].m_pHooker != this)
+			break;
+		if (CTimer::GetTimeInMilliseconds() > CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime) {
+			if (m_nPedState == PED_DRIVING && m_pMyVehicle->pDriver && m_pMyVehicle->pDriver->IsPlayer() &&
+				m_pMyVehicle->pDriver->m_nPedState == PED_DRIVING) {
+				CColPoint foundCol;
+				CEntity *foundEnt;
+				CWorld::ProcessVerticalLine(m_pMyVehicle->GetPosition(), -100.0f, foundCol, foundEnt, true, false,
+					false, false, false, false, NULL);
+				if (m_pMyVehicle->m_vecMoveSpeed.MagnitudeSqr() < sq(0.01f) &&
+					foundCol.GetSurfaceB() != SURFACE_DEFAULT && foundCol.GetSurfaceB() != SURFACE_TARMAC &&
+					foundCol.GetSurfaceB() != SURFACE_PAVEMENT) {
+					if (m_pMyVehicle->CarHasRoof()) {
+						m_pMyVehicle->ApplyTurnForce(0.0f, 0.0f,
+							CGeneral::GetRandomNumberInRange(-0.8f, -1.2f) * m_fMass,
+							GetPosition().x - m_pMyVehicle->GetPosition().x,
+							GetPosition().y - m_pMyVehicle->GetPosition().y, 0.0f);
+						DMAudio.PlayOneShot(m_pMyVehicle->m_audioEntityId, SOUND_CAR_JERK, 0.0f);
+						m_pMyVehicle->pDriver->Say(SOUND_PED_PLAYER_BEFORESEX);
+						Say(SOUND_PED_PLAYER_BEFORESEX);
+						if (CWorld::Players[CWorld::PlayerInFocus].m_nMoney >= 10 &&
+							CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency > 250) {
+							CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime =
+								CTimer::GetTimeInMilliseconds() +
+								CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency;
+							if (CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency >= 350)
+								CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency =
+									Max((uint32)250, CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency - 30);
+							else
+								CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency =
+									Max((uint32)250, CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency - 10);
+							m_pMyVehicle->pDriver->m_fHealth =
+								(int32)Min(125.0f, m_pMyVehicle->pDriver->m_fHealth + 1.0f);
+							if (CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency == 250)
+								CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime =
+									CTimer::GetTimeInMilliseconds() + 3000;
 						} else {
 							bWanderPathAfterExitingCar = true;
 							CWorld::Players[CWorld::PlayerInFocus].m_pHooker = NULL;
-							m_pMyVehicle->pDriver->m_fHealth = 125.0f;
 							ClearLeader();
 							SetObjective(OBJECTIVE_LEAVE_CAR, m_pMyVehicle);
 							m_pMyVehicle->pDriver->Say(SOUND_PED_PLAYER_AFTERSEX);
 						}
 					} else {
-						CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime = CTimer::GetTimeInMilliseconds() + 3000;
-						if (CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency > 250 && CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency < 1000)
-							CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = 250;
-						else
-							CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = 1200;
+						bWanderPathAfterExitingCar = true;
+						CWorld::Players[CWorld::PlayerInFocus].m_pHooker = NULL;
+						m_pMyVehicle->pDriver->m_fHealth = 125.0f;
+						ClearLeader();
+						SetObjective(OBJECTIVE_LEAVE_CAR, m_pMyVehicle);
+						m_pMyVehicle->pDriver->Say(SOUND_PED_PLAYER_AFTERSEX);
 					}
 				} else {
-					bWanderPathAfterExitingCar = true;
-					CWorld::Players[CWorld::PlayerInFocus].m_pHooker = NULL;
-					ClearLeader();
-					SetObjective(OBJECTIVE_LEAVE_CAR, m_pMyVehicle);
+					CWorld::Players[CWorld::PlayerInFocus].m_nNextSexFrequencyUpdateTime =
+						CTimer::GetTimeInMilliseconds() + 3000;
+					if (CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency > 250 &&
+						CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency < 1000)
+						CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = 250;
+					else
+						CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = 1200;
 				}
+			} else {
+				bWanderPathAfterExitingCar = true;
+				CWorld::Players[CWorld::PlayerInFocus].m_pHooker = NULL;
+				ClearLeader();
+				SetObjective(OBJECTIVE_LEAVE_CAR, m_pMyVehicle);
 			}
-			if (CTimer::GetTimeInMilliseconds() > CWorld::Players[CWorld::PlayerInFocus].m_nNextSexMoneyUpdateTime) {
-				if (CWorld::Players[CWorld::PlayerInFocus].m_nMoney > 1) {
-					CWorld::Players[CWorld::PlayerInFocus].m_nMoney = Max(0, CWorld::Players[CWorld::PlayerInFocus].m_nMoney - 1);
-					if (CWorld::Players[CWorld::PlayerInFocus].m_pHooker)
-						CWorld::Players[CWorld::PlayerInFocus].m_pHooker->m_nPedMoney++;
-				} else {
-					CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = 250;
-				}
-				CWorld::Players[CWorld::PlayerInFocus].m_nNextSexMoneyUpdateTime = CTimer::GetTimeInMilliseconds() + 1000;
+		}
+		if (CTimer::GetTimeInMilliseconds() > CWorld::Players[CWorld::PlayerInFocus].m_nNextSexMoneyUpdateTime) {
+			if (CWorld::Players[CWorld::PlayerInFocus].m_nMoney > 1) {
+				CWorld::Players[CWorld::PlayerInFocus].m_nMoney =
+					Max(0, CWorld::Players[CWorld::PlayerInFocus].m_nMoney - 1);
+				if (CWorld::Players[CWorld::PlayerInFocus].m_pHooker)
+					CWorld::Players[CWorld::PlayerInFocus].m_pHooker->m_nPedMoney++;
+			} else {
+				CWorld::Players[CWorld::PlayerInFocus].m_nSexFrequency = 250;
 			}
-			break;
-		case PED_SEEK_ENTITY:
-			if (!m_pSeekTarget) {
-				RestorePreviousState();
-				break;
-			}
-			m_vecSeekPos = m_pSeekTarget->GetPosition();
-			// fall through
-		case PED_SEEK_POS:
-			if (Seek()) {
-				if ((m_objective == OBJECTIVE_GOTO_AREA_ON_FOOT || m_objective == OBJECTIVE_RUN_TO_AREA || m_objective == OBJECTIVE_SPRINT_TO_AREA ||
-					IS_USE_ATTRACTOR_OBJECTIVE(m_objective)) && m_pNextPathNode) {
-					m_pNextPathNode = NULL;
-				} else if (bRunningToPhone == true) {
-					if (gPhoneInfo.m_aPhones[m_phoneId].m_nState == PHONE_STATE_FREE) {
-						gPhoneInfo.m_aPhones[m_phoneId].m_nState = PHONE_STATE_REPORTING_CRIME;
-						SetPedState(PED_FACE_PHONE);
-					} else {
-						RestorePreviousState();
-						m_phoneId = -1;
-					}
-				} else if (m_objective != OBJECTIVE_KILL_CHAR_ANY_MEANS && m_objective != OBJECTIVE_KILL_CHAR_ON_FOOT) {
-					if (m_pedInObjective && m_objective == OBJECTIVE_FOLLOW_CHAR_IN_FORMATION) {
-						if (m_moved.Magnitude() == 0.0f) {
-							if (m_pedInObjective->m_nMoveState == PEDMOVE_STILL)
-								m_fRotationDest = m_pedInObjective->m_fRotationCur;
-						}
-					} else if (m_objective == OBJECTIVE_GOTO_CHAR_ON_FOOT
-						&& m_pedInObjective && m_pedInObjective->m_nMoveState != PEDMOVE_STILL) {
-						SetMoveState(m_pedInObjective->m_nMoveState);
-					} else if (m_objective == OBJECTIVE_GOTO_AREA_ON_FOOT || m_objective == OBJECTIVE_RUN_TO_AREA || m_objective == OBJECTIVE_SPRINT_TO_AREA ||
-						IS_USE_ATTRACTOR_OBJECTIVE(m_objective)) {
-						SetIdle();
-					} else {
-						RestorePreviousState();
-					}
-				}
-			}
-			break;
-		case PED_WANDER_RANGE:
-		case PED_WANDER_PATH:
-			if (IsVisible())
-				ScanForInterestingStuff();
-			break;
-		case PED_MUG:
-			Mug();
-			break;
-		case PED_FACE_PHONE:
-			if (FacePhone())
-				SetPedState(PED_MAKE_CALL);
-			break;
-		case PED_MAKE_CALL:
-			if (MakePhonecall())
-				SetWanderPath(CGeneral::GetRandomNumber() & 7);
-			break;
-		case PED_SOLICIT:
-			Solicit();
-			break;
-		case PED_UNKNOWN:
-		{
-			int pedsInSameState = 0;
-			Idle();
-			int i;
-			for (i = 0; i < m_numNearPeds; ++i) {
-				CPed *nearPed = m_nearPeds[i];
-				if (nearPed->m_nPedType == m_nPedType && nearPed->m_nPedState == PED_UNKNOWN) {
-					++pedsInSameState;
-				}
-			}
-			if (pedsInSameState < 5) {
-				for (i = 0; i < m_numNearPeds; ++i) {
-					CPed *nearPed = m_nearPeds[i];
-					if (nearPed->m_nPedType == m_nPedType && nearPed->m_nPedState == PED_WANDER_PATH) {
-						nearPed->SetPedState(PED_UNKNOWN);
-					}
-				}
-			}
+			CWorld::Players[CWorld::PlayerInFocus].m_nNextSexMoneyUpdateTime = CTimer::GetTimeInMilliseconds() + 1000;
+		}
+		break;
+	case PED_SEEK_ENTITY:
+		if (!m_pSeekTarget) {
+			RestorePreviousState();
 			break;
 		}
-		default:
-			break;
+		m_vecSeekPos = m_pSeekTarget->GetPosition();
+		// fall through
+	case PED_SEEK_POS:
+		if (Seek()) {
+			if ((m_objective == OBJECTIVE_GOTO_AREA_ON_FOOT || m_objective == OBJECTIVE_RUN_TO_AREA ||
+					m_objective == OBJECTIVE_SPRINT_TO_AREA || IS_USE_ATTRACTOR_OBJECTIVE(m_objective)) &&
+				m_pNextPathNode) {
+				m_pNextPathNode = NULL;
+			} else if (bRunningToPhone == true) {
+				if (gPhoneInfo.m_aPhones[m_phoneId].m_nState == PHONE_STATE_FREE) {
+					gPhoneInfo.m_aPhones[m_phoneId].m_nState = PHONE_STATE_REPORTING_CRIME;
+					SetPedState(PED_FACE_PHONE);
+				} else {
+					RestorePreviousState();
+					m_phoneId = -1;
+				}
+			} else if (m_objective != OBJECTIVE_KILL_CHAR_ANY_MEANS && m_objective != OBJECTIVE_KILL_CHAR_ON_FOOT) {
+				if (m_pedInObjective && m_objective == OBJECTIVE_FOLLOW_CHAR_IN_FORMATION) {
+					if (m_moved.Magnitude() == 0.0f) {
+						if (m_pedInObjective->m_nMoveState == PEDMOVE_STILL)
+							m_fRotationDest = m_pedInObjective->m_fRotationCur;
+					}
+				} else if (m_objective == OBJECTIVE_GOTO_CHAR_ON_FOOT && m_pedInObjective &&
+					m_pedInObjective->m_nMoveState != PEDMOVE_STILL) {
+					SetMoveState(m_pedInObjective->m_nMoveState);
+				} else if (m_objective == OBJECTIVE_GOTO_AREA_ON_FOOT || m_objective == OBJECTIVE_RUN_TO_AREA ||
+					m_objective == OBJECTIVE_SPRINT_TO_AREA || IS_USE_ATTRACTOR_OBJECTIVE(m_objective)) {
+					SetIdle();
+				} else {
+					RestorePreviousState();
+				}
+			}
+		}
+		break;
+	case PED_WANDER_RANGE:
+	case PED_WANDER_PATH:
+		if (IsVisible())
+			ScanForInterestingStuff();
+		break;
+	case PED_MUG: Mug(); break;
+	case PED_FACE_PHONE:
+		if (FacePhone())
+			SetPedState(PED_MAKE_CALL);
+		break;
+	case PED_MAKE_CALL:
+		if (MakePhonecall())
+			SetWanderPath(CGeneral::GetRandomNumber() & 7);
+		break;
+	case PED_SOLICIT: Solicit(); break;
+	case PED_UNKNOWN: {
+		int pedsInSameState = 0;
+		Idle();
+		int i;
+		for (i = 0; i < m_numNearPeds; ++i) {
+			CPed *nearPed = m_nearPeds[i];
+			if (nearPed->m_nPedType == m_nPedType && nearPed->m_nPedState == PED_UNKNOWN) {
+				++pedsInSameState;
+			}
+		}
+		if (pedsInSameState < 5) {
+			for (i = 0; i < m_numNearPeds; ++i) {
+				CPed *nearPed = m_nearPeds[i];
+				if (nearPed->m_nPedType == m_nPedType && nearPed->m_nPedState == PED_WANDER_PATH) {
+					nearPed->SetPedState(PED_UNKNOWN);
+				}
+			}
+		}
+		break;
+	}
+	default: break;
 	}
 	if (IsPedInControl())
 		CivilianAI();
@@ -257,23 +268,21 @@ CCivilianPed::IsAttractedTo(int32 type) const
 	case ATTRACTOR_ATM:
 	case ATTRACTOR_SEAT:
 	case ATTRACTOR_STOP:
-	case ATTRACTOR_PIZZA:
-		return true;
-	case ATTRACTOR_SHELTER:
-		return CWeather::Rain >= 0.2f || CWeather::Snow >= 0.2f;
-	default:
-		return false;
+	case ATTRACTOR_PIZZA: return true;
+	case ATTRACTOR_SHELTER: return CWeather::Rain >= 0.2f || CWeather::Snow >= 0.2f;
+	default: return false;
 	}
 }
 
-// name ours; an object that has moved or is damaged has no attractor. The game has the loop below twice, so this one was inlined
+// name ours; an object that has moved or is damaged has no attractor. The game has the loop below twice, so this one
+// was inlined
 inline bool
 CanHaveAttractor(CEntity *entity)
 {
 	bool result = true;
 	if (entity->IsObject()) {
 		bool isStatic = entity->GetIsStatic();
-		bool isDamaged = ((CObject*)entity)->bHasBeenDamaged;
+		bool isDamaged = ((CObject *)entity)->bHasBeenDamaged;
 		if (!isStatic || isDamaged)
 			result = false;
 	}
@@ -318,8 +327,8 @@ CCivilianPed::UseNearbyAttractors()
 	for (int y = ystart; y <= yend; y++) {
 		for (int x = xstart; x <= xend; x++) {
 			CSector *s = CWorld::GetSector(x, y);
-			for (CPtrNode *node = s->m_lists[ENTITYLIST_BUILDINGS].first; node; ) {
-				CEntity *entity = (CEntity*)node->item;
+			for (CPtrNode *node = s->m_lists[ENTITYLIST_BUILDINGS].first; node;) {
+				CEntity *entity = (CEntity *)node->item;
 				node = node->next;
 				if (!CanHaveAttractor(entity))
 					continue;
@@ -334,7 +343,8 @@ CCivilianPed::UseNearbyAttractors()
 					CPedAttractorManager::ComputeEffectPos(effect, entity->GetMatrix(), pos);
 					float distance = (GetPosition() - pos).MagnitudeSqr();
 					if (distance < minDistance) {
-						if (GetPedAttractorManager()->HasEmptySlot(effect) && CPedAttractorManager::IsApproachable(effect, entity->GetMatrix(), 0, this)) {
+						if (GetPedAttractorManager()->HasEmptySlot(effect) &&
+							CPedAttractorManager::IsApproachable(effect, entity->GetMatrix(), 0, this)) {
 							closestAttractor = effect;
 							attractorEntity = entity;
 							minDistance = distance;
@@ -342,8 +352,8 @@ CCivilianPed::UseNearbyAttractors()
 					}
 				}
 			}
-			for (CPtrNode *node = s->m_lists[ENTITYLIST_OBJECTS].first; node; ) {
-				CEntity *entity = (CEntity*)node->item;
+			for (CPtrNode *node = s->m_lists[ENTITYLIST_OBJECTS].first; node;) {
+				CEntity *entity = (CEntity *)node->item;
 				node = node->next;
 				if (!CanHaveAttractor(entity))
 					continue;
@@ -358,7 +368,8 @@ CCivilianPed::UseNearbyAttractors()
 					CPedAttractorManager::ComputeEffectPos(effect, entity->GetMatrix(), pos);
 					float distance = (GetPosition() - pos).MagnitudeSqr();
 					if (distance < minDistance) {
-						if (GetPedAttractorManager()->HasEmptySlot(effect) && CPedAttractorManager::IsApproachable(effect, entity->GetMatrix(), 0, this)) {
+						if (GetPedAttractorManager()->HasEmptySlot(effect) &&
+							CPedAttractorManager::IsApproachable(effect, entity->GetMatrix(), 0, this)) {
 							closestAttractor = effect;
 							attractorEntity = entity;
 							minDistance = distance;
@@ -403,18 +414,18 @@ CCivilianPed::EnterVacantNearbyCars()
 				for (int y = ystart; y <= yend; y++) {
 					for (int x = xstart; x <= xend; x++) {
 						CSector *s = CWorld::GetSector(x, y);
-						for (CPtrNode *node = s->m_lists[ENTITYLIST_VEHICLES].first; node; ) {
-							CVehicle *veh = (CVehicle*)node->item;
+						for (CPtrNode *node = s->m_lists[ENTITYLIST_VEHICLES].first; node;) {
+							CVehicle *veh = (CVehicle *)node->item;
 							node = node->next;
 							if (!veh || veh->m_vehType != VEHICLE_TYPE_CAR)
 								continue;
 							if (veh->VehicleCreatedBy != RANDOM_VEHICLE && veh->VehicleCreatedBy != PARKED_VEHICLE)
 								continue;
-							if (IsOnStealWishList(veh->GetModelIndex()) && !veh->IsLawEnforcementVehicle()
-								&& (m_bStealCarEvenIfThereIsSomeoneInIt || !veh->pDriver && !veh->m_nNumPassengers)
-								&& !veh->m_nNumGettingIn && !veh->m_nGettingInFlags && !veh->m_nGettingOutFlags
-								&& !veh->m_pCarFire && veh->m_fHealth > 800.0f
-								&& !veh->IsUpsideDown() && !veh->IsOnItsSide() && veh->CanPedEnterCar()) {
+							if (IsOnStealWishList(veh->GetModelIndex()) && !veh->IsLawEnforcementVehicle() &&
+								(m_bStealCarEvenIfThereIsSomeoneInIt || !veh->pDriver && !veh->m_nNumPassengers) &&
+								!veh->m_nNumGettingIn && !veh->m_nGettingInFlags && !veh->m_nGettingOutFlags &&
+								!veh->m_pCarFire && veh->m_fHealth > 800.0f && !veh->IsUpsideDown() &&
+								!veh->IsOnItsSide() && veh->CanPedEnterCar()) {
 								float dist = (GetPosition() - veh->GetPosition()).MagnitudeSqr();
 								if (dist < 100.0f && dist < closestDist && veh->IsClearToDriveAway()) {
 									closestDist = dist;

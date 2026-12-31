@@ -6,33 +6,34 @@ CCurves::CalcSpeedScaleFactor(const CVector *p1, const CVector *p2, float dir1X,
 {
 	float dp = dir1X * dir2X + dir1Y * dir2Y;
 	float distance = sqrtf((p1->x - p2->x) * (p1->x - p2->x) + (p1->y - p2->y) * (p1->y - p2->y));
-	if(dp > 0.9f)
+	if (dp > 0.9f)
 		return distance + __builtin_fabsf((p1->x * dir1Y - p1->y * dir1X) - (p2->x * dir1Y - p2->y * dir1X));
 	else
 		return distance * ((1.0f - dp) * 0.25f + 1.0f);
 }
 
 void
-CCurves::CalcCurvePoint(const CVector *p1, const CVector *p2, const CVector *dir1, const CVector *dir2, float between, int32 timeOnCurve, CVector *outPos, CVector *outDir)
+CCurves::CalcCurvePoint(const CVector *p1, const CVector *p2, const CVector *dir1, const CVector *dir2, float between,
+	int32 timeOnCurve, CVector *outPos, CVector *outDir)
 {
 	float factor = CalcSpeedScaleFactor(p1, p2, dir1->x, dir1->y, dir2->x, dir2->y);
 	float dir1X = dir1->x * factor;
 	float dir1Y = dir1->y * factor;
 	float dir2X = dir2->x * factor;
 	float dir2Y = dir2->y * factor;
-	float curveCoef = 0.5f - 0.5f * cosf(between * 3.1415f);	// not used
+	float curveCoef = 0.5f - 0.5f * cosf(between * 3.1415f); // not used
 	float t1 = __builtin_fabsf(dir1->x * (p2->x - p1->x) + dir1->y * (p2->y - p1->y));
 	float t2 = __builtin_fabsf(dir2->x * (p1->x - p2->x) + dir2->y * (p1->y - p2->y));
 	float sum = t1 + t2;
-	if(t1 > t2){
+	if (t1 > t2) {
 		float coef = (sum - 2.0f * t2) / sum;
-		if(between < coef)
+		if (between < coef)
 			curveCoef = 0.0f;
 		else
 			curveCoef = 0.5f - 0.5f * cosf((between - coef) * (sum / (2.0f * t2)) * 3.1415f);
-	}else{
+	} else {
 		float coef = 2.0f * t1 / sum;
-		if(coef < between)
+		if (coef < between)
 			curveCoef = 1.0f;
 		else
 			curveCoef = 0.5f - 0.5f * cosf(between * sum / (2.0f * t1) * 3.1415f);

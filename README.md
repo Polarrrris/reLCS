@@ -104,6 +104,8 @@ Most functions give the same instructions as the original, but the same instruct
 
 "name ours" in a comment means that only the name is not known.
 
+The form of the source is set in `.clang-format`; `./format.sh` applies it.
+
 ## Origin and credits
 
 - Rockstar Leeds and Rockstar North made the game.

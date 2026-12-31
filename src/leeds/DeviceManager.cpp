@@ -3,20 +3,17 @@
 
 cDeviceManager::cDeviceManager()
 {
-	for(int32 i = 0; i < 2; i++)
+	for (int32 i = 0; i < 2; i++)
 		m_controllers[i] = new cJoyPad(i);
 }
 
-cDeviceManager::~cDeviceManager()
-{
-	Close();
-}
+cDeviceManager::~cDeviceManager() { Close(); }
 
 bool
 cDeviceManager::Open()
 {
-	for(int32 i = 0; i < 2; i++)
-		if(!m_controllers[i]->Open())
+	for (int32 i = 0; i < 2; i++)
+		if (!m_controllers[i]->Open())
 			return false;
 	return true;
 }
@@ -24,21 +21,22 @@ cDeviceManager::Open()
 void
 cDeviceManager::Close()
 {
-	for(int32 i = 0; i < 2; i++)
+	for (int32 i = 0; i < 2; i++)
 		m_controllers[i]->Close();
 }
 
 void
 cDeviceManager::Refresh()
 {
-	for(int32 i = 0; i < 2; i++)
+	for (int32 i = 0; i < 2; i++)
 		m_controllers[i]->Poll();
 }
 
 namespace base {
 template<> cDeviceManager *cSingleton<cDeviceManager>::mspInstance = nil;
 
-template<> void cSingleton<cDeviceManager>::CreateInstance()
+template<> void
+cSingleton<cDeviceManager>::CreateInstance()
 {
 	mspInstance = new cDeviceManager;
 	cResidentList::Instance()->Add(mspInstance);

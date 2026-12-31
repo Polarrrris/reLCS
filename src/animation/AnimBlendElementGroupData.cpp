@@ -12,22 +12,22 @@ CAnimBlendElementGroupData::CAnimBlendElementGroupData()
 
 CAnimBlendElementGroupData::~CAnimBlendElementGroupData()
 {
-	if(link.prev)
+	if (link.prev)
 		link.prev->next = link.next;
-	if(link.next)
+	if (link.next)
 		link.next->prev = link.prev;
 	link.next = nil;
 	link.prev = nil;
-	if(nodes)
+	if (nodes)
 		MainMemoryFreeAligned(nodes);
 }
 
 void
 CAnimBlendElementGroupData::SetNumberOfBones(int32 n)
 {
-	if(nodes)
+	if (nodes)
 		MainMemoryFreeAligned(nodes);
-	nodes = (AnimBlendNodeData*)new uint8[n * sizeof(AnimBlendNodeData)];
+	nodes = (AnimBlendNodeData *)new uint8[n * sizeof(AnimBlendNodeData)];
 	numNodes = n;
 }
 
@@ -35,12 +35,12 @@ void
 CAnimBlendElementGroupData::ForAllNodes(void (*callback)(AnimBlendNodeData *, void *), void *arg)
 {
 	int32 i;
-	for(i = 0; i < numNodes; i++)
+	for (i = 0; i < numNodes; i++)
 		(*callback)(&nodes[i], arg);
 }
 
 void
-AllocateAnimBlendElementGroupData(RslElementGroup *group)	// 0x2D6578, name ours
+AllocateAnimBlendElementGroupData(RslElementGroup *group) // 0x2D6578, name ours
 {
 	RslElementGroupSetAnimBlend(group, new CAnimBlendElementGroupData);
 }

@@ -2,13 +2,17 @@
 #include "routenode.h"
 
 #define NUM_ROUTE_POINTS 200
-struct CRoutePoint { int16 m_route; CVector m_pos; CRoutePoint() {} };	// size 0x20, name ours
-static CRoutePoint gaRoutes[NUM_ROUTE_POINTS];	// 0x62EB10
+struct CRoutePoint {
+	int16 m_route;
+	CVector m_pos;
+	CRoutePoint() {}
+}; // size 0x20, name ours
+static CRoutePoint gaRoutes[NUM_ROUTE_POINTS]; // 0x62EB10
 
 void
 CRouteNode::Initialise()
 {
-	for(uint16 i = 0; i < NUM_ROUTE_POINTS; i++){
+	for (uint16 i = 0; i < NUM_ROUTE_POINTS; i++) {
 		gaRoutes[i].m_route = -1;
 		gaRoutes[i].m_pos = CVector(0.0f, 0.0f, 0.0f);
 	}
@@ -18,19 +22,19 @@ void
 CRouteNode::RemoveRoute(int16 route)
 {
 	uint16 first, last, i;
-	for(first = 0; first < NUM_ROUTE_POINTS; first++)
-		if(gaRoutes[first].m_route == route)
+	for (first = 0; first < NUM_ROUTE_POINTS; first++)
+		if (gaRoutes[first].m_route == route)
 			break;
-	if(first == NUM_ROUTE_POINTS)
+	if (first == NUM_ROUTE_POINTS)
 		return;
-	for(last = first; last < NUM_ROUTE_POINTS; last++)
-		if(gaRoutes[first].m_route != route)	//! @bug always the first point, so everything behind it goes
+	for (last = first; last < NUM_ROUTE_POINTS; last++)
+		if (gaRoutes[first].m_route != route) //! @bug always the first point, so everything behind it goes
 			break;
 	uint16 num = last - first;
 	i = last;
-	for(; first < i; first++, last++)
-		PC_ONLY(if(last < NUM_ROUTE_POINTS)) gaRoutes[first] = gaRoutes[last];
-	for(first = NUM_ROUTE_POINTS - num; first < NUM_ROUTE_POINTS; first++)
+	for (; first < i; first++, last++)
+		PC_ONLY(if (last < NUM_ROUTE_POINTS)) gaRoutes[first] = gaRoutes[last];
+	for (first = NUM_ROUTE_POINTS - num; first < NUM_ROUTE_POINTS; first++)
 		gaRoutes[first].m_route = -1;
 }
 
@@ -38,8 +42,8 @@ void
 CRouteNode::AddRoutePoint(int16 route, CVector pos)
 {
 	uint16 i;
-	for(i = 0; i < NUM_ROUTE_POINTS; i++)
-		if(gaRoutes[i].m_route == -1)
+	for (i = 0; i < NUM_ROUTE_POINTS; i++)
+		if (gaRoutes[i].m_route == -1)
 			break;
 	gaRoutes[i].m_route = route;
 	gaRoutes[i].m_pos = pos;
@@ -48,8 +52,8 @@ CRouteNode::AddRoutePoint(int16 route, CVector pos)
 int16
 CRouteNode::GetRouteStart(int16 route)
 {
-	for(uint16 i = 0; i < NUM_ROUTE_POINTS; i++)
-		if(gaRoutes[i].m_route == route)
+	for (uint16 i = 0; i < NUM_ROUTE_POINTS; i++)
+		if (gaRoutes[i].m_route == route)
 			return i;
 	return -1;
 }

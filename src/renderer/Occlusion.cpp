@@ -15,34 +15,36 @@ extern float gMinXInOccluder;
 extern float gMaxXInOccluder;
 extern float gMinYInOccluder;
 extern float gMaxYInOccluder;
-CVector gOccluderCoors[8];		// 43ba60
-CVector gCenterOnScreen;		// 43bae0
-CVector gOccluderCoorsOnScreen[8];	// 43baf0
-bool gOccluderCoorsValid[8];		// 43bb70
+CVector gOccluderCoors[8];  // 43ba60
+CVector gCenterOnScreen;  // 43bae0
+CVector gOccluderCoorsOnScreen[8]; // 43baf0
+bool gOccluderCoorsValid[8];  // 43bb70
 
 bool DoesInfiniteLineTouchScreen(float lineX, float lineY, float lineDX, float lineDY);
 
 void
-SetOccluders(void *num, void *occluders)	// 0x275690; the first is a number, not a pointer
+SetOccluders(void *num, void *occluders) // 0x275690; the first is a number, not a pointer
 {
 	COcclusion::NumOccludersOnMap = (intptr)num;
-	COcclusion::aOccluders = (COccluder*)occluders;
+	COcclusion::aOccluders = (COccluder *)occluders;
 	COcclusion::FarAwayList = -1;
 	COcclusion::NearbyList = -1;
 	COcclusion::ListWalkThroughFA = -1;
 	COcclusion::PreviousListWalkThroughFA = -1;
 }
 
-int IsPointInsideLine(float lineX, float lineY, float lineDX, float lineDY, float pX, float pY, float area) {
-	if((pX - lineX) * lineDY - (pY - lineY) * lineDX < area)
+int
+IsPointInsideLine(float lineX, float lineY, float lineDX, float lineDY, float pX, float pY, float area)
+{
+	if ((pX - lineX) * lineDY - (pY - lineY) * lineDX < area)
 		return false;
 	return true;
 }
 
-void COcclusion::ProcessBeforeRendering(void)
+void
+COcclusion::ProcessBeforeRendering(void)
 {
 	NumActiveOccluders = 0;
-
 
 	if (CGame::currArea != 0)
 		return;
@@ -53,32 +55,30 @@ void COcclusion::ProcessBeforeRendering(void)
 	}
 
 	if (ListWalkThroughFA != -1)
-	for (int i = 0; i < 16 && ListWalkThroughFA != -1; i++) {
-		if (aOccluders[ListWalkThroughFA].NearCamera()) {
-			int prevListWalkThroughFA = ListWalkThroughFA;
+		for (int i = 0; i < 16 && ListWalkThroughFA != -1; i++) {
+			if (aOccluders[ListWalkThroughFA].NearCamera()) {
+				int prevListWalkThroughFA = ListWalkThroughFA;
 
-			if (PreviousListWalkThroughFA == -1) {
-				FarAwayList = aOccluders[ListWalkThroughFA].listIndex;
-			}
-			else {
-				aOccluders[PreviousListWalkThroughFA].listIndex = aOccluders[ListWalkThroughFA].listIndex;
-			}
+				if (PreviousListWalkThroughFA == -1) {
+					FarAwayList = aOccluders[ListWalkThroughFA].listIndex;
+				} else {
+					aOccluders[PreviousListWalkThroughFA].listIndex = aOccluders[ListWalkThroughFA].listIndex;
+				}
 
-			ListWalkThroughFA = aOccluders[ListWalkThroughFA].listIndex;
-			aOccluders[prevListWalkThroughFA].listIndex = NearbyList;
-			NearbyList = prevListWalkThroughFA;
+				ListWalkThroughFA = aOccluders[ListWalkThroughFA].listIndex;
+				aOccluders[prevListWalkThroughFA].listIndex = NearbyList;
+				NearbyList = prevListWalkThroughFA;
+			} else {
+				PreviousListWalkThroughFA = ListWalkThroughFA;
+				ListWalkThroughFA = aOccluders[ListWalkThroughFA].listIndex;
+			}
 		}
-		else {
-			PreviousListWalkThroughFA = ListWalkThroughFA;
-			ListWalkThroughFA = aOccluders[ListWalkThroughFA].listIndex;
-		}
-	}
 
 	int prevNearbyList = -1;
 	int tmpNearbyList = NearbyList;
-	while (tmpNearbyList != -1)
-	{
-		if (NumActiveOccluders < NUMACTIVEOCCLUDERS && aOccluders[tmpNearbyList].ProcessOneOccluder(&aActiveOccluders[NumActiveOccluders]))
+	while (tmpNearbyList != -1) {
+		if (NumActiveOccluders < NUMACTIVEOCCLUDERS &&
+			aOccluders[tmpNearbyList].ProcessOneOccluder(&aActiveOccluders[NumActiveOccluders]))
 			++NumActiveOccluders;
 
 		if (!aOccluders[tmpNearbyList].NearCamera()) {
@@ -111,24 +111,30 @@ void COcclusion::ProcessBeforeRendering(void)
 	}
 }
 
-bool COcclusion::OccluderHidesBehind(CActiveOccluder *occl1, CActiveOccluder *occl2) {
+bool
+COcclusion::OccluderHidesBehind(CActiveOccluder *occl1, CActiveOccluder *occl2)
+{
 	for (int i = 0; i < occl1->linesCount; i++) {
 		ActiveOccluderLine *line1 = &occl1->lines[i];
 		for (int j = 0; j < occl2->linesCount; j++) {
 			ActiveOccluderLine *line2 = &occl2->lines[j];
-			if (!IsPointInsideLine(line2->origin.x, line2->origin.y, line2->direction.x, line2->direction.y, line1->origin.x, line1->origin.y, 0.0f))
+			if (!IsPointInsideLine(line2->origin.x, line2->origin.y, line2->direction.x, line2->direction.y,
+					line1->origin.x, line1->origin.y, 0.0f))
 				return false;
 			if (!IsPointInsideLine(line2->origin.x, line2->origin.y, line2->direction.x, line2->direction.y,
-				line1->origin.x + line1->direction.x * line1->length, line1->origin.y + line1->direction.y * line1->length, 0.0f))
+					line1->origin.x + line1->direction.x * line1->length,
+					line1->origin.y + line1->direction.y * line1->length, 0.0f))
 				return false;
 		}
 	}
 	return true;
 }
 
-#define EITHER(a, b) (((a) && !(b)) || (!(a) && (b)))	// the original does not compare the two flags directly
+#define EITHER(a, b) (((a) && !(b)) || (!(a) && (b))) // the original does not compare the two flags directly
 
-bool COccluder::ProcessOneOccluder(CActiveOccluder *occl) {
+bool
+COccluder::ProcessOneOccluder(CActiveOccluder *occl)
+{
 	CVector vecLength, vecWidth, vecHeight;
 	CVector pos;
 	bool bFrontFace[6];
@@ -170,7 +176,7 @@ bool COccluder::ProcessOneOccluder(CActiveOccluder *occl) {
 	gOccluderCoors[6] = pos + vecLength - vecWidth - vecHeight;
 	gOccluderCoors[7] = pos - vecLength - vecWidth - vecHeight;
 
-	for(int i = 0; i < 8; i++) {
+	for (int i = 0; i < 8; i++) {
 		CVector corner = gOccluderCoors[i];
 		gOccluderCoorsValid[i] = CalcScreenCoors(corner, &gOccluderCoorsOnScreen[i], &outX, &outY);
 	}
@@ -211,7 +217,9 @@ bool COccluder::ProcessOneOccluder(CActiveOccluder *occl) {
 	return true;
 }
 
-bool COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *occl) {
+bool
+COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *occl)
+{
 	if (!gOccluderCoorsValid[corner1] && !gOccluderCoorsValid[corner2])
 		return false;
 
@@ -225,8 +233,7 @@ bool COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *oc
 
 		if (!CalcScreenCoors(clipped1, &p1, &x, &y))
 			return true;
-	}
-	else {
+	} else {
 		p1 = gOccluderCoorsOnScreen[corner1];
 	}
 
@@ -238,8 +245,7 @@ bool COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *oc
 
 		if (!CalcScreenCoors(clipped2, &p2, &x, &y))
 			return true;
-	}
-	else {
+	} else {
 		p2 = gOccluderCoorsOnScreen[corner2];
 	}
 
@@ -270,27 +276,35 @@ bool COccluder::ProcessLineSegment(int corner1, int corner2, CActiveOccluder *oc
 	occl->lines[occl->linesCount].direction.y = directionY;
 
 	if (!DoesInfiniteLineTouchScreen(originX, originY, directionX, directionY))
-		return !IsPointInsideLine(originX, originY, directionX, directionY, SCREEN_WIDTH / 2.0f, SCREEN_HEIGHT / 2.0f, 0.0f);
+		return !IsPointInsideLine(
+			originX, originY, directionX, directionY, SCREEN_WIDTH / 2.0f, SCREEN_HEIGHT / 2.0f, 0.0f);
 
 	occl->linesCount++;
-	
+
 	return false;
 }
 
-bool COccluder::NearCamera() {
+bool
+COccluder::NearCamera()
+{
 	return (TheCamera.GetPosition() - CVector(x, y, z)).Magnitude() - (Max(length, width) / 2.0f) < 250.0f;
 }
 
-bool CActiveOccluder::IsPointWithinOcclusionArea(float pX, float pY, float area) {
+bool
+CActiveOccluder::IsPointWithinOcclusionArea(float pX, float pY, float area)
+{
 	for (int i = 0; i < linesCount; i++) {
-		if (!IsPointInsideLine(lines[i].origin.x, lines[i].origin.y, lines[i].direction.x, lines[i].direction.y, pX, pY, area))
+		if (!IsPointInsideLine(
+				lines[i].origin.x, lines[i].origin.y, lines[i].direction.x, lines[i].direction.y, pX, pY, area))
 			return false;
 	}
 
 	return true;
 }
 
-bool COcclusion::IsPositionOccluded(CVector pos, float side) {
+bool
+COcclusion::IsPositionOccluded(CVector pos, float side)
+{
 	CVector coors;
 	float width, height;
 
@@ -310,7 +324,9 @@ bool COcclusion::IsPositionOccluded(CVector pos, float side) {
 	return false;
 }
 
-bool COcclusion::IsAABoxOccluded(const CVector &pos, float width, float length, float height) {
+bool
+COcclusion::IsAABoxOccluded(const CVector &pos, float width, float length, float height)
+{
 	CVector coors;
 	float outW, outH;
 

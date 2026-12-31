@@ -1,9 +1,9 @@
-// Ped types (relations) and ped stats. Both tables are loaded as resource chunks: there is no code of these classes in the executable
+// Ped types (relations) and ped stats. Both tables are loaded as resource chunks: there is no code of these classes in
+// the executable
 #pragma once
 #include "types.h"
 // Index into the PedType array
-enum ePedType
-{
+enum ePedType {
 	PEDTYPE_PLAYER1,
 	PEDTYPE_PLAYER2,
 	PEDTYPE_PLAYER3,
@@ -29,8 +29,7 @@ enum ePedType
 	PEDTYPE_UNUSED2,
 	NUM_PEDTYPES
 };
-enum
-{
+enum {
 	PED_FLAG_PLAYER1 = 1 << 0,
 	PED_FLAG_PLAYER2 = 1 << 1,
 	PED_FLAG_PLAYER3 = 1 << 2,
@@ -58,7 +57,8 @@ enum
 	PED_FLAG_FIREMAN = 1 << 24,
 	PED_FLAG_DEADPEDS = 1 << 25,
 };
-class CPedType { public:
+class CPedType {
+public:
 	uint32 m_flag;
 	float unknown1;
 	float unknown2;
@@ -76,8 +76,7 @@ class CPedType { public:
 	static void RemoveThreat(int type, int threat) { ms_apPedType[type]->m_threats &= ~threat; }
 	static bool IsThreat(int type, int threat) { return ms_apPedType[type]->m_threats & threat; }
 };
-enum ePedStats
-{
+enum ePedStats {
 	PEDSTAT_PLAYER,
 	PEDSTAT_COP,
 	PEDSTAT_MEDIC,
@@ -89,7 +88,7 @@ enum ePedStats
 	PEDSTAT_GANG5,
 	PEDSTAT_GANG6,
 	PEDSTAT_GANG7,
-	PEDSTAT_GANG8,	// LCS has nine gangs; PEDSTAT_SKATER is 39 (CPed::PlayFootSteps)
+	PEDSTAT_GANG8, // LCS has nine gangs; PEDSTAT_SKATER is 39 (CPed::PlayFootSteps)
 	PEDSTAT_GANG9,
 	PEDSTAT_STREET_GUY,
 	PEDSTAT_SUIT_GUY,
@@ -123,8 +122,7 @@ enum ePedStats
 	NUM_PEDSTATS
 };
 // flags
-enum
-{
+enum {
 	STAT_PUNCH_ONLY = 1,
 	STAT_CAN_KNEE_HEAD = 2,
 	STAT_CAN_KICK = 4,
@@ -134,7 +132,8 @@ enum
 	STAT_SHOPPING_BAGS = 0x40,
 	STAT_GUN_PANIC = 0x80
 };
-class CPedStats { public:
+class CPedStats {
+public:
 	ePedStats m_type;
 	char m_name[24];
 	float m_fleeDistance;

@@ -1,14 +1,14 @@
 #include "pools.h"
 
 CReference CReferences::aRefs[NUMREFERENCES];
-CReference* CReferences::pEmptyList;
+CReference *CReferences::pEmptyList;
 
 void
 CReferences::Init()
 {
 	int16 i;
 	pEmptyList = &aRefs[0];
-	for(i = 0; i < NUMREFERENCES; i++){
+	for (i = 0; i < NUMREFERENCES; i++) {
 		aRefs[i].pentity = nil;
 		aRefs[i].next = &aRefs[i + 1];
 	}
@@ -18,16 +18,16 @@ CReferences::Init()
 void
 CEntity::RegisterReference(CEntity **pent)
 {
-	if(IsBuilding())
+	if (IsBuilding())
 		return;
 	CReference *ref;
 	// check if already registered
-	for(ref = m_pFirstReference; ref; ref = ref->next)
-		if(ref->pentity == pent)
+	for (ref = m_pFirstReference; ref; ref = ref->next)
+		if (ref->pentity == pent)
 			return;
 	// have to allocate new reference
 	CReference *newref = CReferences::pEmptyList;
-	if(newref){
+	if (newref) {
 		CReferences::pEmptyList = newref->next;
 
 		newref->next = m_pFirstReference;
@@ -41,11 +41,11 @@ void
 CEntity::CleanUpOldReference(CEntity **pent)
 {
 	CReference *ref, **lastnextp;
-	if(m_pFirstReference){
+	if (m_pFirstReference) {
 		ref = m_pFirstReference;
 		lastnextp = &m_pFirstReference;
-		do{
-			if(ref->pentity == pent){
+		do {
+			if (ref->pentity == pent) {
 				*lastnextp = ref->next;
 				ref->next = CReferences::pEmptyList;
 				CReferences::pEmptyList = ref;
@@ -53,7 +53,7 @@ CEntity::CleanUpOldReference(CEntity **pent)
 			}
 			lastnextp = &ref->next;
 			ref = ref->next;
-		}while(ref);
+		} while (ref);
 	}
 }
 
@@ -61,16 +61,16 @@ CEntity::CleanUpOldReference(CEntity **pent)
 void
 CEntity::ResolveReferences()
 {
-	if(IsDummy())
+	if (IsDummy())
 		return;
 	CReference *ref;
 	// clear pointers to this entity
-	for(ref = m_pFirstReference; ref; ref = ref->next)
-		if(*ref->pentity == this)
+	for (ref = m_pFirstReference; ref; ref = ref->next)
+		if (*ref->pentity == this)
 			*ref->pentity = nil;
 	// free list
-	if(m_pFirstReference){
-		for(ref = m_pFirstReference; ref->next; ref = ref->next)
+	if (m_pFirstReference) {
+		for (ref = m_pFirstReference; ref->next; ref = ref->next)
 			;
 		ref->next = CReferences::pEmptyList;
 		CReferences::pEmptyList = m_pFirstReference;
@@ -85,14 +85,14 @@ CEntity::PruneReferences()
 	CReference *ref, *next, **lastnextp;
 	lastnextp = &m_pFirstReference;
 	ref = m_pFirstReference;
-	while(ref){
-		if(*ref->pentity != this){
+	while (ref) {
+		if (*ref->pentity != this) {
 			next = ref->next;
 			*lastnextp = next;
 			ref->next = CReferences::pEmptyList;
 			CReferences::pEmptyList = ref;
 			ref = next;
-		}else{
+		} else {
 			lastnextp = &ref->next;
 			ref = ref->next;
 		}
@@ -102,9 +102,9 @@ CEntity::PruneReferences()
 void
 CReferences::RemoveReferencesToPlayer()
 {
-	if(FindPlayerVehicle())
+	if (FindPlayerVehicle())
 		FindPlayerVehicle()->ResolveReferences();
-	if(FindPlayerPed())
+	if (FindPlayerPed())
 		FindPlayerPed()->ResolveReferences();
 }
 
@@ -116,25 +116,25 @@ CReferences::PruneAllReferencesInWorld()
 
 	CPedPool *pedPool = CPools::GetPedPool();
 	i = pedPool->GetSize();
-	while(--i != -1){
+	while (--i != -1) {
 		e = pedPool->GetSlot(i);
-		if(e)
+		if (e)
 			e->PruneReferences();
 	}
 
 	CVehiclePool *vehiclePool = CPools::GetVehiclePool();
 	i = vehiclePool->GetSize();
-	while(--i != -1){
+	while (--i != -1) {
 		e = vehiclePool->GetSlot(i);
-		if(e)
+		if (e)
 			e->PruneReferences();
 	}
 
 	CObjectPool *objectPool = CPools::GetObjectPool();
 	i = objectPool->GetSize();
-	while(--i != -1){
+	while (--i != -1) {
 		e = objectPool->GetSlot(i);
-		if(e)
+		if (e)
 			e->PruneReferences();
 	}
 }

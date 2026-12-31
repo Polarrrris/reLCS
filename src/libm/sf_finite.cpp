@@ -1,7 +1,8 @@
 // sf_finite.cpp: 0x365010, see fdlibm.h
 #include "fdlibm.h"
 
-int finitef(float x)
+int
+finitef(float x)
 {
 	int32 ix;
 	GET_FLOAT_WORD(ix, x);

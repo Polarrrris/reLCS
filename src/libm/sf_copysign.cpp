@@ -1,7 +1,8 @@
 // sf_copysign.cpp: 0x3651C8, see fdlibm.h
 #include "fdlibm.h"
 
-float copysignf(float x, float y)
+float
+copysignf(float x, float y)
 {
 	uint32 ix, iy;
 	GET_FLOAT_WORD(ix, x);

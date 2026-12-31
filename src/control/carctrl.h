@@ -1,21 +1,25 @@
 // Member functions from the symbol table, return types as in Vice City (int32 where unknown)
 #pragma once
 #include "vehicle.h"
-class CZoneInfo; class CPtrList;
-class CCarCtrl { public:	// 0x3D56A0
+class CZoneInfo;
+class CPtrList;
+class CCarCtrl {
+public: // 0x3D56A0
 	enum { NUM_CLASSES = 11, MAX_CAR_MODELS_IN_ARRAY = 25, MAX_CARS_TO_KEEP = 2, TOTAL_CUSTOM_CLASSES = NUM_CLASSES };
-	static float CarDensityMultiplier;	// 0x3D56A0 ok
-	static int32 NumRandomCars, NumLawEnforcerCars, NumMissionCars, NumParkedCars, NumPermanentVehicles, NumAmbulancesOnDuty, NumFiretrucksOnDuty;	// A4 ... BC
-	static uint32 LastTimeAmbulanceCreated, LastTimeFireTruckCreated, LastTimeLawEnforcerCreated;	// C0 ok, C4 ok, C8
-	static uint8 CountDownToCarsAtStart;	// CC
-	static int32 *TotalNumOfCarsOfRating;	// D8, allocated
-	static bool bCarsGeneratedAroundCamera;	// DC
-	static int32 MaxNumberOfCarsInUse, MiamiViceCycle;	// E0, E4 ok
-	static uint32 LastTimeMiamiViceGenerated;	// E8 ok
-	static bool bMadDriversCheat;	// EC
-	static int32 (*CarArrays)[MAX_CAR_MODELS_IN_ARRAY];	// allocated
-	static int32 NumRequestsOfCarRating[NUM_CLASSES], NumOfLoadedCarsOfRating[NUM_CLASSES];	// 0x661960, 0x667258 ok
-	static int32 CarFreqArrays[NUM_CLASSES][MAX_CAR_MODELS_IN_ARRAY], LoadedCarsArray[NUM_CLASSES][MAX_CAR_MODELS_IN_ARRAY];	// 0x667288, 0x6676D8 ok
+	static float CarDensityMultiplier; // 0x3D56A0 ok
+	static int32 NumRandomCars, NumLawEnforcerCars, NumMissionCars, NumParkedCars, NumPermanentVehicles,
+		NumAmbulancesOnDuty, NumFiretrucksOnDuty; // A4 ... BC
+	static uint32 LastTimeAmbulanceCreated, LastTimeFireTruckCreated, LastTimeLawEnforcerCreated; // C0 ok, C4 ok, C8
+	static uint8 CountDownToCarsAtStart; // CC
+	static int32 *TotalNumOfCarsOfRating; // D8, allocated
+	static bool bCarsGeneratedAroundCamera; // DC
+	static int32 MaxNumberOfCarsInUse, MiamiViceCycle; // E0, E4 ok
+	static uint32 LastTimeMiamiViceGenerated; // E8 ok
+	static bool bMadDriversCheat; // EC
+	static int32 (*CarArrays)[MAX_CAR_MODELS_IN_ARRAY]; // allocated
+	static int32 NumRequestsOfCarRating[NUM_CLASSES], NumOfLoadedCarsOfRating[NUM_CLASSES]; // 0x661960, 0x667258 ok
+	static int32 CarFreqArrays[NUM_CLASSES][MAX_CAR_MODELS_IN_ARRAY],
+		LoadedCarsArray[NUM_CLASSES][MAX_CAR_MODELS_IN_ARRAY]; // 0x667288, 0x6676D8 ok
 	static void GenerateRandomCars();
 	static void GenerateOneRandomCar();
 	static int32 ChooseCarRating(CZoneInfo *);
@@ -41,8 +45,10 @@ class CCarCtrl { public:	// 0x3D56A0
 	static void SlowCarDownForOtherCar(CEntity *, CVehicle *, float *, float);
 	static float TestCollisionBetween2MovingRects(CVehicle *, CVehicle *, float, float, CVector *, CVector *, uint8);
 	static float FindAngleToWeaveThroughTraffic(CVehicle *, CPhysical *, float, float);
-	static void WeaveThroughCarsSectorList(CPtrList &, CVehicle *, CPhysical *, float, float, float, float, float *, float *);
-	static void WeaveThroughPedsSectorList(CPtrList &, CVehicle *, CPhysical *, float, float, float, float, float *, float *);
+	static void WeaveThroughCarsSectorList(
+		CPtrList &, CVehicle *, CPhysical *, float, float, float, float, float *, float *);
+	static void WeaveThroughPedsSectorList(
+		CPtrList &, CVehicle *, CPhysical *, float, float, float, float, float *, float *);
 	static void WeaveThroughObjectsSectorList(CPtrList &, CVehicle *, float, float, float, float, float *, float *);
 	static bool PickNextNodeAccordingStrategy(CVehicle *);
 	static void PickNextNodeRandomly(CVehicle *);
@@ -57,9 +63,12 @@ class CCarCtrl { public:	// 0x3D56A0
 	static void SteerAICarWithPhysics_OnlyMission(CVehicle *, float *, float *, float *, bool *);
 	static float FindMaxSteerAngle(CVehicle *);
 	static void SteerAICarWithPhysicsFollowPath(CVehicle *, float *, float *, float *, bool *);
-	static void SteerAICarWithPhysicsHeadingForTarget(CVehicle *, CPhysical *, float, float, float *, float *, float *, bool *);
-	static void SteerAICarWithPhysicsTryingToBlockTarget(CVehicle *, float, float, float, float, float *, float *, float *, bool *);
-	static void SteerAICarWithPhysicsTryingToBlockTarget_Stop(CVehicle *, float, float, float, float, float *, float *, float *, bool *);
+	static void SteerAICarWithPhysicsHeadingForTarget(
+		CVehicle *, CPhysical *, float, float, float *, float *, float *, bool *);
+	static void SteerAICarWithPhysicsTryingToBlockTarget(
+		CVehicle *, float, float, float, float, float *, float *, float *, bool *);
+	static void SteerAICarWithPhysicsTryingToBlockTarget_Stop(
+		CVehicle *, float, float, float, float, float *, float *, float *, bool *);
 	static void SteerAICarBlockingPlayerForwardAndBack(CVehicle *, float *, float *, float *, bool *);
 	static void SteerAIBoatWithPhysicsHeadingForTarget(CVehicle *, float, float, float *, float *, float *);
 	static void SteerAIBoatWithPhysicsAttackingPlayer(CVehicle *, float *, float *, float *, bool *);

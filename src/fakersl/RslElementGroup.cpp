@@ -1,4 +1,5 @@
-// RslElementGroup.cpp : element groups on rw::Clump. New elements stand at the head of the list, as in the original (librw appends)
+// RslElementGroup.cpp : element groups on rw::Clump. New elements stand at the head of the list, as in the original
+// (librw appends)
 #include "rsllib.h"
 #include "visibility.h"
 #include "native.h"
@@ -21,15 +22,16 @@ RslElementGroupCreate()
 bool
 RslElementGroupDestroy(RslElementGroup *group)
 {
-	if(RslElementGroupGetAnimBlend(group)){
+	if (RslElementGroupGetAnimBlend(group)) {
 		RslAnimBlendElementGroupRemoveAllAssociations(group);
-		RslElementGroupGetAnimBlend(group)->~CAnimBlendElementGroupData();	// made by the game, so it goes back to its heap (platform.h, LCS_SYSTEM_NEW)
+		RslElementGroupGetAnimBlend(group)->~CAnimBlendElementGroupData(); // made by the game, so it goes back to its
+																		   // heap (platform.h, LCS_SYSTEM_NEW)
 		FreeGameMemory(RslElementGroupGetAnimBlend(group));
 	}
 	FORLIST(link, group->atomics)
-		RslElementDestroy(RslElement::fromClump(link));
+	RslElementDestroy(RslElement::fromClump(link));
 	RslNode *node = RslElementGroupGetNode(group);
-	if(node)
+	if (node)
 		RslNodeDestroyTree(node);
 	group->object.parent = nil;
 	group->destroy();
@@ -40,17 +42,18 @@ RslElementGroup *
 RslElementGroupForAllElements(RslElementGroup *group, RslElement *(*callback)(RslElement *, void *), void *data)
 {
 	FORLIST(link, group->atomics)
-		if(callback(RslElement::fromClump(link), data) == nil)
-			return group;
+	if (callback(RslElement::fromClump(link), data) == nil)
+		return group;
 	return group;
 }
 
 void
 RslElementGroupRender(RslElementGroup *group)
 {
-	FORLIST(link, group->atomics){
+	FORLIST(link, group->atomics)
+	{
 		RslElement *element = RslElement::fromClump(link);
-		if(RslElementGetFlags(element) & rslELEMENTRENDER){
+		if (RslElementGetFlags(element) & rslELEMENTRENDER) {
 			RslNodeGetLTM(RslElementGetNode(element));
 			RslElementRender(element);
 		}
@@ -75,23 +78,26 @@ RslElementGroupRemoveElement(RslElementGroup *group, RslElement *element)
 
 RslElementGroup *
 #ifndef GTA_VCS
-RslElementGroupDuplicate(RslElementGroup *source)	// rw::Clump::clone would keep the order of the elements, the original turns it round
+RslElementGroupDuplicate(
+	RslElementGroup *source) // rw::Clump::clone would keep the order of the elements, the original turns it round
 #else /* GTA_VCS */
-RslElementGroupDuplicate(RslElementGroup *source, bool copyGeometry)	// rw::Clump::clone would keep the order of the elements, the original turns it round
+RslElementGroupDuplicate(RslElementGroup *source,
+	bool copyGeometry) // rw::Clump::clone would keep the order of the elements, the original turns it round
 #endif /* GTA_VCS */
 {
 	RslElementGroup *group = RslElementGroupCreate();
 	group->object.parent = Rsl_NodeDuplicateAndLinkDuplicates(RslElementGroupGetNode(source));
-	FORLIST(link, source->atomics){
+	FORLIST(link, source->atomics)
+	{
 		RslElement *from = RslElement::fromClump(link);
-		if(RslElementGetNode(from) == nil)
+		if (RslElementGetNode(from) == nil)
 			break;
 #ifndef GTA_VCS
 		RslElement *element = RslElementDuplicate(from);
 #else /* GTA_VCS */
 		RslElement *element = RslElementDuplicate(from, copyGeometry);
 #endif /* GTA_VCS */
-		RslElementSetNode(element, RslElementGetNode(from)->root);	// for the moment the node that was made from it
+		RslElementSetNode(element, RslElementGetNode(from)->root); // for the moment the node that was made from it
 		RslElementGroupAddElement(group, element);
 	}
 	Rsl_NodePurgeDuplicate(RslElementGroupGetNode(source));

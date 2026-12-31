@@ -5,7 +5,7 @@
 
 RslNode *RslNodeUpdateObjects(RslNode *node);
 
-RslLight::RslLight(int type) : object(3)	// the type is not used
+RslLight::RslLight(int type) : object(3) // the type is not used
 {
 	object.flags = 3;
 	radius = 0.0f;
@@ -16,6 +16,6 @@ void
 RslLight::SetRadius(float radius)
 {
 	this->radius = radius;
-	if(object.parent)
+	if (object.parent)
 		RslNodeUpdateObjects(object.parent);
 }

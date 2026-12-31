@@ -30,19 +30,29 @@
 #include "../extras/settings.h"
 #endif
 
-extern "C" { char *strncat(char *dst, const char *src, size_t n); int strncmp(const char *, const char *, size_t); char *strcat(char *, const char *); }
-uint32 EnsureSpaceForBigFile(uint32 size);	// 331e10
-void RsSetScreenOffset(int32 x, int32 y);	// 100448, name ours
-class CTimeStep { public: static float ms_fTimeStep; };
-class CGameLogic { public: static void PassTime(uint32 time); };
+extern "C" {
+char *strncat(char *dst, const char *src, size_t n);
+int strncmp(const char *, const char *, size_t);
+char *strcat(char *, const char *);
+}
+uint32 EnsureSpaceForBigFile(uint32 size); // 331e10
+void RsSetScreenOffset(int32 x, int32 y); // 100448, name ours
+class CTimeStep {
+public:
+	static float ms_fTimeStep;
+};
+class CGameLogic {
+public:
+	static void PassTime(uint32 time);
+};
 #include "musicmanager.h"
 
-#define SAVE_BUFFER_SIZE 0x19000	// size of the file
+#define SAVE_BUFFER_SIZE 0x19000 // size of the file
 
 // names of these ours
 uint8 *pDataBuffer = nil;
-uint8 *pDataSave = nil;		// where the next block is written
-uint8 *pDataLoad = nil;		// the block that is read next
+uint8 *pDataSave = nil;  // where the next block is written
+uint8 *pDataLoad = nil;  // the block that is read next
 uint32 nDataBufferSize = 0;
 
 int32 TimeStartedCountingForFade = 0;
@@ -60,9 +70,14 @@ char LoadFileName[LOAD_NAME_LENGTH];
 char MostRecentFile[LOAD_NAME_LENGTH];
 uint32 RadioStationPosition[10];
 
-struct DataBlock { char tag[4]; uint32 size; uint8 data[1]; };
+struct DataBlock {
+	char tag[4];
+	uint32 size;
+	uint8 data[1];
+};
 
-void GetBufferAddress(uint8 *buffer, uint32 size)
+void
+GetBufferAddress(uint8 *buffer, uint32 size)
 {
 	nDataBufferSize = size;
 	pDataBuffer = buffer;
@@ -70,62 +85,73 @@ void GetBufferAddress(uint8 *buffer, uint32 size)
 	pDataLoad = buffer;
 }
 
-uint8 *GetBuffer()
+uint8 *
+GetBuffer()
 {
 	return pDataBuffer;
 }
 
-void writeDataBlock(const char *tag, const void *data, uint32 size)
+void
+writeDataBlock(const char *tag, const void *data, uint32 size)
 {
-	if(data == nil || size == 0) return;
+	if (data == nil || size == 0)
+		return;
 	uint32 alignedSize = (size + 3) & ~3;
 	*pDataSave = tag[0];
 	*++pDataSave = tag[1];
 	*++pDataSave = tag[2];
 	*++pDataSave = tag[3];
 	pDataSave++;
-	*(uint32*)pDataSave = size;
+	*(uint32 *)pDataSave = size;
 	pDataSave += 4;
 	memset(pDataSave, 0, alignedSize);
 	memcpy(pDataSave, data, size);
 	pDataSave += alignedSize;
 }
 
-void checkDataBlock(const char *tag)
+void
+checkDataBlock(const char *tag)
 {
 	DebugPrintf("Checking data block '%s'\n", tag);
-	if(strncmp((char*)pDataLoad, tag, 4) != 0)
-		DebugPrintf("Failed! Found block marker '%c%c%c%c' instead!\n", pDataLoad[0], pDataLoad[1], pDataLoad[2], pDataLoad[3]);
+	if (strncmp((char *)pDataLoad, tag, 4) != 0)
+		DebugPrintf(
+			"Failed! Found block marker '%c%c%c%c' instead!\n", pDataLoad[0], pDataLoad[1], pDataLoad[2], pDataLoad[3]);
 }
 
-uint32 readDataBlockSize()
+uint32
+readDataBlockSize()
 {
-	return ((DataBlock*)pDataLoad)->size;
+	return ((DataBlock *)pDataLoad)->size;
 }
 
-uint8 *readDataBlockData()
+uint8 *
+readDataBlockData()
 {
-	return ((DataBlock*)pDataLoad)->data;
+	return ((DataBlock *)pDataLoad)->data;
 }
 
-bool readDataBlock(void *data, uint32 size)
+bool
+readDataBlock(void *data, uint32 size)
 {
-	DataBlock *block = (DataBlock*)pDataLoad;
+	DataBlock *block = (DataBlock *)pDataLoad;
 	uint8 *src = block->data;
-	if(size < block->size) return false;
+	if (size < block->size)
+		return false;
 	memcpy(data, src, block->size);
 	pDataLoad += block->size + 8;
 	return true;
 }
 
-void skipDataBlock()
+void
+skipDataBlock()
 {
-	pDataLoad += ((((DataBlock*)pDataLoad)->size + 3) & ~3) + 8;
+	pDataLoad += ((((DataBlock *)pDataLoad)->size + 3) & ~3) + 8;
 }
 
-void ClearLoadBuffer()
+void
+ClearLoadBuffer()
 {
-	if(GetBuffer() != nil){
+	if (GetBuffer() != nil) {
 		cSmallHeap::msInstance.Free(GetBuffer());
 		pDataBuffer = nil;
 		pDataSave = nil;
@@ -134,7 +160,8 @@ void ClearLoadBuffer()
 	}
 }
 
-void SetSaveData(SaveDataType *data)
+void
+SetSaveData(SaveDataType *data)
 {
 	data->m_nVersion = 3;
 	data->m_nLevel = CGame::currLevel;
@@ -188,7 +215,8 @@ void SetSaveData(SaveDataType *data)
 	data->m_date.GetCurrentSystemTimeStamp();
 }
 
-void LoadSaveData(const SaveDataType *data)
+void
+LoadSaveData(const SaveDataType *data)
 {
 	CGame::currLevel = (eLevelName)data->m_nLevel;
 	CGame::currArea = data->m_nArea;
@@ -220,7 +248,8 @@ void LoadSaveData(const SaveDataType *data)
 	CMenuManager::m_PrefsScreenOffsetY = data->m_nScreenOffsetY;
 	RsSetScreenOffset(CMenuManager::m_PrefsScreenOffsetX, CMenuManager::m_PrefsScreenOffsetY);
 	CMenuManager::m_PrefsFogLightEffects = data->m_bWideScreen;
-	REPLAY(if(SettingAdapt()) CMenuManager::m_PrefsFogLightEffects = SettingWide();)	// belongs to the machine, not to the game that was saved
+	REPLAY(if (SettingAdapt()) CMenuManager::m_PrefsFogLightEffects =
+			   SettingWide();) // belongs to the machine, not to the game that was saved
 	CMenuManager::m_PrefsMusicVolume = data->m_nMusicVolume;
 	CMenuManager::m_PrefsSfxVolume = data->m_nSfxVolume;
 	CMenuManager::m_PrefsRadioStation = data->m_nRadioStation;
@@ -230,14 +259,16 @@ void LoadSaveData(const SaveDataType *data)
 	CMenuManager::m_PrefsUseVibration = data->m_bUseVibration;
 	CVehicle::bAllTaxisHaveNitro = data->m_bAllTaxisHaveNitro;
 	CPad::bHasPlayerCheated = data->m_bHasPlayerCheated;
-	if(data->m_bMapTargetSet){
+	if (data->m_bMapTargetSet) {
 		CVector2D target = data->m_vecMapTarget;
 		CRadar::TargetMarkerPos = target;
 		int32 blip = CRadar::SetTargetBlip(CVector(data->m_vecMapTarget.x, data->m_vecMapTarget.y, 0.0f));
 		CMenuManager::m_nMapTargetBlip = blip;
-		if(blip != 0) CMenuManager::m_bMapTargetSet = true;
-	}else CMenuManager::m_bMapTargetSet = false;
-	if(data->m_bUserTracks && cUserTracks::Instance()->HasTracks())
+		if (blip != 0)
+			CMenuManager::m_bMapTargetSet = true;
+	} else
+		CMenuManager::m_bMapTargetSet = false;
+	if (data->m_bUserTracks && cUserTracks::Instance()->HasTracks())
 		cUserTracks::Instance()->SetActive(true);
 	else
 		cUserTracks::Instance()->SetActive(false);
@@ -255,7 +286,8 @@ CDate::CDate()
 	m_nYear = 0;
 }
 
-void CDate::Clear()
+void
+CDate::Clear()
 {
 	m_nSecond = 0;
 	m_nMinute = 0;
@@ -265,26 +297,33 @@ void CDate::Clear()
 	m_nYear = 0;
 }
 
-bool CDate::IsZero() const
+bool
+CDate::IsZero() const
 {
-	if(m_nSecond == 0 && m_nMinute == 0 && m_nHour == 0 && m_nDay == 0 && m_nMonth == 0 && m_nYear == 0) return true;
+	if (m_nSecond == 0 && m_nMinute == 0 && m_nHour == 0 && m_nDay == 0 && m_nMonth == 0 && m_nYear == 0)
+		return true;
 	return false;
 }
 
-bool CDate::IsValid() const
+bool
+CDate::IsValid() const
 {
-	if(m_nSecond < 60 && m_nMinute < 60 && m_nHour < 24 && m_nDay != 0 && m_nDay < 32 && m_nMonth != 0 && m_nMonth < 13) return true;
+	if (m_nSecond < 60 && m_nMinute < 60 && m_nHour < 24 && m_nDay != 0 && m_nDay < 32 && m_nMonth != 0 &&
+		m_nMonth < 13)
+		return true;
 	return false;
 }
 
 #define ROUNDHACK(a) (((a) >> 4) * 10 + ((a) & 15))
 
-bool CDate::GetCurrentSystemTimeStamp()
+bool
+CDate::GetCurrentSystemTimeStamp()
 {
 	sceMcTblGetDir info;
 	sceCdCLOCK rtc;
 
-	if(!sceCdReadClock(&rtc)) return false;
+	if (!sceCdReadClock(&rtc))
+		return false;
 	sceScfGetLocalTimefromRTC(&rtc);
 	info._Create.Sec = ROUNDHACK(rtc.second);
 	info._Create.Min = ROUNDHACK(rtc.minute);
@@ -292,23 +331,31 @@ bool CDate::GetCurrentSystemTimeStamp()
 	info._Create.Day = ROUNDHACK(rtc.day);
 	info._Create.Month = ROUNDHACK(rtc.month);
 	info._Create.Year = ROUNDHACK(rtc.year) + 2000;
-	PopulateDateFields((int8&)info._Create.Sec, (int8&)info._Create.Min, (int8&)info._Create.Hour, (int8&)info._Create.Day, (int8&)info._Create.Month, info._Create.Year);
+	PopulateDateFields((int8 &)info._Create.Sec, (int8 &)info._Create.Min, (int8 &)info._Create.Hour,
+		(int8 &)info._Create.Day, (int8 &)info._Create.Month, info._Create.Year);
 	return true;
 }
 
-bool CDate::operator>(const CDate &right) const
+bool
+CDate::operator>(const CDate &right) const
 {
-	if(m_nYear > right.m_nYear) return true;
-	if(m_nYear == right.m_nYear){
-		if(m_nMonth > right.m_nMonth) return true;
-		if(m_nMonth == right.m_nMonth){
-			if(m_nDay > right.m_nDay) return true;
-			if(m_nDay == right.m_nDay){
-				if(m_nHour > right.m_nHour) return true;
-				if(m_nHour == right.m_nHour){
-					if(m_nMinute > right.m_nMinute) return true;
-					if(m_nMinute == right.m_nMinute){
-						if(m_nSecond > right.m_nSecond) return true;
+	if (m_nYear > right.m_nYear)
+		return true;
+	if (m_nYear == right.m_nYear) {
+		if (m_nMonth > right.m_nMonth)
+			return true;
+		if (m_nMonth == right.m_nMonth) {
+			if (m_nDay > right.m_nDay)
+				return true;
+			if (m_nDay == right.m_nDay) {
+				if (m_nHour > right.m_nHour)
+					return true;
+				if (m_nHour == right.m_nHour) {
+					if (m_nMinute > right.m_nMinute)
+						return true;
+					if (m_nMinute == right.m_nMinute) {
+						if (m_nSecond > right.m_nSecond)
+							return true;
 					}
 				}
 			}
@@ -317,19 +364,26 @@ bool CDate::operator>(const CDate &right) const
 	return false;
 }
 
-bool CDate::operator<(const CDate &right) const
+bool
+CDate::operator<(const CDate &right) const
 {
-	if(m_nYear < right.m_nYear) return true;
-	if(m_nYear == right.m_nYear){
-		if(m_nMonth < right.m_nMonth) return true;
-		if(m_nMonth == right.m_nMonth){
-			if(m_nDay < right.m_nDay) return true;
-			if(m_nDay == right.m_nDay){
-				if(m_nHour < right.m_nHour) return true;
-				if(m_nHour == right.m_nHour){
-					if(m_nMinute < right.m_nMinute) return true;
-					if(m_nMinute == right.m_nMinute){
-						if(m_nSecond < right.m_nSecond) return true;
+	if (m_nYear < right.m_nYear)
+		return true;
+	if (m_nYear == right.m_nYear) {
+		if (m_nMonth < right.m_nMonth)
+			return true;
+		if (m_nMonth == right.m_nMonth) {
+			if (m_nDay < right.m_nDay)
+				return true;
+			if (m_nDay == right.m_nDay) {
+				if (m_nHour < right.m_nHour)
+					return true;
+				if (m_nHour == right.m_nHour) {
+					if (m_nMinute < right.m_nMinute)
+						return true;
+					if (m_nMinute == right.m_nMinute) {
+						if (m_nSecond < right.m_nSecond)
+							return true;
 					}
 				}
 			}
@@ -338,7 +392,8 @@ bool CDate::operator<(const CDate &right) const
 	return false;
 }
 
-void CDate::PopulateDateFields(int8 &second, int8 &minute, int8 &hour, int8 &day, int8 &month, int16 year)
+void
+CDate::PopulateDateFields(int8 &second, int8 &minute, int8 &hour, int8 &day, int8 &month, int16 year)
 {
 	m_nSecond = second;
 	m_nMinute = minute;
@@ -348,12 +403,15 @@ void CDate::PopulateDateFields(int8 &second, int8 &minute, int8 &hour, int8 &day
 	m_nYear = year;
 }
 
-void InitRadioStationPositionList()
+void
+InitRadioStationPositionList()
 {
-	for(int32 i = 0; i < 10; i++) RadioStationPosition[i] = 0xFFFFFFFF;
+	for (int32 i = 0; i < 10; i++)
+		RadioStationPosition[i] = 0xFFFFFFFF;
 }
 
-bool GenericSave(int32 file)
+bool
+GenericSave(int32 file)
 {
 	uint32 scriptSize = 0;
 	uint32 garageSize = 0;
@@ -361,9 +419,10 @@ bool GenericSave(int32 file)
 	uint32 statsSize = 0;
 	uint32 sum = 0;
 
-	uint8 *work_buff = (uint8*)WorldStream.GrabFrontendMemory() + 0x80000;
+	uint8 *work_buff = (uint8 *)WorldStream.GrabFrontendMemory() + 0x80000;
 	CStreaming::MakeSpaceFor(SAVE_BUFFER_SIZE);
-	GetBufferAddress((uint8*)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(SAVE_BUFFER_SIZE)), SAVE_BUFFER_SIZE);
+	GetBufferAddress(
+		(uint8 *)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(SAVE_BUFFER_SIZE)), SAVE_BUFFER_SIZE);
 	SaveDataType saveData;
 	SetSaveData(&saveData);
 	writeDataBlock("SIMP", &saveData, sizeof(saveData));
@@ -382,11 +441,12 @@ bool GenericSave(int32 file)
 
 	uint8 *buffer = GetBuffer();
 	TheMemoryCard.WritetoMemCard(file, buffer, Align4Bytes(SAVE_BUFFER_SIZE - 4));
-	if(TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS){
+	if (TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS) {
 		uint8 *p = GetBuffer();
-		while(p - GetBuffer() < Align4Bytes(SAVE_BUFFER_SIZE - 4)) sum += *p++;
+		while (p - GetBuffer() < Align4Bytes(SAVE_BUFFER_SIZE - 4))
+			sum += *p++;
 		TheMemoryCard.WritetoMemCard(file, &sum, sizeof(sum));
-		if(TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS){
+		if (TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS) {
 			CPad::FixPadsAfterSave();
 			ClearLoadBuffer();
 			return true;
@@ -396,7 +456,8 @@ bool GenericSave(int32 file)
 	return false;
 }
 
-bool GenericLoad()
+bool
+GenericLoad()
 {
 	int32 file;
 	int32 size;
@@ -405,24 +466,26 @@ bool GenericLoad()
 	size = 0;
 	file = 0;
 	CPad::ResetCheats();
-	if(!OpenSlotFileForLoad(&file, &size)) return false;
+	if (!OpenSlotFileForLoad(&file, &size))
+		return false;
 	size = SAVE_BUFFER_SIZE;
 	CStreaming::MakeSpaceFor(SAVE_BUFFER_SIZE);
-	GetBufferAddress((uint8*)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(SAVE_BUFFER_SIZE)), SAVE_BUFFER_SIZE);
+	GetBufferAddress(
+		(uint8 *)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(SAVE_BUFFER_SIZE)), SAVE_BUFFER_SIZE);
 	TheMemoryCard.ReadFromMemCard(file, GetBuffer(), SAVE_BUFFER_SIZE);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS){
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) {
 		TheMemoryCard.CloseMemCardFile(file);
 		ClearLoadBuffer();
 		return false;
 	}
 	SaveDataType saveData;
 	checkDataBlock("SIMP");
-	if(!readDataBlock(&saveData, sizeof(saveData))){
+	if (!readDataBlock(&saveData, sizeof(saveData))) {
 		debug("Game save is of the wrong size\n");
 		return false;
 	}
 	checkDataBlock("SRPT");
-	if(!CTheScripts::LoadAllScripts(readDataBlockData(), readDataBlockSize())){
+	if (!CTheScripts::LoadAllScripts(readDataBlockData(), readDataBlockSize())) {
 		debug("Game failed to load\n");
 		return false;
 	}
@@ -433,7 +496,9 @@ bool GenericLoad()
 	skipDataBlock();
 	CProjectileInfo::RemoveAllProjectiles();
 	CObject::DeleteAllTempObjects();
-	checkDataBlock("PLYR\0")	/* the original has a second copy of this string and the next, so they were not written like the first ones */;
+	checkDataBlock("PLYR\0") /* the original has a second copy of this string and the next, so they were not written
+								like the first ones */
+		;
 	CPlayerInfo *player = &CWorld::Players[CWorld::PlayerInFocus];
 	player->LoadPlayerInfo(readDataBlockData(), readDataBlockSize());
 	skipDataBlock();
@@ -449,37 +514,43 @@ bool GenericLoad()
 	return true;
 }
 
-bool OpenSlotFileForLoad(int32 *file, int32 *size)
+bool
+OpenSlotFileForLoad(int32 *file, int32 *size)
 {
 	TheMemoryCard.ChangeDirectory(TheMemoryCard.CurrentCard, TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dir);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
+		return false;
 	*file = TheMemoryCard.OpenMemCardFile(TheMemoryCard.CurrentCard, LoadFileName, SCE_RDONLY);
 	return TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS;
 }
 
-bool ReadFromMemCard(int32 file, void *buff, int32 size)
+bool
+ReadFromMemCard(int32 file, void *buff, int32 size)
 {
 	TheMemoryCard.ReadFromMemCard(file, buff, size);
 	return TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS;
 }
 
-bool CloseMemCardFile(int32 file)
+bool
+CloseMemCardFile(int32 file)
 {
 	TheMemoryCard.CloseMemCardFile(file);
 	return TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS;
 }
 
-bool CheckSlotDataValid(int32 slotID)
+bool
+CheckSlotDataValid(int32 slotID)
 {
 	strcpy(LoadFileName, UnicodeToAsciiForSaveLoad(SlotFileName[slotID]));
-	if(CheckDataNotCorrupt(slotID, LoadFileName)){
+	if (CheckDataNotCorrupt(slotID, LoadFileName)) {
 		CStreaming::DeleteAllRslObjects();
 		return true;
 	}
 	return false;
 }
 
-void DoGameSpecificStuffBeforeSave()
+void
+DoGameSpecificStuffBeforeSave()
 {
 	CGameLogic::PassTime(360);
 	CPlayerPed *player = FindPlayerPed();
@@ -487,37 +558,44 @@ void DoGameSpecificStuffBeforeSave()
 	MusicManager.ResetMusicAfterReload();
 }
 
-void RemoveInvalidCharacters(char *name)
+void
+RemoveInvalidCharacters(char *name)
 {
-	for(; *name != '\0' && *name != '\n'; name++){
-		if(*name == '?') *name = ' ';
+	for (; *name != '\0' && *name != '\n'; name++) {
+		if (*name == '?')
+			*name = ' ';
 	}
 }
 
-void MakeValidSaveName(int32 slotID)
+void
+MakeValidSaveName(int32 slotID)
 {
 	char name[100];
 
 	ValidSaveName[0] = '\0';
 	sprintf(ValidSaveName, "%i: ", slotID + 1);
-	if(CStats::LastMissionPassedName[0] != '\0'){
+	if (CStats::LastMissionPassedName[0] != '\0') {
 		strcpy(name, UnicodeToAsciiForSaveLoad(TheText.Get(CStats::LastMissionPassedName)));
 		strncat(ValidSaveName + 1, name, 21);
-		if(strlen(name) > 21) strncat(ValidSaveName + 1, "...", 3);
-	}else{
+		if (strlen(name) > 21)
+			strncat(ValidSaveName + 1, "...", 3);
+	} else {
 		strcpy(name, UnicodeToAsciiForSaveLoad(TheText.Get("ITBEG")));
 		strncat(ValidSaveName + 1, name, 21);
 	}
 	RemoveInvalidCharacters(ValidSaveName);
 }
 
-uint16 *GetNameOfSavedGame(int32 slotID)
+uint16 *
+GetNameOfSavedGame(int32 slotID)
 {
 	return SlotFileName[slotID];
 }
 
-// Reads the date of a saved game from its block SIMP into CMemoryCardInfo::dates. A game without a valid date gets the first of January 2000
-int32 ReadSlotDate(int32 slotID)
+// Reads the date of a saved game from its block SIMP into CMemoryCardInfo::dates. A game without a valid date gets the
+// first of January 2000
+int32
+ReadSlotDate(int32 slotID)
 {
 	char path[100];
 	char filename[100];
@@ -531,7 +609,8 @@ int32 ReadSlotDate(int32 slotID)
 
 	noDate.PopulateDateFields(second, minute, hour, day, month, 2000);
 	TheMemoryCard.PopulateCardFlags(TheMemoryCard.CurrentCard, false, false, true, true);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return TheMemoryCard.nError;
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
+		return TheMemoryCard.nError;
 	ClearLoadBuffer();
 	TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dates[slotID].Clear();
 	strcpy(filename, UnicodeToAsciiForSaveLoad(SlotFileName[slotID]));
@@ -539,26 +618,26 @@ int32 ReadSlotDate(int32 slotID)
 	strncat(path, "/", sizeof(path) - 1);
 	strcat(path, filename);
 	int32 file = TheMemoryCard.OpenMemCardFile(TheMemoryCard.CurrentCard, path, SCE_RDONLY);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS){
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) {
 		TheMemoryCard.CloseMemCardFile(file);
 		return TheMemoryCard.nError;
 	}
 	CStreaming::MakeSpaceFor(256);
-	GetBufferAddress((uint8*)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(256)), 256);
+	GetBufferAddress((uint8 *)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(256)), 256);
 	TheMemoryCard.ReadFromMemCard(file, GetBuffer(), 256);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS){
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) {
 		TheMemoryCard.CloseMemCardFile(file);
 		ClearLoadBuffer();
 		return TheMemoryCard.nError;
 	}
 	checkDataBlock("SIMP");
-	if(!readDataBlock(&saveData, sizeof(saveData))){
+	if (!readDataBlock(&saveData, sizeof(saveData))) {
 		TheMemoryCard.CloseMemCardFile(file);
 		ClearLoadBuffer();
 		debug("Game save is of the wrong size\n");
 		return TheMemoryCard.nError;
 	}
-	if(!saveData.m_date.IsZero() && saveData.m_date.IsValid())
+	if (!saveData.m_date.IsZero() && saveData.m_date.IsValid())
 		TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dates[slotID] = saveData.m_date;
 	else
 		TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dates[slotID] = noDate;
@@ -567,15 +646,17 @@ int32 ReadSlotDate(int32 slotID)
 	return CMemoryCard::NO_ERR_SUCCESS;
 }
 
-// Adds up the bytes of the file and compares the sum with the word at its end. filename becomes the path with the folder
-bool CheckDataNotCorrupt(int32 slotID, char *filename)
+// Adds up the bytes of the file and compares the sum with the word at its end. filename becomes the path with the
+// folder
+bool
+CheckDataNotCorrupt(int32 slotID, char *filename)
 {
 	char path[100];
-	uint8 unused[16];	//! GUESS: unused, inferred from the size of the frame
+	uint8 unused[16]; //! GUESS: unused, inferred from the size of the frame
 	int32 part = 0;
 	uint32 bytes = 0;
 	uint32 size = SAVE_BUFFER_SIZE;
-	int32 level = 0;	// of the saved game, only used in Vice City
+	int32 level = 0; // of the saved game, only used in Vice City
 	uint32 sum;
 
 	CheckSum = 0;
@@ -583,69 +664,79 @@ bool CheckDataNotCorrupt(int32 slotID, char *filename)
 	strncat(path, "/", sizeof(path) - 1);
 	strcat(path, filename);
 	TheMemoryCard.ChangeDirectory(TheMemoryCard.CurrentCard, TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dir);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
+		return false;
 	int32 file = TheMemoryCard.OpenMemCardFile(TheMemoryCard.CurrentCard, path, SCE_RDONLY);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
+		return false;
 	strcpy(filename, path);
-	do{
+	do {
 		CStreaming::MakeSpaceFor(SAVE_BUFFER_SIZE);
-		uint8 *buffer = (uint8*)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(SAVE_BUFFER_SIZE));
-		if(!ReadFromMemCard(file, buffer, Align4Bytes(SAVE_BUFFER_SIZE - 4))){
+		uint8 *buffer = (uint8 *)cSmallHeap::msInstance.Allocate(EnsureSpaceForBigFile(SAVE_BUFFER_SIZE));
+		if (!ReadFromMemCard(file, buffer, Align4Bytes(SAVE_BUFFER_SIZE - 4))) {
 			cSmallHeap::msInstance.Free(buffer);
 			CloseMemCardFile(file);
 			return false;
 		}
 		uint8 *p = buffer;
-		while(p - buffer < Align4Bytes(SAVE_BUFFER_SIZE - 4)){
+		while (p - buffer < Align4Bytes(SAVE_BUFFER_SIZE - 4)) {
 			CheckSum += *p++;
 			bytes++;
 		}
-		if(part == 0) memcpy(&level, buffer + 0x34, sizeof(level));
+		if (part == 0)
+			memcpy(&level, buffer + 0x34, sizeof(level));
 		part++;
 		cSmallHeap::msInstance.Free(buffer);
-	}while(size - bytes > 4 && part < 8);
-	if(!ReadFromMemCard(file, &sum, sizeof(sum))){
+	} while (size - bytes > 4 && part < 8);
+	if (!ReadFromMemCard(file, &sum, sizeof(sum))) {
 		CloseMemCardFile(file);
 		return false;
 	}
-	if(!CloseMemCardFile(file)) return false;
+	if (!CloseMemCardFile(file))
+		return false;
 	return CheckSum == sum;
 }
 
 // Takes the level and the position of the camera from the start of the file
-bool RestoreForStartLoad()
+bool
+RestoreForStartLoad()
 {
 	uint8 buffer[999];
 
 	int32 file = TheMemoryCard.OpenMemCardFile(TheMemoryCard.CurrentCard, LoadFileName, SCE_RDONLY);
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
+		return false;
 	TheMemoryCard.ReadFromMemCard(file, buffer, sizeof(buffer));
-	if(TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS) return false;
-	uint8 *buf = buffer + 0x38;	//! @bug the place in the file of Vice City; here these are m_fTimeStep2 and what follows
+	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
+		return false;
+	uint8 *buf =
+		buffer + 0x38; //! @bug the place in the file of Vice City; here these are m_fTimeStep2 and what follows
 	memcpy(&CGame::currLevel, buf, sizeof(CGame::currLevel));
 	buf += 4;
-	memcpy(&((CVector*)&TheCamera.px)->x, buf, sizeof(float));
+	memcpy(&((CVector *)&TheCamera.px)->x, buf, sizeof(float));
 	buf += 4;
-	memcpy(&((CVector*)&TheCamera.px)->y, buf, sizeof(float));
+	memcpy(&((CVector *)&TheCamera.px)->y, buf, sizeof(float));
 	buf += 4;
-	memcpy(&((CVector*)&TheCamera.px)->z, buf, sizeof(float));
+	memcpy(&((CVector *)&TheCamera.px)->z, buf, sizeof(float));
 	CStreaming::RemoveUnusedBigBuildings(CGame::currLevel);
 	CStreaming::RemoveUnusedBuildings(CGame::currLevel);
 	CloseMemCardFile(file);
 	return TheMemoryCard.nError == CMemoryCard::NO_ERR_SUCCESS;
 }
 
-int32 Align4Bytes(int32 size)
+int32
+Align4Bytes(int32 size)
 {
 	return (size + 3) & ~3;
 }
 
-int32 LookForRecentSave()
+int32
+LookForRecentSave()
 {
-	if(TheMemoryCard.CheckCardFormatted(CARD_ONE) == CMemoryCard::NO_ERR_SUCCESS){
-		if(TheMemoryCard.ChangeDirectory(CARD_ONE, TheMemoryCard.Cards[CARD_ONE].dir)){
-			if(TheMemoryCard.FindMostRecentFileName(CARD_ONE, MostRecentFile) == true){
-				if(CheckDataNotCorrupt(0, MostRecentFile) == true){
+	if (TheMemoryCard.CheckCardFormatted(CARD_ONE) == CMemoryCard::NO_ERR_SUCCESS) {
+		if (TheMemoryCard.ChangeDirectory(CARD_ONE, TheMemoryCard.Cards[CARD_ONE].dir)) {
+			if (TheMemoryCard.FindMostRecentFileName(CARD_ONE, MostRecentFile) == true) {
+				if (CheckDataNotCorrupt(0, MostRecentFile) == true) {
 					b_FoundRecentSavedGameWantToLoad = true;
 					strcpy(LoadFileName, MostRecentFile);
 					CGame::currLevel = (eLevelName)TheMemoryCard.GetLevelToLoad();
@@ -657,4 +748,4 @@ int32 LookForRecentSave()
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-float CTimeStep::ms_fTimeStep = 1.0f;	// 0x3D8298
+float CTimeStep::ms_fTimeStep = 1.0f; // 0x3D8298

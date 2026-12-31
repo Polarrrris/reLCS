@@ -14,7 +14,12 @@ ThreadTime()
 }
 
 // The names are those of the RK3326 (R36S). What is not there is left out
-static struct { const char *name, *file; float factor; double sum; int num; } gLooks[] = {
+static struct {
+	const char *name, *file;
+	float factor;
+	double sum;
+	int num;
+} gLooks[] = {
 	{ "heat", "/sys/class/thermal/thermal_zone0/temp", 0.001f },
 	{ "processor MHz", "/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq", 0.001f },
 	{ "limit", "/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq", 0.001f },
@@ -26,13 +31,18 @@ static struct { const char *name, *file; float factor; double sum; int num; } gL
 void
 DeviceLook()
 {
-	for(auto &l : gLooks){
-		if(l.num < 0) continue;
+	for (auto &l : gLooks) {
+		if (l.num < 0)
+			continue;
 		FILE *f = fopen(l.file, "r");
 		float value;
-		if(f && fscanf(f, "%f", &value) == 1){ l.sum += value * l.factor; l.num++; }
-		else l.num = -1;
-		if(f) fclose(f);
+		if (f && fscanf(f, "%f", &value) == 1) {
+			l.sum += value * l.factor;
+			l.num++;
+		} else
+			l.num = -1;
+		if (f)
+			fclose(f);
 	}
 }
 
@@ -42,10 +52,11 @@ DeviceState()
 	static char text[200];
 	int n = 0;
 	text[0] = 0;
-	for(auto &l : gLooks)
-		if(l.num > 0){
+	for (auto &l : gLooks)
+		if (l.num > 0) {
 			n += snprintf(text + n, sizeof(text) - n, "%s%s %.0f", n ? ", " : "", l.name, l.sum / l.num);
-			l.sum = 0.0; l.num = 0;
+			l.sum = 0.0;
+			l.num = 0;
 		}
 	return text;
 }

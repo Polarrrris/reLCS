@@ -11,31 +11,35 @@
 #include "display.h"
 
 // The geometry as the converter wrote it, from the bounding sphere on. Names ours
-struct sGeometryMesh {	// size 0x30
+struct sGeometryMesh { // size 0x30
 	uint8 unk_0[0x10];
-	float uvScale[2];	// 0x10, 1.0 is 2.0
-	int32 mipmapBias;	// 0x18
-	uint32 offset;		// 0x1C, of the display list
+	float uvScale[2]; // 0x10, 1.0 is 2.0
+	int32 mipmapBias; // 0x18
+	uint32 offset;  // 0x1C, of the display list
 	uint8 unk_20[2];
-	uint16 material;	// 0x22
+	uint16 material; // 0x22
 	uint8 unk_24[0xC];
 };
-struct sGeometryData {	// 0x20 of RslGeometry
-	RslV4 boundingSphere;	// 0x00
-	uint32 size : 20;	// 0x10
+struct sGeometryData { // 0x20 of RslGeometry
+	RslV4 boundingSphere; // 0x00
+	uint32 size : 20; // 0x10
 	uint32 numMeshes : 12;
-	uint32 vertexFormat;	// 0x14
+	uint32 vertexFormat; // 0x14
 	uint16 unk_18;
-	uint16 listsOffset;	// 0x1A
+	uint16 listsOffset; // 0x1A
 	uint8 unk_1C[0xC];
-	RslV3 scale;		// 0x28: the positions are whole numbers
-	RslV3 position;		// 0x34
-	sGeometryMesh *GetMesh(uint32 i) { return (sGeometryMesh*)((uint8*)this + (0x40 + i * sizeof(sGeometryMesh))); }	// from 0x40 on
+	RslV3 scale;  // 0x28: the positions are whole numbers
+	RslV3 position;  // 0x34
+	sGeometryMesh *GetMesh(uint32 i)
+	{
+		return (sGeometryMesh *)((uint8 *)this + (0x40 + i * sizeof(sGeometryMesh)));
+	} // from 0x40 on
 };
-// 0x07 texture, colour and normals; 0x0D texture and colour; 0x17 with weights of bones, 0x27 and 0x47 for environment maps
+// 0x07 texture, colour and normals; 0x0D texture and colour; 0x17 with weights of bones, 0x27 and 0x47 for environment
+// maps
 extern bool gbInitialisingLanguage;
 bool gbForceEnvOff = false, gGlassCarsCheat = false;
-void gpuAddReference(CBaseModelInfo *mi);	// 0x31EAB0, name ours: keeps the model until the frame is drawn
+void gpuAddReference(CBaseModelInfo *mi); // 0x31EAB0, name ours: keeps the model until the frame is drawn
 
 RslElement *
 RslElementCreate()
@@ -59,12 +63,12 @@ RslElementCreate()
 RslElement *
 RslElementSetGeometry(RslElement *element, RslGeometry *geometry, uint32 flags)
 {
-	if(geometry != element->geometry){
-		if(geometry)
+	if (geometry != element->geometry) {
+		if (geometry)
 			RslGeometryAddRef(geometry);
 		RslGeometry *old = element->geometry;
-		if(old){
-			if(--old->refCount <= 0)
+		if (old) {
+			if (--old->refCount <= 0)
 				RslGeometryDestroy(old);
 		}
 		element->geometry = geometry;
@@ -72,14 +76,13 @@ RslElementSetGeometry(RslElement *element, RslGeometry *geometry, uint32 flags)
 	return element;
 }
 
-
 RslElement *
 RslElementDuplicate(RslElement *source)
 {
 	RslElement *element = RslElementCreate();
-	if(element == nil)
+	if (element == nil)
 		return nil;
-	*(RslObjectHasNode*)element = *(RslObjectHasNode*)source;
+	*(RslObjectHasNode *)element = *(RslObjectHasNode *)source;
 	element->object.flags = source->object.flags;
 	RslElementSetNode(element, nil);
 	RslElementSetGeometry(element, source->geometry, 0);
@@ -91,14 +94,14 @@ RslElementDuplicate(RslElement *source)
 	return element;
 }
 
-static uint32 sEnvironmentFrame;	// 0x3D9AC8
-static CVector sEnvironmentRight(1.0f, 0.0f, 0.0f);	// 0x62CCF0
-static CVector sEnvironmentUp(0.0f, 0.0f, -1.0f);	// 0x62CD00
+static uint32 sEnvironmentFrame; // 0x3D9AC8
+static CVector sEnvironmentRight(1.0f, 0.0f, 0.0f); // 0x62CCF0
+static CVector sEnvironmentUp(0.0f, 0.0f, -1.0f); // 0x62CD00
 
 void
-SetEnvironmentVectors()	// 0x2E8248, name ours; once for each frame
+SetEnvironmentVectors() // 0x2E8248, name ours; once for each frame
 {
-	if(sEnvironmentFrame == CTimer::GetFrameCounter())
+	if (sEnvironmentFrame == CTimer::GetFrameCounter())
 		return;
 	sEnvironmentFrame = CTimer::GetFrameCounter();
 	sEnvironmentRight = CrossProduct(sEnvironmentUp, TheCamera.GetForward());
@@ -112,102 +115,104 @@ SetEnvironmentVectors()	// 0x2E8248, name ours; once for each frame
 	up.z = sEnvironmentUp.z;
 	right.w = 1.0f;
 	up.w = 1.0f;
-	GetDisplayState()->environment->SetVectors(*(CVuVector*)&right, *(CVuVector*)&up);
+	GetDisplayState()->environment->SetVectors(*(CVuVector *)&right, *(CVuVector *)&up);
 	RslV4 waterRight, waterUp;
-	*(uint32*)&waterRight.x = 0xBE6820CB;	// -0.2266876f; the original writes the bits of these two from integer registers
-	*(uint32*)&waterRight.y = 0x3F7955F0;	// 0.97396755f
+	*(uint32 *)&waterRight.x =
+		0xBE6820CB; // -0.2266876f; the original writes the bits of these two from integer registers
+	*(uint32 *)&waterRight.y = 0x3F7955F0; // 0.97396755f
 	waterRight.z = 0.0f;
 	waterRight.w = 1.0f;
 	waterUp.x = 0.0f;
 	waterUp.y = 0.0f;
 	waterUp.z = -1.0f;
 	waterUp.w = 1.0f;
-	if(!gbInitialisingLanguage)
-		CWaterLevel::msWavyWaterModel->SetEnvMapUVVectors(*(CVuVector*)&waterRight, *(CVuVector*)&waterUp);
+	if (!gbInitialisingLanguage)
+		CWaterLevel::msWavyWaterModel->SetEnvMapUVVectors(*(CVuVector *)&waterRight, *(CVuVector *)&waterUp);
 }
 
 void
-SetHalfAlphaColour(uint32 colour)	// 0x2E83E0, name ours: 128 is 1.0 for the Graphics Synthesizer
+SetHalfAlphaColour(uint32 colour) // 0x2E83E0, name ours: 128 is 1.0 for the Graphics Synthesizer
 {
 	SetMaterialColour((colour & 0xFFFFFF) | ((colour >> 24) + 1) >> 1 << 24);
 }
 
-inline int32 EnvironmentAlpha(RslMaterial *material)	// name ours
+inline int32
+EnvironmentAlpha(RslMaterial *material) // name ours
 {
 	float coefficient = RslMaterialGetEnvMapCoefficient(material);
 	float time = CClock::ms_EnvMapTimeMultiplicator * 0.5f;
 	coefficient *= time;
 	float clamped;
-	if(coefficient < 0.0f)
+	if (coefficient < 0.0f)
 		clamped = 0.0f;
 	else
 		clamped = MinV(1.0f, coefficient);
 	int32 alpha = (int32)(clamped * 255.0f);
 	alpha = (int32)(alpha * 1.05f);
-	if(alpha > 255)
+	if (alpha > 255)
 		alpha = 255;
-	if(gbForceEnvOff)
+	if (gbForceEnvOff)
 		alpha = 0;
-	if(gGlassCarsCheat)
+	if (gGlassCarsCheat)
 		alpha = 255;
 	return alpha;
 }
 
 RslElement *
-ElementRenderEnvironmentGeometry(RslElement *element)	// 0x2E8418, name ours
+ElementRenderEnvironmentGeometry(RslElement *element) // 0x2E8418, name ours
 {
 	RslGeometry *geometry = element->geometry;
 	sDisplayState *state = GetDisplayState();
-	cShader *shader = state->litShader;	// read before the call (delay slot, 2e8468)
+	cShader *shader = state->litShader; // read before the call (delay slot, 2e8468)
 	PSPLightsForElement(element, true);
-	sGeometryData *data = (sGeometryData*)geometry->boundingSphere;
+	sGeometryData *data = (sGeometryData *)geometry->boundingSphere;
 	SetVertexFormat(0x47);
-	uint8 *lists = (uint8*)data + data->listsOffset;
+	uint8 *lists = (uint8 *)data + data->listsOffset;
 	SetShader(shader);
 
-	for(uint32 i = 0; i < data->numMeshes; i++){
+	for (uint32 i = 0; i < data->numMeshes; i++) {
 		sGeometryMesh *mesh = data->GetMesh(i);
 		C_Texture *texture = nil;
 		RslMaterial *material = geometry->materials.materials[mesh->material];
-		if(RslMaterialGetEffects(material) & 2)
+		if (RslMaterialGetEffects(material) & 2)
 			continue;
-		if(material->texture)
-			texture = *(C_Texture**)material->texture;
-		uint32 colour = *(uint32*)RslMaterialGetColor(material);
+		if (material->texture)
+			texture = *(C_Texture **)material->texture;
+		uint32 colour = *(uint32 *)RslMaterialGetColor(material);
 		SetHalfAlphaColour(colour);
-		if(texture){
+		if (texture) {
 			cGSDevice *device = &gGSDevice;
 			device->SetShaderConstantArrayVec4F(mesh->mipmapBias + (texture->flags & 63) * 16);
 			device->SetTextureScale(mesh->uvScale[0] * 2.0f, mesh->uvScale[1] * 2.0f);
 			SetTexture(texture, 1.0f);
 			EnableTextureMapping(1);
-			CallDisplayList(lists + mesh->offset);	// and once more below: these are drawn twice
-		}else
+			CallDisplayList(lists + mesh->offset); // and once more below: these are drawn twice
+		} else
 			EnableTextureMapping(0);
 		CallDisplayList(lists + mesh->offset);
 	}
 
 	bool shaderSet = false;
-	for(uint32 i = 0; i < data->numMeshes; i++){
+	for (uint32 i = 0; i < data->numMeshes; i++) {
 		sGeometryMesh *mesh = data->GetMesh(i);
 		C_Texture *texture = nil;
 		RslMaterial *material = geometry->materials.materials[mesh->material];
-		if((RslMaterialGetEffects(material) & 2) == 0)
+		if ((RslMaterialGetEffects(material) & 2) == 0)
 			continue;
-		if(!shaderSet){
+		if (!shaderSet) {
 			shaderSet = true;
 			SetShader(state->environmentShader);
 		}
 		state->environment->SetAlpha(EnvironmentAlpha(material));
-		if(material->texture)
-			texture = *(C_Texture**)material->texture;
-		SetHalfAlphaColour(*(uint32*)RslMaterialGetColor(material));
-		if(texture){
+		if (material->texture)
+			texture = *(C_Texture **)material->texture;
+		SetHalfAlphaColour(*(uint32 *)RslMaterialGetColor(material));
+		if (texture) {
 			gGSDevice.SetShaderConstantArrayVec4F(mesh->mipmapBias + (texture->flags & 63) * 16);
 			gGSDevice.SetTextureScale(mesh->uvScale[0] * 2.0f, mesh->uvScale[1] * 2.0f);
 			SetTexture(texture, 1.0f);
 			EnableTextureMapping(1);
-		}else
+		} else
 			EnableTextureMapping(0);
 		CallDisplayList(lists + mesh->offset);
 	}
@@ -221,7 +226,10 @@ ElementRenderEnvironmentGeometry(RslElement *element)	// 0x2E8418, name ours
 #ifdef DEBUG
 void CheckPointer(void *pointer);
 #else
-static inline void CheckPointer(void *) {}
+static inline void
+CheckPointer(void *)
+{
+}
 #endif
 
 RslElement *
@@ -382,4 +390,8 @@ RslElementSetNode(RslElement *element, RslNode *node)
 	return element;
 }
 
-const RslSphere *RslElementGetBoundingSphere(RslElement *element) { return (const RslSphere*)element->geometry->boundingSphere; }
+const RslSphere *
+RslElementGetBoundingSphere(RslElement *element)
+{
+	return (const RslSphere *)element->geometry->boundingSphere;
+}

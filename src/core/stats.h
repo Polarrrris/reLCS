@@ -1,11 +1,22 @@
-// Statistics. Order of the declarations = order in CStats::Init. Every address is proven by Init, SaveStats or LoadStats.
-// Names that are not in our symbol tables: Vice City names in the same order, or taken from the text key of the statistics
-// page (CMenuManager::ConstructStatLine); unk_* have no known name
+// Statistics. Order of the declarations = order in CStats::Init. Every address is proven by Init, SaveStats or
+// LoadStats. Names that are not in our symbol tables: Vice City names in the same order, or taken from the text key of
+// the statistics page (CMenuManager::ConstructStatLine); unk_* have no known name
 #pragma once
 #include "types.h"
-class CStats { public:
-	enum { TOTAL_FASTEST_TIMES = 23, TOTAL_HIGHEST_SCORES = 5, TOTAL_BEST_POSITIONS = 1, TOTAL_PROPERTIES = 15, NUM_RADIOS = 10,
-		NUM_PEDTYPES = 23, TOTAL_BANDIT_RACES = 3, TOTAL_STREET_RACES = 6, TOTAL_DIRTBIKE_TRACKS = 10, NUM_COSTUMES = 16 };
+class CStats {
+public:
+	enum {
+		TOTAL_FASTEST_TIMES = 23,
+		TOTAL_HIGHEST_SCORES = 5,
+		TOTAL_BEST_POSITIONS = 1,
+		TOTAL_PROPERTIES = 15,
+		NUM_RADIOS = 10,
+		NUM_PEDTYPES = 23,
+		TOTAL_BANDIT_RACES = 3,
+		TOTAL_STREET_RACES = 6,
+		TOTAL_DIRTBIKE_TRACKS = 10,
+		NUM_COSTUMES = 16
+	};
 	static int32 PeopleKilledByOthers;
 	static int32 PeopleKilledByPlayer;
 	static int32 CarsExploded;
@@ -118,10 +129,10 @@ class CStats { public:
 	static int32 HighestLevelSlashTV;
 	static int32 MoneyEarnedWithSlashTV;
 	static int32 TotalKillsOnSlashTV;
-	static int32 PackagesSmuggled;	// only the script writes it; meaning from the Sanny Builder Library
-	static int32 SmugglersWasted;	// only the script writes it; meaning from the Sanny Builder Library
+	static int32 PackagesSmuggled; // only the script writes it; meaning from the Sanny Builder Library
+	static int32 SmugglersWasted; // only the script writes it; meaning from the Sanny Builder Library
 	static int32 FastestSmugglingTime;
-	static int32 MoneyMadeInCoach;	// only the script writes it; meaning from the Sanny Builder Library
+	static int32 MoneyMadeInCoach; // only the script writes it; meaning from the Sanny Builder Library
 	static int32 MoneyMadeWithTrash;
 	static int32 HitmenKilled;
 	static int32 HighestGaurdianAngelJusticeDished;

@@ -1,15 +1,22 @@
-// The mathematics of the display library in plain C++ (0x192b00-0x192bcc, 0x272058-0x27232c, 0x2babf0-0x2badd8, 0x183858-0x1838c4).
-// The originals of nearly all of these are written for vector unit 0 and cannot be the same instructions.
-// Differences in the last bit are possible: the vector unit rounds towards zero and has no NaN and no denormals
+// The mathematics of the display library in plain C++ (0x192b00-0x192bcc, 0x272058-0x27232c, 0x2babf0-0x2badd8,
+// 0x183858-0x1838c4). The originals of nearly all of these are written for vector unit 0 and cannot be the same
+// instructions. Differences in the last bit are possible: the vector unit rounds towards zero and has no NaN and no
+// denormals
 #include "vumath.h"
 #include "display.h"
-#if defined(LCS_PC) && defined(__ARM_NEON)	// the same multiplications and additions in the same order, four at a time
+#if defined(LCS_PC) && defined(__ARM_NEON) // the same multiplications and additions in the same order, four at a time
 #include <arm_neon.h>
 #define LCS_NEON
-// In place, not as calls: a CVuVector goes back in four registers and from there through memory, for which a small processor waits every time
-struct sRows { float32x4_t right, up, at, pos; };
-static inline sRows Load(const cVuMatrix &m) { return { vld1q_f32(&m.right.x), vld1q_f32(&m.up.x), vld1q_f32(&m.at.x), vld1q_f32(&m.pos.x) }; }
-
+// In place, not as calls: a CVuVector goes back in four registers and from there through memory, for which a small
+// processor waits every time
+struct sRows {
+	float32x4_t right, up, at, pos;
+};
+static inline sRows
+Load(const cVuMatrix &m)
+{
+	return { vld1q_f32(&m.right.x), vld1q_f32(&m.up.x), vld1q_f32(&m.at.x), vld1q_f32(&m.pos.x) };
+}
 
 static inline float32x4_t
 Transform(const sRows &m, float32x4_t v)
@@ -20,7 +27,7 @@ Transform(const sRows &m, float32x4_t v)
 	return vaddq_f32(sum, vmulq_laneq_f32(m.pos, v, 3));
 }
 static inline void
-Multiply(cVuMatrix *r, const cVuMatrix &a, const cVuMatrix &b)	// r may be a or b
+Multiply(cVuMatrix *r, const cVuMatrix &a, const cVuMatrix &b) // r may be a or b
 {
 	const sRows m = Load(a), n = Load(b);
 	vst1q_f32(&r->right.x, Transform(m, n.right));
@@ -30,16 +37,20 @@ Multiply(cVuMatrix *r, const cVuMatrix &a, const cVuMatrix &b)	// r may be a or 
 }
 #endif
 
-struct CQuad { uint128 q; };
+struct CQuad {
+	uint128 q;
+};
 
 cVuMatrix::cVuMatrix() {}
 
-// Written in assembler for vector unit 0 in the original: the results by value go straight to the address in $4, which is not returned in $2,
-// and most of them do not start at a multiple of 8. Below the same in C++ for other machines
+// Written in assembler for vector unit 0 in the original: the results by value go straight to the address in $4, which
+// is not returned in $2, and most of them do not start at a multiple of 8. Below the same in C++ for other machines
 #ifndef LCS_PC
-#define VU_FUNCTION(name, code) __asm__(".text\n.align 3\n.globl " #name "\n.ent " #name "\n" #name ":\n.set noreorder\n.set noat\n" code ".set at\n.set reorder\n.end " #name "\n");
+#define VU_FUNCTION(name, code) \
+	__asm__(".text\n.align 3\n.globl " #name "\n.ent " #name "\n" #name ":\n.set noreorder\n.set noat\n" code \
+			".set at\n.set reorder\n.end " #name "\n");
 
-VU_FUNCTION(__as__9cVuMatrixRC9cVuMatrix,	// returns the source
+VU_FUNCTION(__as__9cVuMatrixRC9cVuMatrix, // returns the source
 	"lq $2,0($5)\n"
 	"lq $3,16($5)\n"
 	"sq $2,0($4)\n"
@@ -51,7 +62,7 @@ VU_FUNCTION(__as__9cVuMatrixRC9cVuMatrix,	// returns the source
 	"jr $31\n"
 	"add $2,$0,$5\n")
 
-VU_FUNCTION(__ml__FRC9cVuMatrixT0,	// a * b
+VU_FUNCTION(__ml__FRC9cVuMatrixT0, // a * b
 	"lqc2 vf05,0($5)\n"
 	"lqc2 vf06,16($5)\n"
 	"lqc2 vf07,32($5)\n"
@@ -83,7 +94,7 @@ VU_FUNCTION(__ml__FRC9cVuMatrixT0,	// a * b
 	"jr $31\n"
 	"nop\n")
 
-VU_FUNCTION(__ml__FRC9cVuMatrixRC9CVuVector,	// m * v
+VU_FUNCTION(__ml__FRC9cVuMatrixRC9CVuVector, // m * v
 	"lqc2 vf05,0($6)\n"
 	"lqc2 vf01,0($5)\n"
 	"lqc2 vf02,16($5)\n"
@@ -137,7 +148,7 @@ VU_FUNCTION(DotProduct4__FRC9CVuVectorT0,
 	"jr $31\n"
 	"nop\n")
 
-VU_FUNCTION(CrossProduct3__FRC9CVuVectorT0,	// w = 0
+VU_FUNCTION(CrossProduct3__FRC9CVuVectorT0, // w = 0
 	"lqc2 vf01,0($5)\n"
 	"lqc2 vf02,0($6)\n"
 	"vopmula.xyz ACC,vf01,vf02\n"
@@ -150,7 +161,7 @@ VU_FUNCTION(CrossProduct3__FRC9CVuVectorT0,	// w = 0
 	"jr $31\n"
 	"sw $0,12($4)\n")
 
-VU_FUNCTION(Normalise3__FR9CVuVector,	// w = 0
+VU_FUNCTION(Normalise3__FR9CVuVector, // w = 0
 	"lqc2 vf01,0($4)\n"
 	"vmul.xyz vf02,vf01,vf01\n"
 	"vmulax.w ACC,vf00,vf02x\n"
@@ -163,7 +174,7 @@ VU_FUNCTION(Normalise3__FR9CVuVector,	// w = 0
 	"jr $31\n"
 	"sw $0,12($4)\n")
 
-VU_FUNCTION(NormaliseAndGetMagnitude3__FR9CVuVector,	// w = 0
+VU_FUNCTION(NormaliseAndGetMagnitude3__FR9CVuVector, // w = 0
 	"lqc2 vf01,0($4)\n"
 	"vmul.xyz vf02,vf01,vf01\n"
 	"vmulax.w ACC,vf00,vf02x\n"
@@ -313,7 +324,7 @@ cVuMatrix::operator=(const cVuMatrix &src)
 	up = src.up;
 	at = src.at;
 	pos = src.pos;
-	return (cVuMatrix&)src;	// the original returns the source as well
+	return (cVuMatrix &)src; // the original returns the source as well
 }
 
 CVuVector
@@ -350,8 +361,8 @@ operator*(const cVuMatrix &a, const cVuMatrix &b)
 void
 cVuMatrix::SetIdentity()
 {
-	float *p = (float*)this;
-	for(int32 i = 15; i >= 0; i--)
+	float *p = (float *)this;
+	for (int32 i = 15; i >= 0; i--)
 		*p++ = 0.0f;
 	right.x = 1.0f;
 	up.y = 1.0f;
@@ -362,11 +373,31 @@ cVuMatrix::SetIdentity()
 void
 cVuMatrix::SetRow(int32 row, float x, float y, float z, float w)
 {
-	switch(row){
-	case 1: right.x = x; up.x = y; at.x = z; pos.x = w; break;
-	case 2: right.y = x; up.y = y; at.y = z; pos.y = w; break;
-	case 3: right.z = x; up.z = y; at.z = z; pos.z = w; break;
-	case 4: right.w = x; up.w = y; at.w = z; pos.w = w; break;
+	switch (row) {
+	case 1:
+		right.x = x;
+		up.x = y;
+		at.x = z;
+		pos.x = w;
+		break;
+	case 2:
+		right.y = x;
+		up.y = y;
+		at.y = z;
+		pos.y = w;
+		break;
+	case 3:
+		right.z = x;
+		up.z = y;
+		at.z = z;
+		pos.z = w;
+		break;
+	case 4:
+		right.w = x;
+		up.w = y;
+		at.w = z;
+		pos.w = w;
+		break;
 	}
 }
 
@@ -374,7 +405,7 @@ void
 cVuMatrix::SetTranslate(const CVector &v)
 {
 	SetIdentity();
-	*(CQuad*)&pos = *(const CQuad*)&v;
+	*(CQuad *)&pos = *(const CQuad *)&v;
 	pos.w = 1.0f;
 }
 
@@ -421,7 +452,7 @@ operator+(const CVuVector &a, const CVuVector &b)
 }
 
 CVuVector
-operator-(const CVuVector &a, const CVuVector &b)	// 0x2BAC14
+operator-(const CVuVector &a, const CVuVector &b) // 0x2BAC14
 {
 	CVuVector r;
 	r.x = a.x - b.x;
@@ -438,7 +469,7 @@ DotProduct4(const CVuVector &a, const CVuVector &b)
 }
 
 CVuVector
-CrossProduct3(const CVuVector &a, const CVuVector &b)	// 0x2BAC78
+CrossProduct3(const CVuVector &a, const CVuVector &b) // 0x2BAC78
 {
 	CVuVector r;
 	r.x = a.y * b.z - a.z * b.y;
@@ -452,7 +483,8 @@ void
 Normalise3(CVuVector &v)
 {
 	float f = 1.0f / Sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-	PC_ONLY(f = MinOp(f, 3.40282347e+38f);)	// 1/0 is the largest number on the PS2, so a vector of zeros stays one (cLightState::cLightState)
+	PC_ONLY(f = MinOp(f, 3.40282347e+38f);) // 1/0 is the largest number on the PS2, so a vector of zeros stays one
+											// (cLightState::cLightState)
 	v.x *= f;
 	v.y *= f;
 	v.z *= f;
@@ -460,7 +492,7 @@ Normalise3(CVuVector &v)
 }
 
 float
-NormaliseAndGetMagnitude3(CVuVector &v)	// 0x2BACD4
+NormaliseAndGetMagnitude3(CVuVector &v) // 0x2BACD4
 {
 	float magnitude = Sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 	float f = 1.0f / magnitude;
@@ -474,35 +506,41 @@ NormaliseAndGetMagnitude3(CVuVector &v)	// 0x2BACD4
 void
 VectorToInt(void *v)
 {
-	for(int32 i = 0; i < 4; i++)
-		((int32*)v)[i] = (int32)((float*)v)[i];
+	for (int32 i = 0; i < 4; i++)
+		((int32 *)v)[i] = (int32)((float *)v)[i];
 }
 
 void
 IntToVector(void *v)
 {
-	for(int32 i = 0; i < 4; i++)
-		((float*)v)[i] = ((int32*)v)[i];
+	for (int32 i = 0; i < 4; i++)
+		((float *)v)[i] = ((int32 *)v)[i];
 }
 
 void
 VectorToFixed4(void *v)
 {
-	for(int32 i = 0; i < 4; i++)
-		((int32*)v)[i] = (int32)(((float*)v)[i] * 16.0f);
+	for (int32 i = 0; i < 4; i++)
+		((int32 *)v)[i] = (int32)(((float *)v)[i] * 16.0f);
 }
 
 uint32
-GetClipFlags(const CVuVector &v)	// against the absolute value of w; the original empties the clipping register first
+GetClipFlags(const CVuVector &v) // against the absolute value of w; the original empties the clipping register first
 {
 	float w = v.w < 0.0f ? -v.w : v.w;
 	uint32 flags = 0;
-	if(v.x > w) flags |= 1;
-	if(v.x < -w) flags |= 2;
-	if(v.y > w) flags |= 4;
-	if(v.y < -w) flags |= 8;
-	if(v.z > w) flags |= 0x10;
-	if(v.z < -w) flags |= 0x20;
+	if (v.x > w)
+		flags |= 1;
+	if (v.x < -w)
+		flags |= 2;
+	if (v.y > w)
+		flags |= 4;
+	if (v.y < -w)
+		flags |= 8;
+	if (v.z > w)
+		flags |= 0x10;
+	if (v.z < -w)
+		flags |= 0x20;
 	return flags;
 }
 #endif
@@ -520,7 +558,7 @@ operator*(float f, const CVuVector &v)
 }
 
 CVuVector
-Min(const CVuVector &a, const CVuVector &b)	// 0x2BADB4
+Min(const CVuVector &a, const CVuVector &b) // 0x2BADB4
 {
 	CVuVector r;
 	r.x = Min(a.x, b.x);
@@ -531,7 +569,7 @@ Min(const CVuVector &a, const CVuVector &b)	// 0x2BADB4
 }
 
 CVuVector
-Max(const CVuVector &a, const CVuVector &b)	// 0x2BADC8
+Max(const CVuVector &a, const CVuVector &b) // 0x2BADC8
 {
 	CVuVector r;
 	r.x = Max(a.x, b.x);
@@ -568,23 +606,34 @@ cVuPlane::Set(const CVuVector &normal, const CVuVector &point)
 	Normalise3(n);
 	n.w = 0.0f;
 	p.w = 0.0f;
-	*(CVuVector*)this = n;
+	*(CVuVector *)this = n;
 	d = -DotProduct4(n, p);
 }
 
 // ---- 0x2E3DB8-0x2E3E90: tests of visibility.
-// The originals only load the arguments into the registers of vector unit 0, start one of the programs at 0x2FA800-0x2FABB0 and fetch the
-// results; here is what these programs compute (read from their code). Loaded at 0x180 (Display.cpp), so `program` has these values
+// The originals only load the arguments into the registers of vector unit 0, start one of the programs at
+// 0x2FA800-0x2FABB0 and fetch the results; here is what these programs compute (read from their code). Loaded at 0x180
+// (Display.cpp), so `program` has these values
 enum {
-	VU0_TEST_SPHERE = 0x180, VU0_TEST_SPHERE2 = 0x182, VU0_TEST_BOX = 0x19D, VU0_TEST_BOX2 = 0x19F,
-	VU0_SET_PLANES = 0x1C6, VU0_SET_VIEW = 0x1D3, VU0_SET_WORLD = 0x1D7
+	VU0_TEST_SPHERE = 0x180,
+	VU0_TEST_SPHERE2 = 0x182,
+	VU0_TEST_BOX = 0x19D,
+	VU0_TEST_BOX2 = 0x19F,
+	VU0_SET_PLANES = 0x1C6,
+	VU0_SET_VIEW = 0x1D3,
+	VU0_SET_WORLD = 0x1D7
 };
-static cVuMatrix gVu0Planes[3][3];	// 12 planes: [0] relative to the camera, [1] in the world, [2] in the space of the model. Four planes in each matrix:
-					// right, up, at: x, y, z of the normals, pos: distances
-static uint32 gVu0Data;	// the original keeps the planes at this address
+static cVuMatrix
+	gVu0Planes[3][3]; // 12 planes: [0] relative to the camera, [1] in the world, [2] in the space of the model. Four
+					  // planes in each matrix: right, up, at: x, y, z of the normals, pos: distances
+static uint32 gVu0Data; // the original keeps the planes at this address
 
 #ifdef LCS_PC
-void VuSetData(uint32 address) { gVu0Data = address; }
+void
+VuSetData(uint32 address)
+{
+	gVu0Data = address;
+}
 
 // The bits of the four planes: x is the highest
 static uint32
@@ -602,8 +651,8 @@ GetSigns(float32x4_t v)
 }
 #endif
 
-// outside: planes with the whole sphere on their positive side, inside: on their negative side; 12 bits, the first four planes are the highest.
-// The second program uses the planes in the space of the model
+// outside: planes with the whole sphere on their positive side, inside: on their negative side; 12 bits, the first four
+// planes are the highest. The second program uses the planes in the space of the model
 void
 VuTestSphere(uint32 program, const CVuVector *sphere, int32 *outside, int32 *inside)
 {
@@ -614,20 +663,24 @@ VuTestSphere(uint32 program, const CVuVector *sphere, int32 *outside, int32 *ins
 	*inside = 0;
 #ifdef LCS_NEON
 	const float32x4_t c = vld1q_f32(&centre.x), radius = vdupq_n_f32(sphere->w);
-	for(int32 i = 0; i < 3; i++){
+	for (int32 i = 0; i < 3; i++) {
 		const float32x4_t d = Transform(Load(planes[i]), c);
 		*outside = *outside << 4 | GetSigns(vsubq_f32(radius, d));
 		*inside = *inside << 4 | GetSigns(vaddq_f32(d, radius));
 	}
 	return;
 #endif
-	for(int32 i = 0; i < 3; i++){
+	for (int32 i = 0; i < 3; i++) {
 		CVuVector distance = planes[i] * centre;
 		CVuVector a, b;
-		a.x = sphere->w - distance.x; b.x = distance.x + sphere->w;
-		a.y = sphere->w - distance.y; b.y = distance.y + sphere->w;
-		a.z = sphere->w - distance.z; b.z = distance.z + sphere->w;
-		a.w = sphere->w - distance.w; b.w = distance.w + sphere->w;
+		a.x = sphere->w - distance.x;
+		b.x = distance.x + sphere->w;
+		a.y = sphere->w - distance.y;
+		b.y = distance.y + sphere->w;
+		a.z = sphere->w - distance.z;
+		b.z = distance.z + sphere->w;
+		a.w = sphere->w - distance.w;
+		b.w = distance.w + sphere->w;
 		*outside = *outside << 4 | GetSigns(a);
 		*inside = *inside << 4 | GetSigns(b);
 	}
@@ -646,12 +699,13 @@ VuTestBox(uint32 program, const CVuVector *box, int32 *outside, int32 *inside)
 	size[2] = box[1].z - box[0].z;
 	*outside = 0;
 	*inside = 0;
-	for(int32 i = 0; i < 3; i++){
+	for (int32 i = 0; i < 3; i++) {
 #ifdef LCS_NEON
 		const sRows m = Load(planes[i]);
 		float32x4_t n = Transform(m, vld1q_f32(&corner.x)), f = n;
-		const float32x4_t moves[3] = { vmulq_n_f32(m.right, size[0]), vmulq_n_f32(m.up, size[1]), vmulq_n_f32(m.at, size[2]) };
-		for(int32 axis = 0; axis < 3; axis++){
+		const float32x4_t moves[3] = { vmulq_n_f32(m.right, size[0]), vmulq_n_f32(m.up, size[1]),
+			vmulq_n_f32(m.at, size[2]) };
+		for (int32 axis = 0; axis < 3; axis++) {
 			const float32x4_t d = moves[axis];
 			const uint32x4_t less = vcltzq_f32(d);
 			n = vbslq_f32(less, vaddq_f32(n, d), n);
@@ -663,10 +717,10 @@ VuTestBox(uint32 program, const CVuVector *box, int32 *outside, int32 *inside)
 		CVuVector nearest = planes[i] * corner;
 		CVuVector farthest = nearest;
 		const float *normal = &planes[i].right.x;
-		for(int32 axis = 0; axis < 3; axis++)
-			for(int32 k = 0; k < 4; k++){
+		for (int32 axis = 0; axis < 3; axis++)
+			for (int32 k = 0; k < 4; k++) {
 				float d = normal[axis * 4 + k] * size[axis];
-				if(d < 0.0f)
+				if (d < 0.0f)
 					(&nearest.x)[k] += d;
 				else
 					(&farthest.x)[k] += d;
@@ -680,7 +734,7 @@ VuTestBox(uint32 program, const CVuVector *box, int32 *outside, int32 *inside)
 void
 VuSetPlanes(uint32 program, const cVuMatrix *planes)
 {
-	for(int32 i = 0; i < 3; i++)
+	for (int32 i = 0; i < 3; i++)
 		gVu0Planes[0][i] = planes[i];
 }
 
@@ -689,7 +743,7 @@ void
 VuSetMatrix(uint32 program, const cVuMatrix *matrix)
 {
 	int32 from = program == VU0_SET_VIEW ? 0 : 1;
-	for(int32 i = 0; i < 3; i++)
+	for (int32 i = 0; i < 3; i++)
 #ifdef LCS_NEON
 		Multiply(&gVu0Planes[from + 1][i], gVu0Planes[from][i], *matrix);
 #else

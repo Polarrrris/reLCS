@@ -6,16 +6,21 @@
 class CVehicle;
 enum { NUMVISIBLEENTITIES = 2000, NUMINVISIBLEENTITIES = 150 };
 enum { VIS_INVISIBLE, VIS_VISIBLE, VIS_OFFSCREEN, VIS_STREAMME };
-struct EntityInfo { CEntity *ent; float sort; bool operator>=(const EntityInfo &other) const { return sort >= other.sort; } };
-class CRenderer { public:
+struct EntityInfo {
+	CEntity *ent;
+	float sort;
+	bool operator>=(const EntityInfo &other) const { return sort >= other.sort; }
+};
+class CRenderer {
+public:
 	static CVector ms_vecCameraPosition;
 	static CVehicle *m_pFirstPersonVehicle;
 	static bool m_loadingPriority;
-	static float ms_lodDistScale;	// 0x3D7578
+	static float ms_lodDistScale; // 0x3D7578
 
-	static void Init();	// 2c8d78
-	static void ClearLists();	// 2c8da0, name ours
-	static void ConstructRenderList();	// 2c8de0, after Vice City
+	static void Init(); // 2c8d78
+	static void ClearLists(); // 2c8da0, name ours
+	static void ConstructRenderList(); // 2c8de0, after Vice City
 	static void PreRender();
 	static void RenderRoads();
 	static void RenderFadingInEntities();
@@ -35,5 +40,5 @@ class CRenderer { public:
 	static void ScanSectorList_Subway(CPtrList *lists);
 	static void ScanSectorList_RequestModels(CPtrList *lists);
 	static void RequestObjectsInFrustum();
-	static void InsertEntityIntoList(CEntity *ent);	// inline in the callers
+	static void InsertEntityIntoList(CEntity *ent); // inline in the callers
 };

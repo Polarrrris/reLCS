@@ -4,10 +4,12 @@
 // names ours
 float TRANSMISSION_REVERSE_MULT = 0.5f;
 float ENGINE_FREE_REV_RATE = 0.1f, ENGINE_FORCE_SMOOTHING = 0.85f;
-float CHEAT1_SPEED_MULT = 1.2f, CHEAT2_ACCELERATION_MULT = 2.0f, CHEAT1_INERTIA_MULT = 0.75f, CHEAT2_INERTIA_MULT = 0.5f;
+float CHEAT1_SPEED_MULT = 1.2f, CHEAT2_ACCELERATION_MULT = 2.0f, CHEAT1_INERTIA_MULT = 0.75f,
+	  CHEAT2_INERTIA_MULT = 0.5f;
 float GEAR_SPEED_LIMIT_RANGE = 0.05f;
 
-void cTransmission::InitGearRatios()
+void
+cTransmission::InitGearRatios()
 {
 	static cGear *pGearRatio1 = nil;
 	static cGear *pGearRatio0 = nil;
@@ -16,15 +18,15 @@ void cTransmission::InitGearRatios()
 	float step = 1.0f / nNumberOfGears;
 	float base = TRANSMISSION_REVERSE_MULT * step * fMaxVelocity;
 	float range = fMaxVelocity - base;
-	for(uint8 i = 1; i <= nNumberOfGears; i++){
+	for (uint8 i = 1; i <= nNumberOfGears; i++) {
 		pGearRatio1 = &Gears[i];
 		pGearRatio0 = &Gears[i - 1];
 		pGearRatio1->fMaxVelocity = step * i * range + base;
 		float velocityDiff = pGearRatio1->fMaxVelocity - pGearRatio0->fMaxVelocity;
-		if(i < nNumberOfGears){
+		if (i < nNumberOfGears) {
 			Gears[i + 1].fShiftDownVelocity = velocityDiff * 0.42f + pGearRatio0->fMaxVelocity;
 			pGearRatio1->fShiftUpVelocity = velocityDiff * 0.6667f + pGearRatio0->fMaxVelocity;
-		}else
+		} else
 			pGearRatio1->fShiftUpVelocity = fMaxVelocity;
 	}
 
@@ -34,7 +36,9 @@ void cTransmission::InitGearRatios()
 	Gears[1].fShiftDownVelocity = -0.01f;
 }
 
-float cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &gear, float &gearChangeCount, const float &velocity, float *engineRev, float *engineForce, uint8 nDriveWheels, uint8 cheat)
+float
+cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &gear, float &gearChangeCount,
+	const float &velocity, float *engineRev, float *engineForce, uint8 nDriveWheels, uint8 cheat)
 {
 	static float fAcceleration = 0.0f;
 	static float fVelocity;
@@ -121,15 +125,14 @@ float cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &ge
 	return fAcceleration;
 }
 
-void cTransmission::CalculateGearForSimpleCar(float speed, uint8 &gear)
+void
+cTransmission::CalculateGearForSimpleCar(float speed, uint8 &gear)
 {
 	fCurVelocity = speed;
 	int32 current = gear;
-	if(speed > Gears[current].fShiftUpVelocity)
-	{
+	if (speed > Gears[current].fShiftUpVelocity) {
 		int32 n = nNumberOfGears, next = current + 1;
 		gear = n < next ? n : next;
-	}
-	else if(speed < Gears[current].fShiftDownVelocity)
+	} else if (speed < Gears[current].fShiftDownVelocity)
 		gear = MaxR(current - 1, 0);
 }

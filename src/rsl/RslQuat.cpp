@@ -35,12 +35,12 @@ RslQuatRotate(RslQuat *quat, const RslV3 *axis, float angle, RslOpCombineType op
 	rotation.imag.y = axis->y * sine;
 	rotation.imag.z = axis->z * sine;
 	rotation.real = cosine;
-	if(op == rslCOMBINEREPLACE)
+	if (op == rslCOMBINEREPLACE)
 		*quat = rotation;
-	else if(op == rslCOMBINEPRECONCAT){
+	else if (op == rslCOMBINEPRECONCAT) {
 		RslQuat old = *quat;
 		RslQuatMultiply(quat, &old, &rotation);
-	}else{
+	} else {
 		RslQuat old = *quat;
 		RslQuatMultiply(quat, &rotation, &old);
 	}

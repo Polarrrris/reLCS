@@ -17,9 +17,10 @@ int32 CPointLights::NextCachedValue = 0;
 
 extern RslRaster *gpPointlightPixelData;
 
-void CPointLights::Init()
+void
+CPointLights::Init()
 {
-	for(int32 i = 0; i < 32; i++){
+	for (int32 i = 0; i < 32; i++) {
 		aCachedMapReads[i] = CVector(0.0f, 0.0f, 0.0f);
 		aCachedMapReadResults[i] = 0.0f;
 		NextCachedValue = 0;
@@ -28,27 +29,29 @@ void CPointLights::Init()
 
 #define MAX_DIST 22.0f
 
-void CPointLights::AddLight(uint8 type, CVector coors, CVector dir, float radius, float red, float green, float blue, uint8 fogType, bool castExtraShadows)
+void
+CPointLights::AddLight(uint8 type, CVector coors, CVector dir, float radius, float red, float green, float blue,
+	uint8 fogType, bool castExtraShadows)
 {
 	float dx = coors.x - TheCamera.GetPosition().x;
-	if(dx < MAX_DIST && dx > -MAX_DIST){
+	if (dx < MAX_DIST && dx > -MAX_DIST) {
 		float dy = coors.y - TheCamera.GetPosition().y;
-		if(dy < MAX_DIST && dy > -MAX_DIST){
-			if(NumLights < NUMPOINTLIGHTS){
+		if (dy < MAX_DIST && dy > -MAX_DIST) {
+			if (NumLights < NUMPOINTLIGHTS) {
 				float dz = coors.z - TheCamera.GetPosition().z;
 				float distance = Sqrt(dx * dx + dy * dy + dz * dz);
-				if(distance < MAX_DIST){
+				if (distance < MAX_DIST) {
 					aLights[NumLights].type = type;
 					aLights[NumLights].fogType = fogType;
 					aLights[NumLights].coors = coors;
 					aLights[NumLights].dir = dir;
 					aLights[NumLights].radius = radius;
 					aLights[NumLights].castExtraShadows = castExtraShadows;
-					if(distance < MAX_DIST * 0.75f){
+					if (distance < MAX_DIST * 0.75f) {
 						aLights[NumLights].red = red;
 						aLights[NumLights].green = green;
 						aLights[NumLights].blue = blue;
-					}else{
+					} else {
 						float fade = 1.0f - (distance / MAX_DIST - 0.75f) * 4.0f;
 						aLights[NumLights].red = red * fade;
 						aLights[NumLights].green = green * fade;
@@ -61,11 +64,12 @@ void CPointLights::AddLight(uint8 type, CVector coors, CVector dir, float radius
 	}
 }
 
-float CPointLights::GenerateLightsAffectingObject(CVector *objCoors)
+float
+CPointLights::GenerateLightsAffectingObject(CVector *objCoors)
 {
 	float ret = 1.0f;
-	for(int16 i = 0; i < NumLights; i++){
-		if(aLights[i].type == LIGHT_FOGONLY || aLights[i].type == LIGHT_FOGONLY_ALWAYS)
+	for (int16 i = 0; i < NumLights; i++) {
+		if (aLights[i].type == LIGHT_FOGONLY || aLights[i].type == LIGHT_FOGONLY_ALWAYS)
 			continue;
 		CVector dist;
 		dist.x = aLights[i].coors.x - objCoors->x;
@@ -73,25 +77,26 @@ float CPointLights::GenerateLightsAffectingObject(CVector *objCoors)
 		dist.z = aLights[i].coors.z - objCoors->z;
 		float radius = aLights[i].radius;
 		float distance = dist.Magnitude();
-		if(distance < radius){
-			if(aLights[i].type == LIGHT_DARKEN)
-				ret *= distance / radius;	// darken the object the closer it is
-			else{
+		if (distance < radius) {
+			if (aLights[i].type == LIGHT_DARKEN)
+				ret *= distance / radius; // darken the object the closer it is
+			else {
 				float distNorm = distance / radius;
 				float intensity;
-				if(distNorm < 0.5f)
+				if (distNorm < 0.5f)
 					intensity = 1.0f;
 				else
 					intensity = 1.0f - (distNorm - 0.5f) / (1.0f - 0.5f);
-				if(distance != 0.0f){
+				if (distance != 0.0f) {
 					dist *= 1.0f / distance;
-					if(aLights[i].type == LIGHT_DIRECTIONAL){
+					if (aLights[i].type == LIGHT_DIRECTIONAL) {
 						float dot = -DotProduct(dist, aLights[i].dir);
 						intensity *= MaxF((dot - 0.5f) * 2.0f, 0.0f);
 					}
-					if(intensity > 0.0f){
+					if (intensity > 0.0f) {
 						intensity *= 0.5f;
-						AddAnExtraDirectionalLight(dist, aLights[i].red * intensity, aLights[i].green * intensity, aLights[i].blue * intensity);
+						AddAnExtraDirectionalLight(dist, aLights[i].red * intensity, aLights[i].green * intensity,
+							aLights[i].blue * intensity);
 					}
 				}
 			}
@@ -100,7 +105,8 @@ float CPointLights::GenerateLightsAffectingObject(CVector *objCoors)
 	return ret;
 }
 
-void CPointLights::RemoveLightsAffectingObject()
+void
+CPointLights::RemoveLightsAffectingObject()
 {
 	RemoveExtraDirectionalLights();
 }
@@ -196,8 +202,7 @@ CPointLights::RenderFogEffect()
 													recipz = 1.0f / spriteCoors.z;
 													CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x,
 														spriteCoors.y, spriteCoors.z, size * spritew, size * spriteh,
-														intensity * aLights[i].red,
-														intensity * aLights[i].green,
+														intensity * aLights[i].red, intensity * aLights[i].green,
 														intensity * aLights[i].blue, intensity, recipz,
 														(CTimer::GetTimeInMilliseconds() & 0x1FFF) *
 															(2 * 3.14f / 0x2000),
@@ -247,8 +252,7 @@ CPointLights::RenderFogEffect()
 											recipz = 1.0f / spriteCoors.z;
 											CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(spriteCoors.x,
 												spriteCoors.y, spriteCoors.z, size * spritew, size * spriteh,
-												intensity * aLights[i].red,
-												intensity * aLights[i].green,
+												intensity * aLights[i].red, intensity * aLights[i].green,
 												intensity * aLights[i].blue, intensity, recipz,
 												(CTimer::GetTimeInMilliseconds() & 0x3FFF) * (2 * 3.14f / 0x4000), 255);
 										}
@@ -264,19 +268,25 @@ CPointLights::RenderFogEffect()
 	}
 }
 
-static inline bool IsSamePoint(const CVector &a, const CVector &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
-
-bool CPointLights::ProcessVerticalLineUsingCache(CVector coors, float *groundZ)
+static inline bool
+IsSamePoint(const CVector &a, const CVector &b)
 {
-	for(int32 i = 0; i < 32; i++)
-		if(IsSamePoint(aCachedMapReads[i], coors)){
+	return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+
+bool
+CPointLights::ProcessVerticalLineUsingCache(CVector coors, float *groundZ)
+{
+	for (int32 i = 0; i < 32; i++)
+		if (IsSamePoint(aCachedMapReads[i], coors)) {
 			*groundZ = aCachedMapReadResults[i];
 			return true;
 		}
 
 	CColPoint point;
 	CEntity *entity;
-	if(CWorld::ProcessVerticalLine(coors, coors.z - 20.0f, point, entity, true, false, false, false, true, false, nil)){
+	if (CWorld::ProcessVerticalLine(
+			coors, coors.z - 20.0f, point, entity, true, false, false, false, true, false, nil)) {
 		aCachedMapReads[NextCachedValue] = coors;
 		aCachedMapReadResults[NextCachedValue] = point.GetPoint().z;
 		NextCachedValue = (NextCachedValue + 1) % 32;

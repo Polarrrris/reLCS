@@ -68,32 +68,34 @@
 #include "frontend.h"
 #include "text.h"
 #include "pad.h"
-extern int32 gIslandA, gIslandB;	// set by command 1642
+extern int32 gIslandA, gIslandB; // set by command 1642
 extern bool gDeveloperFlag;
 extern bool gbEmergencyVehiclesEnabled;
 void ClearMultiplayerSplashScreen();
 bool IsPedPointerValid(CPed *ped);
-extern uint8 gClockEventHour, gClockEventMinute;	// Hud.cpp
+extern uint8 gClockEventHour, gClockEventMinute; // Hud.cpp
 
 #define METERS_PER_SECOND_TO_GAME_SPEED 0.02f
 
-static inline void PrintNowIfSubtitles(CRunningScript *script, uint16 *text, bool afterFade)
+static inline void
+PrintNowIfSubtitles(CRunningScript *script, uint16 *text, bool afterFade)
 {
 	script->CollectParameters(&script->m_nIp, 2);
-	if(CMenuManager::m_PrefsShowSubtitles)
+	if (CMenuManager::m_PrefsShowSubtitles)
 		CMessages::AddMessageJumpQ(text, ScriptParams[0], ScriptParams[1], afterFade, true);
 	else
 		CMessages::AddToPreviousBriefArray(text, -1, -1, -1, -1, -1, -1, nil);
 }
 
 //@@1600
-int8 CRunningScript::ProcessCommands1600To1699(int32 command)
+int8
+CRunningScript::ProcessCommands1600To1699(int32 command)
 {
 	CVector vec, target;
 	CPed *pPed;
 	CObject *pObject;
 	uint16 *text;
-	switch(command){
+	switch (command) {
 	case COMMAND_ADD_NOODLES_DELIVERED:
 		CollectParameters(&m_nIp, 1);
 		CStats::NoodlesDelivered += ScriptParams[0];
@@ -130,8 +132,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 2);
 		CStats::RegisterDirtBikeFastestLap(ScriptParams[0], ScriptParams[1]);
 		return 0;
-	case COMMAND_UNUSED_1627:
-		return 0;
+	case COMMAND_UNUSED_1627: return 0;
 	case COMMAND_REGISTER_DIRT_BIKE_FASTEST_TIME:
 		CollectParameters(&m_nIp, 2);
 		CStats::RegisterDirtBikeFastestTime(ScriptParams[0], ScriptParams[1]);
@@ -140,8 +141,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 1);
 		CStats::MostDirtBikeAir = Max(CStats::MostDirtBikeAir, ScriptParams[0]);
 		return 0;
-	case COMMAND_DRAW_ARROW_MARKER_TO_TARGET:
-	{
+	case COMMAND_DRAW_ARROW_MARKER_TO_TARGET: {
 		uint32 ip = m_nIp;
 		intptr id = (intptr)GetPointerToScriptVariable(&ip, 0);
 		CollectParameters(&m_nIp, 10);
@@ -152,11 +152,11 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		target.y = GET_FLOAT_PARAM(4);
 		target.z = GET_FLOAT_PARAM(5);
 		vec.z += GET_FLOAT_PARAM(9) + 7.0f;
-		C3dMarkers::PlaceMarker(id, MARKERTYPE_ARROW2, vec, 3.2f, ScriptParams[6], ScriptParams[7], ScriptParams[8], 200, 1, 1.0f, 1, &target, 0.0f, 0, 0);
+		C3dMarkers::PlaceMarker(id, MARKERTYPE_ARROW2, vec, 3.2f, ScriptParams[6], ScriptParams[7], ScriptParams[8],
+			200, 1, 1.0f, 1, &target, 0.0f, 0, 0);
 		return 0;
 	}
-	case COMMAND_PRINT_NOW_AFTER_FADE:
-	{
+	case COMMAND_PRINT_NOW_AFTER_FADE: {
 		text = GetTextByKeyFromScript();
 		CollectParameters(&m_nIp, 2);
 		CMessages::AddMessageJumpQ(text, ScriptParams[0], ScriptParams[1], true, true);
@@ -171,9 +171,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 2);
 		CPickups::SetValue(ScriptParams[0], ScriptParams[1]);
 		return 0;
-	case COMMAND_IS_DEVELOPER:
-		UpdateCompareFlag(gDeveloperFlag);
-		return 0;
+	case COMMAND_IS_DEVELOPER: UpdateCompareFlag(gDeveloperFlag); return 0;
 	case COMMAND_SET_DEVELOPER_FLAG:
 		CollectParameters(&m_nIp, 1);
 		gDeveloperFlag = ScriptParams[0] != 0;
@@ -182,8 +180,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 1);
 		CStats::TopWichitaScore = MaxF((float)ScriptParams[0], CStats::TopWichitaScore);
 		return 0;
-	case COMMAND_ATTACH_OBJECT_TO_CAR:
-	{
+	case COMMAND_ATTACH_OBJECT_TO_CAR: {
 		CollectParameters(&m_nIp, 5);
 		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
 		CVehicle *car = CPools::GetVehiclePool()->GetAt(ScriptParams[1]);
@@ -193,7 +190,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	case COMMAND_DETACH_OBJECT:
 		CollectParameters(&m_nIp, 1);
 		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
-		if(pObject && pObject->m_attachedTo)
+		if (pObject && pObject->m_attachedTo)
 			pObject->DettachObjectFromEntity();
 		return 0;
 	case COMMAND_SET_PAD_STICKS_MULTIPLIER:
@@ -201,42 +198,38 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CPad::GetPad(0)->m_fLeftStickMultiplier = GET_FLOAT_PARAM(0);
 		CPad::GetPad(0)->m_fRightStickMultiplier = GET_FLOAT_PARAM(1);
 		return 0;
-	case COMMAND_PRINT_NOW_IF_SUBTITLES:
-	{
+	case COMMAND_PRINT_NOW_IF_SUBTITLES: {
 		text = GetTextByKeyFromScript();
 		PrintNowIfSubtitles(this, text, false);
 		return 0;
 	}
-	case COMMAND_PRINT_NOW_IF_SUBTITLES_AFTER_FADE:
-	{
+	case COMMAND_PRINT_NOW_IF_SUBTITLES_AFTER_FADE: {
 		text = GetTextByKeyFromScript();
 		PrintNowIfSubtitles(this, text, true);
 		return 0;
 	}
-	case COMMAND_PRINT_NOW_NO_BRIEF:
-	{
+	case COMMAND_PRINT_NOW_NO_BRIEF: {
 		text = GetTextByKeyFromScript();
 		CollectParameters(&m_nIp, 2);
 		CMessages::AddMessageJumpQ(text, ScriptParams[0], ScriptParams[1], false, false);
 		return 0;
 	}
-	case COMMAND_PRINT_WITH_NUMBER_NOW_NO_BRIEF:
-	{
+	case COMMAND_PRINT_WITH_NUMBER_NOW_NO_BRIEF: {
 		text = GetTextByKeyFromScript();
 		CollectParameters(&m_nIp, 3);
-		CMessages::AddMessageJumpQWithNumber(text, ScriptParams[1], ScriptParams[2], ScriptParams[0], -1, -1, -1, -1, -1, false);
+		CMessages::AddMessageJumpQWithNumber(
+			text, ScriptParams[1], ScriptParams[2], ScriptParams[0], -1, -1, -1, -1, -1, false);
 		return 0;
 	}
-	case COMMAND_GET_ANGLE_BETWEEN_POINTS:
-	{
+	case COMMAND_GET_ANGLE_BETWEEN_POINTS: {
 		CollectParameters(&m_nIp, 4);
-		float angle = CGeneral::GetAngleBetweenPoints(GET_FLOAT_PARAM(0), GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3));
+		float angle = CGeneral::GetAngleBetweenPoints(
+			GET_FLOAT_PARAM(0), GET_FLOAT_PARAM(1), GET_FLOAT_PARAM(2), GET_FLOAT_PARAM(3));
 		SET_FLOAT_PARAM(0, angle);
 		StoreParameters(&m_nIp, 1);
 		return 0;
 	}
-	case COMMAND_OVERRIDE_CHAR_MOVE_ANIM:
-	{
+	case COMMAND_OVERRIDE_CHAR_MOVE_ANIM: {
 		CollectParameters(&m_nIp, 1);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		pPed->bOverrideMoveAnim = true;
@@ -250,41 +243,37 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 1);
 		CStats::AddUnlockedCostume(ScriptParams[0]);
 		return 0;
-	case COMMAND_CLEAR_MULTIPLAYER_SPLASH_SCREEN:
-		ClearMultiplayerSplashScreen();
-		return 0;
-	case COMMAND_PRINT_WITH_2_NUMBERS_NOW_NO_BRIEF:
-	{
+	case COMMAND_CLEAR_MULTIPLAYER_SPLASH_SCREEN: ClearMultiplayerSplashScreen(); return 0;
+	case COMMAND_PRINT_WITH_2_NUMBERS_NOW_NO_BRIEF: {
 		text = GetTextByKeyFromScript();
 		CollectParameters(&m_nIp, 4);
-		CMessages::AddMessageJumpQWithNumber(text, ScriptParams[2], ScriptParams[3], ScriptParams[0], ScriptParams[1], -1, -1, -1, -1, false);
+		CMessages::AddMessageJumpQWithNumber(
+			text, ScriptParams[2], ScriptParams[3], ScriptParams[0], ScriptParams[1], -1, -1, -1, -1, false);
 		return 0;
 	}
-	case COMMAND_GET_OBJECT_ROTATION:
-	{
+	case COMMAND_GET_OBJECT_ROTATION: {
 		CollectParameters(&m_nIp, 1);
 		pObject = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
 		vec.y = RADTODEG(Asin(pObject->GetForward().z));
 		vec.z = RADTODEG(Atan2(-pObject->GetForward().x, pObject->GetForward().y));
 		vec.x = RADTODEG(Atan2(-pObject->GetRight().z, pObject->GetUp().z));
-		if(vec.x < 0.0f)
+		if (vec.x < 0.0f)
 			vec.x += 360.0f;
-		else if(vec.x > 360.0f)
+		else if (vec.x > 360.0f)
 			vec.x -= 360.0f;
-		if(vec.y < 0.0f)
+		if (vec.y < 0.0f)
 			vec.y += 360.0f;
-		else if(vec.y > 360.0f)
+		else if (vec.y > 360.0f)
 			vec.y -= 360.0f;
-		if(vec.z < 0.0f)
+		if (vec.z < 0.0f)
 			vec.z += 360.0f;
-		else if(vec.z > 360.0f)
+		else if (vec.z > 360.0f)
 			vec.z -= 360.0f;
 		SET_VECTOR_PARAM(0, vec);
 		StoreParameters(&m_nIp, 3);
 		return 0;
 	}
-	case COMMAND_SET_OBJECT_ROTATION_DEGREES:
-	{
+	case COMMAND_SET_OBJECT_ROTATION_DEGREES: {
 		CollectParameters(&m_nIp, 4);
 		CObject *object = CPools::GetObjectPool()->GetAt(ScriptParams[0]);
 		vec.x = DEGTORAD(GET_FLOAT_PARAM(2));
@@ -293,48 +282,43 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		object->SetRotation(vec);
 		return 0;
 	}
-	case COMMAND_CHANGE_COUNTER_PREFIX:
-	{
-		uint32 offset = (uint8*)GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL) - CTheScripts::ScriptSpace;
+	case COMMAND_CHANGE_COUNTER_PREFIX: {
+		uint32 offset = (uint8 *)GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL) - CTheScripts::ScriptSpace;
 		CollectParameters(&m_nIp, 1);
 		CUserDisplay::OnscnTimer.ChangeCounterPrefix(offset, ScriptParams[0] != 0);
 		return 0;
 	}
-	case COMMAND_STORE_PLAYER_OUTFIT:
-	{
-		const char *outfit = (const char*)&CTheScripts::ScriptSpace[m_nIp];
-		for(int32 i = 0; i < KEY_LENGTH_IN_SCRIPT; i++)
+	case COMMAND_STORE_PLAYER_OUTFIT: {
+		const char *outfit = (const char *)&CTheScripts::ScriptSpace[m_nIp];
+		for (int32 i = 0; i < KEY_LENGTH_IN_SCRIPT; i++)
 			CGameLogic::mStoredPlayerOutfit[i] = outfit[i];
 		DebugPrintf("STORED PLAYOUR OUTFIT : %s\n", CGameLogic::mStoredPlayerOutfit);
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
 		return 0;
 	}
-	case COMMAND_DISPLAY_ONSCREEN_COUNTER_WITH_STRING_2:
-	{
-		uint32 offset = (uint8*)GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL) - CTheScripts::ScriptSpace;
+	case COMMAND_DISPLAY_ONSCREEN_COUNTER_WITH_STRING_2: {
+		uint32 offset = (uint8 *)GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL) - CTheScripts::ScriptSpace;
 		CollectParameters(&m_nIp, 2);
-		TheText.Get((char*)&CTheScripts::ScriptSpace[m_nIp]);
+		TheText.Get((char *)&CTheScripts::ScriptSpace[m_nIp]);
 		char onscreen_str[KEY_LENGTH_IN_SCRIPT];
 		READ_TEXT_LABEL(onscreen_str);
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
 		CUserDisplay::OnscnTimer.AddCounter(offset, ScriptParams[1], onscreen_str, 0, ScriptParams[0], nil, 0);
 		return 0;
 	}
-	case COMMAND_SET_PLAYER_AMMO_IN_CLIP:
-	{
+	case COMMAND_SET_PLAYER_AMMO_IN_CLIP: {
 		CollectParameters(&m_nIp, 1);
 		CWeapon *weapon = FindPlayerPed()->GetWeapon();
-		if(weapon && ScriptParams[0] != 0)
+		if (weapon && ScriptParams[0] != 0)
 			weapon->m_nAmmoInClip = ScriptParams[0];
 		return 0;
 	}
-	case COMMAND_SET_CHAR_WAIT_STATE_ALWAYS:
-	{
+	case COMMAND_SET_CHAR_WAIT_STATE_ALWAYS: {
 		CollectParameters(&m_nIp, 3);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		int32 time = ScriptParams[2];
-		if(pPed){
-			if(time < 0)
+		if (pPed) {
+			if (time < 0)
 				pPed->SetWaitState((eWaitState)ScriptParams[1], nil, true);
 			else
 				pPed->SetWaitState((eWaitState)ScriptParams[1], &time, true);
@@ -349,12 +333,10 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CollectParameters(&m_nIp, 2);
 		CGarages::LockGarage(ScriptParams[0], ScriptParams[1] != 0);
 		return 0;
-	case COMMAND_IS_FINAL_GAME:
-		UpdateCompareFlag(true);
-		return 0;
+	case COMMAND_IS_FINAL_GAME: UpdateCompareFlag(true); return 0;
 	case COMMAND_SET_ALLOWED_COLLISION:
 		CollectParameters(&m_nIp, 2);
-		gIslandA = ScriptParams[0];	// the levels that ColStore.cpp keeps while going from one to the other
+		gIslandA = ScriptParams[0]; // the levels that ColStore.cpp keeps while going from one to the other
 		gIslandB = ScriptParams[1];
 		return 0;
 	case COMMAND_REGISTER_GUARDIAN_ANGEL_HIGHEST_LEVELS:
@@ -363,19 +345,19 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CStats::GuardianAngelHighestLevelCom = Max(CStats::GuardianAngelHighestLevelCom, ScriptParams[1]);
 		CStats::GuardianAngelHighestLevelSub = Max(CStats::GuardianAngelHighestLevelSub, ScriptParams[2]);
 		return 0;
-	case COMMAND_DISPLAY_ONSCREEN_COUNTER_WITH_2_STRINGS:
-	{
-		uint32 offset = (uint8*)GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL) - CTheScripts::ScriptSpace;
+	case COMMAND_DISPLAY_ONSCREEN_COUNTER_WITH_2_STRINGS: {
+		uint32 offset = (uint8 *)GetPointerToScriptVariable(&m_nIp, VAR_GLOBAL) - CTheScripts::ScriptSpace;
 		CollectParameters(&m_nIp, 3);
-		TheText.Get((char*)&CTheScripts::ScriptSpace[m_nIp]);
+		TheText.Get((char *)&CTheScripts::ScriptSpace[m_nIp]);
 		char onscreen_str[KEY_LENGTH_IN_SCRIPT];
 		READ_TEXT_LABEL(onscreen_str);
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
-		TheText.Get((char*)&CTheScripts::ScriptSpace[m_nIp]);
+		TheText.Get((char *)&CTheScripts::ScriptSpace[m_nIp]);
 		char onscreen_str2[KEY_LENGTH_IN_SCRIPT];
 		READ_TEXT_LABEL(onscreen_str2);
 		m_nIp += KEY_LENGTH_IN_SCRIPT;
-		CUserDisplay::OnscnTimer.AddCounter(offset, ScriptParams[1], onscreen_str2, 0, ScriptParams[0], onscreen_str, ScriptParams[2]);
+		CUserDisplay::OnscnTimer.AddCounter(
+			offset, ScriptParams[1], onscreen_str2, 0, ScriptParams[0], onscreen_str, ScriptParams[2]);
 		return 0;
 	}
 	case COMMAND_GET_PLAYER_STORED_WEAPON:
@@ -385,7 +367,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		return 0;
 	case COMMAND_DISABLE_PAUSE_MENU:
 		CollectParameters(&m_nIp, 1);
-		if(ScriptParams[0] != 0)
+		if (ScriptParams[0] != 0)
 			CMenuManager::m_bPauseMenuDisabled = 1;
 		else
 			CMenuManager::m_bPauseMenuDisabled = 0;
@@ -396,7 +378,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		return 0;
 	case COMMAND_SET_CLOCK_EVENT_WARNING:
 		CollectParameters(&m_nIp, 3);
-		if(gClockEventWarning == 0 || ScriptParams[2] == 0){
+		if (gClockEventWarning == 0 || ScriptParams[2] == 0) {
 			gClockEventHour = ScriptParams[0];
 			gClockEventMinute = ScriptParams[1];
 			gClockEventWarning = ScriptParams[2];
@@ -410,63 +392,57 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 		CWeather::ExtraColourLightDir.z = GET_FLOAT_PARAM(2);
 		CWeather::ExtraColourLightDir.Normalise();
 		return 0;
-	case COMMAND_SET_CHAR_CAN_BE_TARGETTED_BY_LEADER:
-	{
+	case COMMAND_SET_CHAR_CAN_BE_TARGETTED_BY_LEADER: {
 		CollectParameters(&m_nIp, 2);
 		pPed = CPools::GetPedPool()->GetAt(ScriptParams[0]);
 		//! @bug only two parameters are read, the third is an older value
-		if(ScriptParams[2] != 0)
+		if (ScriptParams[2] != 0)
 			pPed->bCanBeTargettedByLeader = ScriptParams[2];
 		else
 			pPed->bCanBeTargettedByLeader = false;
 		return 0;
 	}
-	case COMMAND_PRINT_HELP_NO_BRIEF:
-	{
+	case COMMAND_PRINT_HELP_NO_BRIEF: {
 		text = GetTextByKeyFromScript();
 		CHud::SetHelpMessage(text, false, false, false);
 		return 0;
 	}
-	case COMMAND_PRINT_HELP_FOREVER_NO_BRIEF:
-	{
+	case COMMAND_PRINT_HELP_FOREVER_NO_BRIEF: {
 		text = GetTextByKeyFromScript();
 		CHud::SetHelpMessage(text, false, true, false);
 		return 0;
 	}
-	case COMMAND_PRINT_HELP_ALWAYS_NO_BRIEF:
-	{
+	case COMMAND_PRINT_HELP_ALWAYS_NO_BRIEF: {
 		CHud::mAlwaysAllowHelpText = true;
 		text = GetTextByKeyFromScript();
 		CHud::SetHelpMessage(text, false, false, false);
 		return 0;
 	}
-	case COMMAND_PRINT_HELP_FOREVER_ALWAYS_NO_BRIEF:
-	{
+	case COMMAND_PRINT_HELP_FOREVER_ALWAYS_NO_BRIEF: {
 		CHud::mAlwaysAllowHelpText = true;
 		text = GetTextByKeyFromScript();
 		CHud::SetHelpMessage(text, false, true, false);
 		return 0;
 	}
-	case COMMAND_SET_CAR_IS_REWARD:
-	{
+	case COMMAND_SET_CAR_IS_REWARD: {
 		CollectParameters(&m_nIp, 2);
 		CVehicle *car = CPools::GetVehiclePool()->GetAt(ScriptParams[0]);
-		if(ScriptParams[1] != 0)
+		if (ScriptParams[1] != 0)
 			car->bIsReward = true;
 		else
 			car->bIsReward = false;
 		return 0;
 	}
-	case COMMAND_FREEZE_PLAYER_GROUP:
-	{
+	case COMMAND_FREEZE_PLAYER_GROUP: {
 		CollectParameters(&m_nIp, 2);
 		CPed *player = CWorld::Players[ScriptParams[0]].m_pPed;
-		if(player){
-			for(int32 i = 0; i < CPools::GetPedPool()->GetSize(); i++){
+		if (player) {
+			for (int32 i = 0; i < CPools::GetPedPool()->GetSize(); i++) {
 				CPed *ped = CPools::GetPedPool()->GetSlot(i);
-				if(ped && IsPedPointerValid(ped) &&
-				   (ped->m_leader == player || (ped->m_pedInObjective == player && ped->m_objective == OBJECTIVE_FOLLOW_CHAR_IN_FORMATION))){
-					if(ScriptParams[1] != 0)
+				if (ped && IsPedPointerValid(ped) &&
+					(ped->m_leader == player ||
+						(ped->m_pedInObjective == player && ped->m_objective == OBJECTIVE_FOLLOW_CHAR_IN_FORMATION))) {
+					if (ScriptParams[1] != 0)
 						ped->bIsFrozen = true;
 					else
 						ped->bIsFrozen = false;
@@ -481,7 +457,8 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 //@@end 1600
 
 // Turns it on the spot
-void CPlaceable::SetRotation(float x, float y, float z)
+void
+CPlaceable::SetRotation(float x, float y, float z)
 {
 	CVector pos = GetPosition();
 	SetRotate(x, y, z);

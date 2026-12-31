@@ -6,7 +6,7 @@ RslTexList *RslTexListForAllTextures(const RslTexList *list, RslTexture *(*callb
 static RslElement *
 GetFirstElementCallback(RslElement *element, void *data)
 {
-	*(RslElement**)data = element;
+	*(RslElement **)data = element;
 	return nil;
 }
 
@@ -21,7 +21,7 @@ GetFirstElement(RslElementGroup *group)
 static RslObject *
 GetFirstObjectCallback(RslObject *object, void *data)
 {
-	*(RslObject**)data = object;
+	*(RslObject **)data = object;
 	return nil;
 }
 
@@ -34,9 +34,9 @@ GetFirstObject(RslNode *node)
 }
 
 static RslTexture *
-GetFirstTextureCallback(RslTexture *texture, void *data)	// 0x17C5B8
+GetFirstTextureCallback(RslTexture *texture, void *data) // 0x17C5B8
 {
-	*(RslTexture**)data = texture;
+	*(RslTexture **)data = texture;
 	return nil;
 }
 
@@ -52,7 +52,7 @@ bool
 IsElementGroupSkinned(RslElementGroup *group)
 {
 	RslElement *element = GetFirstElement(group);
-	if(element)
+	if (element)
 		return RslSkinGeometryGetSkin(RslElementGetGeometry(element)) != nil;
 	return false;
 }
@@ -60,11 +60,11 @@ IsElementGroupSkinned(RslElementGroup *group)
 RslTAnimAnimation *
 TAnimAnimationCreateForTree(RslTAnimTree *tree)
 {
-	if(tree == nil)
+	if (tree == nil)
 		return nil;
 	int32 numNodes = RslTAnimTreeGetNumNodes(tree);
 	RslTAnimAnimation *anim = RslTAnimAnimationCreate(1, numNodes, 0, 0.0f);
-	if(anim == nil)
+	if (anim == nil)
 		return nil;
 	RslTAnimKeyFrame *frames = RslTAnimAnimationGetFrames(anim);
 	RslV3 zero;
@@ -74,7 +74,7 @@ TAnimAnimationCreateForTree(RslTAnimTree *tree)
 	q.imag.y = 0.0f;
 	q.imag.z = 0.0f;
 	q.real = 1.0f;
-	for(int32 i = 0; i < numNodes; i++){
+	for (int32 i = 0; i < numNodes; i++) {
 		frames[i].q = q;
 		frames[i].t = zero;
 		frames[i].time = 0.0f;
@@ -84,9 +84,9 @@ TAnimAnimationCreateForTree(RslTAnimTree *tree)
 }
 
 static RslElement *
-SkinAnimTreeCallback(RslElement *element, void *data)	// 0x17C730, name after SkinAnimHierarchyCB
+SkinAnimTreeCallback(RslElement *element, void *data) // 0x17C730, name after SkinAnimHierarchyCB
 {
-	*(RslTAnimTree**)data = RslSkinElementGetTAnimTree(element);
+	*(RslTAnimTree **)data = RslSkinElementGetTAnimTree(element);
 	return nil;
 }
 
@@ -99,14 +99,14 @@ GetAnimTreeFromSkinElementGroup(RslElementGroup *group)
 }
 
 static RslNode *
-AnimTreeCallback(RslNode *node, void *data)	// 0x17C790, name after AnimHierarchyCB
+AnimTreeCallback(RslNode *node, void *data) // 0x17C790, name after AnimHierarchyCB
 {
 	RslTAnimTree *tree = RslTAnimFrameGetTree(node);
-	if(!tree){
+	if (!tree) {
 		RslNodeForAllChildren(node, AnimTreeCallback, data);
 		return node;
 	}
-	*(RslTAnimTree**)data = tree;
+	*(RslTAnimTree **)data = tree;
 	return nil;
 }
 
@@ -114,7 +114,7 @@ RslTAnimTree *
 GetAnimTreeFromElementGroup(RslElementGroup *group)
 {
 	RslTAnimTree *tree = nil;
-	RslNodeForAllChildren((RslNode*)RslObjectGetParent(group), AnimTreeCallback, &tree);
+	RslNodeForAllChildren((RslNode *)RslObjectGetParent(group), AnimTreeCallback, &tree);
 	return tree;
 }
 
@@ -141,7 +141,7 @@ SkinGetBonePositionsToTable(RslElementGroup *group, RslV3 *table)
 	int32 stack[32];
 	int32 sp;
 
-	if(table == nil)
+	if (table == nil)
 		return;
 
 	i = 1;
@@ -153,15 +153,15 @@ SkinGetBonePositionsToTable(RslElementGroup *group, RslV3 *table)
 	table[0].z = 0.0f;
 	numBones = RslSkinGetNumBones(skin);
 	sp = 0;
-	for(; i < numBones; i++){
+	for (; i < numBones; i++) {
 		RslMatrix boneToSkin, invParent;
 		SkinGetBoneToSkinMatrix(&boneToSkin, skin, i);
 		SkinGetSkinToBoneMatrix(&invParent, skin, parent);
-		RslV3TransformPoints(&table[i], (RslV3*)&boneToSkin.pos, 1, &invParent);
+		RslV3TransformPoints(&table[i], (RslV3 *)&boneToSkin.pos, 1, &invParent);
 		int32 flags = RslTAnimTreeGetNodeFlags(tree, i);
-		if(flags & 2)	// push
+		if (flags & 2) // push
 			stack[++sp] = parent;
-		if(flags & 1)	// pop
+		if (flags & 1) // pop
 			parent = stack[sp--];
 		else
 			parent = i;

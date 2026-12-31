@@ -39,6 +39,6 @@ void
 CAutoPilot::RemoveOnePathNode()
 {
 	--m_nPathFindNodesCount;
-	for(int16 i = 0; i < m_nPathFindNodesCount; i++)
+	for (int16 i = 0; i < m_nPathFindNodesCount; i++)
 		m_aPathFindNodesInfo[i] = m_aPathFindNodesInfo[i + 1];
 }

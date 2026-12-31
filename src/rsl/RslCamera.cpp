@@ -4,38 +4,38 @@
 #include "display.h"
 #include "render.h"
 
-struct RslCamera {	// size 0x90
-	RslObject object;	// 0x00
+struct RslCamera { // size 0x90
+	RslObject object; // 0x00
 	uint8 unk_8[0x18];
-	RslMatrix viewMatrix;	// 0x20
-	RslV2 viewWindow;	// 0x60
-	RslV2 recipViewWindow;	// 0x68
-	RslV2 viewOffset;	// 0x70
-	float nearPlane, farPlane, fogPlane;	// 0x78
+	RslMatrix viewMatrix; // 0x20
+	RslV2 viewWindow; // 0x60
+	RslV2 recipViewWindow; // 0x68
+	RslV2 viewOffset; // 0x70
+	float nearPlane, farPlane, fogPlane; // 0x78
 	RslCamera() : object(4) {}
 } __attribute__((aligned(16)));
 
-static RslCamera *gpCurrentCamera = nil;	// 0x3CEF04
-static float gMipmapBiasScale = 1.0f;		// 0x3CEF18
-static float gMipmapBiasScaleOpaque = 1.0f;	// 0x3CEF1C
-static float gProjectionFarPlane = 2000.0f;	// 0x3CEF20
-extern int32 gVideoMemoryStart;		// 0x3D9404, names ours; counted in words
-extern int32 gClutMemory;		// 0x3D9408
-extern float gMipmapBias, gMipmapBiasOpaque;	// 0x3D940C
-float gMipmapBiasTransparent;		// 0x3D9414
-int32 gFreeTextureMemory;		// 0x3D9418
-extern uint32 gFogColour;		// 0x3D96C8
+static RslCamera *gpCurrentCamera = nil; // 0x3CEF04
+static float gMipmapBiasScale = 1.0f;  // 0x3CEF18
+static float gMipmapBiasScaleOpaque = 1.0f; // 0x3CEF1C
+static float gProjectionFarPlane = 2000.0f; // 0x3CEF20
+extern int32 gVideoMemoryStart;  // 0x3D9404, names ours; counted in words
+extern int32 gClutMemory;  // 0x3D9408
+extern float gMipmapBias, gMipmapBiasOpaque; // 0x3D940C
+float gMipmapBiasTransparent;  // 0x3D9414
+int32 gFreeTextureMemory;  // 0x3D9418
+extern uint32 gFogColour;  // 0x3D96C8
 extern bool gbInitialisingLanguage;
-void gpuReleaseReferences();		// 0x31EBA0
-void SetEnvironmentVectors();		// 0x2E8248
-void SetPositionRange(float x, float y, float z);	// 0x2A1A58
-void UpdateViewProjection();		// 0x2A17E0
-void EnablePicture(int32 on);		// 0x2D9A60
+void gpuReleaseReferences();  // 0x31EBA0
+void SetEnvironmentVectors();  // 0x2E8248
+void SetPositionRange(float x, float y, float z); // 0x2A1A58
+void UpdateViewProjection();  // 0x2A17E0
+void EnablePicture(int32 on);  // 0x2D9A60
 void PrepareNonBuildingProjMatrix(RslCamera *camera);
 float RslCameraGetFogDistance(const RslCamera *camera);
 
 void
-SetViewOffset(const CVector &offset)	// 0x100000
+SetViewOffset(const CVector &offset) // 0x100000
 {
 	RslCamera *camera = Scene.camera;
 	CVuVector position;
@@ -65,7 +65,7 @@ RslCamera *
 RslCameraBeginUpdate(RslCamera *camera)
 {
 	gpCurrentCamera = camera;
-	if(camera->nearPlane < 0.1f)
+	if (camera->nearPlane < 0.1f)
 		camera->nearPlane = 0.1f;
 	PrepareNonBuildingProjMatrix(camera);
 	float fog = RslCameraGetFogDistance(camera);
@@ -111,7 +111,7 @@ RslCameraBeginUpdate(RslCamera *camera)
 	SetClipping(true);
 	SetMinFilter(0, 5);
 	SetMagFilter(0, 1);
-	if(!gbInitialisingLanguage){
+	if (!gbInitialisingLanguage) {
 		SetMinFilter(1, 5);
 		SetMagFilter(1, 1);
 	}
@@ -158,10 +158,11 @@ RslCameraCreate()
 	return camera;
 }
 
-inline void UpdateNode(RslCamera *camera)	// name ours
+inline void
+UpdateNode(RslCamera *camera) // name ours
 {
 	RslNode *node = RslCameraGetNode(camera);
-	if(node)
+	if (node)
 		RslNodeUpdateObjects(node);
 }
 
@@ -169,9 +170,9 @@ RslCamera *
 RslCameraSetViewWindow(RslCamera *camera, const RslV2 *window)
 {
 	camera->viewWindow = *window;
-	if(camera->viewWindow.x == 0.0f)
+	if (camera->viewWindow.x == 0.0f)
 		camera->viewWindow.x = 1.0f;
-	if(camera->viewWindow.y == 0.0f)
+	if (camera->viewWindow.y == 0.0f)
 		camera->viewWindow.y = 1.0f;
 	camera->recipViewWindow.x = 1.0f / camera->viewWindow.x;
 	camera->recipViewWindow.y = 1.0f / camera->viewWindow.y;
@@ -194,8 +195,16 @@ RslCameraSetNearClipPlane(RslCamera *camera, float clip)
 	return camera;
 }
 
-RslMatrix *RslCameraGetViewMatrix(RslCamera *camera) { return &camera->viewMatrix; }
-float RslCameraGetFarClipPlane(const RslCamera *camera) { return camera->farPlane; }
+RslMatrix *
+RslCameraGetViewMatrix(RslCamera *camera)
+{
+	return &camera->viewMatrix;
+}
+float
+RslCameraGetFarClipPlane(const RslCamera *camera)
+{
+	return camera->farPlane;
+}
 
 RslCamera *
 RslCameraSetFarClipPlane(RslCamera *camera, float clip)
@@ -205,8 +214,16 @@ RslCameraSetFarClipPlane(RslCamera *camera, float clip)
 	return camera;
 }
 
-RslNode *RslCameraGetNode(const RslCamera *camera) { return camera->object.parent; }
-float RslCameraGetNearClipPlane(const RslCamera *camera) { return camera->nearPlane; }
+RslNode *
+RslCameraGetNode(const RslCamera *camera)
+{
+	return camera->object.parent;
+}
+float
+RslCameraGetNearClipPlane(const RslCamera *camera)
+{
+	return camera->nearPlane;
+}
 
 RslCamera *
 RslCameraShowPixelData(RslCamera *camera, void *window, uint32 flags)
@@ -219,14 +236,35 @@ RslCameraShowPixelData(RslCamera *camera, void *window, uint32 flags)
 	return camera;
 }
 
-RslCamera *RslCameraClear(RslCamera *camera, void *colour, int32 mode) { return camera; }
-RslCamera *RslCameraSetFogDistance(RslCamera *camera, float distance) { camera->fogPlane = distance; return camera; }
-float RslCameraGetFogDistance(const RslCamera *camera) { return camera->fogPlane; }
-const RslV2 *RslCameraGetViewWindow(const RslCamera *camera) { return &camera->viewWindow; }
-RslCamera *RslCameraGetCurrent() { return gpCurrentCamera; }
+RslCamera *
+RslCameraClear(RslCamera *camera, void *colour, int32 mode)
+{
+	return camera;
+}
+RslCamera *
+RslCameraSetFogDistance(RslCamera *camera, float distance)
+{
+	camera->fogPlane = distance;
+	return camera;
+}
+float
+RslCameraGetFogDistance(const RslCamera *camera)
+{
+	return camera->fogPlane;
+}
+const RslV2 *
+RslCameraGetViewWindow(const RslCamera *camera)
+{
+	return &camera->viewWindow;
+}
+RslCamera *
+RslCameraGetCurrent()
+{
+	return gpCurrentCamera;
+}
 
 void
-PrepareNonBuildingProjMatrix(RslCamera *camera)	// the result is not used
+PrepareNonBuildingProjMatrix(RslCamera *camera) // the result is not used
 {
 	float matrix[4][4];
 	float farPlane = gProjectionFarPlane;
@@ -251,7 +289,7 @@ PrepareNonBuildingProjMatrix(RslCamera *camera)	// the result is not used
 }
 
 void
-RslObjectInitialize(RslObject *object, int32 type)	// 0x100AE8
+RslObjectInitialize(RslObject *object, int32 type) // 0x100AE8
 {
 	object->type = type;
 	object->privateFlags = 0;
@@ -260,8 +298,8 @@ RslObjectInitialize(RslObject *object, int32 type)	// 0x100AE8
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-int32 gVideoMemoryStart;	// 0x3D9404
-int32 gClutMemory;	// 0x3D9408
-float gMipmapBias;	// 0x3D940C
-float gMipmapBiasOpaque;	// 0x3D9410
-uint32 gFogColour;	// 0x3D96C8
+int32 gVideoMemoryStart; // 0x3D9404
+int32 gClutMemory; // 0x3D9408
+float gMipmapBias; // 0x3D940C
+float gMipmapBiasOpaque; // 0x3D9410
+uint32 gFogColour; // 0x3D96C8

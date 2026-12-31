@@ -27,123 +27,138 @@ CColModel::~CColModel()
 	RemoveCollisionVolumes();
 }
 
-CColModel &CColModel::operator=(const CColModel &other)
+CColModel &
+CColModel::operator=(const CColModel &other)
 {
 	uint16 i;
 	boundingSphere = other.boundingSphere;
 	boundingBox = other.boundingBox;
 
-	if(other.numDisks == 0){
+	if (other.numDisks == 0) {
 		numDisks = 0;
 		delete[] disks;
 		disks = 0;
-	}else{
-		if(numDisks != other.numDisks){
+	} else {
+		if (numDisks != other.numDisks) {
 			numDisks = other.numDisks;
 			delete[] disks;
 			disks = new CColDisk[numDisks];
 		}
-		for(i = 0; i < numDisks; i++) disks[i] = other.disks[i];
+		for (i = 0; i < numDisks; i++)
+			disks[i] = other.disks[i];
 	}
 
-	if(other.numSpheres == 0){
+	if (other.numSpheres == 0) {
 		numSpheres = 0;
 		delete[] spheres;
 		spheres = 0;
-	}else{
-		if(numSpheres != other.numSpheres){
+	} else {
+		if (numSpheres != other.numSpheres) {
 			numSpheres = other.numSpheres;
 			delete[] spheres;
 			spheres = new CColSphere[numSpheres];
 		}
-		for(i = 0; i < numSpheres; i++) spheres[i] = other.spheres[i];
+		for (i = 0; i < numSpheres; i++)
+			spheres[i] = other.spheres[i];
 	}
 
-	if(other.numLines == 0){
+	if (other.numLines == 0) {
 		numLines = 0;
 		delete[] lines;
 		lines = 0;
-	}else{
-		if(numLines != other.numLines){
+	} else {
+		if (numLines != other.numLines) {
 			numLines = other.numLines;
 			delete[] lines;
 			lines = new CColLine[numLines];
 		}
-		for(i = 0; i < numLines; i++) lines[i] = other.lines[i];
+		for (i = 0; i < numLines; i++)
+			lines[i] = other.lines[i];
 	}
 
-	if(other.numBoxes == 0){
+	if (other.numBoxes == 0) {
 		numBoxes = 0;
 		delete[] boxes;
 		boxes = 0;
-	}else{
-		if(numBoxes != other.numBoxes){
+	} else {
+		if (numBoxes != other.numBoxes) {
 			numBoxes = other.numBoxes;
 			delete[] boxes;
 			boxes = new CColBox[numBoxes];
 		}
-		for(i = 0; i < numBoxes; i++) boxes[i] = other.boxes[i];
+		for (i = 0; i < numBoxes; i++)
+			boxes[i] = other.boxes[i];
 	}
 
-	if(other.numTriangles == 0){
+	if (other.numTriangles == 0) {
 		numTriangles = 0;
 		delete[] triangles;
 		triangles = 0;
 		delete[] vertices;
 		vertices = 0;
-	}else{
+	} else {
 		int32 numVerts = -1;
-		for(i = 0; i < other.numTriangles; i++){
-			if(other.triangles[i].a > numVerts) numVerts = other.triangles[i].a;
-			if(other.triangles[i].b > numVerts) numVerts = other.triangles[i].b;
-			if(other.triangles[i].c > numVerts) numVerts = other.triangles[i].c;
+		for (i = 0; i < other.numTriangles; i++) {
+			if (other.triangles[i].a > numVerts)
+				numVerts = other.triangles[i].a;
+			if (other.triangles[i].b > numVerts)
+				numVerts = other.triangles[i].b;
+			if (other.triangles[i].c > numVerts)
+				numVerts = other.triangles[i].c;
 		}
 		numVerts++;
 		delete[] vertices;
-		if(numVerts > 0){
+		if (numVerts > 0) {
 			vertices = new CompressedVector[numVerts];
-			for(i = 0; i < numVerts; i++) vertices[i] = other.vertices[i];
+			for (i = 0; i < numVerts; i++)
+				vertices[i] = other.vertices[i];
 		}
-		if(numTriangles != other.numTriangles){
+		if (numTriangles != other.numTriangles) {
 			numTriangles = other.numTriangles;
 			delete[] triangles;
 			triangles = new CColTriangle[numTriangles];
 		}
-		for(i = 0; i < numTriangles; i++) triangles[i] = other.triangles[i];
+		for (i = 0; i < numTriangles; i++)
+			triangles[i] = other.triangles[i];
 	}
 	return *this;
 }
 
-void CColModel::CalculateTrianglePlanes()
+void
+CColModel::CalculateTrianglePlanes()
 {
 	gMainHeap.PushMemId(MEMID_COLLISION);
 	// one more element than needed: the link pointer is stored there
-	trianglePlanes = new CColTrianglePlane[numTriangles + sizeof(void*) / 4];
+	trianglePlanes = new CColTrianglePlane[numTriangles + sizeof(void *) / 4];
 	gMainHeap.RegisterMemPointer(&trianglePlanes);
-	for(int32 i = 0; i < numTriangles; i++)
+	for (int32 i = 0; i < numTriangles; i++)
 		trianglePlanes[i].Set(vertices, triangles[i]);
 	gMainHeap.PopMemId();
 }
 
-void CColModel::RemoveTrianglePlanes()
+void
+CColModel::RemoveTrianglePlanes()
 {
-	if(trianglePlanes){
+	if (trianglePlanes) {
 		delete[] trianglePlanes;
 		trianglePlanes = 0;
 	}
 }
 
-void CColModel::SetLinkPtr(CLink<CColModel*> *lptr)
+void
+CColModel::SetLinkPtr(CLink<CColModel *> *lptr)
 {
 	*GetLinkPos() = lptr;
 }
 
-CLink<CColModel*> *CColModel::GetLinkPtr()
+CLink<CColModel *> *
+CColModel::GetLinkPtr()
 {
 	return *GetLinkPos();
 }
 
-void CColModel::RemoveCollisionVolumes()
+void
+CColModel::RemoveCollisionVolumes()
 {
 	CCollision::RemoveTrianglePlanes(this);
 	numSpheres = 0;

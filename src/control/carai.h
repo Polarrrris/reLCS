@@ -1,8 +1,10 @@
 // Member functions from the symbol table, return types as in Vice City (int32 where unknown)
 #pragma once
 #include "ped.h"
-class CVehicle; class CCopPed;
-class CCarAI { public:
+class CVehicle;
+class CCopPed;
+class CCarAI {
+public:
 	static float FindSwitchDistanceClose(CVehicle *);
 	static float FindSwitchDistanceFar(CVehicle *);
 	static void BackToCruisingIfNoWantedLevel(CVehicle *);

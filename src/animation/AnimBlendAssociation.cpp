@@ -1,4 +1,5 @@
-// CAnimBlendAssociation (0x172D80-0x173330; UpdateTime and UpdateBlend at 0x1413D0). Shape after animation/AnimBlendAssociation.cpp of reVC, code from LCS
+// CAnimBlendAssociation (0x172D80-0x173330; UpdateTime and UpdateBlend at 0x1413D0). Shape after
+// animation/AnimBlendAssociation.cpp of reVC, code from LCS
 #include "animblend.h"
 
 CAnimBlendAssociation::CAnimBlendAssociation()
@@ -36,9 +37,9 @@ CAnimBlendAssociation::CAnimBlendAssociation(CAnimBlendAssociation &other)
 CAnimBlendAssociation::~CAnimBlendAssociation()
 {
 	FreeAnimBlendNodeArray();
-	if(prev)
+	if (prev)
 		prev->next = next;
-	if(next)
+	if (next)
 		next->prev = prev;
 	next = nil;
 	prev = nil;
@@ -53,19 +54,19 @@ CAnimBlendAssociation::Init(RslElementGroup *group, CAnimBlendTree *hier)
 
 	numNodes = data->numNodes;
 	AllocateAnimBlendNodeArray(numNodes);
-	for(j = 0; j < numNodes; j++)
+	for (j = 0; j < numNodes; j++)
 		nodes[j].association = this;
 
 	hierarchy = hier;
-	for(i = 0; i < hier->numSequences; i++){
+	for (i = 0; i < hier->numSequences; i++) {
 		CAnimBlendSequence *seq = &hier->sequences[i];
-		if(seq->type & CAnimBlendSequence::KF_BONETAG)
+		if (seq->type & CAnimBlendSequence::KF_BONETAG)
 			node = RslAnimBlendElementGroupFindBone(group, (uint8)seq->boneTag);
 		else
-			node = RslAnimBlendElementGroupFindNode(group, (const char*)(uintptr)seq->nameKey);
-		if(node){
+			node = RslAnimBlendElementGroupFindNode(group, (const char *)(uintptr)seq->nameKey);
+		if (node) {
 			int32 n = node - data->nodes;
-			if(seq->numFrames > 0)
+			if (seq->numFrames > 0)
 				nodes[n].SetSequence(seq);
 		}
 	}
@@ -82,7 +83,7 @@ CAnimBlendAssociation::Init(CAnimBlendAssociation &other)
 	animId = other.animId;
 	groupId = other.groupId;
 	AllocateAnimBlendNodeArray(numNodes);
-	for(i = 0; i < numNodes; i++){
+	for (i = 0; i < numNodes; i++) {
 		nodes[i] = other.nodes[i];
 		nodes[i].association = this;
 	}
@@ -93,8 +94,8 @@ CAnimBlendAssociation::AllocateAnimBlendNodeArray(int32 n)
 {
 	int32 i;
 
-	nodes = (CAnimBlendNode*)cMainMemoryManager::Instance()->AllocateAligned(n * sizeof(CAnimBlendNode), 64);
-	for(i = 0; i < n; i++)
+	nodes = (CAnimBlendNode *)cMainMemoryManager::Instance()->AllocateAligned(n * sizeof(CAnimBlendNode), 64);
+	for (i = 0; i < n; i++)
 		nodes[i].Init();
 }
 
@@ -103,8 +104,8 @@ CAnimBlendAssociation::FreeAnimBlendNodeArray()
 {
 	int32 i;
 
-	if(nodes){
-		for(i = 0; i < numNodes; i++)
+	if (nodes) {
+		for (i = 0; i < numNodes; i++)
 			nodes[i].Deinit();
 		MainMemoryFree(nodes);
 	}
@@ -115,13 +116,13 @@ CAnimBlendAssociation::SetCurrentTime(float time)
 {
 	int32 i;
 
-	for(currentTime = time; currentTime >= hierarchy->totalLength; currentTime -= hierarchy->totalLength)
-		if((flags & ASSOC_REPEAT) == 0){
+	for (currentTime = time; currentTime >= hierarchy->totalLength; currentTime -= hierarchy->totalLength)
+		if ((flags & ASSOC_REPEAT) == 0) {
 			currentTime = hierarchy->totalLength;
 			break;
 		}
-	for(i = 0; i < numNodes; i++)
-		if(nodes[i].sequence)
+	for (i = 0; i < numNodes; i++)
+		if (nodes[i].sequence)
 			nodes[i].FindKeyFrame(currentTime);
 }
 
@@ -131,7 +132,7 @@ CAnimBlendAssociation::SyncAnimation(CAnimBlendAssociation *other)
 	SetCurrentTime(other->currentTime / other->hierarchy->totalLength * hierarchy->totalLength);
 }
 
-CAnimBlendNode*
+CAnimBlendNode *
 CAnimBlendAssociation::GetNode(int32 i)
 {
 	return &nodes[i];

@@ -1,7 +1,8 @@
 // sf_isnan.cpp: 0x365038, see fdlibm.h
 #include "fdlibm.h"
 
-int isnanf(float x)
+int
+isnanf(float x)
 {
 	int32 ix;
 	GET_FLOAT_WORD(ix, x);

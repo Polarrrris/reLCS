@@ -16,11 +16,11 @@ uint8 CRestart::bOverrideRestart;
 void
 CRestart::Initialise()
 {
-	for(uint16 i = 0; i < NUM_RESTART_POINTS; i++){
+	for (uint16 i = 0; i < NUM_RESTART_POINTS; i++) {
 		HospitalRestartPoints[i] = CVector(0.0f, 0.0f, 0.0f);
 		HospitalRestartHeadings[i] = 0.0f;
 	}
-	for(uint16 i = 0; i < NUM_RESTART_POINTS; i++){
+	for (uint16 i = 0; i < NUM_RESTART_POINTS; i++) {
 		PoliceRestartPoints[i] = CVector(0.0f, 0.0f, 0.0f);
 		PoliceRestartHeadings[i] = 0.0f;
 	}
@@ -56,7 +56,7 @@ CRestart::FindClosestHospitalRestartPoint(const CVector &pos, CVector *outPos, f
 {
 	eLevelName curlevel = gpTheZones->GetLevelFromPosition(&pos);
 
-	if(bOverrideRestart){
+	if (bOverrideRestart) {
 		*outPos = OverridePosition;
 		*outHeading = OverrideHeading;
 		bOverrideRestart = false;
@@ -69,21 +69,21 @@ CRestart::FindClosestHospitalRestartPoint(const CVector &pos, CVector *outPos, f
 	float fMinDist = SQR(4000.0f);
 
 	// find closest point on this level
-	for(i = 0; i < NumberOfHospitalRestarts; i++){
+	for (i = 0; i < NumberOfHospitalRestarts; i++) {
 		eLevelName level = gpTheZones->GetLevelFromPosition(&HospitalRestartPoints[i]);
 		bool sameLevel = false;
-		if(OverrideHospitalLevel == LEVEL_GENERIC){
-			if(level == curlevel || curlevel == LEVEL_GENERIC)
+		if (OverrideHospitalLevel == LEVEL_GENERIC) {
+			if (level == curlevel || curlevel == LEVEL_GENERIC)
 				sameLevel = true;
-		}else{
-			if(level == OverrideHospitalLevel)
+		} else {
+			if (level == OverrideHospitalLevel)
 				sameLevel = true;
 			else
 				sameLevel = false;
 		}
-		if(sameLevel){
+		if (sameLevel) {
 			dist = pos - HospitalRestartPoints[i];
-			if(dist.MagnitudeSqr() < fMinDist){
+			if (dist.MagnitudeSqr() < fMinDist) {
 				fMinDist = dist.MagnitudeSqr();
 				closestPoint = i;
 			}
@@ -91,10 +91,10 @@ CRestart::FindClosestHospitalRestartPoint(const CVector &pos, CVector *outPos, f
 	}
 
 	// if we didn't find anything, find closest point on any level
-	if(closestPoint == NUM_RESTART_POINTS){
-		for(i = 0; i < NumberOfHospitalRestarts; i++){
+	if (closestPoint == NUM_RESTART_POINTS) {
+		for (i = 0; i < NumberOfHospitalRestarts; i++) {
 			dist = pos - HospitalRestartPoints[i];
-			if(dist.MagnitudeSqr() < fMinDist){
+			if (dist.MagnitudeSqr() < fMinDist) {
 				fMinDist = dist.MagnitudeSqr();
 				closestPoint = i;
 			}
@@ -102,11 +102,15 @@ CRestart::FindClosestHospitalRestartPoint(const CVector &pos, CVector *outPos, f
 	}
 
 	// if we still didn't find anything, find closest path node
-	if(closestPoint == NUM_RESTART_POINTS){
-		*outPos = gpThePaths->m_pathNodes[gpThePaths->FindNodeClosestToCoors(pos, PATH_PED, 999999.9f, false, false, false, false)].GetPosition();
+	if (closestPoint == NUM_RESTART_POINTS) {
+		*outPos =
+			gpThePaths
+				->m_pathNodes[gpThePaths->FindNodeClosestToCoors(pos, PATH_PED, 999999.9f, false, false, false, false)]
+				.GetPosition();
 		*outHeading = 0.0f;
-		debug("Couldn't find a hospital restart zone near the player %f %f %f->%f %f %f\n", pos.x, pos.y, pos.z, outPos->x, outPos->y, outPos->z);
-	}else{
+		debug("Couldn't find a hospital restart zone near the player %f %f %f->%f %f %f\n", pos.x, pos.y, pos.z,
+			outPos->x, outPos->y, outPos->z);
+	} else {
 		*outPos = HospitalRestartPoints[closestPoint];
 		*outHeading = HospitalRestartHeadings[closestPoint];
 	}
@@ -117,7 +121,7 @@ CRestart::FindClosestPoliceRestartPoint(const CVector &pos, CVector *outPos, flo
 {
 	eLevelName curlevel = gpTheZones->GetLevelFromPosition(&pos);
 
-	if(bOverrideRestart){
+	if (bOverrideRestart) {
 		*outPos = OverridePosition;
 		*outHeading = OverrideHeading;
 		bOverrideRestart = false;
@@ -130,23 +134,23 @@ CRestart::FindClosestPoliceRestartPoint(const CVector &pos, CVector *outPos, flo
 	float fMinDist = SQR(4000.0f);
 
 	// find closest point on this level
-	for(i = 0; i < NumberOfPoliceRestarts; i++){
+	for (i = 0; i < NumberOfPoliceRestarts; i++) {
 		eLevelName level = gpTheZones->GetLevelFromPosition(&PoliceRestartPoints[i]);
 		bool sameLevel;
-		if(OverridePoliceStationLevel == LEVEL_GENERIC){
-			if(level == curlevel)
+		if (OverridePoliceStationLevel == LEVEL_GENERIC) {
+			if (level == curlevel)
 				sameLevel = true;
 			else
 				sameLevel = false;
-		}else{
-			if(level == OverridePoliceStationLevel)
+		} else {
+			if (level == OverridePoliceStationLevel)
 				sameLevel = true;
 			else
 				sameLevel = false;
 		}
-		if(sameLevel){
+		if (sameLevel) {
 			dist = pos - PoliceRestartPoints[i];
-			if(dist.MagnitudeSqr() < fMinDist){
+			if (dist.MagnitudeSqr() < fMinDist) {
 				fMinDist = dist.MagnitudeSqr();
 				closestPoint = i;
 			}
@@ -154,10 +158,10 @@ CRestart::FindClosestPoliceRestartPoint(const CVector &pos, CVector *outPos, flo
 	}
 
 	// if we didn't find anything, find closest point on any level
-	if(closestPoint == NUM_RESTART_POINTS){
-		for(i = 0; i < NumberOfPoliceRestarts; i++){
+	if (closestPoint == NUM_RESTART_POINTS) {
+		for (i = 0; i < NumberOfPoliceRestarts; i++) {
 			dist = pos - PoliceRestartPoints[i];
-			if(dist.MagnitudeSqr() < fMinDist){
+			if (dist.MagnitudeSqr() < fMinDist) {
 				fMinDist = dist.MagnitudeSqr();
 				closestPoint = i;
 			}
@@ -165,11 +169,14 @@ CRestart::FindClosestPoliceRestartPoint(const CVector &pos, CVector *outPos, flo
 	}
 
 	// if we still didn't find anything, find closest path node
-	if(closestPoint == NUM_RESTART_POINTS){
+	if (closestPoint == NUM_RESTART_POINTS) {
 		debug("Couldn't find a police restart zone near the player\n");
-		*outPos = gpThePaths->m_pathNodes[gpThePaths->FindNodeClosestToCoors(pos, PATH_PED, 999999.9f, false, false, false, false)].GetPosition();
+		*outPos =
+			gpThePaths
+				->m_pathNodes[gpThePaths->FindNodeClosestToCoors(pos, PATH_PED, 999999.9f, false, false, false, false)]
+				.GetPosition();
 		*outHeading = 0.0f;
-	}else{
+	} else {
 		*outPos = PoliceRestartPoints[closestPoint];
 		*outHeading = PoliceRestartHeadings[closestPoint];
 	}
@@ -190,8 +197,8 @@ CRestart::CancelOverrideRestart()
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-CVector CRestart::HospitalRestartPoints[8];	// 0x60E580
-CVector CRestart::PoliceRestartPoints[8];	// 0x60E600
-CVector CRestart::OverridePosition;	// 0x60E680
-float CRestart::HospitalRestartHeadings[8];	// 0x6707B8
-float CRestart::PoliceRestartHeadings[8];	// 0x6707D8
+CVector CRestart::HospitalRestartPoints[8]; // 0x60E580
+CVector CRestart::PoliceRestartPoints[8]; // 0x60E600
+CVector CRestart::OverridePosition; // 0x60E680
+float CRestart::HospitalRestartHeadings[8]; // 0x6707B8
+float CRestart::PoliceRestartHeadings[8]; // 0x6707D8

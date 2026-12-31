@@ -14,7 +14,7 @@ bool CCredits::bCreditsGoing;
 uint32 CCredits::CreditsStartTime;
 float CCredits::m_CreditPosition = 0.0f;
 int32 CCredits::m_CurrentGroup = 0;
-static uint32 gaTextHeights[1000];	// 0x62CD60, name ours: heights of the texts seen so far
+static uint32 gaTextHeights[1000]; // 0x62CD60, name ours: heights of the texts seen so far
 
 // 0x2EB538
 void
@@ -23,18 +23,18 @@ CCredits::Render()
 	char str[16];
 	uint32 lineoffset;
 
-	if(!bCreditsGoing || FrontEndMenuManager.m_bMenuActive)
+	if (!bCreditsGoing || FrontEndMenuManager.m_bMenuActive)
 		return;
 
 	int32 line = 0;
 	CPad::UpdatePads();
-	if(CPad::GetPad(0)->GetStartJustDown()){
+	if (CPad::GetPad(0)->GetStartJustDown()) {
 		Stop();
 		return;
 	}
 	DefinedState();
 	lineoffset = 0;
-	if(!CPad::GetPad(0)->NewState.Cross)
+	if (!CPad::GetPad(0)->NewState.Cross)
 		m_CreditPosition += 1.0f;
 	else
 		m_CreditPosition += 20.0f;
@@ -51,15 +51,15 @@ CCredits::Render()
 	CFont::SetDropColor(CRGBA(0, 0, 0, 255));
 
 	m_CurrentGroup = 0;
-	for(int32 i = 0; i < TheText.GetNumMissionTexts(); i++){
-		sprintf(str, "CR%02d_%02d", m_CurrentGroup+1, line+1);
-		if(!TheText.Exists(str)){
+	for (int32 i = 0; i < TheText.GetNumMissionTexts(); i++) {
+		sprintf(str, "CR%02d_%02d", m_CurrentGroup + 1, line + 1);
+		if (!TheText.Exists(str)) {
 			m_CurrentGroup++;
 			line = 0;
-			sprintf(str, "CR%02d_%02d", m_CurrentGroup+1, line+1);
+			sprintf(str, "CR%02d_%02d", m_CurrentGroup + 1, line + 1);
 		}
 		uint32 height = PrintCreditText(0.6f, 0.7f, TheText.Get(str), lineoffset, m_CreditPosition);
-		if(height != 0)
+		if (height != 0)
 			gaTextHeights[i] = height;
 		else
 			height = gaTextHeights[i];
@@ -69,9 +69,9 @@ CCredits::Render()
 	}
 
 	CFont::DrawFonts();
-	if(TheCamera.m_WideScreenOn)
+	if (TheCamera.m_WideScreenOn)
 		TheCamera.DrawBordersForWideScreen();
-	if((float)(lineoffset + 448) - m_CreditPosition < -10.0f)
+	if ((float)(lineoffset + 448) - m_CreditPosition < -10.0f)
 		bCreditsGoing = false;
 }
 
@@ -83,13 +83,13 @@ CCredits::PrintCreditText(float scaleX, float scaleY, uint16 *text, uint32 &line
 	float y = (float)lineoffset + 458.0f - scrolloffset;
 	int32 top = y;
 
-	if(y > -118.0f && y < 438.0f){
+	if (y > -118.0f && y < 438.0f) {
 		float alpha = 255.0f;
-		if(y < -117.0f){
+		if (y < -117.0f) {
 			alpha = -117.0f - y;
 			alpha = 1.0f - alpha;
 			alpha *= 255.0f;
-		}else if(y > 437.0f){
+		} else if (y > 437.0f) {
 			alpha = y - 437.0f;
 			alpha = 1.0f - alpha;
 			alpha *= 255.0f;
@@ -120,13 +120,13 @@ CCredits::StartGroup()
 {
 	char str[16];
 
-	DebugPrintf("Starting credits group %d\n", m_CurrentGroup+1);
-	sprintf(str, "CRED%02d", m_CurrentGroup+1);
+	DebugPrintf("Starting credits group %d\n", m_CurrentGroup + 1);
+	sprintf(str, "CRED%02d", m_CurrentGroup + 1);
 	TheText.LoadMissionText(str);
 	bCreditsGoing = true;
 	m_CreditPosition = 48.0f;
 	CreditsStartTime = CTimer::GetTimeInMilliseconds();
-	for(int32 i = 0; i < 1000; i++)
+	for (int32 i = 0; i < 1000; i++)
 		gaTextHeights[i] = 0;
 }
 

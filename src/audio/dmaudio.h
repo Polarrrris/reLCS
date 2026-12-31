@@ -3,11 +3,13 @@
 #include "vector.h"
 #include "crime.h"
 #include "audio_enums.h"
-class CEntity; class CPed;
+class CEntity;
+class CPed;
 class cAudioScriptObject;
-class cDMAudio { public:
+class cDMAudio {
+public:
 	~cDMAudio() {}
-	void Initialise();	// 2a1db8; the tables have a parameter (bool), but CGame passes none and nobody reads it
+	void Initialise(); // 2a1db8; the tables have a parameter (bool), but CGame passes none and nobody reads it
 	void Terminate();
 	void Service();
 	int32 CreateEntity(eAudioType type, void *entity);
@@ -24,7 +26,8 @@ class cDMAudio { public:
 	void DestroyLoopingScriptObject(int32 id);
 	void CreateOneShotScriptObject(cAudioScriptObject *scriptObject);
 	void PlaySuspectLastSeen(float x, float y, float z);
-	void ReportCollision(CEntity *entityA, CEntity *entityB, uint8 surfaceA, uint8 surfaceB, float impulse, float speed);
+	void ReportCollision(
+		CEntity *entityA, CEntity *entityB, uint8 surfaceA, uint8 surfaceB, float impulse, float speed);
 	void PlayFrontEndSound(uint16 sound, uint32 volume);
 	void PlayRadioAnnouncement(uint8 announcement);
 	void PlayFrontEndTrack(uint8 track, uint8 loop, uint8 unk);
@@ -55,4 +58,4 @@ class cDMAudio { public:
 	uint8 IsAudioInitialised();
 };
 extern cDMAudio DMAudio;
-void PlayOneShotScriptObject(uint8 id, const CVector &pos);	// AudioScriptObject.cpp
+void PlayOneShotScriptObject(uint8 id, const CVector &pos); // AudioScriptObject.cpp

@@ -5,15 +5,32 @@
 #include "zones.h"
 
 struct CColRect : public CRect {
-	bool IsPointInside(const CVector2D &p) { if(p.x < left || p.x > right || p.y < top || p.y > bottom) return false; return true; }
-	bool IsPointInside(const CVector2D &p, float extra) { if(p.x < left - extra || p.x > right + extra || p.y < top - extra || p.y > bottom + extra) return false; return true; }
+	bool IsPointInside(const CVector2D &p)
+	{
+		if (p.x < left || p.x > right || p.y < top || p.y > bottom)
+			return false;
+		return true;
+	}
+	bool IsPointInside(const CVector2D &p, float extra)
+	{
+		if (p.x < left - extra || p.x > right + extra || p.y < top - extra || p.y > bottom + extra)
+			return false;
+		return true;
+	}
 };
-struct ColDef { int32 unused; int32 isLoaded; CColRect bounds; char name[24]; void *chunk; };	// 0x34 bytes
+struct ColDef {
+	int32 unused;
+	int32 isLoaded;
+	CColRect bounds;
+	char name[24];
+	void *chunk;
+}; // 0x34 bytes
 
-class CColStore { public:
+class CColStore {
+public:
 	static CPool<ColDef, ColDef> *ms_pColPool;
 	static bool m_onlyBB;
-	static void Initialise();	// 0x113550
+	static void Initialise(); // 0x113550
 	static void Load(bool onlyBB, CPool<ColDef, ColDef> *pool);
 	static ColDef *GetSlot(int32 slot) { return ms_pColPool->GetSlot(slot); }
 	static char *GetColName(int32 slot);

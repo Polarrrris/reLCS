@@ -2,6 +2,6 @@
 #pragma once
 #include "ped.h"
 class CAddress;
-class CReplay { public:
-
+class CReplay {
+public:
 };

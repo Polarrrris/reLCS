@@ -18,17 +18,17 @@ bool CCutsceneMgr::ms_bUnk5AD4 = false;
 int32 CCutsceneMgr::ms_numExtraModels = 0;
 bool CCutsceneMgr::ms_bReloadEverything = false;
 CDirectory *CCutsceneMgr::ms_pCutsceneDir;
-extern bool gbCutsceneOverlayBusy;	// 3d7be8, name ours
+extern bool gbCutsceneOverlayBusy; // 3d7be8, name ours
 
-extern int32 NumberOfSavedWeapons;		// 3d98e0, names after Vice City
-extern eWeaponType SavedWeaponIDs[];		// 42d050
-extern int32 SavedWeaponAmmo[];		// 42d078
+extern int32 NumberOfSavedWeapons;  // 3d98e0, names after Vice City
+extern eWeaponType SavedWeaponIDs[];  // 42d050
+extern int32 SavedWeaponAmmo[];  // 42d078
 
 // 0x22D888
 void
 CCutsceneMgr::Initialise(void *dir)
 {
-	ms_pCutsceneDir = (CDirectory*)dir;
+	ms_pCutsceneDir = (CDirectory *)dir;
 	ms_cutsceneLoadStatus = CUTSCENE_NOT_LOADED;
 	ms_running = false;
 	ms_animLoaded = false;
@@ -61,7 +61,7 @@ void
 CCutsceneMgr::DeleteCutsceneData()
 {
 	DeleteCutsceneData_overlay();
-	if(ms_bReloadEverything)
+	if (ms_bReloadEverything)
 		LoadEverythingBecauseCutsceneDeletedAllOfIt();
 }
 
@@ -73,16 +73,16 @@ CCutsceneMgr::LoadEverythingBecauseCutsceneDeletedAllOfIt()
 	CStreaming::LoadInitialPeds();
 	CStreaming::LoadInitialWeapons();
 	CPlayerPed *player = FindPlayerPed();
-	for(int32 i = 0; i < NumberOfSavedWeapons; i++){
+	for (int32 i = 0; i < NumberOfSavedWeapons; i++) {
 		int32 model = CWeaponInfo::GetWeaponInfo(SavedWeaponIDs[i])->m_nModelId;
 		uint8 flags = CStreaming::mspInst->ms_aInfoForModel[model].m_flags;
 		CStreaming::RequestModel(model, STREAMFLAGS_DONT_REMOVE);
 		CStreaming::LoadAllRequestedModels(false);
-		if(CWeaponInfo::GetWeaponInfo(SavedWeaponIDs[i])->m_nModel2Id != -1){
+		if (CWeaponInfo::GetWeaponInfo(SavedWeaponIDs[i])->m_nModel2Id != -1) {
 			CStreaming::RequestModel(CWeaponInfo::GetWeaponInfo(SavedWeaponIDs[i])->m_nModel2Id, 0);
 			CStreaming::LoadAllRequestedModels(false);
 		}
-		if(!(flags & STREAMFLAGS_DONT_REMOVE))
+		if (!(flags & STREAMFLAGS_DONT_REMOVE))
 			CStreaming::SetModelIsDeletable(model);
 		player->GiveWeapon(SavedWeaponIDs[i], SavedWeaponAmmo[i], true);
 	}
@@ -93,7 +93,7 @@ CCutsceneMgr::LoadEverythingBecauseCutsceneDeletedAllOfIt()
 void
 CCutsceneMgr::Update()
 {
-	if(ms_cutsceneLoadStatus != CUTSCENE_NOT_LOADED)
+	if (ms_cutsceneLoadStatus != CUTSCENE_NOT_LOADED)
 		Update_overlay();
 }
 
@@ -105,7 +105,7 @@ CCutsceneMgr::IsCutsceneSkipButtonBeingPressed()
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool gbCutsceneOverlayBusy;	// 0x3D7BE8
-int32 NumberOfSavedWeapons;	// 0x3D98E0
-eWeaponType SavedWeaponIDs[10];	// 0x42D050
-int32 SavedWeaponAmmo[10];	// 0x42D078
+bool gbCutsceneOverlayBusy; // 0x3D7BE8
+int32 NumberOfSavedWeapons; // 0x3D98E0
+eWeaponType SavedWeaponIDs[10]; // 0x42D050
+int32 SavedWeaponAmmo[10]; // 0x42D078

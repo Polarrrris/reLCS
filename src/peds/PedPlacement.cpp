@@ -40,19 +40,19 @@
 #include "pedmisc.h"
 
 bool
-CPedPlacement::IsPositionClearForPed(const CVector &pos, float radius, int32 maxNum, CEntity **entities)	// 0x346650
+CPedPlacement::IsPositionClearForPed(const CVector &pos, float radius, int32 maxNum, CEntity **entities) // 0x346650
 {
 	int16 count;
-	if(radius == -1.0f)
+	if (radius == -1.0f)
 		radius = 0.75f;
-	if(maxNum == -1)
+	if (maxNum == -1)
 		maxNum = 2;
 	CWorld::FindObjectsKindaColliding(pos, radius, true, &count, maxNum, entities, false, true, true, false, false);
 	return count == 0;
 }
 
 CEntity *
-CPedPlacement::IsPositionClearOfCars(CVector *pos)	// 0x3466C0; returns what is in the way
+CPedPlacement::IsPositionClearOfCars(CVector *pos) // 0x3466C0; returns what is in the way
 {
 	return CWorld::TestSphereAgainstWorld(*pos, 0.25f, nil, false, true, false, false, false, false);
 }
@@ -63,15 +63,17 @@ CPedPlacement::FindZCoorForPed(CVector *pos, bool checkObjects)
 	float foundColZ = -100.0f;
 	float foundColZ2 = -100.0f;
 	CColPoint foundCol;
-	CVector vec, unused;	//! GUESS: the second one is unused, inferred from the size of the frame
+	CVector vec, unused; //! GUESS: the second one is unused, inferred from the size of the frame
 	vec = *pos + CVector(0.0f, 0.0f, 1.0f);
 	CEntity *foundEnt;
-	if (CWorld::ProcessVerticalLine(vec, pos->z - 100.0f, foundCol, foundEnt, true, false, false, checkObjects, true, false, NULL))
+	if (CWorld::ProcessVerticalLine(
+			vec, pos->z - 100.0f, foundCol, foundEnt, true, false, false, checkObjects, true, false, NULL))
 		foundColZ = foundCol.GetPoint().z;
 	// a second time a little to the side
 	vec.x += 0.1f;
 	vec.y += 0.1f;
-	if (CWorld::ProcessVerticalLine(vec, pos->z - 100.0f, foundCol, foundEnt, true, false, false, checkObjects, true, false, NULL))
+	if (CWorld::ProcessVerticalLine(
+			vec, pos->z - 100.0f, foundCol, foundEnt, true, false, false, checkObjects, true, false, NULL))
 		foundColZ2 = foundCol.GetPoint().z;
 	if (Max(foundColZ, foundColZ2) > -99.0f) {
 		pos->z = Max(foundColZ, foundColZ2) + FEET_OFFSET;

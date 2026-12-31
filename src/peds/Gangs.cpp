@@ -3,7 +3,17 @@
 #include "general.h"
 #include "weapon.h"
 
-enum { GANG_MAFIA, GANG_TRIAD, GANG_DIABLO, GANG_YAKUZA, GANG_YARDIE, GANG_COLUMB, GANG_HOOD, GANG_FORELLI, GANG_SINDACCO };	// after the order of their cars; names partly ours
+enum {
+	GANG_MAFIA,
+	GANG_TRIAD,
+	GANG_DIABLO,
+	GANG_YAKUZA,
+	GANG_YARDIE,
+	GANG_COLUMB,
+	GANG_HOOD,
+	GANG_FORELLI,
+	GANG_SINDACCO
+}; // after the order of their cars; names partly ours
 
 CGangInfo CGangs::Gang[NUM_GANGS];
 bool CGangs::GangAttackWithCops[NUM_GANGS] = { false };
@@ -11,20 +21,21 @@ bool CGangs::GangAttackWithCops[NUM_GANGS] = { false };
 void
 CGangs::SetWillAttackPlayerWithCops(ePedType type, bool will)
 {
-	if(type >= PEDTYPE_GANG1 && type <= PEDTYPE_GANG9)
+	if (type >= PEDTYPE_GANG1 && type <= PEDTYPE_GANG9)
 		GangAttackWithCops[type - PEDTYPE_GANG1] = will;
 }
 
 bool
 CGangs::GetWillAttackPlayerWithCops(ePedType type)
 {
-	if(type < PEDTYPE_GANG1 || type > PEDTYPE_GANG9)
+	if (type < PEDTYPE_GANG1 || type > PEDTYPE_GANG9)
 		return false;
 	return GangAttackWithCops[type - PEDTYPE_GANG1];
 }
 
-CGangInfo::CGangInfo() :
-	m_nVehicleMI(-1), m_nPedModel1MI(-1), m_nPedModel2MI(-1), m_nPedModelOverride(-1), m_Weapon1(WEAPONTYPE_UNARMED), m_Weapon2(WEAPONTYPE_UNARMED)
+CGangInfo::CGangInfo()
+	: m_nVehicleMI(-1), m_nPedModel1MI(-1), m_nPedModel2MI(-1), m_nPedModelOverride(-1), m_Weapon1(WEAPONTYPE_UNARMED),
+	  m_Weapon2(WEAPONTYPE_UNARMED)
 {
 }
 
@@ -76,7 +87,7 @@ int32
 CGangs::ChooseGangPedModel(int16 gang)
 {
 	CGangInfo *info = GetGangInfo(gang);
-	if(info->m_nPedModelOverride == -1 && CGeneral::GetRandomNumberInRange(0, 2) != 0)
+	if (info->m_nPedModelOverride == -1 && CGeneral::GetRandomNumberInRange(0, 2) != 0)
 		return info->m_nPedModel2MI;
 	else
 		return info->m_nPedModel1MI;

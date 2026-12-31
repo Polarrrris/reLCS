@@ -5,7 +5,7 @@
 const char *
 ConvertBoneTag2BoneName(int32 tag)
 {
-	switch(tag){
+	switch (tag) {
 	case BONE_head: return "Head";
 	case BONE_neck: return "Neck";
 	case BONE_spine1: return "Spine1";
@@ -37,8 +37,8 @@ int32
 ConvertPedNode2BoneTag(int32 node)
 {
 	int32 tag = -1;
-	switch(node){
-	case 1: tag = BONE_spine1; break;	// PED_MID
+	switch (node) {
+	case 1: tag = BONE_spine1; break; // PED_MID
 	case 2: tag = BONE_head; break;
 	case 3: tag = BONE_l_upperarm; break;
 	case 4: tag = BONE_r_upperarm; break;

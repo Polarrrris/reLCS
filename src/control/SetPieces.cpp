@@ -9,20 +9,24 @@
 #include "wanted.h"
 #include "world.h"
 
-CPlayerPed *FindPlayerPed(); CVehicle *FindPlayerVehicle(); 
+CPlayerPed *FindPlayerPed();
+CVehicle *FindPlayerVehicle();
 #define DotProduct2D(speed, pos, from) ((pos.x - from.x) * speed.x + (pos.y - from.y) * speed.y)
 
 bool CSetPieces::bDebug = false;
 
-void CSetPieces::Init()
+void
+CSetPieces::Init()
 {
 	NumSetPieces = 0;
 	bDebug = false;
 }
 
-void CSetPieces::AddOne(uint8 type, CVector2D triggerInf, CVector2D triggerSup, CVector2D spawn1, CVector2D target1, CVector2D spawn2, CVector2D target2)
+void
+CSetPieces::AddOne(uint8 type, CVector2D triggerInf, CVector2D triggerSup, CVector2D spawn1, CVector2D target1,
+	CVector2D spawn2, CVector2D target2)
 {
-	if(NumSetPieces >= NUM_SETPIECES)
+	if (NumSetPieces >= NUM_SETPIECES)
 		return;
 	aSetPieces[NumSetPieces].m_nType = type;
 	aSetPieces[NumSetPieces].m_vTriggerInf.x = Min(triggerInf.x, triggerSup.x);
@@ -36,27 +40,28 @@ void CSetPieces::AddOne(uint8 type, CVector2D triggerInf, CVector2D triggerSup, 
 	NumSetPieces++;
 }
 
-void CSetPiece::Update()
+void
+CSetPiece::Update()
 {
 	CVehicle *vehicle1, *vehicle2;
 	CCopPed *cop1, *cop2;
 	float z;
 
-	if(m_nLastTimeCreated != 0 && CTimer::GetTimeInMilliseconds() <= m_nLastTimeCreated + 20000)
+	if (m_nLastTimeCreated != 0 && CTimer::GetTimeInMilliseconds() <= m_nLastTimeCreated + 20000)
 		return;
 	CVector pos = FindPlayerCoors();
-	if(pos.x < m_vTriggerInf.x || pos.x > m_vTriggerSup.x || pos.y < m_vTriggerInf.y || pos.y > m_vTriggerSup.y)
+	if (pos.x < m_vTriggerInf.x || pos.x > m_vTriggerSup.x || pos.y < m_vTriggerInf.y || pos.y > m_vTriggerSup.y)
 		return;
 
-	switch(m_nType){
+	switch (m_nType) {
 	case SETPIECE_TWOCOPCARSINALLEY:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 1 || FindPlayerVehicle())
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 1 || FindPlayerVehicle())
 			return;
 		vehicle1 = TryToGenerateCopCar(m_vSpawn1, m_vTarget1);
-		if(vehicle1 == nil)
+		if (vehicle1 == nil)
 			return;
 		vehicle2 = TryToGenerateCopCar(m_vSpawn2, m_vTarget2);
-		if(vehicle2){
+		if (vehicle2) {
 			vehicle1->SetStatus(STATUS_PHYSICS);
 			vehicle1->AutoPilot.m_nCruiseSpeed = 4;
 			vehicle1->AutoPilot.m_fMaxTrafficSpeed = vehicle1->AutoPilot.m_nCruiseSpeed;
@@ -74,17 +79,17 @@ void CSetPiece::Update()
 			vehicle2->m_nSetPieceExtendedRangeTime = CTimer::GetTimeInMilliseconds() + 25000;
 			CCarAI::AddPoliceCarOccupants(vehicle2);
 			m_nLastTimeCreated = CTimer::GetTimeInMilliseconds();
-		}else{
+		} else {
 			CWorld::Remove(vehicle1);
 			delete vehicle1;
 		}
 		break;
 	case SETPIECE_CARBLOCKINGPLAYERFROMSIDE:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
 			return;
-		if(DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f){
+		if (DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f) {
 			vehicle1 = TryToGenerateCopCar(m_vSpawn1, m_vTarget1);
-			if(vehicle1){
+			if (vehicle1) {
 				vehicle1->SetStatus(STATUS_PHYSICS);
 				vehicle1->AutoPilot.m_nCruiseSpeed = 16;
 				vehicle1->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_PLOUGH_THROUGH;
@@ -99,11 +104,11 @@ void CSetPiece::Update()
 		}
 		break;
 	case SETPIECE_CARRAMMINGPLAYERFROMSIDE:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
 			return;
-		if(DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f){
+		if (DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f) {
 			vehicle1 = TryToGenerateCopCar(m_vSpawn1, m_vTarget1);
-			if(vehicle1){
+			if (vehicle1) {
 				vehicle1->SetStatus(STATUS_PHYSICS);
 				vehicle1->AutoPilot.m_nCruiseSpeed = 16;
 				vehicle1->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_AVOID_CARS;
@@ -118,10 +123,10 @@ void CSetPiece::Update()
 		}
 		break;
 	case SETPIECE_CREATECOPPERONFOOT:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 1 || FindPlayerVehicle())
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 1 || FindPlayerVehicle())
 			return;
 		cop1 = TryToGenerateCopPed(m_vSpawn1);
-		if(cop1 == nil)
+		if (cop1 == nil)
 			return;
 		z = CWorld::FindGroundZForCoord(m_vTarget1.x, m_vTarget1.y);
 		cop1->bScriptObjectiveCompleted = false;
@@ -130,33 +135,33 @@ void CSetPiece::Update()
 		m_nLastTimeCreated = CTimer::GetTimeInMilliseconds();
 		break;
 	case SETPIECE_CREATETWOCOPPERSONFOOT:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 1 || FindPlayerVehicle())
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 1 || FindPlayerVehicle())
 			return;
 		cop1 = TryToGenerateCopPed(m_vSpawn1);
-		if(cop1 == nil)
+		if (cop1 == nil)
 			return;
 		z = CWorld::FindGroundZForCoord(m_vTarget1.x, m_vTarget1.y);
 		cop1->bScriptObjectiveCompleted = false;
 		cop1->SetObjective(OBJECTIVE_GOTO_AREA_ON_FOOT, CVector(m_vTarget1.x, m_vTarget1.y, z));
 		cop1->m_nExtendedRangeTimer = CTimer::GetTimeInMilliseconds() + 10000;
 		cop2 = TryToGenerateCopPed(m_vSpawn2);
-		if(cop2){
+		if (cop2) {
 			z = CWorld::FindGroundZForCoord(m_vTarget2.x, m_vTarget2.y);
 			cop2->bScriptObjectiveCompleted = false;
 			cop2->SetObjective(OBJECTIVE_GOTO_AREA_ON_FOOT, CVector(m_vTarget2.x, m_vTarget2.y, z));
 			cop2->m_nExtendedRangeTimer = CTimer::GetTimeInMilliseconds() + 10000;
 			m_nLastTimeCreated = CTimer::GetTimeInMilliseconds();
-		}else{
+		} else {
 			CWorld::Remove(cop1);
 			delete cop1;
 		}
 		break;
 	case SETPIECE_TWOCARSBLOCKINGPLAYERFROMSIDE:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
 			return;
-		if(DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f){
+		if (DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f) {
 			vehicle1 = TryToGenerateCopCar(m_vSpawn1, m_vTarget1);
-			if(vehicle1){
+			if (vehicle1) {
 				vehicle1->SetStatus(STATUS_PHYSICS);
 				vehicle1->AutoPilot.m_nCruiseSpeed = 16;
 				vehicle1->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_PLOUGH_THROUGH;
@@ -169,9 +174,9 @@ void CSetPiece::Update()
 				m_nLastTimeCreated = CTimer::GetTimeInMilliseconds();
 			}
 		}
-		if(DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn2) < 0.0f){
+		if (DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn2) < 0.0f) {
 			vehicle2 = TryToGenerateCopCar(m_vSpawn2, m_vTarget2);
-			if(vehicle2){
+			if (vehicle2) {
 				vehicle2->SetStatus(STATUS_PHYSICS);
 				vehicle2->AutoPilot.m_nCruiseSpeed = 16;
 				vehicle2->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_PLOUGH_THROUGH;
@@ -186,11 +191,11 @@ void CSetPiece::Update()
 		}
 		break;
 	case SETPIECE_TWOCARSRAMMINGPLAYERFROMSIDE:
-		if(FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
+		if (FindPlayerPed()->m_Wanted.m_nWantedLevel < 2 || FindPlayerVehicle() == nil)
 			return;
-		if(DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f){
+		if (DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn1) < 0.0f) {
 			vehicle1 = TryToGenerateCopCar(m_vSpawn1, m_vTarget1);
-			if(vehicle1){
+			if (vehicle1) {
 				vehicle1->SetStatus(STATUS_PHYSICS);
 				vehicle1->AutoPilot.m_nCruiseSpeed = 16;
 				vehicle1->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_AVOID_CARS;
@@ -203,9 +208,9 @@ void CSetPiece::Update()
 				m_nLastTimeCreated = CTimer::GetTimeInMilliseconds();
 			}
 		}
-		if(DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn2) < 0.0f){
+		if (DotProduct2D(FindPlayerSpeed(), FindPlayerCoors(), m_vSpawn2) < 0.0f) {
 			vehicle2 = TryToGenerateCopCar(m_vSpawn2, m_vTarget2);
-			if(vehicle2){
+			if (vehicle2) {
 				vehicle2->SetStatus(STATUS_PHYSICS);
 				vehicle2->AutoPilot.m_nCruiseSpeed = 16;
 				vehicle2->AutoPilot.m_nDrivingStyle = DRIVINGSTYLE_AVOID_CARS;
@@ -222,7 +227,8 @@ void CSetPiece::Update()
 	}
 }
 
-CVehicle *CSetPiece::TryToGenerateCopCar(CVector2D spawn, CVector2D target)
+CVehicle *
+CSetPiece::TryToGenerateCopCar(CVector2D spawn, CVector2D target)
 {
 	CVehicle *vehicle = new CAutomobile(MI_POLICE, RANDOM_VEHICLE);
 	CVector pos, direction;
@@ -232,17 +238,25 @@ CVehicle *CSetPiece::TryToGenerateCopCar(CVector2D spawn, CVector2D target)
 	pos.x = spawn.x;
 	pos.y = spawn.y;
 	pos.z = 1000.0f;
-	if(CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, nil))
+	if (CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, nil))
 		pos.z = point.GetPoint().z + vehicle->GetHeightAboveRoad();
 	direction = CVector(target.x - spawn.x, target.y - spawn.y, 0.0f);
 	direction.Normalise();
-	vehicle->fx = direction.x; vehicle->fy = direction.y; vehicle->fz = 0.0f;
-	vehicle->rx = direction.y; vehicle->ry = -direction.x; vehicle->rz = 0.0f;
-	vehicle->ux = 0.0f; vehicle->uy = 0.0f; vehicle->uz = 1.0f;
-	vehicle->px = pos.x; vehicle->py = pos.y; vehicle->pz = pos.z;
+	vehicle->fx = direction.x;
+	vehicle->fy = direction.y;
+	vehicle->fz = 0.0f;
+	vehicle->rx = direction.y;
+	vehicle->ry = -direction.x;
+	vehicle->rz = 0.0f;
+	vehicle->ux = 0.0f;
+	vehicle->uy = 0.0f;
+	vehicle->uz = 1.0f;
+	vehicle->px = pos.x;
+	vehicle->py = pos.y;
+	vehicle->pz = pos.z;
 	float radius = vehicle->GetColModel()->boundingSphere.radius;
 	CWorld::FindObjectsKindaColliding(pos, radius, false, &total, 16, nil, false, true, true, false, false);
-	if(total == 0){
+	if (total == 0) {
 		vehicle->ChangeLawEnforcerState(true);
 		CWorld::Add(vehicle);
 		return vehicle;
@@ -251,7 +265,8 @@ CVehicle *CSetPiece::TryToGenerateCopCar(CVector2D spawn, CVector2D target)
 	return nil;
 }
 
-CCopPed *CSetPiece::TryToGenerateCopPed(CVector2D spawn)
+CCopPed *
+CSetPiece::TryToGenerateCopPed(CVector2D spawn)
 {
 	CCopPed *cop = new CCopPed(COP_STREET, 0);
 	CVector pos;
@@ -261,12 +276,14 @@ CCopPed *CSetPiece::TryToGenerateCopPed(CVector2D spawn)
 	pos.x = spawn.x;
 	pos.y = spawn.y;
 	pos.z = 1000.0f;
-	if(CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, nil))
+	if (CWorld::ProcessVerticalLine(pos, -1000.0f, point, entity, true, false, false, false, true, false, nil))
 		pos.z = point.GetPoint().z + 0.9f;
-	cop->px = pos.x; cop->py = pos.y; cop->pz = pos.z;
+	cop->px = pos.x;
+	cop->py = pos.y;
+	cop->pz = pos.z;
 	float radius = cop->GetColModel()->boundingSphere.radius;
 	CWorld::FindObjectsKindaColliding(pos, radius, false, &total, 16, nil, false, true, true, false, false);
-	if(total == 0){
+	if (total == 0) {
 		CWorld::Add(cop);
 		return cop;
 	}

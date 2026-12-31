@@ -1,4 +1,5 @@
-// The window with librw (Vulkan) and nothing in it. Stands in for rw/gfx.cpp until the render layer is there: see device.h
+// The window with librw (Vulkan) and nothing in it. Stands in for rw/gfx.cpp until the render layer is there: see
+// device.h
 #include <rw.h>
 #include <SDL.h>
 #include <stdio.h>
@@ -13,8 +14,11 @@ bool
 Init(const InitParams &params)
 {
 	EngineOpenParams open = {};
-	open.window = &gWindow; open.width = params.width; open.height = params.height; open.windowtitle = params.title;
-	if(!Engine::init() || !Engine::open(&open) || !Engine::start()){
+	open.window = &gWindow;
+	open.width = params.width;
+	open.height = params.height;
+	open.windowtitle = params.title;
+	if (!Engine::init() || !Engine::open(&open) || !Engine::start()) {
 		fprintf(stderr, "librw does not start: %s\n", SDL_GetError());
 		return false;
 	}
@@ -38,13 +42,18 @@ EndFrame(Surface *)
 void
 Shutdown()
 {
-	if(gCamera == nil)
+	if (gCamera == nil)
 		return;
 	Frame *frame = gCamera->getFrame();
-	gCamera->frameBuffer->destroy(); gCamera->zBuffer->destroy();
+	gCamera->frameBuffer->destroy();
+	gCamera->zBuffer->destroy();
 	gCamera->frameBuffer = gCamera->zBuffer = nil;
-	gCamera->setFrame(nil); frame->destroy(); gCamera->destroy();
+	gCamera->setFrame(nil);
+	frame->destroy();
+	gCamera->destroy();
 	gCamera = nil;
-	Engine::stop(); Engine::close(); Engine::term();
+	Engine::stop();
+	Engine::close();
+	Engine::term();
 }
 }

@@ -1,7 +1,8 @@
 // CRouteNode: the points of the routes that scripts give to peds
 #pragma once
 #include "vector.h"
-class CRouteNode { public:
+class CRouteNode {
+public:
 	static void Initialise();
 	static void RemoveRoute(int16 route);
 	static void AddRoutePoint(int16 route, CVector pos);

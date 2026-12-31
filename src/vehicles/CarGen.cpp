@@ -19,25 +19,29 @@
 #include "zones.h"
 #include "train.h"
 
-void CCarGenerator::SwitchOff()
+void
+CCarGenerator::SwitchOff()
 {
 	m_nUsesRemaining = 0;
 	--CTheCarGenerators::CurrentActiveCount;
 }
 
-void CCarGenerator::SwitchOn()
+void
+CCarGenerator::SwitchOn()
 {
 	m_nUsesRemaining = 0xFFFF;
 	m_nTimer = CalcNextGen();
 	++CTheCarGenerators::CurrentActiveCount;
 }
 
-uint32 CCarGenerator::CalcNextGen()
+uint32
+CCarGenerator::CalcNextGen()
 {
 	return CTimer::GetTimeInMilliseconds() + 4;
 }
 
-void CCarGenerator::DoInternalProcessing()
+void
+CCarGenerator::DoInternalProcessing()
 {
 	int32 mi;
 	CVector start;
@@ -50,7 +54,7 @@ void CCarGenerator::DoInternalProcessing()
 		return;
 	if (m_nModelIndex < 0) {
 		if (m_nModelIndex != -1 && CStreaming::HasModelLoaded(-m_nModelIndex))
-		mi = -m_nModelIndex;
+			mi = -m_nModelIndex;
 		else {
 			CVector pos = FindPlayerCoors();
 			gpTheZones->GetZoneInfoForTimeOfDay(&pos, &zone);
@@ -134,36 +138,39 @@ void CCarGenerator::DoInternalProcessing()
 	}
 	CVisibilityComponents::SetElementGroupAlpha((RslElementGroup *)pVehicle->m_rslObject, 0);
 	m_nVehicleHandle = CPools::GetVehiclePool()->GetIndex(pVehicle);
-	if (m_nUsesRemaining < ~0)	//! @bug never true: the number of uses does not go down
+	if (m_nUsesRemaining < ~0) //! @bug never true: the number of uses does not go down
 		--m_nUsesRemaining;
 	m_nTimer = CalcNextGen();
 	if (m_nUsesRemaining == 0)
 		--CTheCarGenerators::CurrentActiveCount;
 }
 
-void CCarGenerator::Process()
+void
+CCarGenerator::Process()
 {
-	if(m_nVehicleHandle == -1 &&
-	   (CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter || CTimer::GetTimeInMilliseconds() >= m_nTimer) &&
-	   m_nUsesRemaining != 0 && CheckIfWithinRangeOfAnyPlayers())
+	if (m_nVehicleHandle == -1 &&
+		(CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter || CTimer::GetTimeInMilliseconds() >= m_nTimer) &&
+		m_nUsesRemaining != 0 && CheckIfWithinRangeOfAnyPlayers())
 		DoInternalProcessing();
-	if(m_nVehicleHandle == -1)
+	if (m_nVehicleHandle == -1)
 		return;
 	CVehicle *pVehicle = CPools::GetVehiclePool()->GetAt(m_nVehicleHandle);
-	if(pVehicle){
-		if(pVehicle->GetStatus() == STATUS_PLAYER){
+	if (pVehicle) {
+		if (pVehicle->GetStatus() == STATUS_PLAYER) {
 			m_nTimer += 60000;
 			m_nVehicleHandle = -1;
 			m_bIsBlocking = true;
 			pVehicle->bExtendedRange = false;
-			if(m_nModelIndex < 0)
+			if (m_nModelIndex < 0)
 				m_nModelIndex = -1;
 		}
-	}else
+	} else
 		m_nVehicleHandle = -1;
 }
 
-void CCarGenerator::Setup(float x, float y, float z, float angle, int32 mi, int16 color1, int16 color2, uint8 force, uint8 alarm, uint8 lock, uint16 min_delay, uint16 max_delay)
+void
+CCarGenerator::Setup(float x, float y, float z, float angle, int32 mi, int16 color1, int16 color2, uint8 force,
+	uint8 alarm, uint8 lock, uint16 min_delay, uint16 max_delay)
 {
 	m_vecPos.x = x;
 	m_vecPos.y = y;
@@ -183,7 +190,8 @@ void CCarGenerator::Setup(float x, float y, float z, float angle, int32 mi, int1
 	m_bIsBlocking = false;
 }
 
-bool CCarGenerator::CheckForBlockage(int32 mi)
+bool
+CCarGenerator::CheckForBlockage(int32 mi)
 {
 	int16 entities;
 	CEntity *pEntities[8];
@@ -204,54 +212,59 @@ bool CCarGenerator::CheckForBlockage(int32 mi)
 	return false;
 }
 
-bool CCarGenerator::CheckIfWithinRangeOfAnyPlayers()
+bool
+CCarGenerator::CheckIfWithinRangeOfAnyPlayers()
 {
 	const CVector &coors = FindPlayerCentreOfWorld(CWorld::PlayerInFocus);
 	float dx = coors.x - m_vecPos.x;
 	float dy = coors.y - m_vecPos.y;
-	float distance =dx * dx + dy * dy;
+	float distance = dx * dx + dy * dy;
 	distance = Sqrt(distance);
 	bool canBeRemoved = false;
-	if( m_nModelIndex > 0 && ((CVehicleModelInfo*)CModelInfo::GetModelInfo(m_nModelIndex))->m_vehicleType == VEHICLE_TYPE_BOAT &&
+	if (m_nModelIndex > 0 &&
+		((CVehicleModelInfo *)CModelInfo::GetModelInfo(m_nModelIndex))->m_vehicleType == VEHICLE_TYPE_BOAT &&
 		210.0f * TheCamera.GenerationDistMultiplier > distance &&
 		TheCamera.IsSphereVisible(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), 0.0f) &&
 		!COcclusion::IsPositionOccluded(CVector(m_vecPos.x, m_vecPos.y, m_vecPos.z), 0.0f))
 		canBeRemoved = true;
 	float farclip = 140.0f * TheCamera.GenerationDistMultiplier;
-	if(distance < farclip || canBeRemoved){
-		if(CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter)
+	if (distance < farclip || canBeRemoved) {
+		if (CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter)
 			return true;
-		if(m_bIsBlocking)
+		if (m_bIsBlocking)
 			return false;
-		if(distance < farclip - 20.0f && !m_bForceSpawn)
+		if (distance < farclip - 20.0f && !m_bForceSpawn)
 			return false;
 		const CVector &speed = FindPlayerSpeed();
-		if(dx * speed.x + dy * speed.y > 0.0f)
+		if (dx * speed.x + dy * speed.y > 0.0f)
 			return false;
 		return true;
 	}
-	if(m_bIsBlocking)
+	if (m_bIsBlocking)
 		m_bIsBlocking = false;
 	return false;
 }
 
-void CTheCarGenerators::Process()
+void
+CTheCarGenerators::Process()
 {
-	if(FindPlayerTrain() || CCutsceneMgr::IsCutsceneProcessing())
+	if (FindPlayerTrain() || CCutsceneMgr::IsCutsceneProcessing())
 		return;
-	if(++ProcessCounter == 4)
+	if (++ProcessCounter == 4)
 		ProcessCounter = 0;
-	for(int32 i = ProcessCounter; i < NumOfCarGenerators; i += 4)
+	for (int32 i = ProcessCounter; i < NumOfCarGenerators; i += 4)
 		CarGeneratorArray[i].Process();
-	if(GenerateEvenIfPlayerIsCloseCounter)
+	if (GenerateEvenIfPlayerIsCloseCounter)
 		GenerateEvenIfPlayerIsCloseCounter--;
 }
 
-int32 CTheCarGenerators::CreateCarGenerator(float x, float y, float z, float angle, int32 mi, int16 color1, int16 color2, uint8 force, uint8 alarm, uint8 lock, uint16 min_delay, uint16 max_delay)
+int32
+CTheCarGenerators::CreateCarGenerator(float x, float y, float z, float angle, int32 mi, int16 color1, int16 color2,
+	uint8 force, uint8 alarm, uint8 lock, uint16 min_delay, uint16 max_delay)
 {
-	if(NumOfCarGenerators < NUM_CARGENS)
-		{
-		CarGeneratorArray[NumOfCarGenerators].Setup(x, y, z, angle, mi, color1, color2, force, alarm, lock, min_delay, max_delay);
+	if (NumOfCarGenerators < NUM_CARGENS) {
+		CarGeneratorArray[NumOfCarGenerators].Setup(
+			x, y, z, angle, mi, color1, color2, force, alarm, lock, min_delay, max_delay);
 		NumOfCarGenerators++;
 	}
 	return NumOfCarGenerators - 1;
@@ -259,7 +272,8 @@ int32 CTheCarGenerators::CreateCarGenerator(float x, float y, float z, float ang
 
 uint8 CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter = 0;
 
-void CTheCarGenerators::Init()
+void
+CTheCarGenerators::Init()
 {
 	NumOfCarGenerators = 0;
 	CurrentActiveCount = 0;

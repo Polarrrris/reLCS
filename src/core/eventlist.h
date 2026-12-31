@@ -1,9 +1,9 @@
 // CEventList
 #pragma once
 #include "vector.h"
-class CEntity; class CPed;
-enum eEventType
-{
+class CEntity;
+class CPed;
+enum eEventType {
 	EVENT_NULL,
 	EVENT_ASSAULT,
 	EVENT_RUN_REDLIGHT,
@@ -30,15 +30,8 @@ enum eEventType
 	EVENT_SHOPWINDOW,
 	EVENT_LAST_EVENT
 };
-enum eEventEntity
-{
-	EVENT_ENTITY_NONE,
-	EVENT_ENTITY_PED,
-	EVENT_ENTITY_VEHICLE,
-	EVENT_ENTITY_OBJECT
-};
-struct CEvent
-{
+enum eEventEntity { EVENT_ENTITY_NONE, EVENT_ENTITY_PED, EVENT_ENTITY_VEHICLE, EVENT_ENTITY_OBJECT };
+struct CEvent {
 	eEventType type;
 	eEventEntity entityType;
 	int32 entityRef;
@@ -47,8 +40,7 @@ struct CEvent
 	uint32 timeout;
 	int32 state;
 };
-class CEventList
-{
+class CEventList {
 	static int32 ms_nFirstFreeSlotIndex;
 public:
 	static void Initialise(void);

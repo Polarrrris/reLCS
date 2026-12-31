@@ -1,7 +1,8 @@
 // CClock
 #pragma once
 #include "types.h"
-class CClock { public:
+class CClock {
+public:
 	static uint8 ms_nGameClockHours, ms_nGameClockMinutes;
 	static uint16 ms_nGameClockSeconds;
 	static uint8 ms_Stored_nGameClockHours, ms_Stored_nGameClockMinutes;

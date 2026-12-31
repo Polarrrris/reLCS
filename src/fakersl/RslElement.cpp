@@ -4,7 +4,7 @@
 #include "streaming.h"
 #include "native.h"
 
-rw::ObjPipeline *GetModelPipeline();	// ModelPipeline.cpp
+rw::ObjPipeline *GetModelPipeline(); // ModelPipeline.cpp
 
 RslElement *
 RslElementCreate()
@@ -20,22 +20,25 @@ RslElementCreate()
 RslElement *
 RslElementSetGeometry(RslElement *element, RslGeometry *geometry, uint32 flags)
 {
-	if(geometry != element->geometry)
-		element->setGeometry(geometry, RslElement::SAMEBOUNDINGSPHERE);	// the node is not marked
-	if(geometry)
+	if (geometry != element->geometry)
+		element->setGeometry(geometry, RslElement::SAMEBOUNDINGSPHERE); // the node is not marked
+	if (geometry)
 		element->boundingSphere = *RslGeometryGetBoundingSphere(geometry);
 	return element;
 }
 
 RslElement *
 #ifndef GTA_VCS
-RslElementDuplicate(RslElement *source)	// render callback, flags, geometry, tree, model and visibility go along; group and node do not
+RslElementDuplicate(
+	RslElement *source) // render callback, flags, geometry, tree, model and visibility go along; group and node do not
 #else /* GTA_VCS */
-RslElementDuplicate(RslElement *source, bool copyGeometry)	// render callback, flags, geometry, tree, model and visibility go along; group and node do not
+RslElementDuplicate(RslElement *source,
+	bool copyGeometry) // render callback, flags, geometry, tree, model and visibility go along; group and node do not
 #endif /* GTA_VCS */
 {
 #ifdef GTA_VCS
-	if(copyGeometry)	// new in VCS: with a geometry of its own, whose materials can be changed. Nothing that is written so far asks for it
+	if (copyGeometry) // new in VCS: with a geometry of its own, whose materials can be changed. Nothing that is written
+					  // so far asks for it
 		DebugPrintf("RslElementDuplicate: THE GEOMETRY IS SHARED, NOT COPIED\n");
 #endif /* GTA_VCS */
 	return source->clone();
@@ -44,7 +47,7 @@ RslElementDuplicate(RslElement *source, bool copyGeometry)	// render callback, f
 bool
 RslElementDestroy(RslElement *element)
 {
-	if(element->clump)
+	if (element->clump)
 		RslElementGroupRemoveElement(element->clump, element);
 	RslObjectHasNodeSetNode(element, nil);
 	element->destroy();
@@ -59,7 +62,15 @@ RslElementSetNode(RslElement *element, RslNode *node)
 }
 
 #ifndef GTA_VCS
-const RslSphere *RslElementGetBoundingSphere(RslElement *element) { return RslGeometryGetBoundingSphere(element->geometry); }
+const RslSphere *
+RslElementGetBoundingSphere(RslElement *element)
+{
+	return RslGeometryGetBoundingSphere(element->geometry);
+}
 #else /* GTA_VCS */
-RslSphere *RslElementGetBoundingSphere(RslElement *element) { return RslGeometryGetBoundingSphere(element->geometry); }
+RslSphere *
+RslElementGetBoundingSphere(RslElement *element)
+{
+	return RslGeometryGetBoundingSphere(element->geometry);
+}
 #endif /* GTA_VCS */

@@ -7,13 +7,13 @@ char *UnicodeToAnsi(uint16 *src);
 char *UnicodeToAsciiForSaveLoad(uint16 *src);
 uint16 *ConvertGameTextToUnicode(uint16 *dst, const uint16 *src, uint8 font);
 
-struct CKeyEntry
-{
+struct CKeyEntry {
 	uint16 *value;
 	char key[8];
 };
 
-class CKeyArray { public:
+class CKeyArray {
+public:
 	CKeyEntry *entries;
 	uint32 numEntries;
 
@@ -25,7 +25,8 @@ class CKeyArray { public:
 	uint16 *Search(const char *key, uint8 *result);
 };
 
-class CData { public:
+class CData {
+public:
 	uint16 *chars;
 	uint32 numChars;
 
@@ -34,44 +35,49 @@ class CData { public:
 	void Unload();
 };
 
-class CMissionTextOffsets { public:
-	struct Entry
-	{
+class CMissionTextOffsets {
+public:
+	struct Entry {
 		char szMissionName[8];
 		uint32 offset;
 	};
 	enum { MAX_MISSION_TEXTS = 200 };
 
 	Entry data[MAX_MISSION_TEXTS];
-	uint16 size;	// 0x960
+	uint16 size; // 0x960
 
 	CMissionTextOffsets() : size(0) {}
 	void Load(uint32 table_size, size_t file, uint32 *bytes_read, int32 unused);
 };
 
-struct ChunkHeader
-{
+struct ChunkHeader {
 	char magic[4];
 	uint32 size;
 };
 
-class CText { public:	// 0x994
-	CKeyArray keyArray;		// 0x00
-	CData data;			// 0x08
-	CKeyArray mission_keyArray;	// 0x10
-	CData mission_data;		// 0x18
-	char encoding;			// 0x20
-	uint8 bHasMissionTextOffsets;	// 0x21
-	uint8 bIsMissionTextLoaded;	// 0x22
-	char szMissionTableName[8];	// 0x23
-	CMissionTextOffsets MissionTextOffsets;	// 0x2C
-	uint8 bIsLoaded;			// 0x990
+class CText {
+public: // 0x994
+	CKeyArray keyArray;  // 0x00
+	CData data;   // 0x08
+	CKeyArray mission_keyArray; // 0x10
+	CData mission_data;  // 0x18
+	char encoding;   // 0x20
+	uint8 bHasMissionTextOffsets; // 0x21
+	uint8 bIsMissionTextLoaded; // 0x22
+	char szMissionTableName[8]; // 0x23
+	CMissionTextOffsets MissionTextOffsets; // 0x2C
+	uint8 bIsLoaded;   // 0x990
 
 	static CText *msInstance;
 	CText();
-	static CText *GetInstance() { if(msInstance == nil) msInstance = new CText; return msInstance; }
+	static CText *GetInstance()
+	{
+		if (msInstance == nil)
+			msInstance = new CText;
+		return msInstance;
+	}
 	void Load();
-	int32 GetNumMissionTexts() { return mission_keyArray.numEntries; }	// name ours, inline in CCredits::Render
+	int32 GetNumMissionTexts() { return mission_keyArray.numEntries; } // name ours, inline in CCredits::Render
 	void Unload();
 	bool IsLoaded() const;
 	uint16 *Get(const char *key);

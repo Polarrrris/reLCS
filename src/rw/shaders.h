@@ -2,6 +2,6 @@
 #pragma once
 namespace gfx {
 extern const char *gFragmentSource, *gScreenVertexSource, *gMeshVertexSource, *gCopyVertexSource, *gCopyFragmentSource;
-extern const char *gFlatFragmentSource;		// sprites, see IsFlat in gfx.cpp
-extern const char *gSimpleFragmentSource;	// for slow cards: see SimplePass in gfx.cpp. The vertices with LIGHT defined
+extern const char *gFlatFragmentSource;  // sprites, see IsFlat in gfx.cpp
+extern const char *gSimpleFragmentSource; // for slow cards: see SimplePass in gfx.cpp. The vertices with LIGHT defined
 }

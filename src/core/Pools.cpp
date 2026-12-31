@@ -1,7 +1,10 @@
 #include "pools.h"
 #include "world.h"
 #include "heap.h"
-class CProjectileInfo { public: static bool RemoveIfThisIsAProjectile(CObject *object); };
+class CProjectileInfo {
+public:
+	static bool RemoveIfThisIsAProjectile(CObject *object);
+};
 enum { NUMPEDS = 70, NUMVEHICLES = 70, NUMOBJECTS = 475, NUMAUDIOSCRIPTOBJECTS = 192 };
 
 CCPtrNodePool *CPools::ms_pPtrNodePool = nil;
@@ -33,24 +36,48 @@ CPools::CheckPoolsEmpty()
 	debug("pools have beem cleared \n");
 }
 
-int32 CPools::GetPedRef(CPed *ped) { return ms_pPedPool->GetIndex(ped); }
-CPed *CPools::GetPed(int32 handle) { return ms_pPedPool->GetAt(handle); }
-int32 CPools::GetVehicleRef(CVehicle *vehicle) { return ms_pVehiclePool->GetIndex(vehicle); }
-CVehicle *CPools::GetVehicle(int32 handle) { return ms_pVehiclePool->GetAt(handle); }
-int32 CPools::GetObjectRef(CObject *object) { return ms_pObjectPool->GetIndex(object); }
-CObject *CPools::GetObject(int32 handle) { return ms_pObjectPool->GetAt(handle); }
+int32
+CPools::GetPedRef(CPed *ped)
+{
+	return ms_pPedPool->GetIndex(ped);
+}
+CPed *
+CPools::GetPed(int32 handle)
+{
+	return ms_pPedPool->GetAt(handle);
+}
+int32
+CPools::GetVehicleRef(CVehicle *vehicle)
+{
+	return ms_pVehiclePool->GetIndex(vehicle);
+}
+CVehicle *
+CPools::GetVehicle(int32 handle)
+{
+	return ms_pVehiclePool->GetAt(handle);
+}
+int32
+CPools::GetObjectRef(CObject *object)
+{
+	return ms_pObjectPool->GetIndex(object);
+}
+CObject *
+CPools::GetObject(int32 handle)
+{
+	return ms_pObjectPool->GetAt(handle);
+}
 
 void
 CPools::MakeSureSlotInObjectPoolIsEmpty(int32 slot)
 {
-	if(ms_pObjectPool->GetIsFree(slot))
+	if (ms_pObjectPool->GetIsFree(slot))
 		return;
 
 	CObject *object = ms_pObjectPool->GetSlot(slot);
-	if(object->ObjectCreatedBy == TEMP_OBJECT){
+	if (object->ObjectCreatedBy == TEMP_OBJECT) {
 		CWorld::Remove(object);
 		delete object;
-	}else if(!CProjectileInfo::RemoveIfThisIsAProjectile(object)){
+	} else if (!CProjectileInfo::RemoveIfThisIsAProjectile(object)) {
 		// relocate to another slot
 		CObject *newObject = new CObject(object->GetModelIndex(), false);
 		CWorld::Remove(object);

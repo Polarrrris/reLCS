@@ -6,18 +6,22 @@ RslGeometryDestroy(RslGeometry *geometry)
 {
 	geometry->refCount++;
 	RslMaterialListDeinitialize(&geometry->materials);
-	delete[] (uint8*)geometry;
+	delete[] (uint8 *)geometry;
 	return true;
 }
 
-int32 RslGeometryGetNumMaterials(const RslGeometry *geometry) { return geometry->materials.num; }
+int32
+RslGeometryGetNumMaterials(const RslGeometry *geometry)
+{
+	return geometry->materials.num;
+}
 
 RslGeometry *
 RslGeometryForAllMaterials(RslGeometry *geometry, RslMaterial *(*callback)(RslMaterial *, void *), void *data)
 {
 	int32 num = RslGeometryGetNumMaterials(geometry);
-	for(int32 i = 0; i < num; i++)
-		if(callback(geometry->materials.materials[i], data) == nil)
+	for (int32 i = 0; i < num; i++)
+		if (callback(geometry->materials.materials[i], data) == nil)
 			return geometry;
 	return geometry;
 }

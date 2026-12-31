@@ -1,11 +1,13 @@
 #include "collision.h"
-void CBox::Set(const CVector &min, const CVector &max)
+void
+CBox::Set(const CVector &min, const CVector &max)
 {
 	this->min = min;
 	this->max = max;
 }
 
-void CColBox::Set(const CVector &min, const CVector &max, uint8 surf, uint8 piece)
+void
+CColBox::Set(const CVector &min, const CVector &max, uint8 surf, uint8 piece)
 {
 	this->min = min;
 	this->max = max;
@@ -13,7 +15,8 @@ void CColBox::Set(const CVector &min, const CVector &max, uint8 surf, uint8 piec
 	surface.piece = piece;
 }
 
-CColBox &CColBox::operator=(const CColBox &other)
+CColBox &
+CColBox::operator=(const CColBox &other)
 {
 	min = other.min;
 	max = other.max;

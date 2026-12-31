@@ -3,11 +3,16 @@
 
 cResidentList *cResidentList::mspInstance = nil;
 
-cResidentList *cResidentList::Instance()
+cResidentList *
+cResidentList::Instance()
 {
-	if(mspInstance == nil)
+	if (mspInstance == nil)
 		mspInstance = new cResidentList;
 	return mspInstance;
 }
 
-void cResidentList::Add(base::cResident *p) { list.Add(p); }
+void
+cResidentList::Add(base::cResident *p)
+{
+	list.Add(p);
+}

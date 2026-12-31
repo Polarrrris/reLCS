@@ -2,21 +2,22 @@
 #include "vehicle.h"
 #include "stats.h"
 
-bool gMultiplayerCheat1 = false, gMultiplayerCheat2 = false, gMultiplayerCheat3 = false, gMultiplayerCheat4 = false;	// 3d02dc..3d02e8
-extern bool gDeveloperFlag;	// 3d91f8
+bool gMultiplayerCheat1 = false, gMultiplayerCheat2 = false, gMultiplayerCheat3 = false,
+	 gMultiplayerCheat4 = false; // 3d02dc..3d02e8
+extern bool gDeveloperFlag; // 3d91f8
 
 // 0 at the start, 1 to 3 after each island, 4 with 100 %
 int32
 GetLevelOfCompleteness()
 {
 	int32 level = 0;
-	if(CStats::IndustrialPassed || gMultiplayerCheat1)
+	if (CStats::IndustrialPassed || gMultiplayerCheat1)
 		level = 1;
-	if(CStats::CommercialPassed || gMultiplayerCheat2)
+	if (CStats::CommercialPassed || gMultiplayerCheat2)
 		level = 2;
-	if(CStats::SuburbanPassed || gMultiplayerCheat3)
+	if (CStats::SuburbanPassed || gMultiplayerCheat3)
 		level = 3;
-	if(CStats::GetPercentageProgress() >= 100.0f || gMultiplayerCheat4 || gDeveloperFlag)
+	if (CStats::GetPercentageProgress() >= 100.0f || gMultiplayerCheat4 || gDeveloperFlag)
 		level = 4;
 	return level;
 }
@@ -24,41 +25,41 @@ GetLevelOfCompleteness()
 bool
 IsCarAllowedInMultiplayer(uint32 model, bool special)
 {
-	if(model < 130)
+	if (model < 130)
 		return false;
-	if(model > 216)
+	if (model > 216)
 		return false;
-	if(special){
-		switch(model){
+	if (special) {
+		switch (model) {
 		case MI_TAXI:
 		case MI_POLICE:
-			if(GetLevelOfCompleteness() >= 0)
+			if (GetLevelOfCompleteness() >= 0)
 				return true;
 			break;
 		case MI_AMBULAN:
 		case MI_FBICAR:
 		case MI_BORGNINE:
 		case MI_NOODLEBOY:
-			if(GetLevelOfCompleteness() >= 1)
+			if (GetLevelOfCompleteness() >= 1)
 				return true;
 			break;
 		case MI_PIZZABOY:
-			if(GetLevelOfCompleteness() >= 2)
+			if (GetLevelOfCompleteness() >= 2)
 				return true;
 			break;
 		case MI_BFINJECT:
-			if(GetLevelOfCompleteness() >= 3)
+			if (GetLevelOfCompleteness() >= 3)
 				return true;
 			break;
 		case MI_MRWHOOP:
 		case MI_CAMPVAN:
 		case MI_BALLOT:
-			if(GetLevelOfCompleteness() >= 4)
+			if (GetLevelOfCompleteness() >= 4)
 				return true;
 			break;
 		}
 	}
-	switch(model){
+	switch (model) {
 	case MI_LANDSTAL:
 	case MI_PEREN:
 	case MI_PONY:
@@ -71,7 +72,7 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_PCJ600:
 	case MI_FAGGIO:
 	case MI_SANCHEZ:
-		if(GetLevelOfCompleteness() >= 0)
+		if (GetLevelOfCompleteness() >= 0)
 			return true;
 		break;
 	case MI_PATRIOT:
@@ -81,7 +82,7 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_HOTROD:
 	case MI_SINDACCO:
 	case MI_MANCHEZ:
-		if(GetLevelOfCompleteness() >= 1)
+		if (GetLevelOfCompleteness() >= 1)
 			return true;
 		break;
 	case 130:
@@ -94,7 +95,7 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_PONTIAC:
 	case MI_ESPRIT:
 	case MI_FORELLI:
-		if(GetLevelOfCompleteness() >= 2)
+		if (GetLevelOfCompleteness() >= 2)
 			return true;
 		break;
 	case MI_BOBCAT:
@@ -102,7 +103,7 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_CABBIE:
 	case MI_COLUMB:
 	case MI_HOODS:
-		if(GetLevelOfCompleteness() >= 3)
+		if (GetLevelOfCompleteness() >= 3)
 			return true;
 		break;
 	case MI_IDAHO:
@@ -114,13 +115,12 @@ IsCarAllowedInMultiplayer(uint32 model, bool special)
 	case MI_ESPERANT:
 	case MI_PANLANT:
 	case MI_YANKEE:
-		if(GetLevelOfCompleteness() >= 4)
+		if (GetLevelOfCompleteness() >= 4)
 			return true;
 		break;
 	}
 	return false;
 }
 
-
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool gDeveloperFlag;	// 0x3D91F8
+bool gDeveloperFlag; // 0x3D91F8

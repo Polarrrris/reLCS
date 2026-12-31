@@ -28,12 +28,36 @@
 #include "handling.h"
 #include "damagemanager.h"
 
-#define CHEATED CPad::bHasPlayerCheated = true; CStats::CheatedCount += 1000
+#define CHEATED \
+	CPad::bHasPlayerCheated = true; \
+	CStats::CheatedCount += 1000
 
-enum { MI_BRASS_KNUCKLES = 259, MI_KNIFE = 263, MI_KATANA = 268, MI_CHAINSAW, MI_COLT45 = 274, MI_PYTHON, MI_RUGER, MI_SPAS12_SHOTGUN = 278, MI_STUBBY_SHOTGUN, MI_M4, MI_TEC9, MI_UZI, MI_SILENCEDINGRAM, MI_MP5,
-	MI_SNIPERRIFLE, MI_LASERSCOPE, MI_ROCKETLAUNCHER, MI_FLAMETHROWER, MI_M60, MI_MINIGUN, MI_BOMB, MI_MINIGUN2 = 294 };	// order of Vice City
+enum {
+	MI_BRASS_KNUCKLES = 259,
+	MI_KNIFE = 263,
+	MI_KATANA = 268,
+	MI_CHAINSAW,
+	MI_COLT45 = 274,
+	MI_PYTHON,
+	MI_RUGER,
+	MI_SPAS12_SHOTGUN = 278,
+	MI_STUBBY_SHOTGUN,
+	MI_M4,
+	MI_TEC9,
+	MI_UZI,
+	MI_SILENCEDINGRAM,
+	MI_MP5,
+	MI_SNIPERRIFLE,
+	MI_LASERSCOPE,
+	MI_ROCKETLAUNCHER,
+	MI_FLAMETHROWER,
+	MI_M60,
+	MI_MINIGUN,
+	MI_BOMB,
+	MI_MINIGUN2 = 294
+}; // order of Vice City
 
-extern bool gMultiplayerCheat1, gMultiplayerCheat2, gMultiplayerCheat3, gMultiplayerCheat4;	// 3d02dc..3d02e8
+extern bool gMultiplayerCheat1, gMultiplayerCheat2, gMultiplayerCheat3, gMultiplayerCheat4; // 3d02dc..3d02e8
 extern bool gGlassCarsCheat, gTopsyTurvyCheat;
 extern bool gbFastTime, gbBlackCars, gbPinkCars;
 
@@ -45,20 +69,29 @@ bool CPad::bDebug = false;
 bool CPad::m_bSwapNippleAndDPad = false;
 
 // Abs of the mathematics header for int16: takes a reference, so the values lie in the stack frame
-inline int16 Abs(const int16 &x) { return x < 0 ? -x : x; }
-void unk_16c7b0() {}	// empty; called for a mode that a function does not know
+inline int16
+Abs(const int16 &x)
+{
+	return x < 0 ? -x : x;
+}
+void
+unk_16c7b0()
+{
+} // empty; called for a mode that a function does not know
 
-void ActivatePedThreat()
+void
+ActivatePedThreat()
 {
 	CPedPool *pool = CPools::GetPedPool();
 	int i = pool->GetSize();
-	while(--i != -1){
+	while (--i != -1) {
 		CPed *ped = pool->GetSlot(i);
-		if(ped)
+		if (ped)
 			ped->m_fearFlags = CPedType::GetThreats(ped->m_nPedType);
 	}
 }
-void WeaponCheat1()
+void
+WeaponCheat1()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT2"), true, false, true);
 	CStreaming::RequestModel(MI_BRASS_KNUCKLES, STREAMFLAGS_DONT_REMOVE);
@@ -91,7 +124,8 @@ void WeaponCheat1()
 	CStreaming::SetModelIsDeletable(MI_FLAMETHROWER);
 	CHEATED;
 }
-void WeaponCheat2()
+void
+WeaponCheat2()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT2"), true, false, true);
 	CStreaming::RequestModel(MI_KATANA, STREAMFLAGS_DONT_REMOVE);
@@ -122,7 +156,8 @@ void WeaponCheat2()
 	CStreaming::SetModelIsDeletable(MI_LASERSCOPE);
 	CHEATED;
 }
-void WeaponCheat3()
+void
+WeaponCheat3()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT2"), true, false, true);
 	CStreaming::RequestModel(MI_CHAINSAW, STREAMFLAGS_DONT_REMOVE);
@@ -155,68 +190,74 @@ void WeaponCheat3()
 	CHEATED;
 }
 float gBikeWheelCheat = 1.0f;
-void BikeWheelsCheat()
+void
+BikeWheelsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	float scale = 1.0f;
-	if(gBikeWheelCheat == 1.0f)
+	if (gBikeWheelCheat == 1.0f)
 		scale = 0.5f;
-	else if(gBikeWheelCheat == 0.5f)
+	else if (gBikeWheelCheat == 0.5f)
 		scale = 2.0f;
-	for(int32 i = 202; i < 211; i++){
-		CVehicleModelInfo *mi = (CVehicleModelInfo*)CModelInfo::GetModelInfo(i);
+	for (int32 i = 202; i < 211; i++) {
+		CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(i);
 		mi->SetWheel(mi->m_wheelId, mi->m_wheelScale * scale / gBikeWheelCheat);
 	}
 	CVehiclePool *pool = CPools::GetVehiclePool();
-	for(int32 i = 0; i < pool->GetSize(); i++){
+	for (int32 i = 0; i < pool->GetSize(); i++) {
 		CVehicle *veh = pool->GetAt(i);
-		if(veh && (uint32)veh->GetModelIndex() >= 202 && (uint32)veh->GetModelIndex() < 211)
-			((CBike*)veh)->SetupSuspensionLines();
+		if (veh && (uint32)veh->GetModelIndex() >= 202 && (uint32)veh->GetModelIndex() < 211)
+			((CBike *)veh)->SetupSuspensionLines();
 	}
 	gBikeWheelCheat = scale;
 	CHEATED;
 }
-void GlassCarsCheat()
+void
+GlassCarsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gGlassCarsCheat = !gGlassCarsCheat;
 	CHEATED;
 }
-void HealthCheat(uint8 message)
+void
+HealthCheat(uint8 message)
 {
-	if(message)
+	if (message)
 		CHud::SetHelpMessage(TheText.Get("CHEAT3"), true, false, true);
 	FindPlayerPed()->m_fHealth = CWorld::Players[0].m_nMaxHealth;
-	if(FindPlayerVehicle()){
+	if (FindPlayerVehicle()) {
 		FindPlayerVehicle()->m_fHealth = 1000.0f;
-		if(FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_CAR){
-			((CAutomobile*)FindPlayerVehicle())->Damage.SetEngineStatus(0);
-			((CAutomobile*)FindPlayerVehicle())->Damage.SetWheelStatus(0, WHEEL_STATUS_OK);
-			((CAutomobile*)FindPlayerVehicle())->Damage.SetWheelStatus(1, WHEEL_STATUS_OK);
-			((CAutomobile*)FindPlayerVehicle())->Damage.SetWheelStatus(2, WHEEL_STATUS_OK);
-			((CAutomobile*)FindPlayerVehicle())->Damage.SetWheelStatus(3, WHEEL_STATUS_OK);
+		if (FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_CAR) {
+			((CAutomobile *)FindPlayerVehicle())->Damage.SetEngineStatus(0);
+			((CAutomobile *)FindPlayerVehicle())->Damage.SetWheelStatus(0, WHEEL_STATUS_OK);
+			((CAutomobile *)FindPlayerVehicle())->Damage.SetWheelStatus(1, WHEEL_STATUS_OK);
+			((CAutomobile *)FindPlayerVehicle())->Damage.SetWheelStatus(2, WHEEL_STATUS_OK);
+			((CAutomobile *)FindPlayerVehicle())->Damage.SetWheelStatus(3, WHEEL_STATUS_OK);
 		}
 	}
 	CHEATED;
 }
-void VehicleCheat(int model)
+void
+VehicleCheat(int model)
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	uint8 flags = CStreaming::mspInst->ms_aInfoForModel[model].m_flags;
 	CStreaming::RequestModel(model, STREAMFLAGS_DONT_REMOVE);
 	CStreaming::LoadAllRequestedModels(false);
-	if(CStreaming::HasModelLoaded(model)){
+	if (CStreaming::HasModelLoaded(model)) {
 		CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-		if(!(flags & STREAMFLAGS_DONT_REMOVE)){
+		if (!(flags & STREAMFLAGS_DONT_REMOVE)) {
 			CStreaming::SetModelIsDeletable(model);
 			CStreaming::SetModelTexListIsDeletable(model);
 		}
-		int32 node = gpThePaths->FindNodeClosestToCoors(FindPlayerCoors(), PATH_CAR, 100.0f, false, false, false, false);
-		if(node >= 0){
+		int32 node =
+			gpThePaths->FindNodeClosestToCoors(FindPlayerCoors(), PATH_CAR, 100.0f, false, false, false, false);
+		if (node >= 0) {
 			CAutomobile *vehicle = new CAutomobile(model, RANDOM_VEHICLE);
-			if(vehicle){
-				CVector pos;gpThePaths->m_pathNodes[node].GetPosition( pos);
-				vehicle->SetPosition(pos. x, pos. y, pos. z + 4.0f);
+			if (vehicle) {
+				CVector pos;
+				gpThePaths->m_pathNodes[node].GetPosition(pos);
+				vehicle->SetPosition(pos.x, pos.y, pos.z + 4.0f);
 				vehicle->SetOrientation(0.0f, 0.0f, DEGTORAD(200.0f));
 				vehicle->SetStatus(STATUS_ABANDONED);
 				vehicle->m_nDoorLock = CARLOCK_UNLOCKED;
@@ -226,32 +267,42 @@ void VehicleCheat(int model)
 	}
 	CHEATED;
 }
-void RhinoCheat() { VehicleCheat(MI_RHINO); }	// 16d4e8, name ours
-void TrashmasterCheat() { VehicleCheat(MI_TRASH); }
-void BlowUpCarsCheat()
+void
+RhinoCheat()
+{
+	VehicleCheat(MI_RHINO);
+} // 16d4e8, name ours
+void
+TrashmasterCheat()
+{
+	VehicleCheat(MI_TRASH);
+}
+void
+BlowUpCarsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CVehiclePool *pool = CPools::GetVehiclePool();
 	int i = pool->GetSize();
-	while(--i != -1){
+	while (--i != -1) {
 		CVehicle *veh = pool->GetSlot(i);
-		if(veh)
+		if (veh)
 			veh->BlowUpCar(nil);
 	}
 }
-void ChangePlayerCheat()
+void
+ChangePlayerCheat()
 {
 	int modelId, anotherModelId;
-	if(CModelInfo::GetModelInfo("player", nil)){
+	if (CModelInfo::GetModelInfo("player", nil)) {
 		CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 		CPlayerPed *ped = FindPlayerPed();
 		AssocGroupId AnimGrp = ped->m_animGroup;
-		do{
-			do{
+		do {
+			do {
 				modelId = CGeneral::GetRandomNumberInRange(1, 96);
 				anotherModelId = modelId;
-			}while(CModelInfo::GetModelInfo(modelId) == nil);
-		}while( (modelId >= MI_SPECIAL01 && modelId <= 112) || modelId == MI_TAXI_D);
+			} while (CModelInfo::GetModelInfo(modelId) == nil);
+		} while ((modelId >= MI_SPECIAL01 && modelId <= 112) || modelId == MI_TAXI_D);
 		uint8 flags = CStreaming::mspInst->ms_aInfoForModel[anotherModelId].m_flags;
 		ped->DeleteRslObject();
 		CStreaming::RequestModel(modelId, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_DONT_REMOVE);
@@ -259,17 +310,18 @@ void ChangePlayerCheat()
 		ped->m_modelIndex = -1;
 		ped->SetModelIndex(modelId);
 		ped->m_animGroup = AnimGrp;
-		if(modelId != 0 && !(flags & STREAMFLAGS_DONT_REMOVE))
+		if (modelId != 0 && !(flags & STREAMFLAGS_DONT_REMOVE))
 			CStreaming::SetModelIsDeletable(modelId);
 	}
 }
-void MayhemCheat()
+void
+MayhemCheat()
 {
 	static uint8 bMayhem = false;
 	bMayhem ^= 1;
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-	for(int32 i = PEDTYPE_CIVMALE; i < 21; i++){
-		if(bMayhem)
+	for (int32 i = PEDTYPE_CIVMALE; i < 21; i++) {
+		if (bMayhem)
 			CPedType::SetThreats(i, 0xFFFFF);
 		else
 			CPedType::SetThreats(i, 0);
@@ -277,47 +329,54 @@ void MayhemCheat()
 	ActivatePedThreat();
 	CHEATED;
 }
-void EverybodyAttacksPlayerCheat()
+void
+EverybodyAttacksPlayerCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-	for(int32 i = PEDTYPE_CIVMALE; i < 21; i++)
+	for (int32 i = PEDTYPE_CIVMALE; i < 21; i++)
 		CPedType::AddThreat(i, PED_FLAG_PLAYER1);
 	ActivatePedThreat();
 	CHEATED;
 }
-void WeaponsForAllCheat()
+void
+WeaponsForAllCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CPopulation::ms_bGivePedsWeapons = !CPopulation::ms_bGivePedsWeapons;
 	CHEATED;
 }
-void FastTimeCheat()
+void
+FastTimeCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-	if(CTimer::ms_fTimeScale < 4.0f)
+	if (CTimer::ms_fTimeScale < 4.0f)
 		CTimer::ms_fTimeScale *= 2.0f;
 	CHEATED;
 }
-void SlowTimeCheat()
+void
+SlowTimeCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-	if(CTimer::ms_fTimeScale > 0.25f)
+	if (CTimer::ms_fTimeScale > 0.25f)
 		CTimer::ms_fTimeScale *= 0.5f;
 	CHEATED;
 }
-void MoneyCheat()
+void
+MoneyCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT6"), true, false, true);
 	CHEATED;
 	CWorld::Players[CWorld::PlayerInFocus].m_nMoney += 250000;
 }
-void ArmourCheat()
+void
+ArmourCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT4"), true, false, true);
 	FindPlayerPed()->m_fArmour = CWorld::Players[0].m_nMaxArmour;
 	CHEATED;
 }
-void WantedLevelUpCheat()
+void
+WantedLevelUpCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT5"), true, false, true);
 	CPlayerPed *player = FindPlayerPed();
@@ -325,157 +384,181 @@ void WantedLevelUpCheat()
 	player->m_Wanted.CheatWantedLevel(level);
 	CHEATED;
 }
-void WantedLevelDownCheat()
+void
+WantedLevelDownCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT5"), true, false, true);
 	FindPlayerPed()->m_Wanted.CheatWantedLevel(0);
 	CHEATED;
 }
-void SunnyWeatherCheat()
+void
+SunnyWeatherCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT7"), true, false, true);
 	CWeather::ForceWeatherNow(0);
 	CHEATED;
 }
-void ExtraSunnyWeatherCheat()
+void
+ExtraSunnyWeatherCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT7"), true, false, true);
 	CWeather::ForceWeatherNow(4);
 	CHEATED;
 }
-void CloudyWeatherCheat()
+void
+CloudyWeatherCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT7"), true, false, true);
 	CWeather::ForceWeatherNow(1);
 	CHEATED;
 }
-void RainyWeatherCheat()
+void
+RainyWeatherCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT7"), true, false, true);
 	CWeather::ForceWeatherNow(2);
 	CHEATED;
 }
-void FoggyWeatherCheat()
+void
+FoggyWeatherCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT7"), true, false, true);
 	CWeather::ForceWeatherNow(3);
 	CHEATED;
 }
-void FastWeatherCheat()
+void
+FastWeatherCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gbFastTime = !gbFastTime;
 	CHEATED;
 }
-void StrongGripCheat()
+void
+StrongGripCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CVehicle::bCheat3 = !CVehicle::bCheat3;
 	CHEATED;
 }
-void BigHeadsCheat()
+void
+BigHeadsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CPed::bNastyLimbsCheat = !CPed::bNastyLimbsCheat;
 	CHEATED;
 }
-void MultiplayerUnlockCheat1()
+void
+MultiplayerUnlockCheat1()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gMultiplayerCheat1 = !gMultiplayerCheat1;
 	CHEATED;
 }
-void MultiplayerUnlockCheat2()
+void
+MultiplayerUnlockCheat2()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gMultiplayerCheat2 = !gMultiplayerCheat2;
 	CHEATED;
 }
-void MultiplayerUnlockCheat3()
+void
+MultiplayerUnlockCheat3()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gMultiplayerCheat3 = !gMultiplayerCheat3;
 	CHEATED;
 }
-void MultiplayerUnlockCheat4()
+void
+MultiplayerUnlockCheat4()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gMultiplayerCheat4 = !gMultiplayerCheat4;
 	CHEATED;
 }
-void DoShowChaseStatCheat()
+void
+DoShowChaseStatCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CStats::ShowChaseStatOnScreen = 1;
 	CHEATED;
 }
-bool SuicideCheat()
+bool
+SuicideCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	FindPlayerPed()->InflictDamage(nil, WEAPONTYPE_UNARMED, 1000.0f, PEDPIECE_TORSO, 0);
 	CHEATED;
 	return true;
 }
-void TrafficLightsCheat()
+void
+TrafficLightsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CTrafficLights::bGreenLightsCheat = true;
 	CHEATED;
 }
-void MadCarsCheat()
+void
+MadCarsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CCarCtrl::bMadDriversCheat = true;
 	CHEATED;
 }
-void PinkCarsCheat()
+void
+PinkCarsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gbPinkCars = true;
 	gbBlackCars = false;
 	CHEATED;
 }
-void BlackCarsCheat()
+void
+BlackCarsCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	gbBlackCars = true;
 	gbPinkCars = false;
 	CHEATED;
 }
-void BackToTheFuture()
+void
+BackToTheFuture()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CVehicle::bHoverCheat = !CVehicle::bHoverCheat;
 	CHEATED;
 }
-void PickUpChicksCheat()
+void
+PickUpChicksCheat()
 {
-	if(FindPlayerVehicle() && (FindPlayerVehicle()->IsCar() || FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_BIKE)){
+	if (FindPlayerVehicle() && (FindPlayerVehicle()->IsCar() || FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_BIKE)) {
 		CVehicle *vehicle = FindPlayerVehicle();
-		if(FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_BIKE){
-			if(vehicle->pPassengers[0])
+		if (FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_BIKE) {
+			if (vehicle->pPassengers[0])
 				vehicle->pPassengers[0]->SetObjective(OBJECTIVE_LEAVE_CAR, vehicle);
 		}
-		CPed *someoneElse = (CPed*)CWorld::TestSphereAgainstWorld(vehicle->GetPosition(), 6.0f, FindPlayerPed(), false, false, true, false, false, false, false, false);
-		if(someoneElse && someoneElse->m_nPedState != PED_DRIVING){
+		CPed *someoneElse = (CPed *)CWorld::TestSphereAgainstWorld(
+			vehicle->GetPosition(), 6.0f, FindPlayerPed(), false, false, true, false, false, false, false, false);
+		if (someoneElse && someoneElse->m_nPedState != PED_DRIVING) {
 			CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 			someoneElse->SetObjective(OBJECTIVE_ENTER_CAR_AS_PASSENGER, vehicle);
 			CHEATED;
 		}
 	}
 }
-void FannyMagnetCheat()
+void
+FannyMagnetCheat()
 {
 	CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
 	CPed::bFannyMagnetCheat = true;
 	CHEATED;
 }
 
-void CPad::Initialise()
+void
+CPad::Initialise()
 {
 	debug("Initialising CPad...\n");
 	DeviceManager.Open();
-	for(int i = 0; i < 2; i++){
+	for (int i = 0; i < 2; i++) {
 		Pads[i].Clear(true);
 		Pads[i].Mode = 3;
 		m_bSwapNippleAndDPad = false;
@@ -489,7 +572,8 @@ void CPad::Initialise()
 	GetPad(0)->m_fLeftStickMultiplier = 1.0f;
 	debug("CPad ready\n");
 }
-void CControllerState::Clear()
+void
+CControllerState::Clear()
 {
 	LeftStickX = LeftStickY = RightStickX = RightStickY = 0;
 	LeftShoulder1 = LeftShoulder2 = RightShoulder1 = RightShoulder2 = 0;
@@ -499,7 +583,8 @@ void CControllerState::Clear()
 	LeftShock = RightShock = 0;
 	LeftStickUp = LeftStickDown = LeftStickLeft = LeftStickRight = 0;
 }
-void CPad::Clear(bool bResetPlayerControls)
+void
+CPad::Clear(bool bResetPlayerControls)
 {
 	unk_00 = 0;
 	NewState.Clear();
@@ -507,17 +592,17 @@ void CPad::Clear(bool bResetPlayerControls)
 	Phase = 0;
 	ShakeFreq = 0;
 	ShakeDur = 0;
-	for(int32 i = 0; i < 10; i++)
+	for (int32 i = 0; i < 10; i++)
 		SteeringLeftRightBuffer[i] = 0;
 	DrunkDrivingBufferUsed = 0;
-	if(bResetPlayerControls)
+	if (bResetPlayerControls)
 		DisablePlayerControls = 0;
 	JustOutOfFrontend = 0;
 	bApplyBrakes = 0;
-	for(uint8 j = 0; j < 8; j++)
+	for (uint8 j = 0; j < 8; j++)
 		bHornHistory[j] = 0;
 	iCurrHornHistory = 0;
-	for(int32 k = 0; k < 12; k++)
+	for (int32 k = 0; k < 12; k++)
 		CheatString[k] = ' ';
 	LastTimeTouched = CTimer::GetTimeInMilliseconds();
 	AverageWeapon = 0;
@@ -525,69 +610,84 @@ void CPad::Clear(bool bResetPlayerControls)
 	NoShakeBeforeThis = -10000;
 	unk_B0 = -10000;
 }
-uint32 CPad::InputHowLongAgo() { return CTimer::GetTimeInMilliseconds() - LastTimeTouched; }
-void CPad::SetDrunkInputDelay(int32 delay) { DrunkDrivingBufferUsed = delay; }
-void CPad::StartShake(int16 dur, uint8 freq)
+uint32
+CPad::InputHowLongAgo()
 {
-	if(!CMenuManager::m_PrefsUseVibration)
+	return CTimer::GetTimeInMilliseconds() - LastTimeTouched;
+}
+void
+CPad::SetDrunkInputDelay(int32 delay)
+{
+	DrunkDrivingBufferUsed = delay;
+}
+void
+CPad::StartShake(int16 dur, uint8 freq)
+{
+	if (!CMenuManager::m_PrefsUseVibration)
 		return;
-	if(CCutsceneMgr::ms_running || CGame::playingIntro)
+	if (CCutsceneMgr::ms_running || CGame::playingIntro)
 		return;
-	if(freq == 0){
+	if (freq == 0) {
 		ShakeDur = 0;
 		ShakeFreq = 0;
 		return;
 	}
-	if(dur > ShakeDur){
+	if (dur > ShakeDur) {
 		ShakeDur = dur;
 		ShakeFreq = freq;
 	}
 }
-void CPad::StartShake_Distance(int16 dur, uint8 freq, float x, float y, float z)
+void
+CPad::StartShake_Distance(int16 dur, uint8 freq, float x, float y, float z)
 {
-	if(!CMenuManager::m_PrefsUseVibration)
+	if (!CMenuManager::m_PrefsUseVibration)
 		return;
-	if(CCutsceneMgr::ms_running || CGame::playingIntro)
+	if (CCutsceneMgr::ms_running || CGame::playingIntro)
 		return;
-	float dist = Sqrt(SQR(TheCamera.GetPosition().x - x) + SQR(TheCamera.GetPosition().y - y) + SQR(TheCamera.GetPosition().z - z));
-	if(dist < 70.0f){
-		if(freq == 0){
+	float dist = Sqrt(
+		SQR(TheCamera.GetPosition().x - x) + SQR(TheCamera.GetPosition().y - y) + SQR(TheCamera.GetPosition().z - z));
+	if (dist < 70.0f) {
+		if (freq == 0) {
 			ShakeDur = 0;
 			ShakeFreq = 0;
 			return;
 		}
-		if(dur > ShakeDur){
+		if (dur > ShakeDur) {
 			ShakeDur = dur;
 			ShakeFreq = freq;
 		}
 	}
 }
-void CPad::StartShake_Train(float x, float y)
+void
+CPad::StartShake_Train(float x, float y)
 {
-	if(!CMenuManager::m_PrefsUseVibration)
+	if (!CMenuManager::m_PrefsUseVibration)
 		return;
-	if(CCutsceneMgr::ms_running || CGame::playingIntro)
+	if (CCutsceneMgr::ms_running || CGame::playingIntro)
 		return;
-	if(FindPlayerVehicle() && FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_TRAIN)
+	if (FindPlayerVehicle() && FindPlayerVehicle()->m_vehType == VEHICLE_TYPE_TRAIN)
 		return;
 	float dist = SQR(TheCamera.GetPosition().x - x) + SQR(TheCamera.GetPosition().y - y);
-	if(dist < SQR(70.0f)){
+	if (dist < SQR(70.0f)) {
 		dist = Sqrt(dist);
 		uint8 freq = (int32)((70.0f - dist) + 30.0f);
-		if(ShakeDur < 100){
+		if (ShakeDur < 100) {
 			ShakeDur = 100;
 			ShakeFreq = freq;
 		}
 	}
 }
-int Cheat_strncmp(char *sourceStr, char *origCheatStr)
+int
+Cheat_strncmp(char *sourceStr, char *origCheatStr)
 {
-#define ccmp(n) if(sourceStr[i] != origCheatStr[i] - n) return 1;
+#define ccmp(n) \
+	if (sourceStr[i] != origCheatStr[i] - n) \
+		return 1;
 	int i = 0;
-	for(;;){
-		if(origCheatStr[i] == 0)
+	for (;;) {
+		if (origCheatStr[i] == 0)
 			return 0;
-		switch(i){
+		switch (i) {
 		case 0: ccmp(2); break;
 		case 1: ccmp(5); break;
 		case 2: ccmp(10); break;
@@ -607,190 +707,201 @@ int Cheat_strncmp(char *sourceStr, char *origCheatStr)
 #undef ccmp
 }
 
-void CPad::AddToCheatString(char c)
+void
+CPad::AddToCheatString(char c)
 {
-	for(int16 i = ARRAY_SIZE(CheatString) - 2; i >= 0; i--)
+	for (int16 i = ARRAY_SIZE(CheatString) - 2; i >= 0; i--)
 		CheatString[i + 1] = CheatString[i];
 	CheatString[0] = c;
-	if(CCutsceneMgr::ms_running)
+	if (CCutsceneMgr::ms_running)
 		return;
 #define _CHEATCMP(str) Cheat_strncmp(CheatString, str)
 #define _CHEAT_DONE CheatString[0] = ' '
-	if(!_CHEATCMP("TX]MKY]`")){
+	if (!_CHEATCMP("TX]MKY]`")) {
 		_CHEAT_DONE;
 		WeaponCheat1();
-	}else if(!_CHEATCMP("THMMKIM`")){
+	} else if (!_CHEATCMP("THMMKIM`")) {
 		_CHEAT_DONE;
 		WeaponCheat2();
-	}else if(!_CHEATCMP("T]bMK^b`")){
+	} else if (!_CHEATCMP("T]bMK^b`")) {
 		_CHEAT_DONE;
 		WeaponCheat3();
-	}else if(!_CHEATCMP("46M38Z<<")){
+	} else if (!_CHEATCMP("46M38Z<<")) {
 		_CHEAT_DONE;
 		MoneyCheat();
-	}else if(!_CHEATCMP("46b38I<<")){
+	} else if (!_CHEATCMP("46b38I<<")) {
 		_CHEAT_DONE;
 		ArmourCheat();
-	}else if(!_CHEATCMP("46]38^<<")){
+	} else if (!_CHEATCMP("46]38^<<")) {
 		_CHEAT_DONE;
 		HealthCheat(true);
-	}else if(!_CHEATCMP("46^38Y<<")){
+	} else if (!_CHEATCMP("46^38Y<<")) {
 		_CHEAT_DONE;
 		WantedLevelUpCheat();
-	}else if(!_CHEATCMP("EXb39Z;<")){
+	} else if (!_CHEATCMP("EXb39Z;<")) {
 		_CHEAT_DONE;
 		WantedLevelDownCheat();
-	}else if(!_CHEATCMP("ZY]39I;<")){
+	} else if (!_CHEATCMP("ZY]39I;<")) {
 		_CHEAT_DONE;
 		SunnyWeatherCheat();
-	}else if(!_CHEATCMP("46]E\\IN`")){
+	} else if (!_CHEATCMP("46]E\\IN`")) {
 		_CHEAT_DONE;
 		ExtraSunnyWeatherCheat();
-	}else if(!_CHEATCMP("46^E\\^N`")){
+	} else if (!_CHEATCMP("46^E\\^N`")) {
 		_CHEAT_DONE;
 		CloudyWeatherCheat();
-	}else if(!_CHEATCMP("46ME\\YN`")){
+	} else if (!_CHEATCMP("46ME\\YN`")) {
 		_CHEAT_DONE;
 		RainyWeatherCheat();
-	}else if(!_CHEATCMP("46bE\\ZN`")){
+	} else if (!_CHEATCMP("46bE\\ZN`")) {
 		_CHEAT_DONE;
 		FoggyWeatherCheat();
-	}else if(!_CHEATCMP("EY\\28R;<")){
+	} else if (!_CHEATCMP("EY\\28R;<")) {
 		_CHEAT_DONE;
 		RhinoCheat();
-	}else if(!_CHEATCMP("ZH\\28R;<")){
+	} else if (!_CHEATCMP("ZH\\28R;<")) {
 		_CHEAT_DONE;
 		FastWeatherCheat();
-	}else if(!_CHEATCMP("U]\\28R;<")){
+	} else if (!_CHEATCMP("U]\\28R;<")) {
 		_CHEAT_DONE;
 		BlowUpCarsCheat();
-	}else if(!_CHEATCMP("VX\\28R;<")){
+	} else if (!_CHEATCMP("VX\\28R;<")) {
 		_CHEAT_DONE;
 		ChangePlayerCheat();
-	}else if(!_CHEATCMP("UQ<288;<")){
+	} else if (!_CHEATCMP("UQ<288;<")) {
 		_CHEAT_DONE;
 		MayhemCheat();
-	}else if(!_CHEATCMP("VZ<288;<")){
+	} else if (!_CHEATCMP("VZ<288;<")) {
 		_CHEAT_DONE;
 		EverybodyAttacksPlayerCheat();
-	}else if(!_CHEATCMP("EW;397<=")){
+	} else if (!_CHEATCMP("EW;397<=")) {
 		_CHEAT_DONE;
 		WeaponsForAllCheat();
-	}else if(!_CHEATCMP("ZI;397<=")){
+	} else if (!_CHEATCMP("ZI;397<=")) {
 		_CHEAT_DONE;
 		FastTimeCheat();
-	}else if(!_CHEATCMP("TQMT9^^=")){
+	} else if (!_CHEATCMP("TQMT9^^=")) {
 		_CHEAT_DONE;
 		SlowTimeCheat();
-	}else if(!_CHEATCMP("FZbU9I]=")){
+	} else if (!_CHEATCMP("FZbU9I]=")) {
 		_CHEAT_DONE;
-	}else if(!_CHEATCMP("ZIMU9R_<")){
+	} else if (!_CHEATCMP("ZIMU9R_<")) {
 		_CHEAT_DONE;
 		StrongGripCheat();
-	}else if(!_CHEATCMP("ZI]U9X_<")){
+	} else if (!_CHEATCMP("ZI]U9X_<")) {
 		_CHEAT_DONE;
 		DoShowChaseStatCheat();
-	}else if(!_CHEATCMP("VZ]Y9XN<")){
+	} else if (!_CHEATCMP("VZ]Y9XN<")) {
 		_CHEAT_DONE;
-	}else if(!_CHEATCMP("VZMY9RN<")){
+	} else if (!_CHEATCMP("VZMY9RN<")) {
 		_CHEAT_DONE;
 		SuicideCheat();
-	}else if(!_CHEATCMP("Z];TZ8^_")){
+	} else if (!_CHEATCMP("Z];TZ8^_")) {
 		_CHEAT_DONE;
 		TrafficLightsCheat();
-	}else if(!_CHEATCMP("EH;Y_8]^")){
+	} else if (!_CHEATCMP("EH;Y_8]^")) {
 		_CHEAT_DONE;
 		MadCarsCheat();
-	}else if(!_CHEATCMP("VY;DJ8bc")){
+	} else if (!_CHEATCMP("VY;DJ8bc")) {
 		_CHEAT_DONE;
 		PinkCarsCheat();
-	}else if(!_CHEATCMP("UX;U[8MN")){
+	} else if (!_CHEATCMP("UX;U[8MN")) {
 		_CHEAT_DONE;
 		BlackCarsCheat();
-	}else if(!_CHEATCMP("36_D[JM_")){
+	} else if (!_CHEATCMP("36_D[JM_")) {
 		_CHEAT_DONE;
 		TrashmasterCheat();
-	}else if(!_CHEATCMP("37]Y_JNO") || !_CHEATCMP("46\\EK^bc")){
+	} else if (!_CHEATCMP("37]Y_JNO") || !_CHEATCMP("46\\EK^bc")) {
 		_CHEAT_DONE;
 		gTopsyTurvyCheat = !gTopsyTurvyCheat;
 		CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-	}else if(!_CHEATCMP("36_YJJbN")){
+	} else if (!_CHEATCMP("36_YJJbN")) {
 		_CHEAT_DONE;
 		BackToTheFuture();
-	}else if(!_CHEATCMP("47_T_J]c")){
+	} else if (!_CHEATCMP("47_T_J]c")) {
 		_CHEAT_DONE;
 		PickUpChicksCheat();
-	}else if(!_CHEATCMP("47_UZJ^^")){
+	} else if (!_CHEATCMP("47_UZJ^^")) {
 		_CHEAT_DONE;
-	}else if(!_CHEATCMP("46MU[JNO")){
+	} else if (!_CHEATCMP("46MU[JNO")) {
 		_CHEAT_DONE;
 		FannyMagnetCheat();
-	}else if(!_CHEATCMP("46bDJJNO")){
+	} else if (!_CHEATCMP("46bDJJNO")) {
 		_CHEAT_DONE;
 		BigHeadsCheat();
-	}else if(!_CHEATCMP("37^TZ[_`")){
+	} else if (!_CHEATCMP("37^TZ[_`")) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat1();
-	}else if(!_CHEATCMP("46bDJ[_`")){
+	} else if (!_CHEATCMP("46bDJ[_`")) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat2();
-	}else if(!_CHEATCMP("37]Y_[_`")){
+	} else if (!_CHEATCMP("37]Y_[_`")) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat3();
-	}else if(!_CHEATCMP("46MU[[_`")){
+	} else if (!_CHEATCMP("46MU[[_`")) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat4();
-	}else if(!_CHEATCMP("U6bS\\^\\N")){
+	} else if (!_CHEATCMP("U6bS\\^\\N")) {
 		_CHEAT_DONE;
 		BikeWheelsCheat();
-	}else if(!_CHEATCMP("V7<EK7<_")){
+	} else if (!_CHEATCMP("V7<EK7<_")) {
 		_CHEAT_DONE;
 		GlassCarsCheat();
-	}else if(!_CHEATCMP("46NV97<<")){
+	} else if (!_CHEATCMP("46NV97<<")) {
 		_CHEAT_DONE;
 		CCredits::Start(0);
 	}
 }
-void CPad::UpdatePads()
+void
+CPad::UpdatePads()
 {
 	GetPad(0)->Update(0);
 	GetPad(1)->NewState.Clear();
 	GetPad(1)->OldState.Clear();
 }
 // 16f870, "OS_GamepadButton" in the table: pressure of a button, four times as sensitive
-void unk_16f870(int16 *button) { *button = Min(255, *button * 4); }
-float gStickExponent = 1.0f;	// 3d0950, name ours
+void
+unk_16f870(int16 *button)
+{
+	*button = Min(255, *button * 4);
+}
+float gStickExponent = 1.0f; // 3d0950, name ours
 static unsigned char act_direct[6];
 static unsigned char act_align[6];
 // 16f7e8
-void unk_16f7e8(int16 *axis)
+void
+unk_16f7e8(int16 *axis)
 {
 	int16 v = *axis - 128;
-	if(v < 43 && v >= -42)
+	if (v < 43 && v >= -42)
 		*axis = 0;
 	else
 		*axis = v > 0 ? Max(0, v - 42) * 127 / 85 : Min(0, v + 42) * 127 / 85;
 }
 #define BUTTON(b) (DeviceManager.m_controllers[pad]->Get_##b() ? 255 : 0)
-#define ANY_BUTTON_PRESSED(s) (s.RightStickX || s.RightStickY || s.LeftStickX || s.LeftStickY || s.DPadUp || s.DPadDown || s.DPadLeft || s.DPadRight || s.Triangle || s.Cross || s.Circle || s.Square || s.Start || s.Select || s.LeftShoulder1 || s.LeftShoulder2 || s.RightShoulder1 || s.RightShoulder2 || s.LeftShock || s.RightShock)
-void CPad::Update(int16 pad)
+#define ANY_BUTTON_PRESSED(s) \
+	(s.RightStickX || s.RightStickY || s.LeftStickX || s.LeftStickY || s.DPadUp || s.DPadDown || s.DPadLeft || \
+		s.DPadRight || s.Triangle || s.Cross || s.Circle || s.Square || s.Start || s.Select || s.LeftShoulder1 || \
+		s.LeftShoulder2 || s.RightShoulder1 || s.RightShoulder2 || s.LeftShock || s.RightShock)
+void
+CPad::Update(int16 pad)
 {
 	OldState = NewState;
-	if(pad != 0)
+	if (pad != 0)
 		return;
 	bObsoleteControllerMessage = false;
 	DeviceManager.Refresh();
 	float x = DeviceManager.m_controllers[0]->GetLeftStick().x;
 	float y = DeviceManager.m_controllers[0]->GetLeftStick().y;
-	if(gTopsyTurvyCheat){
+	if (gTopsyTurvyCheat) {
 		x = -x;
 		y = -y;
 	}
-	if(x > 0.0f)
+	if (x > 0.0f)
 		x = powf(x, gStickExponent);
 	else
 		x = -powf(-x, gStickExponent);
-	if(y > 0.0f)
+	if (y > 0.0f)
 		y = powf(y, gStickExponent);
 	else
 		y = -powf(-y, gStickExponent);
@@ -816,7 +927,7 @@ void CPad::Update(int16 pad)
 	NewState.Triangle = BUTTON(triangle);
 	NewState.Cross = BUTTON(cross);
 	NewState.Circle = BUTTON(circle);
-	if(gTopsyTurvyCheat){
+	if (gTopsyTurvyCheat) {
 		int16 temp = NewState.Triangle;
 		NewState.Triangle = NewState.Cross;
 		NewState.Cross = temp;
@@ -826,7 +937,7 @@ void CPad::Update(int16 pad)
 	}
 	NewState.LeftShock = 0;
 	NewState.RightShock = 0;
-	if(ANY_BUTTON_PRESSED(NewState))
+	if (ANY_BUTTON_PRESSED(NewState))
 		LastTimeTouched = CTimer::GetTimeInMilliseconds();
 
 	int16 id;
@@ -835,163 +946,149 @@ void CPad::Update(int16 pad)
 	unsigned short paddata;
 	unsigned char rdata[32];
 	state = scePadGetState(pad, 0);
-	switch(Phase)
-	{
+	switch (Phase) {
 	case 0:
 		if (state != 6 && state != 2)
 			break;
 		id = scePadInfoMode(pad, 0, 1, 0);
-		if (id==0) break;
+		if (id == 0)
+			break;
 		ext_id = scePadInfoMode(pad, 0, 2, 0);
-		if (ext_id>0) id = ext_id;
-		switch(id)
-		{
+		if (ext_id > 0)
+			id = ext_id;
+		switch (id) {
 		case 4: // Digital controller
 			Phase = 40; // Try for analog(dualshock)
 			break;
 		case 7: // Dualshock2 controller
 			Phase = 70;
 			break;
-		default:
-			Phase = 99;
-			break;
+		default: Phase = 99; break;
 		}
 		break;
 		// Analog Controller (old dualshock)
 	case 40: // Analog Contoller check valid (otherwise fail phase)
-		if (scePadInfoMode(pad, 0, 4, -1)==0)
-		{
+		if (scePadInfoMode(pad, 0, 4, -1) == 0) {
 			Phase = 99;
 			break;
 		}
 		Phase++;
 	case 41: // Analog controller: Request Lock analog mode (asynchronous)
-		if (scePadSetMainMode(pad, 0, 1, 3)==1) Phase++;
+		if (scePadSetMainMode(pad, 0, 1, 3) == 1)
+			Phase++;
 		break;
 	case 42: // Analog controller: Check state of previous request
-		if (scePadGetReqState(pad, 0)==1)
-		{
+		if (scePadGetReqState(pad, 0) == 1) {
 			Phase--;
 		}
-		if (scePadGetReqState(pad, 0)==0)
-		{
+		if (scePadGetReqState(pad, 0) == 0) {
 			// Lock mode complete
-			Phase=0; // Accept normal dualshock
+			Phase = 0; // Accept normal dualshock
 		}
 		break;
 		// DualShock 2 Controller
 	case 50: // Analog Contoller check valid (otherwise fail phase)
-		if (scePadInfoMode(pad, 0, 4, -1)==0)
-		{
+		if (scePadInfoMode(pad, 0, 4, -1) == 0) {
 			Phase = 99;
 			break;
 		}
 		Phase++;
 	case 51: // Analog controller: Request Lock analog mode (asynchronous)
-		if (scePadSetMainMode(pad, 0, 1, 3)==1) Phase++;
+		if (scePadSetMainMode(pad, 0, 1, 3) == 1)
+			Phase++;
 		break;
 	case 52: // Analog controller: Check state of previous request
-		if (scePadGetReqState(pad, 0)==1)
-		{
+		if (scePadGetReqState(pad, 0) == 1) {
 			Phase--;
 		}
-		if (scePadGetReqState(pad, 0)==0)
-		{
+		if (scePadGetReqState(pad, 0) == 0) {
 			// Lock mode complete
 			Phase = 70;
 		}
 		break;
 	case 70: // DualShock 2 check pressure sensitive possible
-		if (scePadInfoPressMode(pad, 0)==1)
-		{
+		if (scePadInfoPressMode(pad, 0) == 1) {
 			Phase = 76;
 			break;
 		}
 		Phase = 99;
 		break;
 	case 76: // DualShock2 enable pressure sensitive mode (asynchronous function)
-		if (scePadEnterPressMode(pad, 0)==1) Phase++;
+		if (scePadEnterPressMode(pad, 0) == 1)
+			Phase++;
 		break;
 	case 77: // Dualshock2 check status of request pressure sensitive mode
-		if (scePadGetReqState(pad, 0)==1) Phase--;
-		if (scePadGetReqState(pad, 0)==0)
-		{
-			Phase=80;
+		if (scePadGetReqState(pad, 0) == 1)
+			Phase--;
+		if (scePadGetReqState(pad, 0) == 0) {
+			Phase = 80;
 		}
 		break;
 		// DualShock 2 Controller
 	case 80: // Set motors
-		if (scePadInfoAct(pad, 0, -1, 0)==0)
-		{
+		if (scePadInfoAct(pad, 0, -1, 0) == 0) {
 			Phase = 99;
 		}
 		act_align[0] = 0; // Offset 0 for motor0
 		act_align[1] = 1; // Offset 1 for motor1
-		for(uint16 i = 2; i < 6; i++)
+		for (uint16 i = 2; i < 6; i++)
 			act_align[i] = 0xff;
 		// Asynchronous function
-		if (scePadSetActAlign(pad, 0, act_align)==0) break;
+		if (scePadSetActAlign(pad, 0, act_align) == 0)
+			break;
 		Phase++;
 		break;
 	case 81:
-		if ( scePadGetState(pad, 0) != 5 )
-		{
+		if (scePadGetState(pad, 0) != 5) {
 			Phase = 99;
 		}
 		break;
 	default:
-		if ( state == 7 ) break;
-		if ( state == 6 || state == 2 )
-		{
-			if ( ShakeDur )
-			{
+		if (state == 7)
+			break;
+		if (state == 6 || state == 2) {
+			if (ShakeDur) {
 				ShakeDur = Max(0, ShakeDur - (int32)CTimer::GetTimeStepInMilliseconds());
-				if ( ShakeDur == 0 )
-				{
+				if (ShakeDur == 0) {
 					act_direct[0] = 0;
 					act_direct[1] = 0;
 					scePadSetActDirect(pad, 0, act_direct);
-				}
-				else
-				{
+				} else {
 					act_direct[0] = 0;
-					act_direct[1] = (unsigned char) ShakeFreq;
+					act_direct[1] = (unsigned char)ShakeFreq;
 					scePadSetActDirect(pad, 0, act_direct);
 				}
 			}
-			if (scePadRead( pad, 0, rdata )==0)
-			{
+			if (scePadRead(pad, 0, rdata) == 0) {
 				NewState.Clear();
 				break;
 			}
-			if ((rdata[0] == 0))
-			{
-				paddata = (unsigned short) ( 0xffff ^ ((rdata[2]<<8)|rdata[3]) );
-				if((rdata[1] >> 4) != 7){
+			if ((rdata[0] == 0)) {
+				paddata = (unsigned short)(0xffff ^ ((rdata[2] << 8) | rdata[3]));
+				if ((rdata[1] >> 4) != 7) {
 					NewState.Clear();
-					if(pad == 0)
+					if (pad == 0)
 						bObsoleteControllerMessage = true;
-				}else{
-					if (CRecordDataForGame::RecordingState != RECORDSTATE_2 && !CRecordDataForChase::ShouldThisPadBeLeftAlone(pad))
-					{
-						if((rdata[1] & 0xF) != 9){
-
-							NewState.DPadUp			= ( paddata & 0x1000 )	   ? 255 : 0;
-							NewState.DPadDown		= ( paddata & 0x4000 )  ? 255 : 0;
-							NewState.DPadLeft		= ( paddata & 0x8000 )  ? 255 : 0;
-							NewState.DPadRight		= ( paddata & 0x2000 ) ? 255 : 0;
-							NewState.Triangle		= ( paddata & 0x10 )	   ? 255 : 0;
-							NewState.Cross			= ( paddata & 0x40 )  ? 255 : 0;
-							NewState.Square			= ( paddata & 0x80 )  ? 255 : 0;
-							NewState.Circle			= ( paddata & 0x20 ) ? 255 : 0;
-							NewState.Start			= ( paddata & 0x800 )  ? 255 : 0;
-							NewState.Select			= ( paddata & 0x100 ) ? 255 : 0;
-							NewState.LeftShoulder1	= ( paddata & 4 )	   ? 255 : 0;
-							NewState.LeftShoulder2	= ( paddata & 1 )	   ? 255 : 0;
-							NewState.RightShoulder1 = ( paddata & 8 )	   ? 255 : 0;
-							NewState.RightShoulder2 = ( paddata & 2 )	   ? 255 : 0;
-							NewState.LeftShock		= ( paddata & 0x200 )	   ? 255 : 0;
-							NewState.RightShock		= ( paddata & 0x400 )	   ? 255 : 0;
+				} else {
+					if (CRecordDataForGame::RecordingState != RECORDSTATE_2 &&
+						!CRecordDataForChase::ShouldThisPadBeLeftAlone(pad)) {
+						if ((rdata[1] & 0xF) != 9) {
+							NewState.DPadUp = (paddata & 0x1000) ? 255 : 0;
+							NewState.DPadDown = (paddata & 0x4000) ? 255 : 0;
+							NewState.DPadLeft = (paddata & 0x8000) ? 255 : 0;
+							NewState.DPadRight = (paddata & 0x2000) ? 255 : 0;
+							NewState.Triangle = (paddata & 0x10) ? 255 : 0;
+							NewState.Cross = (paddata & 0x40) ? 255 : 0;
+							NewState.Square = (paddata & 0x80) ? 255 : 0;
+							NewState.Circle = (paddata & 0x20) ? 255 : 0;
+							NewState.Start = (paddata & 0x800) ? 255 : 0;
+							NewState.Select = (paddata & 0x100) ? 255 : 0;
+							NewState.LeftShoulder1 = (paddata & 4) ? 255 : 0;
+							NewState.LeftShoulder2 = (paddata & 1) ? 255 : 0;
+							NewState.RightShoulder1 = (paddata & 8) ? 255 : 0;
+							NewState.RightShoulder2 = (paddata & 2) ? 255 : 0;
+							NewState.LeftShock = (paddata & 0x200) ? 255 : 0;
+							NewState.RightShock = (paddata & 0x400) ? 255 : 0;
 							NewState.RightStickX = rdata[4];
 							NewState.RightStickY = rdata[5];
 							NewState.LeftStickX = rdata[6];
@@ -1000,15 +1097,23 @@ void CPad::Update(int16 pad)
 							unk_16f7e8(&NewState.RightStickY);
 							unk_16f7e8(&NewState.LeftStickX);
 							unk_16f7e8(&NewState.LeftStickY);
-						}else{
-							NewState.DPadUp = rdata[10]; unk_16f870(&NewState.DPadUp);
-							NewState.DPadDown = rdata[11]; unk_16f870(&NewState.DPadDown);
-							NewState.DPadLeft = rdata[9]; unk_16f870(&NewState.DPadLeft);
-							NewState.DPadRight = rdata[8]; unk_16f870(&NewState.DPadRight);
-							NewState.Triangle = rdata[12]; unk_16f870(&NewState.Triangle);
-							NewState.Cross = rdata[14]; unk_16f870(&NewState.Cross);
-							NewState.Square = rdata[15]; unk_16f870(&NewState.Square);
-							NewState.Circle = rdata[13]; unk_16f870(&NewState.Circle);
+						} else {
+							NewState.DPadUp = rdata[10];
+							unk_16f870(&NewState.DPadUp);
+							NewState.DPadDown = rdata[11];
+							unk_16f870(&NewState.DPadDown);
+							NewState.DPadLeft = rdata[9];
+							unk_16f870(&NewState.DPadLeft);
+							NewState.DPadRight = rdata[8];
+							unk_16f870(&NewState.DPadRight);
+							NewState.Triangle = rdata[12];
+							unk_16f870(&NewState.Triangle);
+							NewState.Cross = rdata[14];
+							unk_16f870(&NewState.Cross);
+							NewState.Square = rdata[15];
+							unk_16f870(&NewState.Square);
+							NewState.Circle = rdata[13];
+							unk_16f870(&NewState.Circle);
 							NewState.Start = (paddata & 0x800) ? 255 : 0;
 							NewState.Select = (paddata & 0x100) ? 255 : 0;
 							NewState.LeftShoulder1 = rdata[16];
@@ -1028,11 +1133,11 @@ void CPad::Update(int16 pad)
 						}
 					}
 				}
-				if( ANY_BUTTON_PRESSED(NewState) )
+				if (ANY_BUTTON_PRESSED(NewState))
 					LastTimeTouched = CTimer::GetTimeInMilliseconds();
 				break;
 			}
-			if ( ++iCurrHornHistory >= 8 )
+			if (++iCurrHornHistory >= 8)
 				iCurrHornHistory = 0;
 			bHornHistory[iCurrHornHistory] = GetHorn();
 			NewState.Clear();
@@ -1040,90 +1145,106 @@ void CPad::Update(int16 pad)
 		}
 		break;
 	}
-	if(pad == 0){
+	if (pad == 0) {
 		bOldDisplayNoControllerMessage = bDisplayNoControllerMessage;
-		if(state == 0){
+		if (state == 0) {
 			bDisplayNoControllerMessage = true;
 			Phase = 0;
-			if(!FrontEndMenuManager.m_bMenuActive && !CMenuManager::m_bPauseMenuDisabled)
+			if (!FrontEndMenuManager.m_bMenuActive && !CMenuManager::m_bPauseMenuDisabled)
 				CMenuManager::unk_3d8bae = true;
-		}else{
-			if(!FrontEndMenuManager.m_bMenuActive)
+		} else {
+			if (!FrontEndMenuManager.m_bMenuActive)
 				CMenuManager::unk_3d8bae = false;
 			bDisplayNoControllerMessage = false;
 		}
-		if(bObsoleteControllerMessage && !FrontEndMenuManager.m_bMenuActive){
-			if(!CMenuManager::m_bPauseMenuDisabled)
+		if (bObsoleteControllerMessage && !FrontEndMenuManager.m_bMenuActive) {
+			if (!CMenuManager::m_bPauseMenuDisabled)
 				CMenuManager::unk_3d8bae = true;
 		}
-		if(CMenuManager::m_bPauseMenuDisabled)
+		if (CMenuManager::m_bPauseMenuDisabled)
 			CMenuManager::unk_3d8bae = false;
 	}
-	if(++iCurrHornHistory >= 8)
+	if (++iCurrHornHistory >= 8)
 		iCurrHornHistory = 0;
 	bHornHistory[iCurrHornHistory] = GetHorn();
-	for(int32 i = 8; i >= 0; i--)
+	for (int32 i = 8; i >= 0; i--)
 		SteeringLeftRightBuffer[i + 1] = SteeringLeftRightBuffer[i];
-	if(!bDisplayNoControllerMessage)
+	if (!bDisplayNoControllerMessage)
 		CGame::bDemoMode = false;
-	if(JustOutOfFrontend != 0)
+	if (JustOutOfFrontend != 0)
 		--JustOutOfFrontend;
 }
-void CPad::FixPadsAfterSave()
+void
+CPad::FixPadsAfterSave()
 {
 	UpdatePads();
-	if(bObsoleteControllerMessage){
+	if (bObsoleteControllerMessage) {
 		GetPad(0)->Phase = 0;
 		bObsoleteControllerMessage = false;
 	}
 }
-void CPad::DoCheats() { GetPad(0)->DoCheats(0); }
-void CPad::DoCheats(int16)
+void
+CPad::DoCheats()
 {
-	if(GetTriangleJustDown())
+	GetPad(0)->DoCheats(0);
+}
+void
+CPad::DoCheats(int16)
+{
+	if (GetTriangleJustDown())
 		AddToCheatString('T');
-	if(GetCircleJustDown())
+	if (GetCircleJustDown())
 		AddToCheatString('C');
-	if(GetCrossJustDown_())
+	if (GetCrossJustDown_())
 		AddToCheatString('X');
-	if(GetSquareJustDown())
+	if (GetSquareJustDown())
 		AddToCheatString('S');
-	if(DPadUpJustDown())
+	if (DPadUpJustDown())
 		AddToCheatString('U');
-	if(DPadDownJustDown())
+	if (DPadDownJustDown())
 		AddToCheatString('D');
-	if(DPadLeftJustDown())
+	if (DPadLeftJustDown())
 		AddToCheatString('L');
-	if(DPadRightJustDown())
+	if (DPadRightJustDown())
 		AddToCheatString('R');
-	if(GetLeftShoulder1JustDown())
+	if (GetLeftShoulder1JustDown())
 		AddToCheatString('1');
-	if(GetRightShoulder1JustDown())
+	if (GetRightShoulder1JustDown())
 		AddToCheatString('2');
 }
-void CPad::StopPadsShaking() { GetPad(0)->StopShaking(0); }
-void CPad::StopShaking(int16 pad)
+void
+CPad::StopPadsShaking()
+{
+	GetPad(0)->StopShaking(0);
+}
+void
+CPad::StopShaking(int16 pad)
 {
 	ShakeDur = 0;
 	ShakeFreq = 0;
-	if(Phase == 99){
+	if (Phase == 99) {
 		act_direct[0] = 0;
 		act_direct[1] = 0;
 		scePadSetActDirect(pad, 0, act_direct);
 	}
 }
-CPad *CPad::GetPad(int32 pad) { return &Pads[pad]; }
-int16 CPad::GetSteeringLeftRight()
+CPad *
+CPad::GetPad(int32 pad)
 {
-	if(ArePlayerControlsDisabled())
+	return &Pads[pad];
+}
+int16
+CPad::GetSteeringLeftRight()
+{
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3: {
 		int16 axis = GetLeftStickX();
 		int16 dpad = (GetDPadRight() - GetDPadLeft()) / 2;
 		int16 value;
-		if(Abs(axis) > Abs(dpad))
+		if (Abs(axis) > Abs(dpad))
 			value = axis;
 		else
 			value = dpad;
@@ -1131,733 +1252,695 @@ int16 CPad::GetSteeringLeftRight()
 		return SteeringLeftRightBuffer[DrunkDrivingBufferUsed];
 	}
 	case 1:
-	case 4:
-		SteeringLeftRightBuffer[0] = GetLeftStickX();
-		return SteeringLeftRightBuffer[DrunkDrivingBufferUsed];
+	case 4: SteeringLeftRightBuffer[0] = GetLeftStickX(); return SteeringLeftRightBuffer[DrunkDrivingBufferUsed];
 	}
 	return 0;
 }
-int16 CPad::GetSteeringUpDown()
+int16
+CPad::GetSteeringUpDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3: {
 		int16 axis = GetLeftStickY();
 		int16 dpad = (GetDPadDown() - GetDPadUp()) / 2;
-		if(Abs(axis) > Abs(dpad))
+		if (Abs(axis) > Abs(dpad))
 			return axis;
 		else
 			return dpad;
 	}
 	case 1:
-	case 4:
-		return GetLeftStickY();
+	case 4: return GetLeftStickY();
 	}
 	return 0;
 }
-int16 CPad::GetCarGunUpDown()
+int16
+CPad::GetCarGunUpDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.RightStickY;
-	case 4:
-		return (GetDPadUp() - GetDPadDown()) / 2;
+	case 3: return NewState.RightStickY;
+	case 4: return (GetDPadUp() - GetDPadDown()) / 2;
 	}
 	return 0;
 }
-int16 CPad::GetCarGunLeftRight(bool)
+int16
+CPad::GetCarGunLeftRight(bool)
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.RightStickX;
-	case 4:
-		return (GetDPadRight() - GetDPadLeft()) / 2;
+	case 3: return NewState.RightStickX;
+	case 4: return (GetDPadRight() - GetDPadLeft()) / 2;
 	}
 	return 0;
 }
-int16 CPad::GetPedWalkLeftRight()
+int16
+CPad::GetPedWalkLeftRight()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3: {
 		int16 axis = GetLeftStickX();
 		int16 dpad = (GetDPadRight() - GetDPadLeft()) / 2;
-		if(Abs(axis) > Abs(dpad))
+		if (Abs(axis) > Abs(dpad))
 			return axis;
 		else
 			return dpad;
 	}
 	case 1:
-	case 4:
-		return GetLeftStickX();
+	case 4: return GetLeftStickX();
 	}
 	return 0;
 }
-int16 CPad::GetAnalogueLeftRight()
+int16
+CPad::GetAnalogueLeftRight()
 {
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3: {
 		int16 axis = GetLeftStickX();
 		int16 dpad = (GetDPadRight() - GetDPadLeft()) / 2;
-		if(Abs(axis) > Abs(dpad))
+		if (Abs(axis) > Abs(dpad))
 			return axis;
 		else
 			return dpad;
 	}
 	case 1:
-	case 4:
-		return GetLeftStickX();
+	case 4: return GetLeftStickX();
 	}
 	return 0;
 }
-int16 CPad::GetPedWalkUpDown()
+int16
+CPad::GetPedWalkUpDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3: {
 		int16 axis = GetLeftStickY();
 		int16 dpad = (GetDPadDown() - GetDPadUp()) / 2;
-		if(Abs(axis) > Abs(dpad))
+		if (Abs(axis) > Abs(dpad))
 			return axis;
 		else
 			return dpad;
 	}
 	case 1:
-	case 4:
-		return GetLeftStickY();
+	case 4: return GetLeftStickY();
 	}
 	return 0;
 }
-int16 CPad::GetAnalogueUpDown()
+int16
+CPad::GetAnalogueUpDown()
 {
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3: {
 		int16 axis = GetLeftStickY();
 		int16 dpad = (GetDPadDown() - GetDPadUp()) / 2;
-		if(Abs(axis) > Abs(dpad))
+		if (Abs(axis) > Abs(dpad))
 			return axis;
 		else
 			return dpad;
 	}
 	case 1:
-	case 4:
-		return GetLeftStickY();
+	case 4: return GetLeftStickY();
 	}
 	return 0;
 }
-bool CPad::GetLookLeft()
+bool
+CPad::GetLookLeft()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	if(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle && TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_1STPERSON)
+	if (CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle &&
+		TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_1STPERSON)
 		return false;
 	return NewState.LeftShoulder2 && !NewState.RightShoulder2;
 }
-bool CPad::GetLookRight()
+bool
+CPad::GetLookRight()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	if(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle && TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_1STPERSON)
+	if (CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle &&
+		TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_1STPERSON)
 		return false;
 	return NewState.RightShoulder2 && !NewState.LeftShoulder2;
 }
-bool CPad::GetLookBehindForCar()
+bool
+CPad::GetLookBehindForCar()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	if(CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle && TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_1STPERSON)
+	if (CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle &&
+		TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_1STPERSON)
 		return false;
 	return NewState.RightShoulder2 && NewState.LeftShoulder2;
 }
-bool CPad::GetLookBehindForPed()
+bool
+CPad::GetLookBehindForPed()
 {
-	if(CGame::currArea != 0)
+	if (CGame::currArea != 0)
 		return false;
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
 	return NewState.RightShock != 0;
 }
-bool CPad::GetHorn()
+bool
+CPad::GetHorn()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
-	case 0:
-		return NewState.LeftShock != 0;
-	case 1:
-		return NewState.LeftShoulder1 != 0;
-	case 3:
-		return NewState.RightShoulder1 != 0;
-	case 4:
-		return NewState.LeftShock != 0;
-	default:
-		unk_16c7b0();
-		break;
+	switch (Mode) {
+	case 0: return NewState.LeftShock != 0;
+	case 1: return NewState.LeftShoulder1 != 0;
+	case 3: return NewState.RightShoulder1 != 0;
+	case 4: return NewState.LeftShock != 0;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::HornJustDown()
+bool
+CPad::HornJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
-	case 0:
-		return NewState.LeftShock && !OldState.LeftShock;
-	case 1:
-		return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
-	case 3:
-		return NewState.RightShoulder1 && !OldState.RightShoulder1;
-	case 4:
-		return NewState.LeftShock && !OldState.LeftShock;
-	default:
-		unk_16c7b0();
-		break;
+	switch (Mode) {
+	case 0: return NewState.LeftShock && !OldState.LeftShock;
+	case 1: return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
+	case 3: return NewState.RightShoulder1 && !OldState.RightShoulder1;
+	case 4: return NewState.LeftShock && !OldState.LeftShock;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::GetCarGunFired()
+bool
+CPad::GetCarGunFired()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.Circle != 0;
-	case 4:
-		return NewState.RightShoulder1 != 0;
+	case 3: return NewState.Circle != 0;
+	case 4: return NewState.RightShoulder1 != 0;
 	}
-	PC_ONLY(return false;)	// not for mode 2
+	PC_ONLY(return false;) // not for mode 2
 }
-bool CPad::CarGunJustDown()
+bool
+CPad::CarGunJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.Circle && !OldState.Circle;
-	case 4:
-		return NewState.RightShoulder1 && !OldState.RightShoulder1;
+	case 3: return NewState.Circle && !OldState.Circle;
+	case 4: return NewState.RightShoulder1 && !OldState.RightShoulder1;
 	}
-	PC_ONLY(return false;)	// not for mode 2
+	PC_ONLY(return false;) // not for mode 2
 }
-bool CPad::CarGunJustUp()
+bool
+CPad::CarGunJustUp()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return !NewState.Circle && OldState.Circle;
-	case 4:
-		return !NewState.RightShoulder1 && OldState.RightShoulder1;
+	case 3: return !NewState.Circle && OldState.Circle;
+	case 4: return !NewState.RightShoulder1 && OldState.RightShoulder1;
 	}
-	PC_ONLY(return false;)	// not for mode 2
+	PC_ONLY(return false;) // not for mode 2
 }
-int16 CPad::GetHandBrake()
+int16
+CPad::GetHandBrake()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
-	case 1:
-		return NewState.RightShoulder1;
-	case 3:
-		return NewState.Triangle;
-	case 4:
-		return NewState.LeftShoulder1;
-	default:
-		unk_16c7b0();
-		break;
+	case 1: return NewState.RightShoulder1;
+	case 3: return NewState.Triangle;
+	case 4: return NewState.LeftShoulder1;
+	default: unk_16c7b0(); break;
 	}
 	return 0;
 }
-int16 CPad::GetBrake()
+int16
+CPad::GetBrake()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
-	case 0:
-		return NewState.Square;
+	switch (Mode) {
+	case 0: return NewState.Square;
 	case 1:
-	case 3:
-		return NewState.Square;
-	case 4:
-		{
-			int32 axis = 2 * NewState.RightStickY;
-			return Max(0, axis);
-		}
-	default:
-		unk_16c7b0();
-		break;
+	case 3: return NewState.Square;
+	case 4: {
+		int32 axis = 2 * NewState.RightStickY;
+		return Max(0, axis);
+	}
+	default: unk_16c7b0(); break;
 	}
 	return 0;
 }
-bool CPad::JumpJustDown()
+bool
+CPad::JumpJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
 	case 3:
-	case 4:
-		return NewState.Square && !OldState.Square;
+	case 4: return NewState.Square && !OldState.Square;
 	}
 	return false;
 }
-bool CPad::GetExitVehicle()
+bool
+CPad::GetExitVehicle()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	if(unk_84 != 0)
+	if (unk_84 != 0)
 		return false;
-	if(JustOutOfFrontend != 0)
+	if (JustOutOfFrontend != 0)
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 4:
-		return NewState.Triangle != 0;
-	case 3:
-		return NewState.LeftShoulder1 != 0;
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return NewState.Triangle != 0;
+	case 3: return NewState.LeftShoulder1 != 0;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::ExitVehicleJustDown()
+bool
+CPad::ExitVehicleJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	if(JustOutOfFrontend != 0)
+	if (JustOutOfFrontend != 0)
 		return false;
-	if(unk_84 != 0)
+	if (unk_84 != 0)
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 4:
-		return NewState.Triangle && !OldState.Triangle;
-	case 3:
-		return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return NewState.Triangle && !OldState.Triangle;
+	case 3: return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-int32 CPad::GetWeapon()
+int32
+CPad::GetWeapon()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
-	case 1:
-		return NewState.Circle;
-	case 3:
-		return NewState.Cross;
-	case 4:
-		return NewState.RightShoulder1;
+	case 1: return NewState.Circle;
+	case 3: return NewState.Cross;
+	case 4: return NewState.RightShoulder1;
 	}
 	return 0;
 }
-bool CPad::WeaponJustDown()
+bool
+CPad::WeaponJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
-	case 1:
-		return NewState.Circle && !OldState.Circle;
-	case 3:
-		return NewState.Cross && !OldState.Cross;
-	case 4:
-		return NewState.RightShoulder1 && !OldState.RightShoulder1;
+	case 1: return NewState.Circle && !OldState.Circle;
+	case 3: return NewState.Cross && !OldState.Cross;
+	case 4: return NewState.RightShoulder1 && !OldState.RightShoulder1;
 	}
 	return false;
 }
-int16 CPad::GetAccelerate()
+int16
+CPad::GetAccelerate()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return 0;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		{
-			int16 accel = NewState.Cross;
-			if(accel != 0 && accel < 150)
-				accel = 150;
-			return accel;
-		}
-	case 4:
-		{
-			int32 axis = 2 * -NewState.RightStickY;
-			return Max(0, axis);
-		}
-	default:
-		unk_16c7b0();
-		break;
+	case 3: {
+		int16 accel = NewState.Cross;
+		if (accel != 0 && accel < 150)
+			accel = 150;
+		return accel;
+	}
+	case 4: {
+		int32 axis = 2 * -NewState.RightStickY;
+		return Max(0, axis);
+	}
+	default: unk_16c7b0(); break;
 	}
 	return 0;
 }
-bool CPad::CycleCameraModeUpJustDown()
+bool
+CPad::CycleCameraModeUpJustDown()
 {
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3:
-	case 4:
-		return NewState.Select && !OldState.Select;
-	case 1:
-		return DPadUpJustDown();
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return NewState.Select && !OldState.Select;
+	case 1: return DPadUpJustDown();
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::CycleCameraModeDownJustDown()
+bool
+CPad::CycleCameraModeDownJustDown()
 {
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 3:
-	case 4:
-		return false;
-	case 1:
-		return DPadDownJustDown();
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return false;
+	case 1: return DPadDownJustDown();
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::CycleCameraModeJustDown()
+bool
+CPad::CycleCameraModeJustDown()
 {
 	return CycleCameraModeUpJustDown() || CycleCameraModeDownJustDown();
 }
-bool CPad::ChangeStationUpJustDown()
+bool
+CPad::ChangeStationUpJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
-	case 0:
-		return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
-	case 1:
-		return NewState.Select && !OldState.Select;
-	case 3:
-		return NewState.LeftShock && !OldState.LeftShock;
-	case 4:
-		return NewState.Circle && !OldState.Circle;
-	default:
-		unk_16c7b0();
-		break;
+	switch (Mode) {
+	case 0: return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
+	case 1: return NewState.Select && !OldState.Select;
+	case 3: return NewState.LeftShock && !OldState.LeftShock;
+	case 4: return NewState.Circle && !OldState.Circle;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::ChangeStationDownJustDown()
+bool
+CPad::ChangeStationDownJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
 	case 3:
-	case 4:
-		return false;
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return false;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::CycleWeaponLeftJustDown()
+bool
+CPad::CycleWeaponLeftJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
 	case 3:
-	case 4:
-		return NewState.LeftShoulder2 && !OldState.LeftShoulder2;
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return NewState.LeftShoulder2 && !OldState.LeftShoulder2;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::CycleWeaponRightJustDown()
+bool
+CPad::CycleWeaponRightJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
 	case 3:
-	case 4:
-		return NewState.RightShoulder2 && !OldState.RightShoulder2;
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return NewState.RightShoulder2 && !OldState.RightShoulder2;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::GetTarget()
+bool
+CPad::GetTarget()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.RightShoulder1 != 0;
-	case 4:
-		return NewState.LeftShoulder1 != 0;
+	case 3: return NewState.RightShoulder1 != 0;
+	case 4: return NewState.LeftShoulder1 != 0;
 	}
 	return false;
 }
-bool CPad::TargetJustDown()
+bool
+CPad::TargetJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.RightShoulder1 && !OldState.RightShoulder1;
-	case 4:
-		return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
+	case 3: return NewState.RightShoulder1 && !OldState.RightShoulder1;
+	case 4: return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
 	}
 	return false;
 }
-bool CPad::DuckJustDown()
+bool
+CPad::DuckJustDown()
 {
 	return false;
 }
-bool CPad::GetSprint()
+bool
+CPad::GetSprint()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
 	case 4:
-		if(NewState.Cross && Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) > 64)
+		if (NewState.Cross && Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) > 64)
 			return true;
 		break;
 	case 3:
-		if(NewState.Circle && Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) > 64)
+		if (NewState.Circle && Abs(GetPedWalkLeftRight()) + Abs(GetPedWalkUpDown()) > 64)
 			return true;
 		break;
 	}
 	return false;
 }
-bool CPad::ForceCameraBehindPlayer()
+bool
+CPad::ForceCameraBehindPlayer()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	if(GetLookBehindForPed() && (FindPlayerPed()->m_nPedState == PED_ATTACK || FindPlayerPed()->m_nPedState == PED_FIGHT))
+	if (GetLookBehindForPed() &&
+		(FindPlayerPed()->m_nPedState == PED_ATTACK || FindPlayerPed()->m_nPedState == PED_FIGHT))
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
-	case 1:
-		return NewState.LeftShoulder1 != 0;
-	case 3:
-		return NewState.Triangle != 0;
-	case 4:
-		return NewState.Circle != 0;
+	case 1: return NewState.LeftShoulder1 != 0;
+	case 3: return NewState.Triangle != 0;
+	case 4: return NewState.Circle != 0;
 	}
 	return false;
 }
-bool CPad::unk_172220()
+bool
+CPad::unk_172220()
 {
 	return false;
 }
-bool CPad::SniperZoomIn()
+bool
+CPad::SniperZoomIn()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 4:
-		return NewState.Square != 0;
-	case 3:
-		return NewState.Triangle != 0;
+	case 4: return NewState.Square != 0;
+	case 3: return NewState.Triangle != 0;
 	}
 	return false;
 }
-bool CPad::SniperZoomOut()
+bool
+CPad::SniperZoomOut()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 4:
-		return NewState.Cross != 0;
-	case 3:
-		return NewState.Square != 0;
+	case 4: return NewState.Cross != 0;
+	case 3: return NewState.Square != 0;
 	}
 	return false;
 }
-bool CPad::ShiftTargetLeftJustDown()
+bool
+CPad::ShiftTargetLeftJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
 	return NewState.LeftShoulder2 && !OldState.LeftShoulder2;
 }
-bool CPad::ShiftTargetRightJustDown()
+bool
+CPad::ShiftTargetRightJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
 	return NewState.RightShoulder2 && !OldState.RightShoulder2;
 }
-bool CPad::ForceCameraBehindPlayerJustDown()
+bool
+CPad::ForceCameraBehindPlayerJustDown()
 {
-	if(ArePlayerControlsDisabled())
+	if (ArePlayerControlsDisabled())
 		return false;
-	switch(Mode){
+	switch (Mode) {
 	case 0:
-	case 1:
-		return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
-	case 3:
-		return NewState.Triangle && !OldState.Triangle;
-	case 4:
-		return NewState.Circle && !OldState.Circle;
+	case 1: return NewState.LeftShoulder1 && !OldState.LeftShoulder1;
+	case 3: return NewState.Triangle && !OldState.Triangle;
+	case 4: return NewState.Circle && !OldState.Circle;
 	}
-	PC_ONLY(return false;)	// not for mode 2
+	PC_ONLY(return false;) // not for mode 2
 }
-int16 CPad::SniperModeLookLeftRight()
+int16
+CPad::SniperModeLookLeftRight()
 {
 	int16 axis = GetLeftStickX();
 	int16 dpad = (GetDPadRight() - GetDPadLeft()) / 2;
-	if(Abs(axis) > Abs(dpad))
+	if (Abs(axis) > Abs(dpad))
 		return axis;
 	else
 		return dpad;
 }
-int16 CPad::SniperModeLookUpDown()
+int16
+CPad::SniperModeLookUpDown()
 {
 	int16 axis, dpad;
-	if(bInvertLook4Pad){
+	if (bInvertLook4Pad) {
 		axis = -GetLeftStickY();
 		dpad = (GetDPadUp() - GetDPadDown()) / 2;
-	}else{
+	} else {
 		axis = GetLeftStickY();
 		dpad = (GetDPadDown() - GetDPadUp()) / 2;
 	}
-	if(Abs(axis) > Abs(dpad))
+	if (Abs(axis) > Abs(dpad))
 		return axis;
 	else
 		return dpad;
 }
-int16 CPad::LookAroundLeftRight()
+int16
+CPad::LookAroundLeftRight()
 {
 	return GetPad(0)->NewState.RightStickX;
 }
-int16 CPad::LookAroundUpDown()
+int16
+CPad::LookAroundUpDown()
 {
-	if(bInvertLook4Pad)
-		{ int16 y = GetPad(0)->NewState.RightStickY; return -y; }
+	if (bInvertLook4Pad) {
+		int16 y = GetPad(0)->NewState.RightStickY;
+		return -y;
+	}
 	return GetPad(0)->NewState.RightStickY;
 }
-bool CPad::GuiSelect()
+bool
+CPad::GuiSelect()
 {
-	if(GetAnaloguePadLeft() || DPadLeftJustDown())
+	if (GetAnaloguePadLeft() || DPadLeftJustDown())
 		return true;
 	return false;
 }
-bool CPad::GuiBack()
+bool
+CPad::GuiBack()
 {
-	if(GetAnaloguePadRight() || DPadRightJustDown())
+	if (GetAnaloguePadRight() || DPadRightJustDown())
 		return true;
 	return false;
 }
-bool CPad::GuiUp()
+bool
+CPad::GuiUp()
 {
-	if(GetAnaloguePadUp() || DPadUpJustDown())
+	if (GetAnaloguePadUp() || DPadUpJustDown())
 		return true;
 	return false;
 }
-bool CPad::GetSkipCutscene()
+bool
+CPad::GetSkipCutscene()
 {
-	if(GetAnaloguePadDown() || DPadDownJustDown())
+	if (GetAnaloguePadDown() || DPadDownJustDown())
 		return true;
 	return false;
 }
-bool CPad::GetCross()
+bool
+CPad::GetCross()
 {
 	return NewState.Cross != 0;
 }
-bool CPad::GetTriangle()
+bool
+CPad::GetTriangle()
 {
 	return NewState.Triangle != 0;
 }
-bool CPad::GetTriangleJustUp()
+bool
+CPad::GetTriangleJustUp()
 {
 	return !NewState.Triangle && OldState.Triangle;
 }
-bool CPad::GetCrossJustDown()
+bool
+CPad::GetCrossJustDown()
 {
 	return NewState.Cross && !OldState.Cross;
 }
-bool CPad::GetOddJobTrigger()
+bool
+CPad::GetOddJobTrigger()
 {
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
-	case 3:
-		return NewState.RightShock != 0;
-	case 4:
-		return NewState.Square != 0;
-	default:
-		unk_16c7b0();
-		break;
+	case 3: return NewState.RightShock != 0;
+	case 4: return NewState.Square != 0;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-bool CPad::EnterFreeAim()
+bool
+CPad::EnterFreeAim()
 {
-	switch(Mode){
+	switch (Mode) {
 	case 0:
 	case 1:
 	case 3:
-	case 4:
-		return NewState.LeftShock != 0;
-	default:
-		unk_16c7b0();
-		break;
+	case 4: return NewState.LeftShock != 0;
+	default: unk_16c7b0(); break;
 	}
 	return false;
 }
-void CPad::ResetAverageWeapon()
+void
+CPad::ResetAverageWeapon()
 {
 	AverageWeapon = GetWeapon();
 	AverageEntries = 1;
 }
-void CPad::ResetCheats()
+void
+CPad::ResetCheats()
 {
 	CWeather::ReleaseWeather();
 	gbFastTime = false;
@@ -1883,131 +1966,151 @@ void CPad::ResetCheats()
 	CPed::bFannyMagnetCheat = false;
 	CPed::bPedCheat3 = false;
 }
-bool CPad::GetAnaloguePadUp()
+bool
+CPad::GetAnaloguePadUp()
 {
 	static int16 oldfStickY = 0;
 	int16 leftStickY = GetPad(0)->GetLeftStickY();
-	if(leftStickY < -15 && oldfStickY >= -5){
+	if (leftStickY < -15 && oldfStickY >= -5) {
 		oldfStickY = leftStickY;
 		return true;
-	}else{
+	} else {
 		oldfStickY = leftStickY;
 		return false;
 	}
 }
-bool CPad::GetAnaloguePadDown()
+bool
+CPad::GetAnaloguePadDown()
 {
 	static int16 oldfStickY = 0;
 	int16 leftStickY = GetPad(0)->GetLeftStickY();
-	if(leftStickY > 15 && oldfStickY <= 5){
+	if (leftStickY > 15 && oldfStickY <= 5) {
 		oldfStickY = leftStickY;
 		return true;
-	}else{
+	} else {
 		oldfStickY = leftStickY;
 		return false;
 	}
 }
-bool CPad::GetAnaloguePadLeft()
+bool
+CPad::GetAnaloguePadLeft()
 {
 	static int16 oldfStickX = 0;
 	int16 leftStickX = GetPad(0)->GetLeftStickX();
-	if(leftStickX < -15 && oldfStickX >= -5){
+	if (leftStickX < -15 && oldfStickX >= -5) {
 		oldfStickX = leftStickX;
 		return true;
-	}else{
+	} else {
 		oldfStickX = leftStickX;
 		return false;
 	}
 }
-bool CPad::GetAnaloguePadRight()
+bool
+CPad::GetAnaloguePadRight()
 {
 	static int16 oldfStickX = 0;
 	int16 leftStickX = GetPad(0)->GetLeftStickX();
-	if(leftStickX > 25 && oldfStickX <= 20){
+	if (leftStickX > 25 && oldfStickX <= 20) {
 		oldfStickX = leftStickX;
 		return true;
-	}else{
+	} else {
 		oldfStickX = leftStickX;
 		return false;
 	}
 }
-int32 CPad::GetDPadUp()
+int32
+CPad::GetDPadUp()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickUp;
 	return NewState.DPadUp;
 }
-int32 CPad::GetDPadDown()
+int32
+CPad::GetDPadDown()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickDown;
 	return NewState.DPadDown;
 }
-int32 CPad::GetDPadLeft()
+int32
+CPad::GetDPadLeft()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickLeft;
 	return NewState.DPadLeft;
 }
-int32 CPad::GetDPadRight()
+int32
+CPad::GetDPadRight()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickRight;
 	return NewState.DPadRight;
 }
-bool CPad::DPadUpJustDown()
+bool
+CPad::DPadUpJustDown()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickUp && !OldState.LeftStickUp;
 	return NewState.DPadUp && !OldState.DPadUp;
 }
-bool CPad::DPadDownJustDown()
+bool
+CPad::DPadDownJustDown()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickDown && !OldState.LeftStickDown;
 	return NewState.DPadDown && !OldState.DPadDown;
 }
-bool CPad::DPadLeftJustDown()
+bool
+CPad::DPadLeftJustDown()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickLeft && !OldState.LeftStickLeft;
 	return NewState.DPadLeft && !OldState.DPadLeft;
 }
-bool CPad::DPadLeftJustUp()
+bool
+CPad::DPadLeftJustUp()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return !NewState.LeftStickLeft && OldState.LeftStickLeft;
 	return !NewState.DPadLeft && OldState.DPadLeft;
 }
-bool CPad::DPadRightJustDown()
+bool
+CPad::DPadRightJustDown()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return NewState.LeftStickRight && !OldState.LeftStickRight;
 	return NewState.DPadRight && !OldState.DPadRight;
 }
-bool CPad::DPadRightJustUp()
+bool
+CPad::DPadRightJustUp()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return !NewState.LeftStickRight && OldState.LeftStickRight;
 	return !NewState.DPadRight && OldState.DPadRight;
 }
-int16 CPad::GetLeftStickX()
+int16
+CPad::GetLeftStickX()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return (NewState.DPadRight - NewState.DPadLeft) / 2;
 	return NewState.LeftStickX;
 }
-int16 CPad::GetLeftStickY()
+int16
+CPad::GetLeftStickY()
 {
-	if(m_bSwapNippleAndDPad)
+	if (m_bSwapNippleAndDPad)
 		return (NewState.DPadDown - NewState.DPadUp) / 2;
 	return NewState.LeftStickY;
 }
 
-bool CPad::GetSwapNippleAndDPad() { return m_bSwapNippleAndDPad; }	// 0x3300D0
+bool
+CPad::GetSwapNippleAndDPad()
+{
+	return m_bSwapNippleAndDPad;
+} // 0x3300D0
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
 bool CPad::bOldDisplayNoControllerMessage;
-bool gTopsyTurvyCheat;	// 0x3CEF08
-bool CPad::bObsoleteControllerMessage;	// 0x3D9CD4
-bool CPad::bDisplayNoControllerMessage;	// 0x3D9CDC
+bool gTopsyTurvyCheat; // 0x3CEF08
+bool CPad::bObsoleteControllerMessage; // 0x3D9CD4
+bool CPad::bDisplayNoControllerMessage; // 0x3D9CDC

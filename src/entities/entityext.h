@@ -22,7 +22,8 @@ bool IsElementGroupSkinned(RslElementGroup *group);
 bool RslElementDestroy(RslElement *element);
 bool RslNodeDestroy(RslNode *node);
 bool RslElementGroupDestroy(RslElementGroup *group);
-RslElementGroup *RslElementGroupForAllElements(RslElementGroup *group, RslElement *(*callback)(RslElement *, void *), void *data);
+RslElementGroup *RslElementGroupForAllElements(
+	RslElementGroup *group, RslElement *(*callback)(RslElement *, void *), void *data);
 RslNode *RslNodeUpdateObjects(RslNode *node);
 void RslElementGroupRender(RslElementGroup *group);
 CAnimBlendAssociation *RslAnimBlendElementGroupGetFirstAssociation(RslElementGroup *group);
@@ -34,7 +35,7 @@ bool IsObjectPointerValid(CObject *object);
 bool IsDummyPointerValid(CDummy *dummy);
 bool IsTextureLoaded(int id, CBaseModelInfo *mi);
 // names ours: load object matrix and view matrix for the VU0 frustum test, then test a sphere (radius in w)
-extern CVector gCurrentViewOffs;	// defined in Shadows.cpp
+extern CVector gCurrentViewOffs; // defined in Shadows.cpp
 void SetClipMatrix(const CMatrix *matrix, const CVector *viewOffset);
 int32 IsSphereInFrustum(const CVuVector *sphere, int32 mode);
 
