@@ -1530,7 +1530,6 @@ CPickups::CanPickUpInCar(uint32 model)
 	return false;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 uint16 AmmoForWeapon[37] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 8, 8, 8, 8, 68, 24, 32, 28, 20, 200, 120, 120, 120,
 	120, 120, 40, 28, 8, 300, 200, 1000, 1, 400, 36 }; // 0x391EB0
 uint16 AmmoForWeapon_OnStreet[37] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 34, 12, 16, 14, 10, 100, 60,

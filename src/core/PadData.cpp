@@ -22,8 +22,6 @@ enum {
 	PHASE_DONE = 99
 };
 
-static int32 gPadLibraryReady = 0; // 0x3D7710
-
 void
 PadInit(int32 mode)
 {
@@ -34,6 +32,7 @@ PadInit(int32 mode)
 	LoadIOPModule("cdvdstm", 0, "", 0);
 	LoadIOPModule("padman", 0, "", 0);
 }
+static int32 gPadLibraryReady = 0; // 0x3D7710
 
 void
 PadOpen(sPadData *pad, int32 port, int32 slot, int32 deadZone)

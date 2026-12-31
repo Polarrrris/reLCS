@@ -49,6 +49,7 @@ enum { // flags of ms_vehicleDescs, names as in Vice City (0x1: a dummy without 
 	VEHICLE_FLAG_REARDOOR = 0x2000,
 	VEHICLE_FLAG_FRONTDOOR = 0x4000
 };
+CVehicleModelInfo::Info *CVehicleModelInfo::mspInfo = nil;
 // Parts of the vehicle models: name, id of the node (or number of the position or extra part), flags
 static RslObjectNameIdAssocation carIds[] = { // 397fc8
 	{ "wheel_rf_dummy", 1, VEHICLE_FLAG_ADD_WHEEL | VEHICLE_FLAG_RIGHT },
@@ -144,9 +145,6 @@ RslObjectNameIdAssocation *CVehicleModelInfo::ms_vehicleDescs[] = { carIds, boat
 	bikeIds, ferryIds }; // 398440, by vehicle type
 
 RslNode *FindNodeFromIdCB(RslNode *node, void *data);
-CVehicleModelInfo::Info *CVehicleModelInfo::mspInfo = nil;
-bool gbBlackCars = false; // 0x3D7430, name after Vice City
-bool gbPinkCars = false; // 0x3D7434
 
 RslObject *
 CVehicleModelInfo::CreateInstance(RslMatrix *matrix)
@@ -481,6 +479,8 @@ CVehicleModelInfo::SetElementRenderCallbacks()
 	else
 		RslElementGroupForAllElements(m_group, SetElementRendererCB, m_group);
 }
+bool gbBlackCars = false; // 0x3D7430, name after Vice City
+bool gbPinkCars = false; // 0x3D7434
 
 RslObject *
 CVehicleModelInfo::SetElementFlagCB(RslObject *object, void *data)

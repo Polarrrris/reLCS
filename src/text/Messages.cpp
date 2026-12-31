@@ -879,7 +879,6 @@ CMessages::DisplayAfterFade()
 	}
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 tBigMessage CMessages::BIGMessages[8]; // 0x65E858
 tMessage CMessages::BriefMessages[8]; // 0x65EE58
 tPreviousBrief CMessages::PreviousBriefs[20]; // 0x6707F8

@@ -196,7 +196,6 @@ CRestart::CancelOverrideRestart()
 	bOverrideRestart = false;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 CVector CRestart::HospitalRestartPoints[8]; // 0x60E580
 CVector CRestart::PoliceRestartPoints[8]; // 0x60E600
 CVector CRestart::OverridePosition; // 0x60E680

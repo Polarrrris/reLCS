@@ -56,7 +56,6 @@ cStringT<char>::operator+=(const char *s)
 
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 namespace base {
 template<> char cStringT<char>::msEmptyString[1] = "";
 }

@@ -2197,7 +2197,6 @@ CWorld::CameraToIgnoreThisObject(CEntity *ent)
 	return ((CObject *)ent)->m_bCameraToAvoidThisObject != 1;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 uint8 CWorld::PlayerInFocus; // 0x3D9BC8
 uint8 CWorld::bForceProcessControl; // 0x3D9C8D
 CEntity *CWorld::pIgnoreEntity; // 0x3D9CA4

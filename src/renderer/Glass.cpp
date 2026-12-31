@@ -19,6 +19,8 @@
 #include "timer.h"
 #include "world.h"
 
+extern RslRaster *gpCarSplashRaster[4]; // Particle.cpp
+
 extern float CentersWithTriangle[NUM_GLASSTRIANGLES * 2];
 extern float CoorsWithTriangle[NUM_GLASSTRIANGLES * 6]; // 3891c0
 
@@ -916,18 +918,17 @@ CGlass::BreakGlassPhysically(CVector pos, float radius)
 	}
 }
 
-uint32 CGlass::NumGlassEntities = 0;
+uint32 CGlass::NumGlassEntities;
 CEntity *CGlass::apEntitiesToBeRendered[NUM_GLASSENTITIES];
 CFallingGlassPane CGlass::aGlassPanes[NUM_GLASSPANES];
 
-int32 TempBufferIndicesStoredHiLight = 0;
-int32 TempBufferVerticesStoredHiLight = 0;
-int32 TempBufferIndicesStoredShattered = 0;
-int32 TempBufferVerticesStoredShattered = 0;
-int32 TempBufferIndicesStoredReflection = 0;
-int32 TempBufferVerticesStoredReflection = 0;
+int32 TempBufferIndicesStoredHiLight;
+int32 TempBufferVerticesStoredHiLight;
+int32 TempBufferIndicesStoredShattered;
+int32 TempBufferVerticesStoredShattered;
+int32 TempBufferIndicesStoredReflection;
+int32 TempBufferVerticesStoredReflection;
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 float CoorsWithTriangle[5 * 6] = {
 	0.0f,
 	0.0f,

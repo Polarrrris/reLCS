@@ -21,11 +21,10 @@
 
 CPathFind *gpThePaths = nil;
 
-static CPathNode *apNodesToBeCleared[9650];
-
 // The nodes that lie around the player; made anew every 32 (cars) or 64 (peds) frames. Names ours
 static uint16 aCarNodesInRange[250];
 static uint16 aPedNodesInRange[240];
+static CPathNode *apNodesToBeCleared[9650];
 static uint32 numCarNodesInRange = 0;
 static uint32 carNodeCounter = 0;
 static uint32 lastFrameOfCarNodes = -1;

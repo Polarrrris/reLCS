@@ -136,3 +136,5 @@ RslEngineTerm()
 {
 	return 0;
 }
+
+uint32 gFogColour; // 0x3D96C8

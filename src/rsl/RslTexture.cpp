@@ -96,5 +96,4 @@ RslTextureRead(const char *name, const char *mask)
 	return nil;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 RslLinkList gTexLists; // 0x3D9A00

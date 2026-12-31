@@ -46,3 +46,4 @@ enum {
 	CHUNK_ANIM = 0x616E696D,
 	CHUNK_COLLISION = 0x636F6C32
 }; // 'mdl', 'tex', 'anim', 'col2'	// names ours
+extern const char gLevelName[]; // 3cefb0, "PS2", name ours: used by CStreaming

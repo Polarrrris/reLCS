@@ -118,7 +118,6 @@ CUserDisplay::Process()
 	CurrentVehicle.Process();
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 CPlaceName CUserDisplay::PlaceName; // 0x42AA38
 COnscreenTimer CUserDisplay::OnscnTimer; // 0x42AA48
 CPager CUserDisplay::Pager; // 0x664F28

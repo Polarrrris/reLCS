@@ -172,7 +172,6 @@ CPed::Say(uint16 audio)
 	}
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 PedAudioData CommentWaitTime[56] = { { 500, 800, 500, 2, 3000, 0 }, { 500, 800, 500, 2, 1000, 0 },
 	{ 500, 800, 500, 2, 1000, 0 }, { 500, 800, 500, 2, 1000, 0 }, { 100, 2, 100, 2, 1000, 0 },
 	{ 1500, 500, 1500, 1000, 3000, 0 }, { 2000, 50, 2050, 1000, 3000, 0 }, { 5000, 2000, 7000, 3000, 2500, 0 },

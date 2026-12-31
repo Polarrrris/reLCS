@@ -821,12 +821,6 @@ CStats::RegisterBestHeliRacePosition(int32 position)
 	BestHeliRacePosition = Min(BestHeliRacePosition, position);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-char gStatString[256]; // 0x427890
-
-static int32 gLastPoliceDay = -1; // 3d5e28, name ours
-static int32 gPoliceSpending = 0; // 3d5e2c, name ours
-
 // returns 0 when the line was built, otherwise the number of lines
 int32
 CMenuManager::ConstructStatLine(int32 line)
@@ -869,6 +863,8 @@ CMenuManager::ConstructStatLine(int32 line)
 	STAT_LINE("ST_HEAD", STAT_INT, int32, CStats::HeadsPopped, 0);
 
 	// daily police spending: a new random value every day
+	static int32 gLastPoliceDay = -1; // names ours
+	static int32 gPoliceSpending = 0;
 	if (gLastPoliceDay != CStats::DaysPassed) {
 		gLastPoliceDay = CStats::DaysPassed;
 		gPoliceSpending = ((CTimer::m_snTimeInMilliseconds & 0xFF) + 80) * 255.44f;

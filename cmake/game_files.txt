@@ -1,4 +1,5 @@
 # the decompiled files of the game (made by the export); everything else in src/ was written for this port
+animation/AnimAssocDefinitions.cpp
 animation/AnimBlendAssocGroup.cpp
 animation/AnimBlendAssociation.cpp
 animation/AnimBlendElementGroupData.cpp
@@ -109,6 +110,7 @@ core/Accident.cpp
 core/Camera.cpp
 core/CdFile.cpp
 core/CdStream.cpp
+core/CheatKeys.cpp
 core/Clock.cpp
 core/Debug.cpp
 core/Directory.cpp
@@ -120,9 +122,12 @@ core/Frontend.cpp
 core/Game.cpp
 core/General.cpp
 core/HeapDump.cpp
+core/HeapDumpText.cpp
+core/IniFile.cpp
 core/JoyPad.cpp
 core/KeyGen.cpp
 core/Main.cpp
+core/MenuScreens.cpp
 core/Pad.cpp
 core/PadSwap.cpp
 core/Placeable.cpp
@@ -133,10 +138,12 @@ core/Radar.cpp
 core/References.cpp
 core/Rgba.cpp
 core/Ropes.cpp
+core/Scene.cpp
 core/Stats.cpp
 core/Streaming.cpp
 core/Stubs.cpp
 core/Surface.cpp
+core/TimeStep.cpp
 core/Timer.cpp
 core/UserDisplay.cpp
 core/Wanted.cpp
@@ -158,6 +165,7 @@ core/frontend.h
 core/game.h
 core/general.h
 core/hsv.h
+core/inifile.h
 core/main.h
 core/pad.h
 core/platform.h
@@ -172,6 +180,7 @@ core/stats.h
 core/streaming.h
 core/surface.h
 core/timer.h
+core/timestep.h
 core/types.h
 core/varargs.h
 core/wanted.h

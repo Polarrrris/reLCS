@@ -50,12 +50,16 @@ RslNode *RslCameraGetNode(const RslCamera *camera);
 RslMatrix *RslNodeGetLTM(RslNode *node);
 
 #include "volatileram.h"
-static RslTexture *gpWaterTex = nil, *gpWaterEnvTex = nil, *gpWaterWakeTex = nil;
 
 WaterBlock *CWaterLevel::msWavyWaterModel = nil;
 CNoise *gpWaterNoise = nil; // name ours
 CWaterLevel *CWaterLevel::mspInst = nil;
-RslPixelData *gpWaterPixelData = nil, *gpWaterEnvPixelData = nil, *gpWaterWakePixelData = nil;
+RslPixelData *gpWaterPixelData = nil;
+static RslTexture *gpWaterTex = nil;
+RslPixelData *gpWaterEnvPixelData = nil;
+static RslTexture *gpWaterEnvTex = nil;
+RslPixelData *gpWaterWakePixelData = nil;
+static RslTexture *gpWaterWakeTex = nil;
 uint8 CWaterLevel::m_nRenderWaterLayers = 0;
 int32 CWaterLevel::mRecentlyRenderedWavySector = 0;
 bool CWaterLevel::mbIncrementedRecentlyRenderedWavySector = false;
@@ -68,17 +72,7 @@ WaterBlock *CWaterLevel::msWaterModel[4];
 int32 gnWaterVolatile1 = 0, gnWaterVolatile3 = 0, gnWaterVolatile4 = 0;
 extern int32 gnWaterVolatile2; // 3d5580, 3d5584, 3d558c, 3d5590; not known what they are
 
-float fEnvScale = 0.5f;  // names from Vice City, matched by use
 float fWave2Ampl = 0.1f;
-float fNormMult = 2.0f;
-float fNormMultB = 1.0f;
-float fNormalDirectionScalar1 = 2.0f;
-float fNormalDirectionScalar2 = 1.0f;
-float fNoiseNormalScale = 0.2f; // this and the following: names ours
-float fNoiseUVScale = 0.0125f;
-float fNoisePersistence = 0.8f;
-float fWaterLightA = 96.0f, fWaterLightB = 10.0f, fWaterLightC = 90.0f;
-int32 gbWakeStrips = 1;  // name ours
 extern int32 unk_3D7C44;
 
 float aAlphaFade[5] = { 0.0f, 0.8f, 0.2f, 0.8f, 0.0f };
@@ -506,6 +500,16 @@ CWaterLevel::RenderSeaBirds()
 		}
 	}
 }
+float fEnvScale = 0.5f;  // names from Vice City, matched by use
+float fNormMult = 2.0f;
+float fNormMultB = 1.0f;
+float fNormalDirectionScalar1 = 2.0f;
+float fNormalDirectionScalar2 = 1.0f;
+float fNoiseNormalScale = 0.2f; // this and the following: names ours
+float fNoiseUVScale = 0.0125f;
+float fNoisePersistence = 0.8f;
+float fWaterLightA = 96.0f, fWaterLightB = 10.0f, fWaterLightC = 90.0f;
+int32 gbWakeStrips = 1;  // name ours
 
 //! MAYBE: these three helpers are ours, whether the original had them is not known; colours are 0xAABBGGRR
 inline void
@@ -1201,6 +1205,4 @@ CWaterLevel::DoCodeForAmbienceVolume()
 	}
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-int32 gnWaterVolatile2; // 0x3D5584
-int32 unk_3D7C44; // 0x3D7C44
+int32 gnWaterVolatile2 = 0; // 0x3D5584

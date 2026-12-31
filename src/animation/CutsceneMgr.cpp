@@ -104,8 +104,6 @@ CCutsceneMgr::IsCutsceneSkipButtonBeingPressed()
 	return CPad::GetPad(0)->GetCrossJustDown_();
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool gbCutsceneOverlayBusy; // 0x3D7BE8
 int32 NumberOfSavedWeapons; // 0x3D98E0
 eWeaponType SavedWeaponIDs[10]; // 0x42D050
 int32 SavedWeaponAmmo[10]; // 0x42D078

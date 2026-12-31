@@ -705,7 +705,3 @@ CRunningScript::ProcessCommands1500To1599(int32 command)
 	return -1;
 }
 //@@end 1500
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-int32 unk_3CF0EC; // 0x3CF0EC
-CVector vecFromMultiplayer; // 0x3DBBF0

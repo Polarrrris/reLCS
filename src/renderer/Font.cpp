@@ -1115,7 +1115,6 @@ CFont::GetCharacterSize(uint16 c)
 	return ((float)gFontWidths[Details.style].fixed + (float)gFontSpacing[Details.style]) * Details.scaleX;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 gFontSpacing[3] = { 4, -2, 2 }; // 0x38D138
 CFontWidths gFontWidths[3] = {
 	{ { 15, 6, 8, 24, 22, 28, 28, 2, 8, 8, 12, 24, 8, 10, 8, 12, 24, 8, 22, 20, 24, 22, 22, 22, 24, 22, 8, 8, 22, 22,

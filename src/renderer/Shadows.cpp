@@ -46,7 +46,6 @@ CVector gCurrentViewOffs(0.0f, 0.0f, 0.0f); // subtracted from all positions whe
 											// static constructor of this file clears it
 uint16 CShadows::ShadowsStoredToBeRendered;
 
-static cVertex3D gShadowVertices3D[1024]; // 0x60E6D0, name ours
 sVertexLong gShadowVertexBuffer[2048];  // 0x6199D0
 static CSphere gShadowSphere;   // 0x6239D0, name ours; while vertices are stored the radius is squared
 sVertexLong *gpFirstStoredVert, *gpNextStoredVert;
@@ -131,6 +130,7 @@ RenderShadow(CVector *base, sVertexLong *vertices, uint32 numVertices, uint32 co
 	float scale, bool unk1, bool secondLayer, float offset)
 {
 	static RslMatrix matrix; // 0x60E690
+	static cVertex3D gShadowVertices3D[1024]; // 0x60E6D0, name ours
 	if (numVertices == 0)
 		return;
 	SETIDENTITY(&matrix);
@@ -1214,5 +1214,3 @@ CShadows::RenderIndicatorShadow(uintptr id, uint8 type, RslTexture *tex, CVector
 	C3dMarkers::PlaceMarkerSet(id, MARKERTYPE_CYLINDER, position, Max(frontX, -sideY), SphereMarkerColour[0],
 		SphereMarkerColour[1], SphereMarkerColour[2], SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.2f, 0);
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)

@@ -165,7 +165,6 @@ GetTimeInSeconds() // 0x2B5118
 	return (CTimer::GetCyclesPerFrame() / CTimer::GetCyclesPerMillisecond()) / 1000.0f;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 uint32 CTimer::m_snTotalTimePlayedInMilliseconds; // 0x3D72BC
 uint32 suspendDepth; // 0x3D99EC
 uint32 CTimer::m_FrameCounter; // 0x3D9B6C

@@ -443,10 +443,10 @@ COcclusion::IsAABoxOccluded(const CVector &pos, float width, float length, float
 }
 
 // defined here because the functions above reach them by absolute address
-int32 COcclusion::NumOccludersOnMap = 0;
-int32 COcclusion::NumActiveOccluders = 0;
-COccluder *COcclusion::aOccluders = nil;
-float gMinXInOccluder = 0.0f;
-float gMaxXInOccluder = 0.0f;
-float gMinYInOccluder = 0.0f;
-float gMaxYInOccluder = 0.0f;
+int32 COcclusion::NumOccludersOnMap;
+int32 COcclusion::NumActiveOccluders;
+COccluder *COcclusion::aOccluders;
+float gMinXInOccluder;
+float gMaxXInOccluder;
+float gMinYInOccluder;
+float gMaxYInOccluder;

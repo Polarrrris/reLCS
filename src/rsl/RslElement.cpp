@@ -39,7 +39,6 @@ struct sGeometryData { // 0x20 of RslGeometry
 // 0x07 texture, colour and normals; 0x0D texture and colour; 0x17 with weights of bones, 0x27 and 0x47 for environment
 // maps
 extern bool gbInitialisingLanguage;
-bool gbForceEnvOff = false, gGlassCarsCheat = false;
 void gpuAddReference(CBaseModelInfo *mi); // 0x31EAB0, name ours: keeps the model until the frame is drawn
 
 RslElement *
@@ -95,6 +94,9 @@ RslElementDuplicate(RslElement *source)
 	return element;
 }
 
+void *gpGlobalEnvironmentMap = nil; // 0x3D7C40
+int32 unk_3D7C44 = 0;
+bool gbForceEnvOff = false, gGlassCarsCheat = false;
 static uint32 sEnvironmentFrame; // 0x3D9AC8
 static CVector sEnvironmentRight(1.0f, 0.0f, 0.0f); // 0x62CCF0
 static CVector sEnvironmentUp(0.0f, 0.0f, -1.0f); // 0x62CD00

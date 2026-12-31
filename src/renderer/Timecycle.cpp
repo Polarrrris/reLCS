@@ -12,7 +12,7 @@
 static CTimeCycle TimeCycle;
 CTimeCycle *pTimeCycle = &TimeCycle;
 
-static float interp_c0, interp_c1, interp_c2, interp_c3;
+static float interp_c0, interp_c2, interp_c1, interp_c3;
 
 float
 CTimeCycle::Interpolate(uint8 *a, uint8 *b)

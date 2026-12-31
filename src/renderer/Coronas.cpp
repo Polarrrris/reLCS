@@ -12,8 +12,8 @@
 
 RslTexture *gpCoronaTexture[CCoronas::NUM_TYPES] = { 0 };
 
-static const char aCoronaSpriteNames[][32] = { "coronastar", "corona", "coronamoon", "coronareflect",
-	"coronaheadlightline", "coronahex", "coronacircle", "coronaringa", "streek" };
+static char aCoronaSpriteNames[][32] = { "coronastar", "corona", "coronamoon", "coronareflect", "coronaheadlightline",
+	"coronahex", "coronacircle", "coronaringa", "streek" };
 
 struct FlareDef {
 	float position, size;

@@ -44,4 +44,3 @@ struct tRainStreak {
 	uint32 timer;
 }; // 0x1C bytes
 enum { NUM_RAIN_STREAKS = 35 };
-extern RslTexture *gpRainDropTex;

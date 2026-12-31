@@ -55,8 +55,6 @@ float gfFightRange = 2.0f; // 0x3D4B0C
 float gfFightMaxRange = 3.5f; // 0x3D4B10
 FightMove *tFightMoves = NULL; // 0x3D4B14, filled from the level data
 uint16 nPlayerInComboMove = 0; // 0x3D4B18
-float particleRightLen = 0.05f; // 0x3D4B20, static of FightHitPed in the original (names as in reVC)
-float particleUpLen = 0.05f; // 0x3D4B24
 extern const CVector aFightStrikeOffset[]; // 0x410110, by hit level, name ours
 PedOnGroundState CheckForPedsOnGroundToAttack(CPed *attacker, CPhysical **pedOnGround);
 
@@ -1482,6 +1480,8 @@ CPed::Fight()
 			m_nWaitTimer = CTimer::GetTimeInMilliseconds() + 2000;
 	}
 }
+float particleRightLen = 0.05f; // 0x3D4B20, static of FightHitPed in the original (names as in reVC)
+float particleUpLen = 0.05f; // 0x3D4B24
 
 int32
 CPed::ChooseAttackAI(uint8 buttonPressure, bool fightWithWeapon)
@@ -3581,7 +3581,6 @@ CPed::CanStrikeLockonTarget() const
 	return false;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 extern const uint16 aHitSounds[17][10] = {
 	{ 37, 46, 41, 41, 46, 46, 40, 41, 43, 40 },
 	{ 46, 46, 46, 46, 37, 47, 37, 38, 43, 38 },

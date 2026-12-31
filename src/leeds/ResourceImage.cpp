@@ -38,6 +38,8 @@
 
 enum { RESOURCE_IMAGE_SIZE = 0x5DC000, CHUNK_GAME = 0x47544147 /* 'GTAG' */ };
 
+const char gLevelName[] = "PS2"; // 0x3CEFB0, name ours
+
 struct FightMove;
 struct CPedAnimInfo;
 #ifdef LCS_LIBRW

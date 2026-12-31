@@ -80,9 +80,6 @@ CFileMgr::CloseFile(uintptr fd)
 	return RslfClose((void *)fd);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-int32 gModulesFromHost; // 0x3D91FC
-
 void
 unk_146F10()
 {

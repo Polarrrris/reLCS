@@ -52,7 +52,7 @@ void SetAmbientAndDirectionalColours(float mult);
 void ReSetAmbientAndDirectionalColours();
 void WorldReplaceNormalLightsWithScorched(float level);
 void PS2VehicleAlphaFunc(); // 0x2C9700, name from the table; draws the environment map of the vehicles
-extern bool4 gbLighting;
+extern int32 gbLighting;
 extern bool gbForceEnvOff;
 extern void *gpGlobalEnvironmentMap;
 
@@ -68,11 +68,10 @@ int32 ms_nNoOfInVisibleEntities;
 CEntity *ms_aVisibleEntityPtrs[NUMVISIBLEENTITIES];
 CEntity *ms_aVisibleVehiclePtrs[NUMVISIBLEENTITIES];
 CEntity *ms_aInVisibleEntityPtrs[NUMINVISIBLEENTITIES];
-CLinkList<EntityInfo> gSortedVehiclesAndPeds;
 CVector CRenderer::ms_vecCameraPosition;
+CLinkList<EntityInfo> gSortedVehiclesAndPeds;
 CVehicle *CRenderer::m_pFirstPersonVehicle;
 bool CRenderer::m_loadingPriority;
-bool smallMovement; // 0x3D9A24, name as in Vice City (a static in ScanWorld there); only written
 
 // names of the inline functions as in Vice City
 #define IsRoad(ent) \
@@ -119,6 +118,7 @@ CRenderer::ClearLists()
 }
 
 int16 gUnk3D9A20, gUnk3D9A22; // never read
+bool smallMovement; // 0x3D9A24, name as in Vice City (a static in ScanWorld there); only written
 
 void
 CRenderer::ConstructRenderList()
@@ -231,7 +231,10 @@ DrawTexturedRectangle(int32 left, int32 top, int32 u1, int32 v1, int32 right, in
 	DrawVertices2D(4, 0, 4, 0, vertices, 1, 1);
 }
 
+float CRenderer::ms_lodDistScale = 1.0f; // 0x3D7578
+
 #ifndef LCS_LIBRW // else in fakersl/PictureEffects.cpp
+
 static float gReflectionLight1X =
 	0.20000002f; // 3D757C, position and size of the two lights, 1.0 is the width of the texture
 static float gReflectionLight1Y = 0.0f; // 3D7580
@@ -1228,8 +1231,3 @@ CRenderer::RequestObjectsInFrustum()
 				ScanSectorList_RequestModels(CWorld::GetSector(x1, y)->m_lists);
 	}
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool4 gbLighting; // 0x3D0B38
-float CRenderer::ms_lodDistScale = 1.0f; // 0x3D7578
-void *gpGlobalEnvironmentMap; // 0x3D7C40

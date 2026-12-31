@@ -27,14 +27,12 @@ static char SmokeFiles[][7] = { "smoke1", "smoke2", "smoke3", "smoke4", "smoke5"
 static char RubberFiles[][8] = { "rubber1", "rubber2", "rubber3", "rubber4", "rubber5" };
 
 static char RainSplashFiles[][8] = { "splash1", "splash2", "splash3", "splash4", "splash5" };
-
-static char WatersprayFiles[][12] = { "waterspray1", "waterspray2", "waterspray3" };
+static char RainSplashupFiles[][12] = { "splash_up1", "splash_up2" };
 
 static char ExplosionMediumFiles[][12] = { "explo01", "explo02", "explo03", "explo04", "explo05", "explo06" };
 
 static char GunFlashFiles[][12] = { "gunflash1", "gunflash2", "gunflash3", "gunflash4" };
-
-static char RainSplashupFiles[][12] = { "splash_up1", "splash_up2" };
+static char WatersprayFiles[][12] = { "waterspray1", "waterspray2", "waterspray3" };
 
 static char BirdfrontFiles[][10] = { "birdf_01", "birdf_02", "birdf_03", "birdf_04" };
 
@@ -74,6 +72,7 @@ RslRaster *gpBirdfrontRaster[4];
 RslTexture *gpBoatTex[8];
 RslRaster *gpBoatRaster[8];
 
+RslRaster *gpFireHoseRaster;
 // 3d975c-3d984c
 RslTexture *gpFlame1Tex;
 RslRaster *gpFlame1Raster;
@@ -115,8 +114,8 @@ RslTexture *gpNewspaperTex;
 RslRaster *gpNewspaperRaster;
 RslTexture *gpGunSmokeTex;
 RslRaster *gpGunSmokeRaster;
-RslTexture *gpDotTex;
 RslRaster *gpDotRaster; // 3d9814; nothing sets it
+RslTexture *gpDotTex;
 RslTexture *gpHeatHazeTex;
 RslRaster *gpHeatHazeRaster;
 RslTexture *gpBeastieTex;
@@ -128,15 +127,12 @@ RslRaster *gpRainDripRaster[2];
 RslTexture *gpRainDripDarkTex[2];
 RslRaster *gpRainDripDarkRaster[2];
 RslTexture *gpFireHoseTex;
-RslRaster *gpFireHoseRaster;
 
 float CParticle::ms_afRandTable[RAND_TABLE_SIZE];
 float CParticle::m_SinTable[SIN_COS_TABLE_SIZE];
 float CParticle::m_CosTable[SIN_COS_TABLE_SIZE];
 
 static int32 Randomizer = 0; // 3d4ce0
-float PARTICLE_WIND_TEST_SCALE = 0.002f; // 3d4d3c
-int32 gbDontDrawParticles = 0; // 3d4d40, name ours; nothing writes it
 
 // Buffers of the commands for the GS, see Sprite.cpp
 #include "display.h"
@@ -643,6 +639,8 @@ CParticle::AddParticle(tParticleType type, const CVector &vecPos, const CVector 
 
 	return pParticle;
 }
+float PARTICLE_WIND_TEST_SCALE = 0.002f; // 3d4d3c
+int32 gbDontDrawParticles = 0; // 3d4d40, name ours; nothing writes it
 
 void
 CParticle::Update()
@@ -1448,6 +1446,4 @@ CParticle::HandleShootableBirdsStuff(CEntity *entity, const CVector &camPos)
 #endif
 
 // at the end of the file: the functions reach it by absolute address
-CParticle *CParticle::m_pUnusedListHead = nil;
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
+CParticle *CParticle::m_pUnusedListHead;

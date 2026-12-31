@@ -1520,5 +1520,4 @@ CRunningScript::ProcessCommands1300To1399(int32 command)
 }
 //@@end 1300
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 CScrollBar::TonightsEvent; // 0x3CEF80

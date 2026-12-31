@@ -49,28 +49,8 @@ extern uint16 gUString[];
 struct sWeaponFilenames {
 	const char *name, *mask;
 };
-sWeaponFilenames WeaponFilenames[NUM_HUD_SPRITES] = { { "fist", "noMaskNeeded" }, { "brassk", "brasskA" },
-	{ "screw", "screwA" }, { "golf", "golfA" }, { "nightstick", "nightstickA" }, { "knife", "knifeA" },
-	{ "bat", "batm" }, { "hammer", "hammerA" }, { "cleaver", "cleaverA" }, { "machete", "macheteA" },
-	{ "sword", "swordA" }, { "chainsaw", "chainsawA" }, { "grenade", "grenadeA" }, { "grenade", "grenadeA" },
-	{ "teargas", "teargasA" }, { "molotov", "molotovA" }, { "rocket", "rocketA" }, { "handGun1", "handGun1A" },
-	{ "", "" }, { "python", "pythonA" }, { "chromegun", "chromegunA" }, { "shotgspa", "spasshotGunA" },
-	{ "stubshotGun", "stubshotGunA" }, { "tec9", "tec9A" }, { "uzi1", "uzi1A" }, { "uzi2", "uzi2A" }, { "mp5", "mp5A" },
-	{ "", "" }, { "m4", "m4A" }, { "ruger", "rugerA" }, { "sniper", "sniperA" }, { "laserscope", "laserscopeA" },
-	{ "", "" }, { "rocket", "rocketA" }, { "flamer", "flamerA" }, { "m60", "m60A" }, { "minigun", "minigunA" },
-	{ "bomb", "bombA" }, { "", "" }, { "camera", "cameraA" }, { "", "" }, { "siterocket", "siterocket" }, { "", "" },
-	{ "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "radardisc", "radardisc" },
-	{ "radardiscback", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "bar_inside1dark", "" },
-	{ "bar_inside2dark", "" }, { "hudnumbers", "" }, { "bar_inside1", "" }, { "bar_inside2", "" },
-	{ "bar_outline", "" }, { "sitesniper", "sitesniperm" }, { "siteM16", "siteM16m" }, { "sitelaser", "sitelaserm" },
-	{ "laserdot", "laserdotm" }, { "viewfinder_128", "viewfinder_128m" }, { "bleeder", "" },
-	{ "gren_rem", "noMaskNeeded" } };
 
-uint8 CHud::m_HudAlpha = 209;
-int32 CHud::mFadeHudAlphaDown = 0;
 CSprite2d CHud::Sprites[NUM_HUD_SPRITES];
-RslTexture *gpSniperSightTex = nil, *gpRocketSightTex = nil, *gpViewFinderTex = nil, *gpLaserSightTex = nil,
-		   *gpLaserDotTex = nil;
 int32 CHud::m_Wants_To_Draw_3dMarkers;
 int32 CHud::m_Wants_To_Draw_Hud, CHud::mAlwaysAllowHelpText, CHud::bScriptDontDisplayRadar;
 int16 CHud::m_ItemToFlash;
@@ -96,22 +76,41 @@ uint16 CHud::m_HelpMessage[HELP_MSG_LENGTH], CHud::m_LastHelpMessage[HELP_MSG_LE
 uint16 CHud::m_BigMessage[NUMBIGMESSAGES][BIG_MESSAGE_LENGTH], CHud::LastBigMessage[NUMBIGMESSAGES][BIG_MESSAGE_LENGTH];
 float CHud::BigMessageInUse[NUMBIGMESSAGES], CHud::BigMessageX[NUMBIGMESSAGES], CHud::BigMessageAlpha[NUMBIGMESSAGES];
 int32 CounterOnLastFrame[NUMONSCREENCOUNTERS]; // 434ea8
-int16 CounterFlashTimer[NUMONSCREENCOUNTERS]; // 3d9900
-int32 TimerOnLastFrame;
-int16 TimerFlashTimer;
-uint16 *prevChaseString = nil; // 3d98e8
 int16 OddJob2OffTimerUnused; // 3d98ec, name ours
 float PagerXOffset;
 int16 PagerTimer; // 3d98f4
 int16 OddJob2Timer;
 float OddJob2XOffset, OddJob2OffTimer;
+int16 CounterFlashTimer[NUMONSCREENCOUNTERS]; // 3d9900
+int32 TimerOnLastFrame;
+int16 TimerFlashTimer;
 int16 PagerOn = 0, OddJob2On = 0; // 3d649c, 3d649e
+uint8 CHud::m_HudAlpha = 209;
+int32 CHud::mFadeHudAlphaDown = 0;
 uint8 gClockEventHour = 0,
 	  gClockEventMinute = 0; // 3d64a8, names of these ours: script command SET_CLOCK_EVENT_WARNING, the clock blinks
 													// from gClockEventWarning minutes before this time
 uint16 gClockEventWarning = 0;
 uint8 gClockWarningOn = 0;
 int32 gClockWasHidden = 0; // 3d64b4
+sWeaponFilenames WeaponFilenames[NUM_HUD_SPRITES] = { { "fist", "noMaskNeeded" }, { "brassk", "brasskA" },
+	{ "screw", "screwA" }, { "golf", "golfA" }, { "nightstick", "nightstickA" }, { "knife", "knifeA" },
+	{ "bat", "batm" }, { "hammer", "hammerA" }, { "cleaver", "cleaverA" }, { "machete", "macheteA" },
+	{ "sword", "swordA" }, { "chainsaw", "chainsawA" }, { "grenade", "grenadeA" }, { "grenade", "grenadeA" },
+	{ "teargas", "teargasA" }, { "molotov", "molotovA" }, { "rocket", "rocketA" }, { "handGun1", "handGun1A" },
+	{ "", "" }, { "python", "pythonA" }, { "chromegun", "chromegunA" }, { "shotgspa", "spasshotGunA" },
+	{ "stubshotGun", "stubshotGunA" }, { "tec9", "tec9A" }, { "uzi1", "uzi1A" }, { "uzi2", "uzi2A" }, { "mp5", "mp5A" },
+	{ "", "" }, { "m4", "m4A" }, { "ruger", "rugerA" }, { "sniper", "sniperA" }, { "laserscope", "laserscopeA" },
+	{ "", "" }, { "rocket", "rocketA" }, { "flamer", "flamerA" }, { "m60", "m60A" }, { "minigun", "minigunA" },
+	{ "bomb", "bombA" }, { "", "" }, { "camera", "cameraA" }, { "", "" }, { "siterocket", "siterocket" }, { "", "" },
+	{ "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "radardisc", "radardisc" },
+	{ "radardiscback", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "", "" }, { "bar_inside1dark", "" },
+	{ "bar_inside2dark", "" }, { "hudnumbers", "" }, { "bar_inside1", "" }, { "bar_inside2", "" },
+	{ "bar_outline", "" }, { "sitesniper", "sitesniperm" }, { "siteM16", "siteM16m" }, { "sitelaser", "sitelaserm" },
+	{ "laserdot", "laserdotm" }, { "viewfinder_128", "viewfinder_128m" }, { "bleeder", "" },
+	{ "gren_rem", "noMaskNeeded" } };
+RslTexture *gpSniperSightTex = nil, *gpRocketSightTex = nil, *gpViewFinderTex = nil, *gpLaserSightTex = nil,
+		   *gpLaserDotTex = nil;
 
 void
 CHud::Initialise()
@@ -791,6 +790,7 @@ CHud::Draw()
 		}
 
 		// attention of the media
+		static uint16 *prevChaseString; // 0x3D98E8
 		static int32 nMediaLevelCounter = 0;
 		if (CStats::ShowChaseStatOnScreen != 0) {
 			if (CStats::HighestChaseValue * 0.7f < PLAYERINFO.m_fMediaAttention &&
@@ -2059,5 +2059,4 @@ CHud::UseTimerCounterFontSettings()
 	CFont::SetBackGroundOnlyTextOff();
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 uint16 *CHud::gLastPrintForeverString; // 0x3D64B0

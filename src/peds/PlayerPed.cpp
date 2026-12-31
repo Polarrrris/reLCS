@@ -49,10 +49,8 @@
 #include "zones.h"
 #include "garages.h"
 
-bool CPlayerPed::bDontAllowWeaponChange = false; // 0x3D9034
-static uint8 playerWeaponAccuracy = 95; // 0x3D904C, name ours
-static float attackButtonDecay = 0.94f; // 0x3D9050, name ours
 int32 idleAnimBlockIndex = 0; // 0x3D902C
+bool CPlayerPed::bDontAllowWeaponChange = false; // 0x3D9034
 void AnimBlockRemoved(int32 animBlock); // 0x18A0F8, empty
 CPad *GetPadFromPlayer(CPlayerPed *);
 
@@ -1245,6 +1243,8 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 			m_pFreeAimTarget->GetMatrix().SetTranslateOnly(point.GetPoint());
 	}
 }
+static uint8 playerWeaponAccuracy = 95; // 0x3D904C, name ours
+static float attackButtonDecay = 0.94f; // 0x3D9050, name ours
 
 bool
 CPlayerPed::DoesPlayerWantNewWeapon(eWeaponType weapon, bool onlyIfSlotIsEmpty)

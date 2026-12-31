@@ -51,6 +51,7 @@ FindPlayerInfo()
 } // name ours
 
 // initialised data (0x3CF0F0)
+int32 unk_3CF0EC = 0; // 0x3CF0EC, used by the scripts of the multiplayer mode
 int32 gScriptsFile = -1;
 uint8 *CTheScripts::ScriptSpace = nil;
 uint16 *CTheScripts::SavedVarIndices = nil;
@@ -2914,11 +2915,9 @@ CRunningScript::ReturnFromGosubOrFunction()
 	StoreParameters(&m_nIp, numReturnValues);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 int16 CTheScripts::FirstMissionVar; // 0x3D9C4C
 int16 CTheScripts::NumMissionVars; // 0x3D9C4E
-//! GUESS: nobody reads it any more, only its three zeros are certain
-CVector gUnk3DBBF0 = CVector(0.0f, 0.0f, 0.0f);
+CVector vecFromMultiplayer = CVector(0.0f, 0.0f, 0.0f); // 0x3DBBF0, name ours, read by script command 1580
 CMissionCleanup CTheScripts::MissionCleanUp; // 0x3DBC00
 CStuckCarCheck CTheScripts::StuckCars; // 0x3DBDA0
 script_sphere_struct CTheScripts::ScriptSphereArray[16]; // 0x3DC0A0

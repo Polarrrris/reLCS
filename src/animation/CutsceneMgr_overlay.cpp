@@ -73,7 +73,7 @@ struct CutsceneMusic {
 	const char *name;
 	int32 track;
 }; // names ours
-static const CutsceneMusic gCutsceneMusic[] = { // 39a7c8
+static CutsceneMusic gCutsceneMusic[] = { // 39a7c8
 	{ "BIKER", 39 }, { "BONEVOY", 40 }, { "CAMPAIN", 41 }, { "CASHCHP", 42 }, { "CONTBAN", 43 }, { "CRAZY69", 44 },
 	{ "CUTTEST", 45 }, { "DEADLY", 46 }, { "DONPROB", 47 }, { "DRIVNMR", 48 }, { "ELECTON", 49 }, { "FINAL", 50 },
 	{ "FINAL_2", 51 }, { "HOMSWET", 52 }, { "HOTWHEL", 53 }, { "KIDNAPP", 54 }, { "LANDGRB", 55 }, { "MORGUE", 56 },
@@ -847,7 +847,6 @@ CCutsceneMgr::HasCutsceneFinished()
 	return true;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 char CCutsceneMgr::ms_cutsceneName[8]; // 0x3DA208
 float CCutsceneMgr::ms_fSavedPedDensity; // 0x3DA210
 float CCutsceneMgr::ms_fSavedCarDensity; // 0x3DA214

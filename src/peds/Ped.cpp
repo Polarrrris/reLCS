@@ -54,6 +54,8 @@ void AnimBlockRemoved(int32 animBlock); // 0x18A0F8, empty
 // variables of this file (read through $gp)
 bool CPed::bNastyLimbsCheat = false; // 0x3D4E88
 bool CPed::bFannyMagnetCheat = false; // 0x3D4E8C
+int32 CPed::nCloseBlockedLosWaitTime = 1500; // 0x3D4E94
+int32 CPed::nFarBlockedLosWaitTime = 3000; // 0x3D4E98
 CVector2D CPed::ms_vec2DFleePosition; // 0x3D9860
 //! GUESS: nobody reads it any more, only its value is certain
 CVector gUnk426F50 = CVector(0.0f, 0.0f, -0.5f);
@@ -63,9 +65,6 @@ extern CColPoint aTempPedColPts[32];
 extern float gfTommyFatness;
 static void particleProduceFootSplash(CPed *ped, const CVector &pos, float size, int times);
 static void particleProduceFootDust(CPed *ped, const CVector &pos, float size, int times);
-static float fWindShake1 = 0.2f; // 0x3D4EB4, names of these three ours
-static float fWindShake2 = 0.1f; // 0x3D4EB8
-static float fWindShake3 = 0.2f; // 0x3D4EBC
 
 CPed::CPed(uint32 pedType)
 	: m_vecAnimMoveDelta(0.0f, 0.0f), m_pedIK(this), unk_43C(0), m_fHealth(100.0f), m_fArmour(0.0f), m_nPedType(pedType)
@@ -1562,6 +1561,9 @@ CPed::ProcessBuoyancy()
 	} else
 		bTouchingWater = false;
 }
+static float fWindShake1 = 0.2f; // 0x3D4EB4, names of these three ours
+static float fWindShake2 = 0.1f; // 0x3D4EB8
+static float fWindShake3 = 0.2f; // 0x3D4EBC
 
 void
 CPed::ProcessControl()
@@ -8673,6 +8675,14 @@ CPed::SetNewAttraction(CPedAttractor *pAttractor, const CVector &pos, float head
 		break;
 	}
 }
+struct tBikeSeatOffset {
+	int32 model;
+	float y, z;
+};
+extern const tBikeSeatOffset aBikeSeatOffsets[6] = { // 0x3B5368, name ours
+	{ 205, 0.16f, 0.025f }, { 210, 0.11f, 0.099f }, { 209, 0.11f, 0.099f }, { 206, 0.11f, 0.095f },
+	{ 203, 0.11f, 0.095f }, { 204, 0.11f, 0.095f }
+};
 
 CEntity *
 CPed::AttachPedToEntity(CEntity *ent, CVector offset, uint16 type, float rot, eWeaponType weapon)
@@ -8842,13 +8852,6 @@ CPed::Say(uint16 audio, int32 time)
 	}
 }
 
-static const struct {
-	int32 model;
-	float y, z;
-} aBikeSeatOffsets[6] = { // 0x3B5368, name ours
-	{ 205, 0.16f, 0.025f }, { 210, 0.11f, 0.099f }, { 209, 0.11f, 0.099f }, { 206, 0.11f, 0.095f },
-	{ 203, 0.11f, 0.095f }, { 204, 0.11f, 0.095f }
-};
 void
 CPed::AdjustFrontSeatPosition(CVector &pos)
 {
@@ -9022,8 +9025,5 @@ CPed::NailToSubwayTracks()
 	}
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 bool CPed::unk_3d4e84; // 0x3D4E84
 bool CPed::bPedCheat3; // 0x3D4E90
-int32 CPed::nCloseBlockedLosWaitTime = 1500; // 0x3D4E94
-int32 CPed::nFarBlockedLosWaitTime = 3000; // 0x3D4E98

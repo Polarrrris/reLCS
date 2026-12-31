@@ -1386,7 +1386,6 @@ cMusicManager::StationsAreSame(const uint16 *station1, const uint16 *station2) c
 void
 cMusicManager::DisplayRadioStationName()
 {
-	static uint8 nHelpMessageDelay = 0; // 3D0810
 	static uint16 *pCurrentStation = nil; // 3D07B0
 	static uint8 cDisplay = 0; // 3D07B4
 	static uint8 nNumDisplays = 5; // 3D07B5
@@ -1462,6 +1461,7 @@ cMusicManager::DisplayRadioStationName()
 	case 22: name = TheText.Get("FEA_NON"); break;
 	default: return;
 	}
+	static uint8 nHelpMessageDelay = 0; // 3D0810
 	if (CHud::IsHelpMessageBeingDisplayed()) {
 		nHelpMessageDelay = 30;
 		nNumDisplays = 5;
@@ -1569,7 +1569,6 @@ cMusicStreamer::Init()
 {
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 const int32 aRadioStartPos[30] = { 1000000, 15000000, 22000000, 6000000, 19000000, 33000000, 18000000, 26000000,
 	2000000, 14000000, 29000000, 10000000, 20000000, 34000000, 4000000, 17000000, 25000000, 31000000, 8000000, 16000000,
 	5000000, 24000000, 30000000, 7000000, 11000000, 21000000, 12000000, 3000000, 23000000, 0 }; // 0x3AC908

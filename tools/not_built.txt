@@ -34,7 +34,6 @@ save/MemoryCardQueue.cpp
 skel/ps2/InterruptHandlers.cpp
 skel/ps2/Interrupts.cpp
 skel/ps2/IOPModules.cpp
-skel/ps2/Threads.cpp
 # The programs of the vector units (tools/vuas.py); the build has shaders and C++ code for them:
 math/VuCollision.dsm
 rsl/vu/CullingTests.dsm

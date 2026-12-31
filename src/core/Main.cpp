@@ -132,43 +132,33 @@ void PlayIntroMovies(); // 0x1F3728, name ours
 void GameInit(bool onlyRenderer);
 void GameStart();
 
+char gString[256]; // 0x427790
+char gStatString[256]; // 0x427890
+uint16 gUString[256]; // 0x427990
+uint16 gUString2[256]; // 0x427B90
+char gSplashName[256]; // 0x427D90
 volatile bool gbStartNewGame = false; // 3d5054, name ours; volatile: GameCoreTick reads it again after every branch
-bool gMemoryStickLoadOK = false; // 3d5078
-float gNumberOfChunksLoaded = 0.0f; // 3d5090, name after Vice City
-bool gbMultiplayerSplashScreen = false; // 3d50c8, name ours
-bool gInGameCore = false; // 3d50d0
-int32 gNextSplashScreen = 0; // 3d5108, name ours
-int32 gLoadingScreenMsg = 0; // 3d5130, name ours: 0 none, 1 loading, 2 loading the last saved game, 3 loading failed
-extern uint8 gSplashScreens[6][2]; // 3925a8, name ours
-extern const char *gLevelSplashScreens[]; // 3925b8, name ours
-extern char gSplashName[]; // 427d90
 extern bool gbSlowMode; // 3d08e4, name ours; never set
 extern int32 gPointLightsUsed PC_NAME("_ZN12CPointLights9NumLightsE"); // 3d9dcc = CPointLights::NumLights
 extern CRGBA gColourTop; // 3d9870
 bool requestSplashScreen = false; // 3d5058
 bool4 gbSplashOnScreen = BOOL4(false); // 3d505c, Game.cpp reads it as int32
+int32 OS_Language = 0; // 3d5060, CMenuManager::OS_Language
+bool gMemoryStickLoadOK = false; // 3d5078
 
 bool gb3DInitialised = false; // 3d507c, name ours
 bool gbTexturesDestroyed = false; // 3d5080, name ours
 bool gbInitialisingLanguage = false; // 3d5084, name ours
+float gNumberOfChunksLoaded = 0.0f; // 3d5090, name after Vice City
+bool gbHDScripts = false; // 3d50ac, name ours
 bool gbInStreamingFailure = false; // 3d50b4, name ours
 bool gbInMainFailure = false; // 3d50b8, name ours
-float gBlackScreenTime = 0.0f; // 3d50cc: when the screen got black, 0: it is not
-float gLoadingTextLastTime = 0.0f; // 3d50d4, name ours
-float gLoadingTextAlpha = 0.0f; // 3d50e0, name ours
-bool gbLoadingTextVisible = false; // 3d50e4, name ours
-float gDiscErrorTime = 0.0f; // 3d50e8, name ours
-RslTexList *gSplashTexList = nil; // 3d50f8, name ours
 extern CSprite2d gSplashSprite; // 3d9880, name ours
-int32 gLastVBlankCount = 0; // 3d9868, name ours
 extern uint16 *gDiscErrorText; // 3d7bf0, name ours
-int32 OS_Language = 0; // 3d5060, CMenuManager::OS_Language
 extern bool gGameInit; // 3d8428
 extern uint8 unk_3D8BAE PC_NAME("_ZN12CMenuManager10unk_3d8baeE"); // a byte of the menu settings
 extern int32 unk_3D8B98;
 extern uint8 unk_3D8B9C; // only written by SystemInit
-
-bool gbHDScripts = false; // 3d50ac, name ours
 
 void
 unk_1F30E0()
@@ -493,6 +483,10 @@ GameInit(bool onlyRenderer)
 	SkyRegisterFileOnCd("\\TXD\\LOADSC13.TXD;1");
 	SkyRegisterFileOnCd("\\TXD\\SPLASH1.TXD;1");
 }
+bool gbMultiplayerSplashScreen = false; // 3d50c8, name ours
+float gBlackScreenTime = 0.0f; // 3d50cc: when the screen got black, 0: it is not
+bool gInGameCore = false; // 3d50d0
+float gLoadingTextLastTime = 0.0f; // 3d50d4, name ours
 
 void
 InitialiseLanguage()
@@ -663,6 +657,9 @@ DrawLoadingText()
 		return;
 	if (!gGameInit)
 		return;
+	static float gLoadingTextAlpha = 0.0f; // names ours
+	static bool gbLoadingTextVisible = false;
+	static float gDiscErrorTime = 0.0f;
 	float delay = 1.0f;
 	if (gInGameCore)
 		delay = 5.0f;
@@ -753,15 +750,18 @@ DrawLoadingText()
 	} else
 		FrontEndMenuManager.unk_8 = 0;
 }
+RslTexList *gSplashTexList = nil; // 3d50f8, name ours
 
 // once per picture of the television while something is loaded and the screen is black: the table calls it
 // CdStreamUpdate
 void
 CdStreamUpdate()
 {
-	if (GetVBlankCount() == gLastVBlankCount)
+	static int32 lastVBlankCount; // 0x3D9868, name ours
+
+	if (GetVBlankCount() == lastVBlankCount)
 		return;
-	gLastVBlankCount = GetVBlankCount();
+	lastVBlankCount = GetVBlankCount();
 	if (gbSplashOnScreen)
 		return;
 	if (!CText::GetInstance()->IsLoaded() || !CText::GetInstance()->Exists("CDERROR"))
@@ -884,6 +884,18 @@ LoadSplash(const char *name)
 	}
 	return &gSplashSprite;
 }
+int32 gNextSplashScreen = 0; // 3d5108, name ours
+
+uint8 gSplashScreens[6][2] = {
+	{ 1, 2 },
+	{ 3, 0 },
+	{ 1, 2 },
+	{ 3, 0 },
+	{ 1, 2 },
+	{ 3, 0 },
+}; // 0x3925A8
+const char *gLevelSplashScreens[5] = { nil, "splash1", "splash2", "splash3", "loadsc0" }; // 0x3925B8
+int32 gLoadingScreenMsg = 0; // 3d5130, name ours: 0 none, 1 loading, 2 loading the last saved game, 3 loading failed
 
 const char *
 GetRandomSplashScreen()
@@ -1378,23 +1390,5 @@ ClearMultiplayerSplashScreen()
 	gbMultiplayerSplashScreen = false;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-uint8 gSplashScreens[6][2] = {
-	{ 1, 2 },
-	{ 3, 0 },
-	{ 1, 2 },
-	{ 3, 0 },
-	{ 1, 2 },
-	{ 3, 0 },
-}; // 0x3925A8
-const char *gLevelSplashScreens[5] = { nil, "splash1", "splash2", "splash3", "loadsc0" }; // 0x3925B8
-bool gbSlowMode; // 0x3D08E4
-int32 unk_3D8B98; // 0x3D8B98
-uint8 unk_3D8B9C = 1; // 0x3D8B9C
-uint8 gbMenuActive; // 0x3D8BA4
 CRGBA gColourTop; // 0x3D9870
 CSprite2d gSplashSprite; // 0x3D9880
-char gString[256]; // 0x427790
-uint16 gUString[256]; // 0x427990
-uint16 gUString2[256]; // 0x427B90
-char gSplashName[256]; // 0x427D90

@@ -26,6 +26,7 @@
 #include "dmaudio.h"
 #include "script.h"
 #include "garages.h"
+#include "timestep.h"
 #ifdef LCS_LIBRW
 #include "../extras/settings.h"
 #endif
@@ -37,10 +38,6 @@ char *strcat(char *, const char *);
 }
 uint32 EnsureSpaceForBigFile(uint32 size); // 331e10
 void RsSetScreenOffset(int32 x, int32 y); // 100448, name ours
-class CTimeStep {
-public:
-	static float ms_fTimeStep;
-};
 class CGameLogic {
 public:
 	static void PassTime(uint32 time);
@@ -746,6 +743,3 @@ LookForRecentSave()
 	}
 	return 0;
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-float CTimeStep::ms_fTimeStep = 1.0f; // 0x3D8298

@@ -52,8 +52,8 @@
 // variables of this file (read through $gp)
 CPedAnimInfo *PedAnimInfo = NULL; // 0x3D8624
 int16 nEnterCarRangeMultiplier = 1; // 0x3D8628
-float fGetInBlendTime = 0.5f; // 0x3D8638, name ours
-float fJackedBlendTime = 0.3f; // 0x3D863C, name ours
+
+int16 nThreatReactionRangeMultiplier = 1; // 0x3D862A
 
 void
 CPed::SetObjectiveTimer(uint32 time)
@@ -2063,6 +2063,8 @@ CPed::ProcessObjective()
 		}
 	}
 }
+float fGetInBlendTime = 0.5f; // 0x3D8638, name ours
+float fJackedBlendTime = 0.3f; // 0x3D863C, name ours
 
 void
 CPed::SetFollowRoute(int16 currentPoint, int16 routeType)
@@ -6537,6 +6539,3 @@ CPed::CanBeDamagedByThisGangMember(CPed *who)
 		return true;
 	return false;
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-int16 nThreatReactionRangeMultiplier = 1; // 0x3D862A

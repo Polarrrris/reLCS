@@ -97,8 +97,11 @@ extern char gaDatFile[];  // 670a78, name ours
 extern uint8 gaGifStart[];  // 3865f0
 
 bool gGameInit = false;
+
+bool CGame::bDemoMode = true; // 0x3D842C
 eLevelName CGame::currLevel;
 int32 CGame::currArea = AREA_MAIN_MAP;
+bool CGame::nastyGame = true; // 0x3D8434
 
 extern "C" void CdStreamInit(int32 numChannels);
 void LightsCreate();
@@ -106,7 +109,6 @@ void LoadResourceImage();
 RslCamera *CameraCreate(int32 width, int32 height, int32 depth);
 void CameraSize(RslCamera *camera, void *rect, float viewWindow, float aspectRatio);
 extern bool gbInitialisingLanguage; // 3d5084, in Main.cpp
-GlobalScene Scene; // 3d9920
 
 // 0x2FAC78
 bool
@@ -585,14 +587,9 @@ CGame::CanSeeWaterFromCurrArea()
 	return currArea == AREA_MAIN_MAP || currArea == 2 || currArea == 1;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool CGame::bDemoMode = true; // 0x3D842C
-bool CGame::nastyGame = true; // 0x3D8434
 bool CGame::germanGame; // 0x3D8438
 bool CGame::frenchGame; // 0x3D843C
 bool CGame::noProstitutes; // 0x3D8440
 bool CGame::playingIntro; // 0x3D8444
-int32 gUnk3D9200; // 0x3D9200
-int32 gUnk3D9204; // 0x3D9204
 bool gbLoadCancelled; // 0x3DA198
 char gaDatFile[544]; // 0x670A78

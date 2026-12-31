@@ -32,6 +32,145 @@ enum {
 	SCROLL_USED_CARS
 };
 
+uint16 CMovingThings::Num;
+CMovingThing CMovingThings::aMovingThings[NUMMOVINGTHINGS];
+CMovingThing CMovingThings::StartCloseList;
+CMovingThing CMovingThings::EndCloseList;
+CScrollBar aScrollBars[12];
+
+CScriptPath CScriptPaths::aArray[3];
+
+CPlaneTrail CPlaneTrails::aArray[6];
+CPlaneBanner CPlaneBanners::aArray[5];
+
+void
+CMovingThings::Init()
+{
+	StartCloseList.m_pNext = &EndCloseList;
+	StartCloseList.m_pPrev = nil;
+	EndCloseList.m_pNext = nil;
+	EndCloseList.m_pPrev = &StartCloseList;
+
+	CPlaneTrails::Init();
+	CPlaneBanners::Init();
+	CPointLights::Init();
+
+	Num = 0;
+	for (int32 i = 0; i < NUMMOVINGTHINGS; i++) {
+		aMovingThings[i].m_nType = 0;
+		aMovingThings[i].m_farAway = 0;
+	}
+
+	for (int32 i = 0; i < NUMSECTORS_X; i++)
+		for (int32 j = 0; j < NUMSECTORS_Y; j++)
+			for (CPtrNode *node = CWorld::GetSector(j, i)->m_lists[ENTITYLIST_BUILDINGS].first; node; node = node->next)
+				PossiblyAddThisEntity((CEntity *)node->item);
+
+	for (int32 i = 0; i < 5; i++) {
+		CPtrNode *node = CWorld::ms_bigBuildingsList[i].first;
+		while (node) {
+			CEntity *ent = (CEntity *)node->item;
+			node = node->next;
+			PossiblyAddThisEntity(ent);
+		}
+	}
+
+	aScrollBars[0].Init(
+		CVector(228.8f, -669.0f, 39.5f), CVector(228.8f, -649.0f, 42.0f), SCROLL_BUSINESS, 255, 128, 0, 0.3f);
+	aScrollBars[1].Init(CVector(-1089.41f, -584.224f, 13.246f), CVector(-1089.41f, -591.048f, 13.781f),
+		SCROLL_AIRPORT_DOORS, 255, 0, 0, 0.11f);
+	aScrollBars[2].Init(CVector(-1089.41f, -602.046f, 13.246f), CVector(-1089.41f, -608.87f, 13.781f),
+		SCROLL_AIRPORT_DOORS, 0, 255, 0, 0.11f);
+	aScrollBars[3].Init(CVector(-1089.41f, -619.817f, 13.246f), CVector(-1089.41f, -626.641f, 13.781f),
+		SCROLL_AIRPORT_DOORS, 255, 128, 0, 0.11f);
+	aScrollBars[4].Init(CVector(-754.078f, -633.509f, 18.911f), CVector(-754.078f, -609.86896f, 21.511f),
+		SCROLL_AIRPORT_FRONT, 100, 100, 255, 0.3f);
+	aScrollBars[5].Init(CVector(-754.078f, -586.672f, 18.911f), CVector(-754.078f, -563.032f, 21.511f),
+		SCROLL_AIRPORT_FRONT, 100, 100, 255, 0.3f);
+	aScrollBars[6].Init(
+		CVector(85.473f, -1070.012f, 31.0f), CVector(129.473f, -1081.012f, 34.348f), SCROLL_STORE, 100, 100, 255, 0.3f);
+	aScrollBars[7].Init(CVector(74.823f, -1086.379f, 30.251f), CVector(60.0f, -1082.412f, 32.909f),
+		SCROLL_ENTERTAINMENT, 255, 255, 128, 0.3f);
+	aScrollBars[8].Init(CVector(-29.465f, -1034.743f, 32.534f), CVector(-38.334f, -1032.459f, 33.679f),
+		SCROLL_ENTERTAINMENT, 150, 255, 50, 0.11f);
+	aScrollBars[9].Init(CVector(-36.959f, -1030.737f, 32.534f), CVector(-45.727f, -1028.053f, 33.679f),
+		SCROLL_ENTERTAINMENT, 150, 255, 50, 0.11f);
+	aScrollBars[10].Init(CVector(-45.375f, -1027.237f, 32.534f), CVector(-53.144f, -1024.754f, 33.679f),
+		SCROLL_ENTERTAINMENT, 150, 255, 50, 0.11f);
+	aScrollBars[11].Init(
+		CVector(1208.2f, -63.321f, 19.6f), CVector(1213.222f, -70.217f, 21.057f), SCROLL_USED_CARS, 255, 128, 0, 0.3f);
+}
+
+void
+CMovingThings::PossiblyAddThisEntity(CEntity *ent)
+{
+	if (ent->GetModelIndex() == gpModelIndices->MI_LIGHTBEAM)
+		RegisterOne(ent, 1);
+	else if (ent->GetModelIndex() == gpModelIndices->MI_AIRPORTRADAR)
+		RegisterOne(ent, 2);
+	else if (ent->GetModelIndex() == gpModelIndices->MI_MALLFAN ||
+		ent->GetModelIndex() == gpModelIndices->MI_HOTELFAN_NIGHT ||
+		ent->GetModelIndex() == gpModelIndices->MI_HOTELFAN_DAY ||
+		ent->GetModelIndex() == gpModelIndices->MI_HOTROOMFAN)
+		RegisterOne(ent, 3);
+	else if (ent->GetModelIndex() == gpModelIndices->MI_BLIMP_NIGHT ||
+		ent->GetModelIndex() == gpModelIndices->MI_BLIMP_DAY)
+		RegisterOne(ent, 4);
+}
+
+void
+CMovingThings::Shutdown()
+{
+	for (int32 i = 0; i < 12; i++)
+		aScrollBars[i].SetVisibility(false);
+}
+
+void
+CMovingThings::RegisterOne(CEntity *ent, uint16 type)
+{
+	if (Num < NUMMOVINGTHINGS) {
+		aMovingThings[Num].m_pEntity = ent;
+		aMovingThings[Num].m_nType = type;
+		aMovingThings[Num].m_farAway = 0;
+		aMovingThings[Num].m_vecPosn = ent->GetPosition();
+		aMovingThings[Num].AddToList(&StartCloseList);
+		Num++;
+	} else
+		debug("**************** NEED MORE SPACE FOR MOVING OBJECTS (FLUFF.H)\n");
+}
+
+void
+CMovingThings::Update()
+{
+	CPlaneBanners::Update();
+	CPlaneTrails::Update();
+
+	int16 i;
+	int32 block = (uint16)CTimer::GetFrameCounter() % 8; // frames to process all of them
+	for (i = (block * NUMMOVINGTHINGS) / 8; i < ((block + 1) * NUMMOVINGTHINGS) / 8; i++)
+		if (aMovingThings[i].m_farAway == 1)
+			aMovingThings[i].Update();
+	for (i = 0; i < Num; i++)
+		if (aMovingThings[i].m_farAway == 0)
+			aMovingThings[i].Update();
+
+	for (int32 j = 0; j < 12; j++)
+		if (aScrollBars[j].IsVisible() || (j + CTimer::GetFrameCounter()) % 8 == 0)
+			aScrollBars[j].Update();
+}
+
+void
+CMovingThings::Render()
+{
+	for (uint32 i = 0; i < 12; i++)
+		if (aScrollBars[i].IsVisible())
+			aScrollBars[i].Render();
+	CPlaneTrails::Render();
+	CPlaneBanners::Render();
+	CCranes::RenderCables();
+}
+
+static float maxUpdateDists[5] = { 100.0f, 1500.0f, 400.0f, 100.0f, 2000.0f };
 uint8 ScrollCharSet[59 * 5] = {
 	0x00,
 	0x00,
@@ -329,146 +468,7 @@ uint8 ScrollCharSet[59 * 5] = {
 	0x19,
 	0x11, // 'Z'
 };
-
-uint16 CMovingThings::Num;
-CMovingThing CMovingThings::aMovingThings[NUMMOVINGTHINGS];
-CMovingThing CMovingThings::StartCloseList;
-CMovingThing CMovingThings::EndCloseList;
-CScrollBar aScrollBars[12];
-
-CScriptPath CScriptPaths::aArray[3];
-
-CPlaneTrail CPlaneTrails::aArray[6];
-CPlaneBanner CPlaneBanners::aArray[5];
-
-void
-CMovingThings::Init()
-{
-	StartCloseList.m_pNext = &EndCloseList;
-	StartCloseList.m_pPrev = nil;
-	EndCloseList.m_pNext = nil;
-	EndCloseList.m_pPrev = &StartCloseList;
-
-	CPlaneTrails::Init();
-	CPlaneBanners::Init();
-	CPointLights::Init();
-
-	Num = 0;
-	for (int32 i = 0; i < NUMMOVINGTHINGS; i++) {
-		aMovingThings[i].m_nType = 0;
-		aMovingThings[i].m_farAway = 0;
-	}
-
-	for (int32 i = 0; i < NUMSECTORS_X; i++)
-		for (int32 j = 0; j < NUMSECTORS_Y; j++)
-			for (CPtrNode *node = CWorld::GetSector(j, i)->m_lists[ENTITYLIST_BUILDINGS].first; node; node = node->next)
-				PossiblyAddThisEntity((CEntity *)node->item);
-
-	for (int32 i = 0; i < 5; i++) {
-		CPtrNode *node = CWorld::ms_bigBuildingsList[i].first;
-		while (node) {
-			CEntity *ent = (CEntity *)node->item;
-			node = node->next;
-			PossiblyAddThisEntity(ent);
-		}
-	}
-
-	aScrollBars[0].Init(
-		CVector(228.8f, -669.0f, 39.5f), CVector(228.8f, -649.0f, 42.0f), SCROLL_BUSINESS, 255, 128, 0, 0.3f);
-	aScrollBars[1].Init(CVector(-1089.41f, -584.224f, 13.246f), CVector(-1089.41f, -591.048f, 13.781f),
-		SCROLL_AIRPORT_DOORS, 255, 0, 0, 0.11f);
-	aScrollBars[2].Init(CVector(-1089.41f, -602.046f, 13.246f), CVector(-1089.41f, -608.87f, 13.781f),
-		SCROLL_AIRPORT_DOORS, 0, 255, 0, 0.11f);
-	aScrollBars[3].Init(CVector(-1089.41f, -619.817f, 13.246f), CVector(-1089.41f, -626.641f, 13.781f),
-		SCROLL_AIRPORT_DOORS, 255, 128, 0, 0.11f);
-	aScrollBars[4].Init(CVector(-754.078f, -633.509f, 18.911f), CVector(-754.078f, -609.86896f, 21.511f),
-		SCROLL_AIRPORT_FRONT, 100, 100, 255, 0.3f);
-	aScrollBars[5].Init(CVector(-754.078f, -586.672f, 18.911f), CVector(-754.078f, -563.032f, 21.511f),
-		SCROLL_AIRPORT_FRONT, 100, 100, 255, 0.3f);
-	aScrollBars[6].Init(
-		CVector(85.473f, -1070.012f, 31.0f), CVector(129.473f, -1081.012f, 34.348f), SCROLL_STORE, 100, 100, 255, 0.3f);
-	aScrollBars[7].Init(CVector(74.823f, -1086.379f, 30.251f), CVector(60.0f, -1082.412f, 32.909f),
-		SCROLL_ENTERTAINMENT, 255, 255, 128, 0.3f);
-	aScrollBars[8].Init(CVector(-29.465f, -1034.743f, 32.534f), CVector(-38.334f, -1032.459f, 33.679f),
-		SCROLL_ENTERTAINMENT, 150, 255, 50, 0.11f);
-	aScrollBars[9].Init(CVector(-36.959f, -1030.737f, 32.534f), CVector(-45.727f, -1028.053f, 33.679f),
-		SCROLL_ENTERTAINMENT, 150, 255, 50, 0.11f);
-	aScrollBars[10].Init(CVector(-45.375f, -1027.237f, 32.534f), CVector(-53.144f, -1024.754f, 33.679f),
-		SCROLL_ENTERTAINMENT, 150, 255, 50, 0.11f);
-	aScrollBars[11].Init(
-		CVector(1208.2f, -63.321f, 19.6f), CVector(1213.222f, -70.217f, 21.057f), SCROLL_USED_CARS, 255, 128, 0, 0.3f);
-}
-
-void
-CMovingThings::PossiblyAddThisEntity(CEntity *ent)
-{
-	if (ent->GetModelIndex() == gpModelIndices->MI_LIGHTBEAM)
-		RegisterOne(ent, 1);
-	else if (ent->GetModelIndex() == gpModelIndices->MI_AIRPORTRADAR)
-		RegisterOne(ent, 2);
-	else if (ent->GetModelIndex() == gpModelIndices->MI_MALLFAN ||
-		ent->GetModelIndex() == gpModelIndices->MI_HOTELFAN_NIGHT ||
-		ent->GetModelIndex() == gpModelIndices->MI_HOTELFAN_DAY ||
-		ent->GetModelIndex() == gpModelIndices->MI_HOTROOMFAN)
-		RegisterOne(ent, 3);
-	else if (ent->GetModelIndex() == gpModelIndices->MI_BLIMP_NIGHT ||
-		ent->GetModelIndex() == gpModelIndices->MI_BLIMP_DAY)
-		RegisterOne(ent, 4);
-}
-
-void
-CMovingThings::Shutdown()
-{
-	for (int32 i = 0; i < 12; i++)
-		aScrollBars[i].SetVisibility(false);
-}
-
-void
-CMovingThings::RegisterOne(CEntity *ent, uint16 type)
-{
-	if (Num < NUMMOVINGTHINGS) {
-		aMovingThings[Num].m_pEntity = ent;
-		aMovingThings[Num].m_nType = type;
-		aMovingThings[Num].m_farAway = 0;
-		aMovingThings[Num].m_vecPosn = ent->GetPosition();
-		aMovingThings[Num].AddToList(&StartCloseList);
-		Num++;
-	} else
-		debug("**************** NEED MORE SPACE FOR MOVING OBJECTS (FLUFF.H)\n");
-}
-
-void
-CMovingThings::Update()
-{
-	CPlaneBanners::Update();
-	CPlaneTrails::Update();
-
-	int16 i;
-	int32 block = (uint16)CTimer::GetFrameCounter() % 8; // frames to process all of them
-	for (i = (block * NUMMOVINGTHINGS) / 8; i < ((block + 1) * NUMMOVINGTHINGS) / 8; i++)
-		if (aMovingThings[i].m_farAway == 1)
-			aMovingThings[i].Update();
-	for (i = 0; i < Num; i++)
-		if (aMovingThings[i].m_farAway == 0)
-			aMovingThings[i].Update();
-
-	for (int32 j = 0; j < 12; j++)
-		if (aScrollBars[j].IsVisible() || (j + CTimer::GetFrameCounter()) % 8 == 0)
-			aScrollBars[j].Update();
-}
-
-void
-CMovingThings::Render()
-{
-	for (uint32 i = 0; i < 12; i++)
-		if (aScrollBars[i].IsVisible())
-			aScrollBars[i].Render();
-	CPlaneTrails::Render();
-	CPlaneBanners::Render();
-	CCranes::RenderCables();
-}
-
-static float maxUpdateDists[5] = { 100.0f, 1500.0f, 400.0f, 100.0f, 2000.0f };
+char String_Time[] = "THE TIME IS 12:34    ";
 
 // name ours
 //! MAYBE: a helper of ours, whether the original had one is not known
@@ -630,6 +630,10 @@ static char aMessage21[] =
 static char aMessage22[] = "WELCOME TO FRANCIS INTERNATIONAL AIRPORT . . . "; // 3886a0
 static char aMessage23[] = "PLEASE DO NOT LEAVE LUGGAGE UNATTENDED . . . "; // 3886d0
 static char aMessage24[] = "FOLLOW 1 FOR LONG AND SHORT TERM PARKING "; // 388700
+static char aTunnel1[] = "FIRST PHASE LIBERTY TUNNEL ABOUT TO BE COMPLETED . . .   ";
+static char aTunnel3[] = "LIBERTY TUNNEL HAS BEEN OPENED TO ALL TRAFFIC . . .   ";
+static char aBridge1[] = "THE GRAND OPENING OF CALLAHAN BRIDGE IS ONLY DAYS AWAY. . . ";
+static char aBridge3[] = "WORK SHY STRIKERS RETURN TO THEIR JOBS . . . STAUNTON LIFT BRIDGE IS OPERATIONAL AGAIN ";
 static char aMessage25[] = ")GRAND THEFT PORTO) OUT NOW . . . "; // 3888c0
 static char aMessage26[] = "OUR STUFF IS CHEAPER THAN CHEAP . . . "; // 3888e8
 static char aMessage27[] = "BUY 12 DVDS GET 1 VIDEO CASSETTE FREE . . . "; // 388910
@@ -660,12 +664,8 @@ static char aMessage45[] = "WWW.ROCKSTARGAMES.COM    "; // 388ee8
 static char aMessage46[] = "WWW.ROCKSTARLEEDS.COM    "; // 388f08
 static char aMessage47[] = "WWW.ROCKSTARLEEDS.COM    "; // 388f28
 static char aMessage48[] = "WWW.ROCKSTARLEEDS.COM    "; // 388f48
-static char aTunnel1[] = "FIRST PHASE LIBERTY TUNNEL ABOUT TO BE COMPLETED . . .   ";
 static char aTunnel2[] = "FIRST PHASE LIBERTY TUNNEL HAS BEEN COMPLETED . . .   ";
-static char aTunnel3[] = "LIBERTY TUNNEL HAS BEEN OPENED TO ALL TRAFFIC . . .   ";
-static char aBridge1[] = "THE GRAND OPENING OF CALLAHAN BRIDGE IS ONLY DAYS AWAY. . . ";
 static char aBridge2[] = "LONG DELAYS BEHIND US AS CALLAHAN BRIDGE IS NEARLY COMPLETED . . . ";
-static char aBridge3[] = "WORK SHY STRIKERS RETURN TO THEIR JOBS . . . STAUNTON LIFT BRIDGE IS OPERATIONAL AGAIN ";
 
 const char *
 FindTunnelMessage()
@@ -687,7 +687,6 @@ FindBridgeMessage()
 	return aBridge1;
 }
 
-char String_Time[] = "THE TIME IS 12:34    ";
 const char *
 FindTimeMessage()
 {

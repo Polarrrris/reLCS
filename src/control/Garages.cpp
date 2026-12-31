@@ -77,7 +77,7 @@ int32 CGarages::MessageNumberInString2;
 char CGarages::MessageIDString[8];
 int32 CGarages::MessageNumberInString;
 
-extern const int32 gaCarsToCollectInCraigsGarages[TOTAL_COLLECTCARS_GARAGES][TOTAL_COLLECTCARS_CARS]; // 0x38E310
+extern int32 gaCarsToCollectInCraigsGarages[TOTAL_COLLECTCARS_GARAGES][TOTAL_COLLECTCARS_CARS]; // 0x38E310
 
 //! MAYBE: a helper of ours, whether the original had one is not known
 inline bool
@@ -2824,8 +2824,7 @@ CGarages::IsModelIndexADoor(uint32 id)
 	return id == gpModelIndices->MI_GARAGEDOOR39;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-extern const int32 gaCarsToCollectInCraigsGarages[4][16] = {
+int32 gaCarsToCollectInCraigsGarages[4][16] = {
 	{ 156, 206, 207, 130, 141, 185, 186, 187, 189, 205, 136, 142, 160, 137, 155, 131 },
 	{ 156, 206, 207, 130, 141, 185, 186, 187, 189, 205, 136, 142, 160, 137, 155, 131 },
 	{ 156, 206, 207, 130, 141, 185, 186, 187, 189, 205, 136, 142, 160, 137, 155, 131 },

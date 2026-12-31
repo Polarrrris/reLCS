@@ -51,8 +51,6 @@
 
 enum { FIXED_GUN_ROUNDS = 20, FIXED_GUN_INTERVAL = 150, FIXED_GUN_RELOAD_TIME = 1400, FIXED_GUN_DAMAGE = 15 };
 
-float fHunterAimingAngle = 30.0f; // 0x3D715C
-float fSeaSparrowAimingAngle = 10.0f; // 0x3D7160
 // names of the next three are ours (used in CWeapon::FireInstantHit)
 float fPlayerAimInaccuracy = 2.5f; // 0x3D7148
 float fPlayerAimDistance = 5.0f; // 0x3D714C
@@ -1106,6 +1104,8 @@ FireInstantHitParticles(int32 weaponType, const CVector &source, const CVector &
 	default: break;
 	}
 }
+float fHunterAimingAngle = 30.0f; // 0x3D715C
+float fSeaSparrowAimingAngle = 10.0f; // 0x3D7160
 
 void
 CWeapon::AddGunFlashBigGuns(CVector start, CVector end)
@@ -3272,10 +3272,5 @@ CWeapon::ProcessLineOfSight(CVector const &point1, CVector const &point2, CColPo
 		checkObjects, checkDummies, false, ignoreSomeObjects, true, unk);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 float fReloadAnimSampleFraction[5] = { 0.5f, 0.7f, 0.75f, 0.75f, 0.7f }; // 0x3939F8
-int32 CWeaponInfo::ms_aMaxAmmoForWeapon[37] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x39A6C0
-uint16 CWeaponInfo::ms_aReloadSampleTime[38] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 250, 250, 150, 650,
-	150, 400, 400, 400, 400, 400, 250, 423, 423, 400, 0, 300, 300, 0, 0, 0, 0 }; // 0x39A758
 bool CWeapon::bPhotographHasBeenTaken; // 0x3D9CFC

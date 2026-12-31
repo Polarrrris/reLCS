@@ -2,8 +2,8 @@
 // states are always "off"
 #include "game.h"
 
-int16 CRecordDataForGame::RecordingState = 0; // 0x3D9CEC
-uint8 CRecordDataForChase::Status = 0;  // 0x3D9C8C
+int16 CRecordDataForGame::RecordingState; // 0x3D9CEC
+uint8 CRecordDataForChase::Status;  // 0x3D9C8C
 
 void
 CRecordDataForGame::Init()

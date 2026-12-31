@@ -45,7 +45,7 @@ void sceSifWriteBackDCache(void *start, void *end); // as the table's AddToQueue
 }
 void SetDiscError(int32 error);
 extern int32 gDiscError; // in CdFile.cpp
-uint16 *gDiscErrorText = nil; // 3d7bf0, name ours
+extern uint16 *gDiscErrorText; // CdFile.cpp
 
 char gCdImageNames[8][64]; // 427e40
 sceSifClientData gCdStreamClient __attribute__((aligned(64))); // 428040

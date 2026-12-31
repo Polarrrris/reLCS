@@ -19,15 +19,9 @@
 
 extern RslRaster *gpFireHoseRaster;
 
-cVertex3D WaterCannonVertices[WATERCANNONVERTS];
 uint16 WaterCannonIndexList[WATERCANNONINDEXES];
 CWaterCannon CWaterCannons::aCannons[NUM_WATERCANNONS];
-
-float fFireTruckMaxUD = 0.3f; // names ours
-float fFireTruckMinUD = -0.06f;
-float fFireTruckCamOffsetUD = DEGTORAD(15.0f);
-float fFireTruckSpeedLR = 0.05f;
-float fFireTruckSpeedUD = 0.02f;
+cVertex3D WaterCannonVertices[WATERCANNONVERTS];
 
 void
 CWaterCannon::Init()
@@ -178,6 +172,11 @@ CWaterCannon::Render()
 	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)FALSE);
 	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void *)FALSE);
 }
+float fFireTruckMaxUD = 0.3f; // names ours
+float fFireTruckMinUD = -0.06f;
+float fFireTruckCamOffsetUD = DEGTORAD(15.0f);
+float fFireTruckSpeedLR = 0.05f;
+float fFireTruckSpeedUD = 0.02f;
 
 void
 CWaterCannon::PushPeds()

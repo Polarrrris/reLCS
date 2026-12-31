@@ -112,8 +112,8 @@ void DmaFlush();   // 0x212610
 void DmaSendChainFirst(void *chain, void *tag); // 0x2126E8
 void RepeatPicture();   // 0x2B5370, DisplayList.cpp
 
-static sScreen gScreenStruct __attribute__((aligned(64))); // 0x60E4C0
 static sSemaphore gScreenSemaphoreParam; // 0x60E480
+static sScreen gScreenStruct __attribute__((aligned(64))); // 0x60E4C0
 static int32 (*gVBlankCallbacks[8])(void *); // 0x60E540
 static void *gVBlankData[8];  // 0x670798
 static sScreen *gScreen = 0;  // 0x3D77BC

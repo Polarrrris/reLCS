@@ -89,9 +89,6 @@ Fill(T *first, T *last, const T &value)
 RslElement *SetElementModelId(RslElement *element, void *data); // 0x18DED0, name ours
 extern uint8 gbPrintRequests; // 0x3CF0FC, name ours
 
-CStreamingData *CStreaming::mspInst = nil;
-int32 CStreaming::desiredNumVehiclesLoaded = 12;
-
 const char *IGnames[] /* 0x38E210 */ = { "plr", "plr2", "plr3", "plr4", "plr5", "plr6", "plr7", "plr8", "plr9", "plr10",
 	"plr11", "plr12", "plr13", "plr14", "plr15", "plr16", "" };
 const char *CSnames[] /* 0x38E258 */ = { "csplr", "csplr2", "csplr3", "csplr4", "csplr5", "csplr6", "csplr7", "csplr8",
@@ -183,6 +180,8 @@ CStreamingInfo::SetCdPosnAndSize(uint32 posn, uint32 size)
 	m_size = size;
 }
 
+CStreamingData *CStreaming::mspInst = nil;
+int32 CStreaming::desiredNumVehiclesLoaded = 12;
 void
 CStreaming::Init(CStreamingData *data)
 {
@@ -202,7 +201,7 @@ CStreaming::Init(CStreamingData *data)
 
 	if (mspInst) {
 		FindCdImage("\\MODELS\\GTA3PS2.IMG;1", &mspInst->ms_imageOffsets[0], &mspInst->ms_imageOffsets[1]);
-		sprintf(gString, "MODELS/GTA3%s.IMG", "PS2");
+		sprintf(gString, "MODELS/GTA3%s.IMG", gLevelName);
 		CdStreamAddImage(gString);
 		mspInst->ms_memoryUsed = 0;
 	}
@@ -2837,8 +2836,7 @@ CStreaming::UnregisterElementGroup(RslElementGroup *group)
 	RslElementGroupForAllElements(group, UnregisterElement, nil);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-int32 gNumRegisteredPointers[20]; // 0x38E2B0
+int32 gNumRegisteredPointers[20] = { 0 }; // 0x38E2B0
 int32 CStreaming::ms_disableStreaming; // 0x3D9C5C
 int32 CStreaming::ms_channelError; // 0x3D9D04
 int32 CStreaming::ms_oldSectorX; // 0x3D9D08

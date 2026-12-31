@@ -24,6 +24,7 @@
 #include "animation.h"
 #include "waterlevel.h"
 #include "carctrlext.h"
+#include "inifile.h"
 
 #define DISTANCE_TO_SPAWN_ROADBLOCK_PEDS (51.0f)
 #define DISTANCE_TO_SCAN_FOR_DANGER (14.0f)
@@ -3565,9 +3566,6 @@ CCarCtrl::WeaveForObject(CEntity *pOtherEntity, CVehicle *pVehicle, float *pAngl
 		*pAngleToWeaveRight = CGeneral::LimitRadianAngle(angleBetweenVehicleAndObject + lengthToEvade);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool gbEmergencyVehiclesEnabled = true; // 0x3D91F4
-float CIniFile::CarNumberMultiplier = 0.8f; // 0x3D9214
 int32 (*CCarCtrl::CarArrays)[25]; // 0x3D9B98
 int32 CCarCtrl::NumRequestsOfCarRating[11]; // 0x661960
 int32 CCarCtrl::NumOfLoadedCarsOfRating[11]; // 0x667258

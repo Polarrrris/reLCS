@@ -4,6 +4,9 @@
 #include "streaming.h"
 #include "native.h"
 
+void *gpGlobalEnvironmentMap = nil;
+int32 unk_3D7C44 = 0;
+
 rw::ObjPipeline *GetModelPipeline(); // ModelPipeline.cpp
 
 RslElement *

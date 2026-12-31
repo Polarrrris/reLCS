@@ -10,6 +10,7 @@
 #include "mblur.h"
 #include "animblend.h"
 
+int32 gbLighting = false; // 0x3D0B38
 RslLight *pAmbient = nil; // 3d0b3c
 RslLight *pDirect = nil; // 3d0b40
 int32 NumExtraDirLightsInWorld = 0; // 3d0b44
@@ -366,5 +367,4 @@ PSPLightsForElement(RslElement *element, bool unk)
 		AndysTurnOffTheLights();
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 uint32 gWorldDiffuse; // 0x3D9730

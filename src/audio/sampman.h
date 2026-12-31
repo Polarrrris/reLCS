@@ -22,7 +22,6 @@ struct tChannelTable { // at 0x3F0000, sent as a whole every frame by Service. s
 	int32 m_anVolume[NUM_CHANNELS]; // 0x444
 	int32 unk_4F4[NUM_CHANNELS];
 };
-extern tChannelTable gChannels;
 class cSampleManager {
 public:
 	uint32 unk_0;

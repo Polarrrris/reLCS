@@ -36,10 +36,6 @@
 
 #define FAKESUSPENSION (99999.992f)
 
-float fBikeBurstForceMult = 0.02f;
-float fBikeBurstFallSpeed = 0.4f;
-float fBikeBurstFallSpeedPlayer = 0.55f;
-
 float fSubwayKillSpeed = 0.00001f; // squared; name ours
 float fKnockOffForceMult = -0.6f; // names ours
 float fKnockOffMinForceZ = 8.0f;
@@ -2558,6 +2554,9 @@ CBike::PreRender()
 		}
 	}
 }
+float fBikeBurstForceMult = 0.02f;
+float fBikeBurstFallSpeed = 0.4f;
+float fBikeBurstFallSpeedPlayer = 0.55f;
 
 void
 CBike::Render()

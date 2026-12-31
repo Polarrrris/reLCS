@@ -346,7 +346,6 @@ CPedIK::ExtractYawAndPitchLocalSkinned(AnimBlendNodeData *node, float &yaw, floa
 	pitch = 0.0f;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 LimbMovementInfo CPedIK::ms_headInfo = { 1.5707964f, -1.5707964f, 0.2617994f, 0.7853982f, -0.7853982f,
 	0.13962635f }; // 0x393568
 LimbMovementInfo CPedIK::ms_headRestoreInfo = { 1.5707964f, -1.5707964f, 0.17453294f, 0.7853982f, -0.7853982f,

@@ -15,9 +15,4 @@ CGangs::HaveGangModelsLoaded(int32 gang)
 	return CStreaming::HasModelLoaded(info->m_nPedModel1MI) && CStreaming::HasModelLoaded(info->m_nPedModel2MI);
 }
 CEntity *FindPlayerEntity();
-extern bool gbEmergencyVehiclesEnabled;
-class CIniFile {
-public:
-	static float PedNumberMultiplier, CarNumberMultiplier;
-}; // 0x3D9214, name as in Vice City
 bool CanGenerateRandomCar(const CVector &pos); // 0x21EF88, not in the tables: name ours, always true

@@ -436,5 +436,3 @@ CClouds::RenderHorizon()
 	}
 	REPLAY(ReplayKey(0);)
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)

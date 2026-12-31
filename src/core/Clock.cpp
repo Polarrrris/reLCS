@@ -113,8 +113,6 @@ CClock::RestoreClock()
 	ms_nGameClockSeconds = ms_Stored_nGameClockSeconds;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool gbFastTime; // 0x3D91F0
 uint8 CClock::ms_nGameClockHours; // 0x3D9B74
 uint8 CClock::ms_nGameClockMinutes; // 0x3D9B80
 float CClock::ms_EnvMapTimeMultiplicator; // 0x3D9C64

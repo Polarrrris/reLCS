@@ -74,7 +74,6 @@ struct UnkDeletable {
 	virtual void unk_2();
 	virtual ~UnkDeletable();
 };
-static UnkDeletable *unk_3d8c28 = nil; // never set
 
 extern uint16 gClockEventWarning;
 extern uint8 gClockWarningOn; // 3d64aa, 3d64ac: Hud.cpp
@@ -127,6 +126,169 @@ CVector2D CRadar::TargetMarkerPos(0.0f, 0.0f); // 3d9b38
 CMenuManager FrontEndMenuManager;
 static CMenuFrame gFrame; // 634bc8, name ours
 
+// the bar at the bottom of the picture: the words and where the direction buttons lead
+static const MenuBarEntry MenuBar[] = {
+	// 3ca760
+	{ 1, "FEH_MAP", -1, 5, 4, 2 },
+	{ 2, "FEH_BRI", -1, 5, 1, 3 },
+	{ 3, "FEH_LOA", -1, 6, 2, 4 },
+	{ 4, "FEH_STA", -1, 7, 3, 1 },
+	{ 5, "FEH_CON", 1, -1, 7, 6 },
+	{ 6, "FEH_AUD", 3, -1, 5, 7 },
+	{ 7, "FEH_DIS", 4, -1, 6, 5 },
+	{ -1, "", -1, -1, -1, -1 },
+};
+static const MenuBarEntry MenuBarSpanish[] = {
+	// 3ca820
+	{ 1, "FEH_MAP", -1, 5, 4, 2 },
+	{ 2, "FEH_BRI", -1, 6, 1, 3 },
+	{ 3, "FEH_LOA", -1, 7, 2, 4 },
+	{ 4, "FEH_STA", -1, 7, 3, 1 },
+	{ 5, "FEH_AUD", 1, -1, 7, 6 },
+	{ 6, "FEH_DIS", 2, -1, 5, 7 },
+	{ 7, "FEH_CON", 4, -1, 6, 5 },
+	{ -1, "", -1, -1, -1, -1 },
+};
+
+// what the buttons do, beside the picture of the pad
+static const ControllerText ControllerTextsCar1[] = {
+	// 3ca8f0
+	{ 112, 92, "FEC_CWL", 1, -1 },
+	{ 112, 99, "FEC_LOF", 1, -1 },
+	{ 112, 118, "FEC_MOV", 1, -1 },
+	{ 112, 129, "FEC_MOV", 1, -1 },
+	{ 112, 140, "FEC_MOV", 1, -1 },
+	{ 112, 151, "FEC_MOV", 1, -1 },
+	{ 112, 162, "FEC_MOV", 1, -1 },
+	{ 112, 170, "FEC_FRA", 1, -1 },
+	{ 112, 185, "FEC_CAM", 1, -1 },
+	{ 368, 92, "FEC_CWR", 0, -1 },
+	{ 368, 99, "FEC_TAR", 0, -1 },
+	{ 368, 118, "FEC_JUM", 0, -1 },
+	{ 368, 129, "FEC_ENV", 0, -1 },
+	{ 368, 140, "FEC_ATT", 0, -1 },
+	{ 368, 151, "FEC_RUN", 0, -1 },
+	{ 368, 162, "FEC_FPC", 0, -1 },
+	{ 368, 170, "FEC_LB", 0, -1 },
+	{ 368, 185, "FEC_PAU", 0, -1 },
+	{ -1, -1, "", 1, 0 },
+};
+static const ControllerText ControllerTextsCar2[] = {
+	// 3caab8
+	{ 112, 92, "FEC_CWL", 1, -1 },
+	{ 112, 99, "FEC_LOF", 1, -1 },
+	{ 112, 118, "FEC_NA", 1, -1 },
+	{ 112, 129, "FEC_CAM", 1, -1 },
+	{ 112, 140, "FEC_NA", 1, -1 },
+	{ 112, 151, "FEC_CAM", 1, -1 },
+	{ 112, 162, "FEC_MOV", 1, -1 },
+	{ 112, 170, "FEC_FRA", 1, -1 },
+	{ 112, 185, "FEC_NA", 1, -1 },
+	{ 368, 92, "FEC_CWR", 0, -1 },
+	{ 368, 99, "FEC_TAR", 0, -1 },
+	{ 368, 118, "FEC_JUM", 0, -1 },
+	{ 368, 129, "FEC_ENV", 0, -1 },
+	{ 368, 140, "FEC_ATT", 0, -1 },
+	{ 368, 151, "FEC_RUN", 0, -1 },
+	{ 368, 162, "FEC_FPC", 0, -1 },
+	{ 368, 170, "FEC_LB", 0, -1 },
+	{ 368, 185, "FEC_PAU", 0, -1 },
+	{ -1, -1, "", 1, 0 },
+};
+static const ControllerText ControllerTextsFoot1[] = {
+	// 3cac80
+	{ 112, 92, "FEC_LL", 1, -1 },
+	{ 112, 99, "FEC_RSC", 1, -1 },
+	{ 112, 118, "FEC_VES", 1, -1 },
+	{ 112, 129, "FEC_VES", 1, -1 },
+	{ 112, 140, "FEC_VES", 1, -1 },
+	{ 112, 151, "FEC_VES", 1, -1 },
+	{ 112, 162, "FEC_VES", 1, -1 },
+	{ 112, 170, "FEC_HOR", 1, -1 },
+	{ 112, 185, "FEC_CAM", 1, -1 },
+	{ 368, 92, "FEC_LR", 0, -1 },
+	{ 368, 99, "FEC_HAB", 0, -1 },
+	{ 368, 118, "FEC_BRA", 0, -1 },
+	{ 368, 129, "FEC_EXV", 0, -1 },
+	{ 368, 140, "FEC_ATT", 0, -1 },
+	{ 368, 151, "FEC_ACC", 0, -1 },
+	{ 368, 162, "FEC_TUC", 0, -1 },
+	{ 368, 170, "FEC_SMT", 0, -1 },
+	{ 368, 185, "FEC_PAU", 0, -1 },
+	{ -1, -1, "", 1, -1 },
+};
+static const ControllerText ControllerTextsFoot2[] = {
+	// 3cae48
+	{ 112, 92, "FEC_LL", 1, -1 },
+	{ 112, 99, "FEC_HOR", 1, -1 },
+	{ 112, 118, "FEC_NA", 1, -1 },
+	{ 112, 129, "FEC_CAM", 1, -1 },
+	{ 112, 140, "FEC_NA", 1, -1 },
+	{ 112, 151, "FEC_CAM", 1, -1 },
+	{ 112, 162, "FEC_VES", 1, -1 },
+	{ 112, 170, "FEC_NA", 1, -1 },
+	{ 112, 185, "FEC_RSC", 1, -1 },
+	{ 368, 92, "FEC_LR", 0, -1 },
+	{ 368, 99, "FEC_HAB", 0, -1 },
+	{ 368, 118, "FEC_BRA", 0, -1 },
+	{ 368, 129, "FEC_EXV", 0, -1 },
+	{ 368, 140, "FEC_ATT", 0, -1 },
+	{ 368, 151, "FEC_ACC", 0, -1 },
+	{ 368, 162, "FEC_TUC", 0, -1 },
+	{ 368, 170, "FEC_SMT", 0, -1 },
+	{ 368, 185, "FEC_PAU", 0, -1 },
+	{ -1, -1, "", 1, -1 },
+};
+static const ControllerText *const ControllerTexts[] = { ControllerTextsCar1, ControllerTextsFoot1, ControllerTextsCar2,
+	ControllerTextsFoot2 }; // 3ca8e0: layout, in a vehicle or on foot
+
+uint32 CMenuManager::TimeToStopPadShaking = 0;
+uint8 CMenuManager::m_bLanguageChanged = 0;
+uint8 CMenuManager::unk_3d8b5a = 0;
+int32 CMenuManager::m_PrefsScreenOffsetX = 0;
+int32 CMenuManager::m_PrefsScreenOffsetY = 0;
+float CMenuManager::m_fStatsScrollSpeed = 150.0f;
+float CMenuManager::m_fBriefsScrollSpeed = 0.0f;
+uint8 CMenuManager::m_StatsScrollDirection = 1;
+uint8 CMenuManager::m_BriefsScrollDirection = 1;
+float CMenuManager::m_fBriefsScrollPos = 0.0f;
+int32 CMenuManager::m_PrefsSfxVolume = 96;
+int32 CMenuManager::m_PrefsMusicVolume = 80;
+int8 CMenuManager::m_PrefsRadioStation = 0;
+uint8 CMenuManager::unk_3d8b81 = 1;
+int32 CMenuManager::m_PrefsBrightness = 288;
+uint8 CMenuManager::m_PrefsShowSubtitles = 0;
+uint8 CMenuManager::m_PrefsShowLegends = 1;
+uint8 CMenuManager::m_PrefsUseWideScreen = 0;
+uint8 CMenuManager::m_PrefsVsync = 1;
+uint8 CMenuManager::m_PrefsVsyncDisp = 1;
+uint8 CMenuManager::m_PrefsFrameLimiter = 1;
+uint8 CMenuManager::unk_3d8b8e = 0;
+uint32 CMenuManager::m_LastTimeMenuClosed = 0;
+int32 CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_AMERICAN;
+int32 unk_3D8B98 = 0;
+uint8 unk_3D8B9C = 1;
+uint8 CMenuManager::mDisablePauseMenu = 0;
+uint8 CMenuManager::m_bDebugMenuOn = 0;
+uint8 gbMenuActive = false; // 0x3D8BA4
+uint8 CMenuManager::m_PrefsUseVibration = 1;
+uint8 CMenuManager::m_PrefsShowHud = 1;
+int32 CMenuManager::m_PrefsRadarMode = 0;
+uint8 CMenuManager::m_DisplayControllerOnFoot = 0;
+uint8 CMenuManager::m_bShutDownFrontEndRequested = 0;
+uint8 CMenuManager::unk_3d8bae = 0;
+uint8 CMenuManager::unk_3d8bb0 = 0;
+int32 CMenuManager::unk_3d8bbc = 4;
+int32 CMenuManager::unk_3d8bc0 = 1;
+uint8 CMenuManager::m_bMapTargetSet = 0;
+int32 CMenuManager::m_nMapTargetBlip = -1;
+void *CMenuManager::ms_pCompressedTextures = nil;
+int32 CMenuManager::m_bPauseMenuDisabled = 0;
+int32 CMenuManager::unk_3d8be0 = 0;
+int32 CMenuManager::unk_3d8be4 = 0;
+uint8 CMenuManager::m_DisableGfxDetailOption = 0;
+int32 CMenuManager::unk_3d8bec = 0;
+int32 CMenuManager::unk_3d8bf0 = 0;
 static const char *FrontendFilenames[NUM_MENUSPRITES][2] = {
 	{ "Frontend_background", "" },
 	{ "gta3_pause_map", "" },
@@ -168,389 +330,8 @@ static const char *FrontendFilenames[NUM_MENUSPRITES][2] = {
 	{ "btn_triangle_PSP", "" },
 	{ "btn_up_PSP", "" },
 };
-
-// the bar at the bottom of the picture: the words and where the direction buttons lead
-static MenuBarEntry MenuBar[] = {
-	// 3ca760
-	{ 1, "FEH_MAP", -1, 5, 4, 2 },
-	{ 2, "FEH_BRI", -1, 5, 1, 3 },
-	{ 3, "FEH_LOA", -1, 6, 2, 4 },
-	{ 4, "FEH_STA", -1, 7, 3, 1 },
-	{ 5, "FEH_CON", 1, -1, 7, 6 },
-	{ 6, "FEH_AUD", 3, -1, 5, 7 },
-	{ 7, "FEH_DIS", 4, -1, 6, 5 },
-	{ -1, "", -1, -1, -1, -1 },
-};
-static MenuBarEntry MenuBarSpanish[] = {
-	// 3ca820
-	{ 1, "FEH_MAP", -1, 5, 4, 2 },
-	{ 2, "FEH_BRI", -1, 6, 1, 3 },
-	{ 3, "FEH_LOA", -1, 7, 2, 4 },
-	{ 4, "FEH_STA", -1, 7, 3, 1 },
-	{ 5, "FEH_AUD", 1, -1, 7, 6 },
-	{ 6, "FEH_DIS", 2, -1, 5, 7 },
-	{ 7, "FEH_CON", 4, -1, 6, 5 },
-	{ -1, "", -1, -1, -1, -1 },
-};
-
-// what the buttons do, beside the picture of the pad
-static ControllerText ControllerTextsCar1[] = {
-	// 3ca8f0
-	{ 112, 92, "FEC_CWL", 1, -1 },
-	{ 112, 99, "FEC_LOF", 1, -1 },
-	{ 112, 118, "FEC_MOV", 1, -1 },
-	{ 112, 129, "FEC_MOV", 1, -1 },
-	{ 112, 140, "FEC_MOV", 1, -1 },
-	{ 112, 151, "FEC_MOV", 1, -1 },
-	{ 112, 162, "FEC_MOV", 1, -1 },
-	{ 112, 170, "FEC_FRA", 1, -1 },
-	{ 112, 185, "FEC_CAM", 1, -1 },
-	{ 368, 92, "FEC_CWR", 0, -1 },
-	{ 368, 99, "FEC_TAR", 0, -1 },
-	{ 368, 118, "FEC_JUM", 0, -1 },
-	{ 368, 129, "FEC_ENV", 0, -1 },
-	{ 368, 140, "FEC_ATT", 0, -1 },
-	{ 368, 151, "FEC_RUN", 0, -1 },
-	{ 368, 162, "FEC_FPC", 0, -1 },
-	{ 368, 170, "FEC_LB", 0, -1 },
-	{ 368, 185, "FEC_PAU", 0, -1 },
-	{ -1, -1, "", 1, 0 },
-};
-static ControllerText ControllerTextsCar2[] = {
-	// 3caab8
-	{ 112, 92, "FEC_CWL", 1, -1 },
-	{ 112, 99, "FEC_LOF", 1, -1 },
-	{ 112, 118, "FEC_NA", 1, -1 },
-	{ 112, 129, "FEC_CAM", 1, -1 },
-	{ 112, 140, "FEC_NA", 1, -1 },
-	{ 112, 151, "FEC_CAM", 1, -1 },
-	{ 112, 162, "FEC_MOV", 1, -1 },
-	{ 112, 170, "FEC_FRA", 1, -1 },
-	{ 112, 185, "FEC_NA", 1, -1 },
-	{ 368, 92, "FEC_CWR", 0, -1 },
-	{ 368, 99, "FEC_TAR", 0, -1 },
-	{ 368, 118, "FEC_JUM", 0, -1 },
-	{ 368, 129, "FEC_ENV", 0, -1 },
-	{ 368, 140, "FEC_ATT", 0, -1 },
-	{ 368, 151, "FEC_RUN", 0, -1 },
-	{ 368, 162, "FEC_FPC", 0, -1 },
-	{ 368, 170, "FEC_LB", 0, -1 },
-	{ 368, 185, "FEC_PAU", 0, -1 },
-	{ -1, -1, "", 1, 0 },
-};
-static ControllerText ControllerTextsFoot1[] = {
-	// 3cac80
-	{ 112, 92, "FEC_LL", 1, -1 },
-	{ 112, 99, "FEC_RSC", 1, -1 },
-	{ 112, 118, "FEC_VES", 1, -1 },
-	{ 112, 129, "FEC_VES", 1, -1 },
-	{ 112, 140, "FEC_VES", 1, -1 },
-	{ 112, 151, "FEC_VES", 1, -1 },
-	{ 112, 162, "FEC_VES", 1, -1 },
-	{ 112, 170, "FEC_HOR", 1, -1 },
-	{ 112, 185, "FEC_CAM", 1, -1 },
-	{ 368, 92, "FEC_LR", 0, -1 },
-	{ 368, 99, "FEC_HAB", 0, -1 },
-	{ 368, 118, "FEC_BRA", 0, -1 },
-	{ 368, 129, "FEC_EXV", 0, -1 },
-	{ 368, 140, "FEC_ATT", 0, -1 },
-	{ 368, 151, "FEC_ACC", 0, -1 },
-	{ 368, 162, "FEC_TUC", 0, -1 },
-	{ 368, 170, "FEC_SMT", 0, -1 },
-	{ 368, 185, "FEC_PAU", 0, -1 },
-	{ -1, -1, "", 1, -1 },
-};
-static ControllerText ControllerTextsFoot2[] = {
-	// 3cae48
-	{ 112, 92, "FEC_LL", 1, -1 },
-	{ 112, 99, "FEC_HOR", 1, -1 },
-	{ 112, 118, "FEC_NA", 1, -1 },
-	{ 112, 129, "FEC_CAM", 1, -1 },
-	{ 112, 140, "FEC_NA", 1, -1 },
-	{ 112, 151, "FEC_CAM", 1, -1 },
-	{ 112, 162, "FEC_VES", 1, -1 },
-	{ 112, 170, "FEC_NA", 1, -1 },
-	{ 112, 185, "FEC_RSC", 1, -1 },
-	{ 368, 92, "FEC_LR", 0, -1 },
-	{ 368, 99, "FEC_HAB", 0, -1 },
-	{ 368, 118, "FEC_BRA", 0, -1 },
-	{ 368, 129, "FEC_EXV", 0, -1 },
-	{ 368, 140, "FEC_ATT", 0, -1 },
-	{ 368, 151, "FEC_ACC", 0, -1 },
-	{ 368, 162, "FEC_TUC", 0, -1 },
-	{ 368, 170, "FEC_SMT", 0, -1 },
-	{ 368, 185, "FEC_PAU", 0, -1 },
-	{ -1, -1, "", 1, -1 },
-};
-static ControllerText *ControllerTexts[] = { ControllerTextsCar1, ControllerTextsFoot1, ControllerTextsCar2,
-	ControllerTextsFoot2 }; // 3ca8e0: layout, in a vehicle or on foot
-
-uint32 CMenuManager::TimeToStopPadShaking = 0;
-uint8 CMenuManager::m_bLanguageChanged = 0;
-uint8 CMenuManager::unk_3d8b5a = 0;
-int32 CMenuManager::m_PrefsScreenOffsetX = 0;
-int32 CMenuManager::m_PrefsScreenOffsetY = 0;
-float CMenuManager::m_fStatsScrollSpeed = 150.0f;
-float CMenuManager::m_fBriefsScrollSpeed = 0.0f;
-uint8 CMenuManager::m_StatsScrollDirection = 1;
-uint8 CMenuManager::m_BriefsScrollDirection = 1;
-float CMenuManager::m_fBriefsScrollPos = 0.0f;
-int32 CMenuManager::m_PrefsSfxVolume = 96;
-int32 CMenuManager::m_PrefsMusicVolume = 80;
-int8 CMenuManager::m_PrefsRadioStation = 0;
-uint8 CMenuManager::unk_3d8b81 = 1;
-int32 CMenuManager::m_PrefsBrightness = 288;
-uint8 CMenuManager::m_PrefsShowSubtitles = 0;
-uint8 CMenuManager::m_PrefsShowLegends = 1;
-uint8 CMenuManager::m_PrefsUseWideScreen = 0;
-uint8 CMenuManager::m_PrefsVsync = 1;
-uint8 CMenuManager::m_PrefsVsyncDisp = 1;
-uint8 CMenuManager::m_PrefsFrameLimiter = 1;
-uint8 CMenuManager::unk_3d8b8e = 0;
-uint32 CMenuManager::m_LastTimeMenuClosed = 0;
-int32 CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_AMERICAN;
-uint8 CMenuManager::mDisablePauseMenu = 0;
-uint8 CMenuManager::m_bDebugMenuOn = 0;
-uint8 CMenuManager::m_PrefsUseVibration = 1;
-uint8 CMenuManager::m_PrefsShowHud = 1;
-int32 CMenuManager::m_PrefsRadarMode = 0;
-uint8 CMenuManager::m_DisplayControllerOnFoot = 0;
-uint8 CMenuManager::m_bShutDownFrontEndRequested = 0;
-uint8 CMenuManager::unk_3d8bae = 0;
-uint8 CMenuManager::unk_3d8bb0 = 0;
-int32 CMenuManager::unk_3d8bbc = 4;
-int32 CMenuManager::unk_3d8bc0 = 1;
-uint8 CMenuManager::m_bMapTargetSet = 0;
-int32 CMenuManager::m_nMapTargetBlip = -1;
-void *CMenuManager::ms_pCompressedTextures = nil;
-int32 CMenuManager::m_bPauseMenuDisabled = 0;
-int32 CMenuManager::unk_3d8be0 = 0;
-int32 CMenuManager::unk_3d8be4 = 0;
-uint8 CMenuManager::m_DisableGfxDetailOption = 0;
-int32 CMenuManager::unk_3d8bec = 0;
-int32 CMenuManager::unk_3d8bf0 = 0;
 uint8 CMenuManager::unk_3d8c24 = 1;
-
-CMenuScreen aScreens[NUM_MENUPAGES] = {
-	/*  0 */ { "FEH_STA" },
-	/*  1 */
-	{ "FEH_LOA",
-		{ { MENUACTION_POPUP_LOAD, "FES_LOA", 0, 58, 240, 70, MENUALIGN_CENTRE },
-			{ MENUACTION_CHANGEMENU, "FES_NGA", 0, 9, 0, 0, MENUALIGN_CENTRE },
-			{ MENUACTION_POPUP_DELETE, "FES_DGM", 0, 59, 0, 0, MENUALIGN_CENTRE } } },
-	/*  2 */ { "FEH_BRI" },
-	/*  3 */
-	{ "FEH_CON",
-		{ { MENUACTION_CTRLCONFIG, "FEC_CCF", 0, 3, 240, 30, MENUALIGN_RIGHT },
-			{ MENUACTION_CTRLDISPLAY, "FEC_CDP", 0, 3, 240, 45, MENUALIGN_RIGHT },
-			{ MENUACTION_INVERTLOOK, "FEC_ILU", 0, 3, 240, 60, MENUALIGN_RIGHT },
-			{ MENUACTION_VIBRATION, "FEC_VIB", 0, 3, 240, 75, MENUALIGN_RIGHT } } },
-	/*  4 */
-	{ "FEH_AUD",
-		{ { MENUACTION_MUSICVOLUME, "FEA_MUS", 0, 4, 240, 40, MENUALIGN_RIGHT },
-			{ MENUACTION_SFXVOLUME, "FEA_SFX", 0, 4, 240, 60, MENUALIGN_RIGHT },
-			{ MENUACTION_RADIO, "FEA_RSS", 0, 4, 240, 100, MENUALIGN_RIGHT } } },
-	/*  5 */
-	{ "FEH_DIS",
-		{ { MENUACTION_BRIGHTNESS, "FED_BRI", 0, 5, 240, 40, MENUALIGN_RIGHT },
-			{ MENUACTION_SUBTITLES, "FED_SUB", 0, 5, 240, 60, MENUALIGN_RIGHT },
-			{ MENUACTION_WIDESCREEN, "FED_WIS", 0, 5, 240, 80, MENUALIGN_RIGHT },
-			{ MENUACTION_RADARMODE, "FED_RDR", 0, 5, 240, 100, MENUALIGN_RIGHT },
-			{ MENUACTION_HUD, "FED_HUD", 0, 5, 240, 120, MENUALIGN_RIGHT },
-			{ MENUACTION_SCREENPOSITION, "FED_POS", 0, 5, 240, 140, MENUALIGN_CENTRE } } },
-	/*  6 */
-	{ "FEH_LAN",
-		{ { MENUACTION_LANG_ENG, "FEL_ENG", 0, 6, 240, 60, MENUALIGN_CENTRE },
-			{ MENUACTION_LANG_FRE, "FEL_FRE", 0, 6, 240, 80, MENUALIGN_CENTRE },
-			{ MENUACTION_LANG_GER, "FEL_GER", 0, 6, 240, 100, MENUALIGN_CENTRE },
-			{ MENUACTION_LANG_ITA, "FEL_ITA", 0, 6, 240, 120, MENUALIGN_CENTRE },
-			{ MENUACTION_LANG_SPA, "FEL_SPA", 0, 6, 240, 140, MENUALIGN_CENTRE } } },
-	/*  7 */ { "FEH_MAP" },
-	/*  8 */ { "" },
-	/*  9 */
-	{ "FES_NGA",
-		{ { MENUACTION_LABEL, "FESZ_QR", 0, 0, 0, 0, 0 }, { MENUACTION_NO, "FEM_NO", 0, 1, 240, 170, MENUALIGN_CENTRE },
-			{ MENUACTION_NEWGAME, "FEM_YES", 0, 9, 240, 190, MENUALIGN_CENTRE } } },
-	/* 10 */
-	{ "FES_LGA",
-		{ { MENUACTION_LABEL, "FESZ_QL", 0, 0, 0, 0, 0 }, { MENUACTION_NO, "FEM_NO", 0, 1, 240, 170, MENUALIGN_CENTRE },
-			{ MENUACTION_YES, "FEM_YES", 0, 1, 240, 190, MENUALIGN_CENTRE } } },
-	/* 11 */
-	{ "FET_SAV",
-		{ { MENUACTION_LABEL, "FET_WRN", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 63, 240, 190, MENUALIGN_CENTRE } } },
-	/* 12 */ { "" },
-	/* 13 */
-	{ "FES_RES",
-		{ { MENUACTION_LABEL, "FESZ_QT", 0, 0, 0, 0, 0 }, { MENUACTION_NO, "FEM_NO", 0, 1, 240, 170, MENUALIGN_CENTRE },
-			{ MENUACTION_RESTOREDEF, "FEM_YES", 0, 1, 240, 190, MENUALIGN_CENTRE } } },
-	/* 14 */ { "FEH_MP" },
-	/* 15 */ { "FEH_MP" },
-	/* 16 */ { "FEH_MP" },
-	/* 17 */
-	{ "FEH_MP",
-		{ { MENUACTION_LABEL, "NE_WIFI", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 14, 240, 180, MENUALIGN_CENTRE } } },
-	/* 18 */ { "FEH_MP" },
-	/* 19 */ { "FEH_MP" },
-	/* 20 */ { "FEH_MP" },
-	/* 21 */ { "FEH_MP" },
-	/* 22 */ { "FEH_MP" },
-	/* 23 */
-	{ "FEH_MP",
-		{ { MENUACTION_LABEL, "SVRLOST", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 14, 240, 180, MENUALIGN_CENTRE } } },
-	/* 24 */
-	{ "FEH_MP",
-		{ { MENUACTION_LABEL, "NE_POW", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 14, 240, 180, MENUALIGN_CENTRE } } },
-	/* 25 */
-	{ "FEH_MP",
-		{ { MENUACTION_LABEL, "NOSVRS", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 14, 240, 180, MENUALIGN_CENTRE } } },
-	/* 26 */
-	{ "FEH_MP",
-		{ { MENUACTION_LABEL, "CLILOST", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 14, 240, 180, MENUALIGN_CENTRE } } },
-	/* 27 */
-	{ "FEH_MP",
-		{ { MENUACTION_LABEL, "BADTEAM", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 14, 240, 180, MENUALIGN_CENTRE } } },
-	/* 28 */
-	{ "FET_LG",
-		{ { MENUACTION_LABEL, "FESZ_QL", 0, 0, 0, 0, 0 },
-			{ MENUACTION_NO, "FEM_NO", 0, 58, 240, 150, MENUALIGN_CENTRE },
-			{ MENUACTION_YES, "FEM_YES", 0, 32, 240, 175, MENUALIGN_CENTRE } } },
-	/* 29 */
-	{ "FES_DEL",
-		{ { MENUACTION_LABEL, "FESZ_QD", 0, 0, 0, 0, 0 },
-			{ MENUACTION_NO, "FEM_NO", 0, 59, 240, 160, MENUALIGN_CENTRE },
-			{ MENUACTION_YES, "FEM_YES", 0, 49, 240, 175, MENUALIGN_CENTRE } } },
-	/* 30 */
-	{ "",
-		{ { MENUACTION_NOMEMCARDSAVECONFIRM2, "FEM_NO", 0, 0, 240, 160, MENUALIGN_CENTRE },
-			{ MENUACTION_MEMCARDSAVECONFIRM, "FEM_YES", 0, 0, 240, 175, MENUALIGN_CENTRE } } },
-	/* 31 */
-	{ "",
-		{ { MENUACTION_RETRYMEMCARD, "FEM_STE", 0, 0, 240, 300, MENUALIGN_CENTRE },
-			{ MENUACTION_MEMCARDSAVECONFIRM, "FEM_UDY", 0, 0, 240, 325, MENUALIGN_CENTRE } } },
-	/* 32 */ { "FET_LG", { { MENUACTION_NOTHING, "FELD_WR", 0, 0, 0, 0, 0 } } },
-	/* 33 */ { "FES_DEL" },
-	/* 34 */ { "", { { MENUACTION_MEMCARDSAVECONFIRM, "FEM_OK", 0, 0, 240, 325, MENUALIGN_CENTRE } } },
-	/* 35 */
-	{ "",
-		{ { MENUACTION_LABEL, "", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 1, 240, 175, MENUALIGN_CENTRE } } },
-	/* 36 */ { "FED_DBG", { { MENUACTION_CHANGEMENU, "FEDS_TB", 0, 0, 0, 0, 0 } } },
-	/* 37 */ { "FEM_MCM" },
-	/* 38 */ { "FEM_MC2" },
-	/* 39 */
-	{ " ",
-		{ { MENUACTION_LABEL, "MCDNSP", 0, 0, 0, 0, 0 },
-			{ MENUACTION_RETURN, "FESZ_CA", 0, 0, 320, 175, MENUALIGN_CENTRE } } },
-	/* 40 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "SLNSP", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 42, 240, 175, MENUALIGN_CENTRE } } },
-	/* 41 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "SLONDR", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 42, 240, 175, MENUALIGN_CENTRE } } },
-	/* 42 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "FES_SCG", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "GMSAVE", 0, 63, 240, 160, MENUALIGN_CENTRE },
-			{ MENUACTION_RESUME, "FESZ_CA", 0, 0, 240, 175, MENUALIGN_CENTRE } } },
-	/* 43 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "FES_NOC", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FESZ_CA", 0, 42, 240, 175, MENUALIGN_CENTRE } } },
-	/* 44 */
-	{ "FET_SG",
-		{ { MENUACTION_SAVESLOT, "FEM_SL1", 2, 45, 80, 70, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL2", 3, 45, 80, 85, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL3", 4, 45, 80, 100, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL4", 5, 45, 80, 115, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL5", 6, 45, 80, 130, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL6", 7, 45, 80, 145, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL7", 8, 45, 80, 160, MENUALIGN_LEFT },
-			{ MENUACTION_SAVESLOT, "FEM_SL8", 9, 45, 80, 175, MENUALIGN_LEFT },
-			{ MENUACTION_CHANGEMENU, "FESZ_CA", 0, 42, 240, 200, MENUALIGN_CENTRE } } },
-	/* 45 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "FESZ_QZ", 0, 0, 0, 0, 0 },
-			{ MENUACTION_NO, "FEM_NO", 0, 44, 240, 160, MENUALIGN_CENTRE },
-			{ MENUACTION_YES, "FEM_YES", 0, 47, 240, 175, MENUALIGN_CENTRE } } },
-	/* 46 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 44, 240, 175, MENUALIGN_CENTRE } } },
-	/* 47 */ { "FET_SG" },
-	/* 48 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "FES_SSC", 36, 0, 0, 0, 0 },
-			{ MENUACTION_RESUME, "FEM_OK", 0, 0, 240, 175, MENUALIGN_CENTRE } } },
-	/* 49 */ { "FES_DEL" },
-	/* 50 */
-	{ "FES_DEL",
-		{ { MENUACTION_LABEL, "FES_DSC", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 1, 240, 175, MENUALIGN_CENTRE } } },
-	/* 51 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "FEC_SVU", 0, 0, 0, 0, 0 }, { MENUACTION_CHANGEMENU, "FEC_OKK", 0, 44, 0, 0, 0 } } },
-	/* 52 */ { "FET_LG", { { MENUACTION_LABEL, "FEC_SVU", 0, 0, 0, 0, 0 } } },
-	/* 53 */
-	{ "FET_LG",
-		{ { MENUACTION_LABEL, "FEC_LUN", 0, 0, 0, 0, 0 }, { MENUACTION_CHANGEMENU, "FEDS_TB", 0, 1, 0, 0, 0 } } },
-	/* 54 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "SLONNF", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_NO", 0, 42, 240, 160, MENUALIGN_CENTRE },
-			{ MENUACTION_FORMATCARD, "FEM_YES", 0, 54, 240, 175, MENUALIGN_CENTRE } } },
-	/* 55 */ { "FET_SAV", { { MENUACTION_LABEL, "FES_FMS", 0, 0, 0, 0, 0 } } },
-	/* 56 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "FESZ_FF", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 42, 240, 175, MENUALIGN_CENTRE } } },
-	/* 57 */ { "FET_SG" },
-	/* 58 */
-	{ "FES_LOA",
-		{ { MENUACTION_LABEL, "FES_LSS", 0, 0, 30, 30, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL1", 2, 0, 80, 70, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL2", 3, 0, 80, 85, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL3", 4, 0, 80, 100, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL4", 5, 0, 80, 115, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL5", 6, 0, 80, 130, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL6", 7, 0, 80, 145, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL7", 8, 0, 80, 160, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL8", 9, 0, 80, 175, MENUALIGN_LEFT },
-			{ MENUACTION_CHANGEMENU, "FESZ_CA", 0, 1, 240, 200, MENUALIGN_CENTRE } } },
-	/* 59 */
-	{ "FES_DGM",
-		{ { MENUACTION_LABEL, "FES_DSS", 0, 0, 30, 30, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL1", 2, 0, 80, 70, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL2", 3, 0, 80, 85, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL3", 4, 0, 80, 100, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL4", 5, 0, 80, 115, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL5", 6, 0, 80, 130, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL6", 7, 0, 80, 145, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL7", 8, 0, 80, 160, MENUALIGN_LEFT },
-			{ MENUACTION_SLOT, "FEM_SL8", 9, 0, 80, 175, MENUALIGN_LEFT },
-			{ MENUACTION_CHANGEMENU, "FESZ_CA", 0, 1, 240, 200, MENUALIGN_CENTRE } } },
-	/* 60 */
-	{ "FET_SG",
-		{ { MENUACTION_LABEL, "", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FEM_OK", 0, 58, 240, 175, MENUALIGN_CENTRE } } },
-	/* 61 */
-	{ "FET_LG",
-		{ { MENUACTION_LABEL, "FES_NOC", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FESZ_CA", 0, 1, 240, 175, MENUALIGN_CENTRE } } },
-	/* 62 */
-	{ "FES_DGM",
-		{ { MENUACTION_LABEL, "FES_NOC", 0, 0, 0, 0, 0 },
-			{ MENUACTION_CHANGEMENU, "FESZ_CA", 0, 1, 240, 175, MENUALIGN_CENTRE } } },
-	/* 63 */ { "FET_SG" },
-};
+static UnkDeletable *unk_3d8c28 = nil; // never set
 
 CMenuManager::CMenuManager()
 {
@@ -4273,7 +4054,7 @@ CMenuManager::DrawControllerTexts(uint8 onFoot)
 	case 3: layout = 4; break; //! @bug these two are behind the end of the table; the menu knows only 0 and 1
 	case 4: layout = 6; break;
 	}
-	for (ControllerText *text = ControllerTexts[layout + onFoot]; text->x != -1; text++) {
+	for (const ControllerText *text = ControllerTexts[layout + onFoot]; text->x != -1; text++) {
 		CFont::SetRightJustifyOff();
 		CFont::SetRightJustifyWrap(5.0f);
 		CFont::SetWrapx(635.0f);

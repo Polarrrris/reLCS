@@ -48,8 +48,8 @@ RslElementGroup *RslElementGroupForAllElements(
 #define SOUND_BULLETTRACE_2 185
 
 cVertex3D TraceVertices[10];
-cVertex3D StreakVertices[4];
 uint16 StreakIndexList[12];
+cVertex3D StreakVertices[4];
 static uint16 TraceIndexList[48] = { 0, 5, 7, 0, 7, 2, 0, 7, 5, 0, 2, 7, 0, 4, 9, 0, 9, 5, 0, 9, 4, 0, 5, 9, 0, 1, 6, 0,
 	6, 5, 0, 6, 1, 0, 5, 6, 0, 3, 8, 0, 8, 5, 0, 8, 3, 0, 5, 8 };
 

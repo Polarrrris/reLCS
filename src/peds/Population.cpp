@@ -25,6 +25,7 @@
 #include "object.h"
 #include "script.h"
 #include "darkel.h"
+#include "inifile.h"
 enum { MAX_COLLISION_POINTS = 32 }; // also in CollisionVu.cpp and Physical.cpp
 
 #define MIN_CREATION_DIST 40.0f // not for the start of the game (see GeneratePedsAtStartOfGame)
@@ -32,11 +33,6 @@ enum { MAX_COLLISION_POINTS = 32 }; // also in CollisionVu.cpp and Physical.cpp
 #define OFFSCREEN_CREATION_MULT 0.5f
 #define PED_REMOVE_DIST (MIN_CREATION_DIST + CREATION_RANGE + 1.0f)
 #define PED_REMOVE_DIST_SPECIAL (MIN_CREATION_DIST + CREATION_RANGE + 15.0f) // for peds with bCullExtraFarAway
-
-class CIniFile {
-public:
-	static float PedNumberMultiplier;
-};
 
 float CPopulation::PedDensityMultiplier = 1.0f;
 int32 CPopulation::m_AllRandomPedsThisType = -1;
@@ -1510,6 +1506,4 @@ CPopulation::PlaceCouple(ePedType manType, int32 man, ePedType womanType, int32 
 	CVisibilityComponents::SetElementGroupAlpha((RslElementGroup *)womanPed->m_rslObject, 0);
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 CPopulation::NumMiamiViceCops; // 0x3D7CF0
-float CIniFile::PedNumberMultiplier = 0.5f; // 0x3D9210

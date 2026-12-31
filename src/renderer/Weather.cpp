@@ -12,6 +12,8 @@
 #include "dmaudio.h"
 #include "world.h"
 
+extern RslTexture *gpRainDropTex; // Particle.cpp
+
 static bool startStreamAfterRain = false;
 int32 CWeather::SoundHandle = -5;
 int32 CWeather::StreamAfterRainTimer = 800;
@@ -46,7 +48,7 @@ float CWeather::Stored_Rain;
 float CWeather::Stored_Snow;
 bool CWeather::Stored_StateStored;
 
-const float Windyness[] = {
+float Windyness[] = {
 	0.25f, // WEATHER_SUNNY
 	0.7f, // WEATHER_CLOUDY
 	1.0f, // WEATHER_RAINY
@@ -57,7 +59,7 @@ const float Windyness[] = {
 	0.0f, // WEATHER_SNOW
 };
 
-const int16 WeatherTypesList[64] = {
+int16 WeatherTypesList[64] = {
 	0,
 	4,
 	0,
@@ -703,5 +705,4 @@ CWeather::AddBeastie()
 	CParticle::AddParticle(PARTICLE_BEASTIE, pos, CVector(0.0f, 0.0f, 0.0f));
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 CVector CWeather::ExtraColourLightDir; // 0x633CC0

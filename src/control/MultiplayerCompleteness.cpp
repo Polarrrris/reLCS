@@ -5,9 +5,6 @@ extern bool gDeveloperFlag; // 3d91f8
 bool gMultiplayerCheat1 = false, gMultiplayerCheat2 = false, gMultiplayerCheat3 = false,
 	 gMultiplayerCheat4 = false; // 3d02dc..3d02e8
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-bool gDeveloperFlag; // 0x3D91F8
-
 // 0 at the start, 1 to 3 after each island, 4 with 100 %
 int32
 GetLevelOfCompleteness()

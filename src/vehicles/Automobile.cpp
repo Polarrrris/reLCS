@@ -72,28 +72,19 @@ public:
 enum { NUMTEMPOBJECTS = 40 };
 extern bool gMultiplayerSuperBrakeOnPause;
 
-uint8 CAutomobile::m_sAllTaxiLights = false;
-int16 nLastControlInput = 0;
-const float fSpeedMult[] = { 0.8f, 0.75f, 0.85f, 0.9f, 0.85f, 0.85f };
+float fSpeedMult[] = { 0.8f, 0.75f, 0.85f, 0.9f, 0.85f, 0.85f };
 CVector vecDAMAGE_ENGINE_POS_BIG(-0.5f, -0.3f, 0.0f);
 CVector vecDAMAGE_ENGINE_POS_SMALL(-0.1f, -0.1f, 0.0f);
-float fTrainKillSpeed = 0.00001f; // squared; name ours
 CVector vecHunterGunPos(0.0f, 4.8f, -1.3f);
 CVector vecHunterRocketPos(2.5f, 1.0f, -0.5f);
 CVector vecSeaSparrowGunPos(-0.5f, 2.4f, -0.785f);
 float HELI_ROTOR_DOTPROD_LIMIT = 0.95f;
 float CAR_BALANCE_MULT = 0.3f;
-bool bAllCarCheat = false;
-float fAirControlForce = 0.0007f; // names ours
-float fAirControlMaxTurnSpeed = 0.02f;
-float fSteerLimitMult = 4.0f;
-float fHeadLightRadius = 25.0f;
-float fTaxiLightRadius = 1.1f;
+uint8 CAutomobile::m_sAllTaxiLights = false;
+float fTrainKillSpeed = 0.00001f; // squared; name ours
 CVector vecHeadLightColour(0.86f, 0.82f, 1.0f);
 CVector vecTaxiLightColour(1.0f, 1.0f, 0.5f);
 extern float fWheelspinOnGround, fWheelspinInAir, fWheelspinRise, fWheelspinDecay;
-float fDamagePosSpeedShift = 0.4f;
-float fBurstForceMult = 0.03f;
 
 static RslObject *
 SetVehicleElementVisibilityCB(RslObject *object, void *data)
@@ -1974,6 +1965,7 @@ CAutomobile::ProcessControl()
 
 	// Process depending on status
 
+	static bool bAllCarCheat = false;
 	bool playerRemote = false;
 	switch (GetStatus()) {
 	case STATUS_PLAYER_REMOTE:
@@ -2028,6 +2020,8 @@ CAutomobile::ProcessControl()
 			// Air control
 			if (m_nWheelsOnGround == 0 && GetVehicleAppearance() != VEHICLE_APPEARANCE_PLANE &&
 				GetVehicleAppearance() != VEHICLE_APPEARANCE_HELI) {
+				static float fAirControlForce = 0.0007f; // names ours
+				static float fAirControlMaxTurnSpeed = 0.02f;
 				float force = fAirControlForce;
 				force *= m_fTurnMass * MinF(3000.0f / m_fTurnMass, 1.0f);
 				if (CPad::GetPad(0)->GetHandBrake()) {
@@ -2535,6 +2529,7 @@ CAutomobile::ProcessControl()
 		}
 
 		// Limit the steering of the player's car at high speed
+		static float fSteerLimitMult = 4.0f; // name ours
 		if (fSteerLimitMult > 0.0f) {
 			float f;
 			if (fwdSpeed > 0.01f && (m_aWheelTimer[0] > 0.0f || m_aWheelTimer[1] > 0.0f) &&
@@ -3008,6 +3003,9 @@ CAutomobile::ProcessControl()
 		ProcessSwingingDoor(CAR_BOOT, DOOR_BOOT);
 	}
 }
+float fDamagePosSpeedShift = 0.4f;
+float fHeadLightRadius = 25.0f;
+float fTaxiLightRadius = 1.1f;
 
 void
 CAutomobile::Teleport(CVector pos)
@@ -4543,6 +4541,8 @@ CAutomobile::PreRender()
 		mat.UpdateRW();
 	}
 }
+int16 nLastControlInput = 0;
+float fBurstForceMult = 0.03f;
 
 void
 CAutomobile::Render()
@@ -5799,5 +5799,3 @@ CAutomobile::ProcessCarWheelPair(int32 leftWheel, int32 rightWheel, float steerA
 		}
 	}
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)

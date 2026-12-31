@@ -26,7 +26,18 @@
 
 #define DEFAULT_FOV 70.0f
 
+bool bDidWeProcessAnyCinemaCam = false;
+float fRangePlayerRadius = 0.5f;
+float fCloseNearClipLimit = 0.15f;
+float AIMWEAPON_LOCK_DAMPING_FIGHT = 0.9f; // 3d6c8c
+float AIMWEAPON_LOCK_DAMPING_AIM = 0.9f; // 3d6c94
 bool CCamera::m_bUseMouse3rdPerson = false;
+float TargetCloseInDist = 2.0837801f; // the four are set in CCamera::Init; names ours
+float TargetZoomGroundOne = -0.55f;
+float TargetZoomGroundTwo = 1.5f;
+float TargetZoomGroundThree = 3.5f;
+// ---- CCamera::CamControl. The names of the tweakable statics are ours
+static float fSyphonAngleForJumpCut = 30.0f; // 0x3D6CCC, degrees; not in reVC
 
 // the five tests need the index as in the original order of the list; the names of the added entries are not known
 #ifndef LCS_PC
@@ -114,62 +125,31 @@ enum {
 	OBBE_INVALID
 };
 
+float DrunkAngle = 0.0f;
+static bool bSwitchedToObbeCam = false;
+int16 DebugCamMode = 0;
+float TrainSpeedToLeaveNodeCam = 0.001f; // name ours
+float fClearGeomAmount = 0.0f;
+float fClearGeomAmountSpeed = 0.0f;
 float BOAT_1STPERSON_LR_OFFSETZ = 0.2f;
 float BOAT_1STPERSON_L_OFFSETX = 0.7f;
 float BOAT_1STPERSON_R_OFFSETX = 0.3f;
 float fBike1stPersonOffsetZ = 0.15f;
 float fDuckingRightOffset = 0.18f;
 float fDuckingBackOffset = 0.5f;
-float FIGHT_HORIZ_DIST = 3.0f;
-float FIGHT_VERT_DIST = 1.0f;
-float FIGHT_BETA_ANGLE = 125.0f;
-float fWheelCamCarXOffset = 0.33f;
-float fWheelCamBikeXOffset = 0.2f;
-float DEADCAM_HEIGHT_START = 2.0f;
-float DEADCAM_HEIGHT_RATE = 0.04f;
-float DEADCAM_WAFT_AMPLITUDE = 2.0f;
-float DEADCAM_WAFT_RATE = 600.0f;
-float fSpecialHeightTime = 75.0f; // name ours
 
-// names of the next block ours, except AIMWEAPON_STICK_SENS
-float AIMWEAPON_STICK_SENS = 0.007f;
-float AIMWEAPON_LOCK_SPEED = 0.1f;
-float AIMWEAPON_RIFLE_FOV = 50.0f;
-int32 gAimWeaponStarted = 0;
-int32 gAimWeaponTimer = 0;
-float gAimWeaponHeight = -1001.0f;
-int32 gAimWeaponCounter = 0;
-float AIMWEAPON_FOV_SPEED = 1.0f;
-float AIMWEAPON_MELEE_ALPHA = 3.0f;
-float AIMWEAPON_MELEE_BETA = 20.0f;
-float AIMWEAPON_MELEE_DAMPING = 0.96f;
-float gAimWeaponMeleeZ = 0.0f;
-float AIMWEAPON_MELEE_TARGETZ = 0.75f;
-float AIMWEAPON_STICK_DAMPING = 0.8f;
-float AIMWEAPON_STICK_DAMPING_NOINPUT = 0.5f;
-float AIMWEAPON_LOCK_DAMPING_FIGHT = 0.9f; // 3d6c8c
-float AIMWEAPON_LOCK_DAMPING_AIM = 0.9f; // 3d6c94
+// interpolation from MODE_SPECIAL_FIXED_FOR_SYPHON and to MODE_SYPHON; names ours
+#define DEFAULT_NEAR 0.9f
+#define CAM_DEFAULT_NEAR 0.1125f // name ours
 
+float ZOOM_ONE_DISTANCE[] = { -1.0f, -0.2f, -3.2f, 0.05f, -2.41f };
+float ZOOM_TWO_DISTANCE[] = { 2.0f, 2.2f, 1.65f, 2.9f, 6.49f };
+float ZOOM_THREE_DISTANCE[] = { 6.0f, 6.0f, 15.9f, 15.9f, 15.0f };
+float ZmOneAlphaOffset[] = { 0.12f, 0.08f, 0.15f, 0.08f, 0.08f };  // 0x393640
+float ZmTwoAlphaOffset[] = { 0.1f, 0.08f, 0.3f, 0.08f, 0.08f };  // 0x393658
+float ZmThreeAlphaOffset[] = { 0.065f, 0.05f, 0.15f, 0.06f, 0.08f }; // 0x393670
 AimCamData gAimCamData[2] = { { 2.5f, 1.6f, 1.0f, 0.24f, 0.0f, DEGTORAD(45.0f), DEGTORAD(10.0f) },
 	{ 2.5f, 0.7f, 1.0f, 0.24f, 0.15f, DEGTORAD(45.0f), DEGTORAD(10.0f) } };
-int32 nUsingWhichCamera = 0;
-CPed *pStoredCopPed = nil;
-float ARRESTCAM_ROTATION_SPEED = 0.1f;
-float ARRESTCAM_ROTATION_UP = 0.05f;
-float ARRESTCAM_S_ROTATION_UP = 0.1f;
-float ARRESTDIST_ALONG_GROUND = 5.0f;
-float ARRESTDIST_SIDE_GROUND = 10.0f;
-float ARRESTDIST_ABOVE_GROUND = 0.7f;
-float ARRESTCAM_LAMPPOST_ROTATEDIST = 10.0f;
-float ARRESTCAM_LAMPPOST_TRANSLATE = 0.1f;
-float ARRESTCAM_LAMP_BEST_DIST = 17.0f;
-float LightHouseTimer = 0.0f; // name ours
-float LightHouseTime = 24.0f; // name ours
-float ARRESTDIST_BEHIND_COP = 5.0f;
-float ARRESTDIST_RIGHTOF_COP = 3.0f;
-float ARRESTDIST_MINFROM_PLAYER = 8.0f;
-float CamSphereRadiusMult = 1.55f; // name ours
-
 FollowCamData gFollowPedData[3] = { // 0x3936d0, [0] outside, [1] inside
 	{ 0.6f, 2.0f, 0.15f, 2.0f, 4.0f, 0.8f, 0.1f, 0.5f, 0.8f, 0.1f, 0.1f, 0.02f, 1.0f, DEGTORAD(45.0f),
 		DEGTORAD(85.0f) },
@@ -193,47 +173,6 @@ FollowCamData gFollowCarData[8] = { // 0x393788
 	{ 1.1f, 1.0f, 0.2f, 10.0f, 5.0f, 0.5f, 1.0f, 1.0f, 0.75f, 0.1f, 0.005f, 0.2f, 1.0f, DEGTORAD(20.0f),
 		DEGTORAD(70.0f) }
 };
-const float ZmOneAlphaOffset[] = { 0.12f, 0.08f, 0.15f, 0.08f, 0.08f };  // 0x393640
-const float ZmTwoAlphaOffset[] = { 0.1f, 0.08f, 0.3f, 0.08f, 0.08f };  // 0x393658
-const float ZmThreeAlphaOffset[] = { 0.065f, 0.05f, 0.15f, 0.06f, 0.08f }; // 0x393670
-
-// names ours, except gForceCamBehindPlayer
-float gFollowPedLastDist = 0.0f;  // 3d6e60
-float gFollowPedSourceDist = 1000.0f;  // 3d6e64
-float FOLLOWCAR_FOV_SPEED_START = 0.4f;  // 3d6e94
-float FOLLOWCAR_FOV_DAMPING = 0.98f;  // 3d6e98
-bool gFollowPedGoBehind = false;  // 3d6e9c
-bool gForceCamBehindPlayer = false;  // 3d6ea0
-
-bool bDidWeProcessAnyCinemaCam = false;
-float TargetCloseInDist = 2.0837801f; // the four are set in CCamera::Init; names ours
-float TargetZoomGroundOne = -0.55f;
-float TargetZoomGroundTwo = 1.5f;
-float TargetZoomGroundThree = 3.5f;
-static bool bSwitchedToObbeCam = false;
-float TrainSpeedToLeaveNodeCam = 0.001f; // name ours
-float fRangePlayerRadius = 0.5f;
-float fCloseNearClipLimit = 0.15f;
-float fAvoidProbTimerDamp = 0.9f;
-float fAvoidTweakFOV = 1.15f;
-bool bAvoidTest1 = false;
-// interpolation from MODE_SPECIAL_FIXED_FOR_SYPHON and to MODE_SYPHON; names ours
-float FixedSyphonStopMoving = 0.2f;
-float FixedSyphonStopCatchUp = 0.8f;
-uint32 FixedSyphonDuration = 1000;
-float SyphonStopMoving = 0.0f;
-float SyphonStopCatchUp = 1.0f;
-uint32 SyphonDuration = 400;
-#define DEFAULT_NEAR 0.9f
-#define CAM_DEFAULT_NEAR 0.1125f // name ours
-int16 DebugCamMode = 0;
-
-const float ZOOM_ONE_DISTANCE[] = { -1.0f, -0.2f, -3.2f, 0.05f, -2.41f };
-const float ZOOM_TWO_DISTANCE[] = { 2.0f, 2.2f, 1.65f, 2.9f, 6.49f };
-const float ZOOM_THREE_DISTANCE[] = { 6.0f, 6.0f, 15.9f, 15.9f, 15.0f };
-
-int32 WideScreenBorderTop = -22; // names ours
-int32 WideScreenBorderBottom = 46;
 
 int32 SequenceOfCarCams[16] = {
 	OBBE_WHEEL, OBBE_COPCAR, OBBE_3, OBBE_1, OBBE_3, OBBE_COPCAR_WHEEL, OBBE_2, OBBE_3, OBBE_COPCAR_WHEEL, OBBE_COPCAR,
@@ -1183,6 +1122,10 @@ CCam::Process_1stPerson(const CVector &cameraTarget, float targetOrientation, fl
 		GetVectorsReadyForRsl();
 	}
 }
+float FOLLOWCAR_HELI_HEIGHT = 0.6f;  // 3d6d48
+float FIGHT_HORIZ_DIST = 3.0f;
+float FIGHT_VERT_DIST = 1.0f;
+float FIGHT_BETA_ANGLE = 125.0f;
 
 // 27bd68
 CVector
@@ -1459,6 +1402,7 @@ CCam::Process_FlyBy(const CVector &, float, float, float)
 	}
 	FOV = PsuedoFOV;
 }
+float FOLLOWCAR_VIEWPLANE_MULT = 1.1f;  // 3d6dd0
 
 // 27d440
 void
@@ -1695,6 +1639,41 @@ CCam::Process_M16_1stPerson(const CVector &cameraTarget, float, float, float)
 	Front.Normalise();
 	GetVectorsReadyForRsl();
 }
+float fWheelCamCarXOffset = 0.33f;
+float fWheelCamBikeXOffset = 0.2f;
+int32 nUsingWhichCamera = 0;
+CPed *pStoredCopPed = nil;
+float ARRESTCAM_ROTATION_SPEED = 0.1f;
+float ARRESTCAM_ROTATION_UP = 0.05f;
+float ARRESTCAM_S_ROTATION_UP = 0.1f;
+float ARRESTDIST_ALONG_GROUND = 5.0f;
+float ARRESTDIST_SIDE_GROUND = 10.0f;
+float ARRESTDIST_ABOVE_GROUND = 0.7f;
+float ARRESTCAM_LAMPPOST_ROTATEDIST = 10.0f;
+float ARRESTCAM_LAMPPOST_TRANSLATE = 0.1f;
+// names of the next block ours, except AIMWEAPON_STICK_SENS
+float AIMWEAPON_STICK_SENS = 0.007f;
+float AIMWEAPON_LOCK_SPEED = 0.1f;
+float AIMWEAPON_RIFLE_FOV = 50.0f;
+int32 gAimWeaponStarted = 0;
+int32 gAimWeaponTimer = 0;
+float gAimWeaponHeight = -1001.0f;
+int32 gAimWeaponCounter = 0;
+// names ours, except gForceCamBehindPlayer
+float gFollowPedLastDist = 0.0f;  // 3d6e60
+float gFollowPedSourceDist = 1000.0f;  // 3d6e64
+float AIMWEAPON_FOV_SPEED = 1.0f;
+float AIMWEAPON_MELEE_ALPHA = 3.0f;
+float AIMWEAPON_MELEE_BETA = 20.0f;
+float AIMWEAPON_MELEE_DAMPING = 0.96f;
+float gAimWeaponMeleeZ = 0.0f;
+float AIMWEAPON_MELEE_TARGETZ = 0.75f;
+float AIMWEAPON_STICK_DAMPING = 0.8f;
+float AIMWEAPON_STICK_DAMPING_NOINPUT = 0.5f;
+float FOLLOWCAR_FOV_SPEED_START = 0.4f;  // 3d6e94
+float FOLLOWCAR_FOV_DAMPING = 0.98f;  // 3d6e98
+bool gFollowPedGoBehind = false;  // 3d6e9c
+bool gForceCamBehindPlayer = false;  // 3d6ea0
 
 // 27e610
 void
@@ -2721,8 +2700,14 @@ float gFollowCarLastBeta = -9999.0f;  // 3d6edc
 float FOLLOWCAR_ALPHA_SNAP = 0.0001f;  // 3d6ee0
 float FOLLOWCAR_BETA_SNAP = 0.0001f;  // 3d6ee4
 float gFollowCarSpeed = 0.0f;   // 3d6ee8
-float FOLLOWCAR_HELI_HEIGHT = 0.6f;  // 3d6d48
-float FOLLOWCAR_VIEWPLANE_MULT = 1.1f;  // 3d6dd0
+float DEADCAM_HEIGHT_START = 2.0f;
+float DEADCAM_HEIGHT_RATE = 0.04f;
+float DEADCAM_WAFT_AMPLITUDE = 2.0f;
+float DEADCAM_WAFT_RATE = 600.0f;
+float fSpecialHeightTime = 75.0f; // name ours
+float fAvoidProbTimerDamp = 0.9f;
+float fAvoidTweakFOV = 1.15f;
+bool bAvoidTest1 = false;
 
 // 283eb8
 void
@@ -3388,8 +3373,6 @@ CCam::ProcessSpecialHeightRoutines()
 void
 CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, CVector &NewSource, float FOV)
 {
-	static float fClearGeomAmount = 0.0f;
-	static float fClearGeomAmountSpeed = 0.0f;
 	float Beta = 0.0f;
 	float Alpha = 0.0f;
 	CVector vDist = TargetPos - Source;
@@ -3502,9 +3485,6 @@ CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, CVect
 	m_vecClearGeometryVec = fClearGeomAmount * m_vecClearGeometryVec;
 	m_bMoveCamToAvoidGeom = true;
 }
-
-// ---- CCamera::CamControl. The names of the tweakable statics are ours
-static float fSyphonAngleForJumpCut = 30.0f; // 0x3D6CCC, degrees; not in reVC
 
 CCamera TheCamera;
 
@@ -4105,6 +4085,7 @@ CCamera::CamControl()
 				} else if (ReqMode != CCam::MODE_TOP_DOWN_PED) {
 					// Syphon mode
 					float deadPedDist = 4.0f;
+					static bool PlaceForFixedWhenSniperFound = false;
 					static float alivePedDist = 2.0f; // original name lost
 					float pedDist;
 					float playerTargetDist;
@@ -4132,7 +4113,6 @@ CCamera::CamControl()
 						ReqMode = PlayerWeaponMode.Mode;
 
 						// Check whether to go to special fixed mode
-						static bool PlaceForFixedWhenSniperFound = false;
 						fixedModeDist = 0.0f;
 						if ((ReqMode == CCam::MODE_SYPHON_CRIM_IN_FRONT || ReqMode == CCam::MODE_SYPHON) &&
 							(TheCamera.m_uiTransitionState == 0 ||
@@ -4674,6 +4654,9 @@ CCamera::DontProcessObbeCinemaCamera()
 void
 CCamera::DrawBordersForWideScreen()
 {
+	static int32 WideScreenBorderTop = -22; // names ours
+	static int32 WideScreenBorderBottom = 46;
+
 	if (!CMenuManager::m_PrefsFogLightEffects) {
 		CSprite2d::DrawRect(CRect(0.0f, m_ScreenReductionPercentage * 1.36f - WideScreenBorderTop, 480.0f, -5.0f),
 			CRGBA(0, 0, 0, 255), true);
@@ -5477,7 +5460,6 @@ CCamera::Process()
 {
 	static float PlayerMinDist = 1.3f;
 	static bool WasPreviouslyInterSyhonFollowPed = false; // only written
-	static float DrunkAngle = 0.0f;
 	float shakeOffset = 0.0f;
 	float oldBeta = 0.0f;
 	float FOV = 0.0f;
@@ -6430,6 +6412,12 @@ CCamera::StartTransition(int16 newMode)
 {
 	int16 oldMode = Cams[ActiveCam].Mode;
 	float betaOffset, targetBeta, camBeta, deltaBeta;
+	static float FixedSyphonStopMoving = 0.2f; // names ours
+	static float FixedSyphonStopCatchUp = 0.8f;
+	static uint32 FixedSyphonDuration = 1000;
+	static float SyphonStopMoving = 0.0f;
+	static float SyphonStopCatchUp = 1.0f;
+	static uint32 SyphonDuration = 400;
 
 	m_bItsOkToLookJustAtThePlayer = false;
 	m_fFractionInterToStopMoving = 0.25f;
@@ -6833,6 +6821,13 @@ CCamera::TakeControlWithSpline(int16 typeOfSwitch)
 // not in reVC, names ours
 static float fHeliCamWaterOffset = 1.0f; // 0x3D6FE0
 static float fBoatCamWaterOffset = 1.0f; // 0x3D6FE4
+float LightHouseTimer = 0.0f; // name ours
+float LightHouseTime = 24.0f; // name ours
+float ARRESTDIST_BEHIND_COP = 5.0f;
+float ARRESTDIST_RIGHTOF_COP = 3.0f;
+float ARRESTDIST_MINFROM_PLAYER = 8.0f;
+float ARRESTCAM_LAMP_BEST_DIST = 17.0f;
+float CamSphereRadiusMult = 1.55f; // name ours
 
 // 294bb0
 bool
@@ -7555,13 +7550,13 @@ CCam::ShrinkCamUntilItFits(float minNear)
 	}
 }
 
-static float fLastNearClip = 0.0f;
-static float fLastRadius = 0.0f;
-
 // 298fd8
 bool
 CCam::DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve)
 {
+	static float fLastNearClip;
+	static float fLastRadius;
+
 	CEntity *entity = nil;
 	bool bTooClose = false;
 	float t = Tan(DEGTORAD(FOV * 0.5f));

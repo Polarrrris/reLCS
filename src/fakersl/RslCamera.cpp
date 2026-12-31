@@ -9,6 +9,7 @@
 static RslCamera *gpCurrentCamera = nil;
 int32 gVideoMemoryStart, gVideoMemoryStart2, gClutMemory,
 	gFreeTextureMemory; // of the GS; only game code that counts textures reads them
+bool gTopsyTurvyCheat = false;
 float gMipmapBias PC_NAME("gMipmapBias"), gMipmapBiasOpaque, gMipmapBiasTransparent;
 uint32 gFogColour;
 #include "gameside.h"

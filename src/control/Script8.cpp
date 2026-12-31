@@ -758,5 +758,4 @@ CRunningScript::ProcessCommands1400To1499(int32 command)
 }
 //@@end 1400
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 tScriptCorona::NextId; // 0x3D9C50

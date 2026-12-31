@@ -38,20 +38,20 @@ GetTexList(int32 slot)
 RslTexture *GetFirstTexture(RslTexList *texList); // 17c5c8
 void AddTexListRefForFrame(int32 slot); // 31eb48, name ours: holds the list until the GS has drawn the frame
 
-extern RslRGBA gCarBlipMarkerColour, gCarBlipMarkerColour2,
-	gObjectBlipMarkerColour; // 3cf7d0, 3cf7d8, 3cf7e0, names ours
+static const RslRGBA gCarBlipMarkerColour = { 255, 72, 77, 255 }; // names ours
+static const RslRGBA gCarBlipMarkerColour2 = { 72, 77, 255, 255 };
+static const RslRGBA gObjectBlipMarkerColour = { 128, 255, 128, 255 };
 
 float CRadar::m_radarRange;
 uint8 CRadar::m_FadeDownRadar;
 int32 CRadar::unk_3d9c78;
-sRadarTrace CRadar::ms_RadarTrace[NUMRADARBLIPS];
 sLegend CRadar::MapLegendList[NUM_MAP_LEGENDS];
+sRadarTrace CRadar::ms_RadarTrace[NUMRADARBLIPS];
 int32 gRadarTexListIds[64];
 bool4 gRadarSectionNeeded[64]; // a reference is held
 uint8 CRadar::m_RadarAlpha;
 uint8 abLegendShown[4]; // 3d9c80, name ours: the lines without a sprite that the legend has already
 uint16 CRadar::MapLegendCounter = 1;
-CVector2D vec2DRadarOrigin;
 float CRadar::cachedSin, CRadar::cachedCos, CRadar::cachedAngle;
 CRGBA CRadar::ArrowBlipColour1, CRadar::ArrowBlipColour2;
 CSprite2d CRadar::CentreSprite;
@@ -115,6 +115,7 @@ CSprite2d CRadar::Arrow04Sprite;
 CSprite2d CRadar::Arrow05Sprite;
 CSprite2d CRadar::Arrow06Sprite;
 CSprite2d CRadar::Arrow07Sprite;
+CVector2D vec2DRadarOrigin;
 CSprite2d *pRadarSprites[] = {
 	nil,
 	&CRadar::CentreSprite,
@@ -227,7 +228,6 @@ CRadar::Initialise()
 	bInitialised = true;
 }
 
-static bool bInitialised = false;
 void
 CRadar::LoadTextures()
 {
@@ -1641,8 +1641,3 @@ CRadar::AdjustForWideScreen(float x)
 		x *= 1.1111112f;
 	return x;
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-RslRGBA gCarBlipMarkerColour = { 255, 72, 77, 255 }; // 0x3CF7D0
-RslRGBA gCarBlipMarkerColour2 = { 72, 77, 255, 255 }; // 0x3CF7D8
-RslRGBA gObjectBlipMarkerColour = { 128, 255, 128, 255 }; // 0x3CF7E0

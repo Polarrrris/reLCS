@@ -32,7 +32,6 @@ extern RslPixelData *gpWaterPixelData;
 float CBoat::MAX_WAKE_LENGTH = 50.0f;
 float CBoat::MIN_WAKE_INTERVAL = 2.0f;
 float CBoat::WAKE_LIFETIME = 150.0f;
-float fSeaPlaneWaterResistance = 30.0f;
 //! GUESS: nobody reads it, only its value is certain
 float gUnk3D972C = 1.2f / CBoat::WAKE_LIFETIME;
 
@@ -1129,6 +1128,7 @@ CBoat::ProcessControl()
 
 	ProcessDelayedExplosion();
 }
+float fSeaPlaneWaterResistance = 30.0f;
 
 void
 CBoat::Teleport(CVector pos)

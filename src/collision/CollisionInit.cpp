@@ -17,4 +17,4 @@ CCollision::Init()
 	CColStore::Initialise();
 }
 
-int32 gUnk3D9E10 = 0;
+int32 gUnk3D9E10;

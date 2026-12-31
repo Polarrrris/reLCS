@@ -1,7 +1,7 @@
 // Output for the developers, empty in the game
 #include "types.h"
 
-static int16 numDebugLines = 0; // 0x3D9DC8, name ours, never read
+static int16 numDebugLines; // 0x3D9DC8, name ours, never read
 void
 DebugInitTextBuffer()
 {

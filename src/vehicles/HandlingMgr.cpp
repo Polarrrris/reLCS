@@ -5,7 +5,7 @@ class CTempColModels {
 public:
 	void Initialise();
 };
-CTempColModels *gpTempColModels = nil;
+extern CTempColModels *gpTempColModels;
 
 void
 cHandlingDataMgr::ConvertDataToWorldUnits(tHandlingData *handling)
@@ -217,5 +217,4 @@ tHandlingData::GetCollisionDamageMultiplier() const
 	return fCollisionDamageMultiplier;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-cHandlingDataMgr *pmod_HandlingManager; // 0x3D0238
+cHandlingDataMgr *pmod_HandlingManager = nil; // 0x3D0238

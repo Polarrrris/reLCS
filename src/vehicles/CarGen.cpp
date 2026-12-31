@@ -270,7 +270,7 @@ CTheCarGenerators::CreateCarGenerator(float x, float y, float z, float angle, in
 	return NumOfCarGenerators - 1;
 }
 
-uint8 CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter = 0;
+uint8 CTheCarGenerators::GenerateEvenIfPlayerIsCloseCounter;
 
 void
 CTheCarGenerators::Init()

@@ -16,6 +16,7 @@ struct RslCamera { // size 0x90
 } __attribute__((aligned(16)));
 
 static RslCamera *gpCurrentCamera = nil; // 0x3CEF04
+bool gTopsyTurvyCheat = false; // 0x3CEF08
 static float gMipmapBiasScale = 1.0f;  // 0x3CEF18
 static float gMipmapBiasScaleOpaque = 1.0f; // 0x3CEF1C
 static float gProjectionFarPlane = 2000.0f; // 0x3CEF20
@@ -304,9 +305,7 @@ RslObjectInitialize(RslObject *object, int32 type) // 0x100AE8
 	object->parent = nil;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 gVideoMemoryStart; // 0x3D9404
 int32 gClutMemory; // 0x3D9408
 float gMipmapBias; // 0x3D940C
 float gMipmapBiasOpaque; // 0x3D9410
-uint32 gFogColour; // 0x3D96C8

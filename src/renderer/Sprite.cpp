@@ -7,12 +7,12 @@
 float CSprite::m_f2DNearScreenZ;
 float CSprite::m_f2DFarScreenZ;
 float CSprite::m_fRecipNearClipPlane;
-int32 CSprite::m_bFlushSpriteBufferSwitchZTest = 0;
 
 // The sprites share the vertex buffer of the three-dimensional drawing: four vertices and six indices for each.
 #define SPRITEBUFFERSIZE 96
 #define SpriteBufferVerts ((cVertex2D *)TempVertexBuffer)
 static int32 nSpriteBufferIndex = 0;
+int32 CSprite::m_bFlushSpriteBufferSwitchZTest = 0;
 static cVertex2D verts[4];
 
 // The colour in the two functions with a whole number of pixels has no alignment, unlike RslRGBA and CRGBA. Name ours.

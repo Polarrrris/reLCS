@@ -98,7 +98,6 @@ int32 gNumGSRegisters = 0; // 3D70C0
 static void *gCurrentPart = nil; // 3D70C4
 static sConstants *gpConstants = nil; // 3D70C8, never read
 static int32 gNoFogInCutscene = false; // 3D70CC
-static int32 gQueueTextures = true; // 3D70D8, never changed
 
 static cVuMatrix gWorldMatrix; // 43D9B0
 static cVuMatrix gViewMatrix; // 43D9F0
@@ -450,6 +449,7 @@ SetCutsceneName(const char *name) // 0x29DEA8: no fog in this cutscene
 	else
 		gNoFogInCutscene = false;
 }
+static int32 gQueueTextures = true; // 3D70D8, never changed
 
 void
 ClearCutsceneName() // 0x29DEE0

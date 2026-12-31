@@ -1,18 +1,12 @@
 #include "handling.h"
 #include "timer.h"
 
-// names ours
-float TRANSMISSION_REVERSE_MULT = 0.5f;
-float ENGINE_FREE_REV_RATE = 0.1f, ENGINE_FORCE_SMOOTHING = 0.85f;
-float CHEAT1_SPEED_MULT = 1.2f, CHEAT2_ACCELERATION_MULT = 2.0f, CHEAT1_INERTIA_MULT = 0.75f,
-	  CHEAT2_INERTIA_MULT = 0.5f;
-float GEAR_SPEED_LIMIT_RANGE = 0.05f;
-
 void
 cTransmission::InitGearRatios()
 {
 	static cGear *pGearRatio1 = nil;
 	static cGear *pGearRatio0 = nil;
+	static float TRANSMISSION_REVERSE_MULT = 0.5f; // name ours
 
 	memset(Gears, 0, sizeof(Gears));
 	float step = 1.0f / nNumberOfGears;
@@ -36,6 +30,11 @@ cTransmission::InitGearRatios()
 	Gears[1].fShiftDownVelocity = -0.01f;
 }
 
+// names ours
+float ENGINE_FREE_REV_RATE = 0.1f, ENGINE_FORCE_SMOOTHING = 0.85f;
+float CHEAT1_SPEED_MULT = 1.2f, CHEAT2_ACCELERATION_MULT = 2.0f, CHEAT1_INERTIA_MULT = 0.75f,
+	  CHEAT2_INERTIA_MULT = 0.5f;
+
 float
 cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &gear, float &gearChangeCount,
 	const float &velocity, float *engineRev, float *engineForce, uint8 nDriveWheels, uint8 cheat)
@@ -43,6 +42,7 @@ cTransmission::CalculateDriveAcceleration(const float &gasPedal, uint8 &gear, fl
 	static float fAcceleration = 0.0f;
 	static float fVelocity;
 	static float fCheat;
+	static float GEAR_SPEED_LIMIT_RANGE = 0.05f; // name ours
 
 	fVelocity = velocity;
 	if (fVelocity < fMaxReverseVelocity)

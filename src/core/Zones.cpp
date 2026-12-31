@@ -332,5 +332,4 @@ CTheZones::FindAudioZone(CVector *pos)
 	return -1;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-CTheZones *gpTheZones; // 0x3D7750
+CTheZones *gpTheZones = nil; // 0x3D7750

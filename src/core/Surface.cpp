@@ -105,5 +105,4 @@ CSurfaceTable::IsSoftLanding(uint8 surface)
 	}
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 float *CSurfaceTable::ms_aAdhesiveLimitTable; // 0x3D9B9C

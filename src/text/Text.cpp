@@ -721,5 +721,4 @@ CText::CText()
 		WideErrorString[i] = 0;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 CText *CText::msInstance; // 0x3D89B8

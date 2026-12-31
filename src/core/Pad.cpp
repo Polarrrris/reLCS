@@ -27,6 +27,7 @@
 #include "effects.h"
 #include "handling.h"
 #include "damagemanager.h"
+#include "cheatkeys.h"
 
 #define CHEATED \
 	CPad::bHasPlayerCheated = true; \
@@ -37,10 +38,11 @@ extern bool gGlassCarsCheat, gTopsyTurvyCheat;
 extern bool gbFastTime, gbBlackCars, gbPinkCars;
 
 CPad Pads[2];
-bool CPad::bHasPlayerCheated = false;
-bool CPad::bInvertLook4Pad = false;
+bool gbSlowMode = false; // 0x3D08E4, name ours; never set
 bool CPad::bMapPadOneToPadTwo = false;
 bool CPad::bDebug = false;
+bool CPad::bHasPlayerCheated = false;
+bool CPad::bInvertLook4Pad = false;
 bool CPad::m_bSwapNippleAndDPad = false;
 
 // Abs of the mathematics header for int16: takes a reference, so the values lie in the stack frame
@@ -187,6 +189,7 @@ BikeWheelsCheat()
 	gBikeWheelCheat = scale;
 	CHEATED;
 }
+int32 gGravityCheat = 0; // 0x3D0918
 void
 GlassCarsCheat()
 {
@@ -682,6 +685,10 @@ Cheat_strncmp(char *sourceStr, char *origCheatStr)
 #undef ccmp
 }
 
+// not with the others in CheatKeys.cpp
+char sCreditsCheatKeys[] = "46NV97<<";
+char sGlassCarsCheatKeys[] = "V7<EK7<_";
+
 void
 CPad::AddToCheatString(char c)
 {
@@ -692,137 +699,137 @@ CPad::AddToCheatString(char c)
 		return;
 #define _CHEATCMP(str) Cheat_strncmp(CheatString, str)
 #define _CHEAT_DONE CheatString[0] = ' '
-	if (!_CHEATCMP("TX]MKY]`")) {
+	if (!_CHEATCMP(sWeaponCheat1Keys)) {
 		_CHEAT_DONE;
 		WeaponCheat1();
-	} else if (!_CHEATCMP("THMMKIM`")) {
+	} else if (!_CHEATCMP(sWeaponCheat2Keys)) {
 		_CHEAT_DONE;
 		WeaponCheat2();
-	} else if (!_CHEATCMP("T]bMK^b`")) {
+	} else if (!_CHEATCMP(sWeaponCheat3Keys)) {
 		_CHEAT_DONE;
 		WeaponCheat3();
-	} else if (!_CHEATCMP("46M38Z<<")) {
+	} else if (!_CHEATCMP(sMoneyCheatKeys)) {
 		_CHEAT_DONE;
 		MoneyCheat();
-	} else if (!_CHEATCMP("46b38I<<")) {
+	} else if (!_CHEATCMP(sArmourCheatKeys)) {
 		_CHEAT_DONE;
 		ArmourCheat();
-	} else if (!_CHEATCMP("46]38^<<")) {
+	} else if (!_CHEATCMP(sHealthCheatKeys)) {
 		_CHEAT_DONE;
 		HealthCheat(true);
-	} else if (!_CHEATCMP("46^38Y<<")) {
+	} else if (!_CHEATCMP(sWantedLevelUpCheatKeys)) {
 		_CHEAT_DONE;
 		WantedLevelUpCheat();
-	} else if (!_CHEATCMP("EXb39Z;<")) {
+	} else if (!_CHEATCMP(sWantedLevelDownCheatKeys)) {
 		_CHEAT_DONE;
 		WantedLevelDownCheat();
-	} else if (!_CHEATCMP("ZY]39I;<")) {
+	} else if (!_CHEATCMP(sSunnyWeatherCheatKeys)) {
 		_CHEAT_DONE;
 		SunnyWeatherCheat();
-	} else if (!_CHEATCMP("46]E\\IN`")) {
+	} else if (!_CHEATCMP(sExtraSunnyWeatherCheatKeys)) {
 		_CHEAT_DONE;
 		ExtraSunnyWeatherCheat();
-	} else if (!_CHEATCMP("46^E\\^N`")) {
+	} else if (!_CHEATCMP(sCloudyWeatherCheatKeys)) {
 		_CHEAT_DONE;
 		CloudyWeatherCheat();
-	} else if (!_CHEATCMP("46ME\\YN`")) {
+	} else if (!_CHEATCMP(sRainyWeatherCheatKeys)) {
 		_CHEAT_DONE;
 		RainyWeatherCheat();
-	} else if (!_CHEATCMP("46bE\\ZN`")) {
+	} else if (!_CHEATCMP(sFoggyWeatherCheatKeys)) {
 		_CHEAT_DONE;
 		FoggyWeatherCheat();
-	} else if (!_CHEATCMP("EY\\28R;<")) {
+	} else if (!_CHEATCMP(sRhinoCheatKeys)) {
 		_CHEAT_DONE;
 		RhinoCheat();
-	} else if (!_CHEATCMP("ZH\\28R;<")) {
+	} else if (!_CHEATCMP(sFastWeatherCheatKeys)) {
 		_CHEAT_DONE;
 		FastWeatherCheat();
-	} else if (!_CHEATCMP("U]\\28R;<")) {
+	} else if (!_CHEATCMP(sBlowUpCarsCheatKeys)) {
 		_CHEAT_DONE;
 		BlowUpCarsCheat();
-	} else if (!_CHEATCMP("VX\\28R;<")) {
+	} else if (!_CHEATCMP(sChangePlayerCheatKeys)) {
 		_CHEAT_DONE;
 		ChangePlayerCheat();
-	} else if (!_CHEATCMP("UQ<288;<")) {
+	} else if (!_CHEATCMP(sMayhemCheatKeys)) {
 		_CHEAT_DONE;
 		MayhemCheat();
-	} else if (!_CHEATCMP("VZ<288;<")) {
+	} else if (!_CHEATCMP(sEverybodyAttacksPlayerCheatKeys)) {
 		_CHEAT_DONE;
 		EverybodyAttacksPlayerCheat();
-	} else if (!_CHEATCMP("EW;397<=")) {
+	} else if (!_CHEATCMP(sWeaponsForAllCheatKeys)) {
 		_CHEAT_DONE;
 		WeaponsForAllCheat();
-	} else if (!_CHEATCMP("ZI;397<=")) {
+	} else if (!_CHEATCMP(sFastTimeCheatKeys)) {
 		_CHEAT_DONE;
 		FastTimeCheat();
-	} else if (!_CHEATCMP("TQMT9^^=")) {
+	} else if (!_CHEATCMP(sSlowTimeCheatKeys)) {
 		_CHEAT_DONE;
 		SlowTimeCheat();
-	} else if (!_CHEATCMP("FZbU9I]=")) {
+	} else if (!_CHEATCMP(sUnusedCheat1Keys)) {
 		_CHEAT_DONE;
-	} else if (!_CHEATCMP("ZIMU9R_<")) {
+	} else if (!_CHEATCMP(sStrongGripCheatKeys)) {
 		_CHEAT_DONE;
 		StrongGripCheat();
-	} else if (!_CHEATCMP("ZI]U9X_<")) {
+	} else if (!_CHEATCMP(sDoShowChaseStatCheatKeys)) {
 		_CHEAT_DONE;
 		DoShowChaseStatCheat();
-	} else if (!_CHEATCMP("VZ]Y9XN<")) {
+	} else if (!_CHEATCMP(sUnusedCheat2Keys)) {
 		_CHEAT_DONE;
-	} else if (!_CHEATCMP("VZMY9RN<")) {
+	} else if (!_CHEATCMP(sSuicideCheatKeys)) {
 		_CHEAT_DONE;
 		SuicideCheat();
-	} else if (!_CHEATCMP("Z];TZ8^_")) {
+	} else if (!_CHEATCMP(sTrafficLightsCheatKeys)) {
 		_CHEAT_DONE;
 		TrafficLightsCheat();
-	} else if (!_CHEATCMP("EH;Y_8]^")) {
+	} else if (!_CHEATCMP(sMadCarsCheatKeys)) {
 		_CHEAT_DONE;
 		MadCarsCheat();
-	} else if (!_CHEATCMP("VY;DJ8bc")) {
+	} else if (!_CHEATCMP(sPinkCarsCheatKeys)) {
 		_CHEAT_DONE;
 		PinkCarsCheat();
-	} else if (!_CHEATCMP("UX;U[8MN")) {
+	} else if (!_CHEATCMP(sBlackCarsCheatKeys)) {
 		_CHEAT_DONE;
 		BlackCarsCheat();
-	} else if (!_CHEATCMP("36_D[JM_")) {
+	} else if (!_CHEATCMP(sTrashmasterCheatKeys)) {
 		_CHEAT_DONE;
 		TrashmasterCheat();
-	} else if (!_CHEATCMP("37]Y_JNO") || !_CHEATCMP("46\\EK^bc")) {
+	} else if (!_CHEATCMP(sUpsideDownCheatKeys1) || !_CHEATCMP(sUpsideDownCheatKeys2)) {
 		_CHEAT_DONE;
 		gTopsyTurvyCheat = !gTopsyTurvyCheat;
 		CHud::SetHelpMessage(TheText.Get("CHEAT1"), true, false, true);
-	} else if (!_CHEATCMP("36_YJJbN")) {
+	} else if (!_CHEATCMP(sBackToTheFutureCheatKeys)) {
 		_CHEAT_DONE;
 		BackToTheFuture();
-	} else if (!_CHEATCMP("47_T_J]c")) {
+	} else if (!_CHEATCMP(sPickUpChicksCheatKeys)) {
 		_CHEAT_DONE;
 		PickUpChicksCheat();
-	} else if (!_CHEATCMP("47_UZJ^^")) {
+	} else if (!_CHEATCMP(sUnusedCheat3Keys)) {
 		_CHEAT_DONE;
-	} else if (!_CHEATCMP("46MU[JNO")) {
+	} else if (!_CHEATCMP(sFannyMagnetCheatKeys)) {
 		_CHEAT_DONE;
 		FannyMagnetCheat();
-	} else if (!_CHEATCMP("46bDJJNO")) {
+	} else if (!_CHEATCMP(sBigHeadsCheatKeys)) {
 		_CHEAT_DONE;
 		BigHeadsCheat();
-	} else if (!_CHEATCMP("37^TZ[_`")) {
+	} else if (!_CHEATCMP(sMultiplayerUnlockCheat1Keys)) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat1();
-	} else if (!_CHEATCMP("46bDJ[_`")) {
+	} else if (!_CHEATCMP(sMultiplayerUnlockCheat2Keys)) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat2();
-	} else if (!_CHEATCMP("37]Y_[_`")) {
+	} else if (!_CHEATCMP(sMultiplayerUnlockCheat3Keys)) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat3();
-	} else if (!_CHEATCMP("46MU[[_`")) {
+	} else if (!_CHEATCMP(sMultiplayerUnlockCheat4Keys)) {
 		_CHEAT_DONE;
 		MultiplayerUnlockCheat4();
-	} else if (!_CHEATCMP("U6bS\\^\\N")) {
+	} else if (!_CHEATCMP(sBikeWheelsCheatKeys)) {
 		_CHEAT_DONE;
 		BikeWheelsCheat();
-	} else if (!_CHEATCMP("V7<EK7<_")) {
+	} else if (!_CHEATCMP(sGlassCarsCheatKeys)) {
 		_CHEAT_DONE;
 		GlassCarsCheat();
-	} else if (!_CHEATCMP("46NV97<<")) {
+	} else if (!_CHEATCMP(sCreditsCheatKeys)) {
 		_CHEAT_DONE;
 		CCredits::Start(0);
 	}
@@ -2082,8 +2089,6 @@ CPad::GetLeftStickY()
 	return NewState.LeftStickY;
 }
 
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
 bool CPad::bOldDisplayNoControllerMessage;
-bool gTopsyTurvyCheat; // 0x3CEF08
 bool CPad::bObsoleteControllerMessage; // 0x3D9CD4
 bool CPad::bDisplayNoControllerMessage; // 0x3D9CDC

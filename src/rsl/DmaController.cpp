@@ -27,7 +27,7 @@ struct sDmaChannel {
 	uint32 tadr;
 };
 
-static volatile sDmaChannel *const gDmaChannels[10] = { // 0x392608
+static volatile sDmaChannel *gDmaChannels[10] = { // 0x392608
 	(volatile sDmaChannel *)IOREG(0x10008000), (volatile sDmaChannel *)IOREG(0x10009000),
 	(volatile sDmaChannel *)IOREG(0x1000A000), (volatile sDmaChannel *)IOREG(0x1000B000),
 	(volatile sDmaChannel *)IOREG(0x1000B400), 0, 0, 0, (volatile sDmaChannel *)IOREG(0x1000D000),

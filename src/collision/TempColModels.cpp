@@ -11,6 +11,7 @@ struct CTempColModels {
 		ms_colModelBodyPart2, ms_colModelFerryDocked;
 	static void Initialise();
 };
+CTempColModels *gpTempColModels = nil; // 0x3D0F88
 CColModel CTempColModels::ms_colModelCutObj[10];
 CColModel CTempColModels::ms_colModelPed2;
 CColModel CTempColModels::ms_colModelPedGroundHit;

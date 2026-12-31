@@ -47,12 +47,9 @@ void CdStreamUpdate(); // 0x1F4B58
 void ReadDiscDirectory(const char *directory); // 0x2E5EB8
 void MakeDiscName(char *out, const char *name); // 0x2E6048
 
+bool gbCutsceneOverlayBusy = false; // 0x3D7BE8, name ours
 int32 gDiscError = 0;  // 3d7bec
-int32 gDiscNamesUsed = 0; // 3d7c00
-int32 gNumDiscEntries = 0; // 3d7c04
-int32 gNumOpenFiles = 0; // 3d7c1c
-int32 gLastFileId = -1;  // 3d7c20
-int32 gNumReads = 0;  // 3d7c2c
+uint16 *gDiscErrorText = nil; // 3d7bf0, name ours
 
 uint8 gUmdReadTail[16];  // 628a60
 char gDiscNames[DISC_NAMES_SIZE]; // 628a70
@@ -117,6 +114,8 @@ InitialiseDiscDirectory() // 0x2E5E88
 {
 	ReadDiscDirectory("cdrom0:");
 }
+int32 gDiscNamesUsed = 0; // 3d7c00
+int32 gNumDiscEntries = 0; // 3d7c04
 
 bool
 IsDiscError()
@@ -158,6 +157,8 @@ ReadDiscDirectory(const char *directory)
 	} while (more != 0);
 	sceDclose(fd);
 }
+int32 gNumOpenFiles = 0; // 3d7c1c
+int32 gLastFileId = -1;  // 3d7c20
 
 void
 MakeDiscName(char *out, const char *name)
@@ -178,6 +179,7 @@ MakeDiscName(char *out, const char *name)
 	if (strstr(name, ";1") == nil)
 		strcat(out, ";1");
 }
+int32 gNumReads = 0;  // 3d7c2c
 
 int32
 FindCdFile(const char *name, const char **entryName, uint32 *sector, uint32 *size)

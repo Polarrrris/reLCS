@@ -4,7 +4,8 @@
 extern "C" int vsprintf(char *buffer, const char *format, va_list args);
 extern "C" int puts(const char *string);
 
-static char gHeapDumpText[256]; // 0x633450, size and name ours
+extern char gHeapDumpText[]; // HeapDumpText.cpp
+
 void
 HeapDumpPrintf(const char *format, ...) // 0x3561B8
 {

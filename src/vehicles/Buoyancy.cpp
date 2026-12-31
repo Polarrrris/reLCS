@@ -204,10 +204,10 @@ cBuoyancy::SimpleCalcBuoyancy()
 float
 cBuoyancy::SimpleSumBuoyancyData(CVector &waterLevel, tWaterLevel waterPosition)
 {
-	static float fThisVolume;
 	static CVector AverageOfWaterLevel;
 	static float fFraction;
 	static float fRemainingSlice;
+	static float fThisVolume;
 
 	float submerged = Abs(waterLevel.z - m_dimMin.z);
 	// subtract the empty space from the submerged volume
