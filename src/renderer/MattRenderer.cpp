@@ -101,6 +101,9 @@ CMattRenderer::Render()
 	CRenderer::RenderFadingInEntities();
 }
 
+//! GUESS: some object whose constructor stores nothing stood here, of which kind is not known
+CVector2D gUnkMattRenderer;
+
 namespace base {
 template<> CMattRenderer *cSingleton<CMattRenderer>::mspInstance =
 	nil; // behind its first use; perhaps a template of the header in the original

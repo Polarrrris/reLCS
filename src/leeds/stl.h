@@ -15,6 +15,8 @@ operator new(size_t, void *p) throw()
 #endif
 #endif
 extern "C" void *memmove(void *dst, const void *src, size_t n);
+extern "C" int puts(const char *);
+extern "C" void abort();
 namespace _STL { // this compiler treats std as the global namespace
 template<class T> inline void
 swap(T &a, T &b)
@@ -27,6 +29,11 @@ template<class T> inline const T &
 max(const T &a, const T &b)
 {
 	return a < b ? b : a;
+}
+template<class T> inline const T &
+min(const T &a, const T &b)
+{
+	return b < a ? b : a;
 }
 template<class T, class U> inline void
 _Construct(T *p, const U &val)
@@ -73,9 +80,10 @@ random_shuffle(T *first, T *last, F &rand)
 
 struct __true_type {};
 struct __false_type {};
+// special versions with __false_type: pedattractor.h
 template<class T> struct __type_traits {
 	typedef __true_type is_trivial;
-}; // special versions with __false_type: pedattractor.h
+};
 template<class T> inline T *
 uninitialized_copy(const T *first, const T *last, T *result)
 {
@@ -86,9 +94,20 @@ uninitialized_copy(const T *first, const T *last, T *result)
 template<class T> inline T *
 uninitialized_fill_n(T *first, uint32 n, const T &val)
 {
-	for (; n > 0; --n, ++first)
-		_Construct(first, val);
-	return first;
+	T *cur = first;
+	for (; n > 0; --n, ++cur)
+		_Construct(cur, val);
+	return cur;
+}
+template<class T> inline T *
+__uninitialized_fill_n(T *first, uint32 n, const T &val, const __true_type &)
+{
+	return fill_n(first, n, val);
+}
+template<class T> inline T *
+__uninitialized_fill_n(T *first, uint32 n, const T &val, const __false_type &)
+{
+	return uninitialized_fill_n(first, n, val);
 }
 template<class T> inline void
 _Destroy(T *p)
@@ -110,37 +129,165 @@ template<class T> inline void
 __destroy_aux(T *, T *, const __true_type &)
 {
 }
+// trivial destructor
 inline void
-_Destroy(int32 *, int32 *)
+_Destroy(int32 *first, int32 *last)
 {
-} // trivial destructor
+	__destroy_aux(first, last, __type_traits<int32>::is_trivial());
+}
+inline void
+_Destroy(float *, float *)
+{
+}
+inline void
+_Destroy(uint8 *, uint8 *)
+{
+}
 template<class T> inline void
 _Destroy(T **, T **)
 {
 }
 
-struct __node_alloc {
-	static void *_M_allocate(uint32 n); // 0x100A28
-	static void _M_deallocate(void *p, uint32 n); // 0x100A80
-	static void *allocate(uint32 n) { return n > 256 ? ::operator new(n) : _M_allocate(n); }
+// The allocator for small pieces: up to 256 bytes in steps of 16, each size with its own list of free pieces
+enum { _ALIGN = 16, _MAX_BYTES = 256, _NFREELISTS = 16 };
+union _Node_alloc_obj {
+	_Node_alloc_obj *_M_free_list_link;
+};
+template<bool threads, int inst> struct _Node_Alloc_Lock {
+	_Node_Alloc_Lock() {}
+	~_Node_Alloc_Lock() {}
+}; // empty: no threads here
+template<bool threads, int inst> class __node_alloc {
+	typedef _Node_alloc_obj _Obj;
+	static uint32 _S_round_up(uint32 size) { return (size + _ALIGN - 1) & ~(_ALIGN - 1); }
+	static uint32 _S_freelist_index(uint32 size) { return (size - 1) / _ALIGN; }
+	static void *_S_refill(uint32 size);
+	static char *_S_chunk_alloc(uint32 size, int32 &num);
+	static _Obj *_S_free_list[_NFREELISTS];
+	static char *_S_start_free;
+	static char *_S_end_free;
+	static uint32 _S_heap_size;
+	static void *_M_allocate(uint32 n);
+	static void _M_deallocate(void *p, uint32 n);
+
+public:
+	static void *allocate(uint32 n) { return n > _MAX_BYTES ? ::operator new(n) : _M_allocate(n); }
 	static void deallocate(void *p, uint32 n)
 	{
-		if (n > 256)
+		if (n > _MAX_BYTES)
 			::operator delete(p);
 		else
 			_M_deallocate(p, n);
 	}
 };
+template<bool threads, int inst> void *
+__node_alloc<threads, inst>::_M_allocate(uint32 n)
+{
+	_Node_Alloc_Lock<threads, inst> lock;
+	_Obj **list = _S_free_list + _S_freelist_index(n);
+	void *result = *list;
+	if (result != nil)
+		*list = ((_Obj *)result)->_M_free_list_link;
+	else
+		result = _S_refill(n);
+	return result;
+}
+template<bool threads, int inst> void
+__node_alloc<threads, inst>::_M_deallocate(void *p, uint32 n)
+{
+	_Node_Alloc_Lock<threads, inst> lock;
+	_Obj **list = _S_free_list + _S_freelist_index(n);
+	((_Obj *)p)->_M_free_list_link = *list;
+	*list = (_Obj *)p;
+}
+template<bool threads, int inst> char *
+__node_alloc<threads, inst>::_S_chunk_alloc(uint32 size, int32 &num)
+{
+	uint32 total = size * num;
+	uint32 left = _S_end_free - _S_start_free;
+	char *result;
+	if (left >= total) {
+		result = _S_start_free;
+		_S_start_free += total;
+		return result;
+	}
+	if (left >= size) {
+		num = left / size;
+		total = size * num;
+		result = _S_start_free;
+		_S_start_free += total;
+		return result;
+	}
+	uint32 wanted = 2 * total + _S_round_up(_S_heap_size >> 4);
+	if (left > 0) { // the rest goes into the list of its size
+		_Obj **list = _S_free_list + _S_freelist_index(left);
+		((_Obj *)_S_start_free)->_M_free_list_link = *list;
+		*list = (_Obj *)_S_start_free;
+	}
+	_S_start_free = (char *)::operator new(wanted);
+	if (_S_start_free == nil) {
+		for (uint32 i = size; i <= _MAX_BYTES; i += _ALIGN) {
+			_Obj **list = _S_free_list + _S_freelist_index(i);
+			_Obj *p = *list;
+			if (p) {
+				*list = p->_M_free_list_link;
+				_S_start_free = (char *)p;
+				_S_end_free = _S_start_free + i;
+				return _S_chunk_alloc(size, num);
+			}
+		}
+		_S_end_free = nil;
+		_S_start_free = (char *)::operator new(wanted);
+	}
+	_S_heap_size += wanted;
+	_S_end_free = _S_start_free + wanted;
+	return _S_chunk_alloc(size, num);
+}
+template<bool threads, int inst> void *
+__node_alloc<threads, inst>::_S_refill(uint32 size)
+{
+	size = _S_round_up(size);
+	int32 num = 20;
+	char *chunk = _S_chunk_alloc(size, num);
+	if (num == 1)
+		return chunk;
+	_Obj **list = _S_free_list + _S_freelist_index(size);
+	_Obj *next;
+	*list = next = (_Obj *)(chunk + size);
+	for (int32 i = 1;; i++) {
+		_Obj *current = next;
+		next = (_Obj *)((char *)next + size);
+		if (num - 1 == i) {
+			current->_M_free_list_link = nil;
+			break;
+		}
+		current->_M_free_list_link = next;
+	}
+	return chunk;
+}
+template<bool threads, int inst> _Node_alloc_obj *__node_alloc<threads, inst>::_S_free_list[_NFREELISTS] = { nil, nil,
+	nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil };
+template<bool threads, int inst> char *__node_alloc<threads, inst>::_S_start_free = nil;
+template<bool threads, int inst> char *__node_alloc<threads, inst>::_S_end_free = nil;
+template<bool threads, int inst> uint32 __node_alloc<threads, inst>::_S_heap_size = 0;
+typedef __node_alloc<true, 0> node_alloc;
 template<class T> struct allocator {
 	allocator() {}
-	allocator(const allocator &) {}
-	T *allocate(uint32 n) { return n != 0 ? (T *)__node_alloc::allocate(n * sizeof(T)) : 0; }
+	template<class U> allocator(const allocator<U> &) {}
+	allocator(const allocator<T> &) {}
+	~allocator() {}
+	T *allocate(uint32 n) { return n != 0 ? (T *)node_alloc::allocate(n * sizeof(T)) : 0; }
 	void deallocate(T *p, uint32 n)
 	{
 		if (p)
-			__node_alloc::deallocate(p, n * sizeof(T));
+			node_alloc::deallocate(p, n * sizeof(T));
 	}
 };
+template<class T, class U> inline allocator<U>
+__stl_alloc_create(const allocator<T> &a, const U *)
+{
+	return allocator<U>(a);
+}
 template<class Value, class Tp, class MaybeReboundAlloc> struct _STL_alloc_proxy : public MaybeReboundAlloc {
 	Value _M_data;
 	_STL_alloc_proxy(const MaybeReboundAlloc &a, Value p) : MaybeReboundAlloc(a), _M_data(p) {}
@@ -152,6 +299,13 @@ __copy_trivial(const T *first, const T *last, T *result)
 						 : (T *)memmove(result, first, (const char *)last - (const char *)first) + (last - first);
 }
 
+// types without an operator=
+template<class T> inline T *
+__copy_backward_ptrs(const T *first, const T *last, T *result)
+{
+	const int32 n = (const char *)last - (const char *)first;
+	return n > 0 ? (T *)memmove((char *)result - n, first, n) : result;
+}
 template<class T> inline T *
 __copy_ptrs(const T *first, const T *last, T *result, const __true_type &)
 {
@@ -185,28 +339,58 @@ public:
 			_M_end_of_storage.deallocate(_M_start, _M_end_of_storage._M_data - _M_start);
 	}
 };
+// next, prev: names of a base class in STLport
 template<class T> struct _List_node {
 	_List_node *_M_next, *_M_prev;
 	T _M_data;
-}; // next, prev: names of a base class in STLport
+};
 struct _List_iterator_base {
 	void *_M_node;
+	_List_iterator_base() {}
 	_List_iterator_base(void *n) : _M_node(n) {}
 	bool operator==(const _List_iterator_base &x) const { return _M_node == x._M_node; }
+	// in the base class as in STLport
 	bool operator!=(const _List_iterator_base &x) const { return _M_node != x._M_node; }
-};  // in the base class as in STLport
+};
 template<class T> struct _List_iterator : public _List_iterator_base {
+	_List_iterator() {}
 	_List_iterator(_List_node<T> *n) : _List_iterator_base(n) {}
-	_List_iterator(const _List_iterator<T> &x)
-		: _List_iterator_base(x._M_node)
-	{} // STLport's conversion from iterator, here a copy constructor: keeps the iterators in memory
+	// STLport's conversion from iterator, here a copy constructor: keeps the iterators in memory
+	_List_iterator(const _List_iterator<T> &x) : _List_iterator_base(x._M_node) {}
 	T &operator*() const { return ((_List_node<T> *)_M_node)->_M_data; }
 	_List_iterator &operator++()
 	{
 		_M_node = ((_List_node<T> *)_M_node)->_M_next;
 		return *this;
 	}
+	// as in STLport (CRadar::RemoveObjects)
+	_List_iterator operator++(int)
+	{
+		_List_iterator tmp = *this;
+		++*this;
+		return tmp;
+	}
 };
+// no copy constructor of its own: STLport's is a conversion from iterator
+template<class T> struct _List_const_iterator : public _List_iterator_base {
+	_List_const_iterator(_List_node<T> *n) : _List_iterator_base(n) {}
+	_List_const_iterator &operator++()
+	{
+		_M_node = ((_List_node<T> *)_M_node)->_M_next;
+		return *this;
+	}
+};
+template<class I> inline int32
+distance(const I &first, const I &last)
+{
+	int32 n = 0;
+	I it(first);
+	while (it != last) {
+		++it;
+		++n;
+	}
+	return n;
+}
 template<class T> class _List_base {
 public:
 	_STL_alloc_proxy<_List_node<T> *, _List_node<T>, allocator<_List_node<T> > > _M_node;
@@ -245,6 +429,43 @@ public:
 	list(const allocator<T> &a = allocator<T>()) : _List_base<T>(a) {}
 	iterator begin() { return iterator(_M_node._M_data->_M_next); }
 	iterator end() { return iterator(_M_node._M_data); }
+	_List_const_iterator<T> begin() const { return _List_const_iterator<T>(_M_node._M_data->_M_next); }
+	_List_const_iterator<T> end() const { return _List_const_iterator<T>(_M_node._M_data); }
+	uint32 size() const { return distance(begin(), end()); }
+	iterator insert(iterator pos, const T &val)
+	{
+		_List_node<T> *node = _M_node.allocate(1);
+		_Construct(&node->_M_data, val);
+		_List_node<T> *next = (_List_node<T> *)pos._M_node;
+		_List_node<T> *prev = next->_M_prev;
+		node->_M_next = next;
+		node->_M_prev = prev;
+		prev->_M_next = node;
+		next->_M_prev = node;
+		return iterator(node);
+	}
+	void push_back(const T &val) { insert(end(), val); }
+	iterator erase(iterator pos)
+	{
+		_List_node<T> *next = ((_List_node<T> *)pos._M_node)->_M_next, *prev = ((_List_node<T> *)pos._M_node)->_M_prev,
+					  *n = (_List_node<T> *)pos._M_node;
+		prev->_M_next = next;
+		next->_M_prev = prev;
+		_M_node.deallocate(n, 1);
+		return iterator(next);
+	}
+	void remove(const T &val)
+	{
+		iterator first = begin();
+		iterator last = end();
+		while (first != last) {
+			iterator next = first;
+			++next;
+			if (val == *first)
+				erase(first);
+			first = next;
+		}
+	}
 };
 template<class T> class vector : public _Vector_base<T> {
 public:
@@ -281,18 +502,31 @@ public:
 	T &operator[](uint32 n) { return *(begin() + n); }
 	const T &operator[](uint32 n) const { return *(begin() + n); }
 	T &front() { return *begin(); }
+	T &back() { return *(end() - 1); }
+	// VCS: cMusicManager 0x18C430
+	void _M_range_check(uint32 n) const
+	{
+		if (n >= size()) {
+			puts("vector");
+			abort();
+		}
+	}
+	T &at(uint32 n)
+	{
+		_M_range_check(n);
+		return (*this)[n];
+	}
 	void clear() { _M_finish = _M_start; }
+	// STLport's version for types with an operator=
 	iterator erase(iterator first, iterator last)
 	{
-		iterator i = __copy_ptrs(last, _M_finish, first, typename __type_traits<T>::is_trivial());
+		T *i = __copy_ptrs((const T *)last, (const T *)_M_finish, first, typename __type_traits<T>::is_trivial());
 		_Destroy(i, _M_finish);
 		_M_finish = i;
 		return first;
 	}
-	void erase_all()
-	{
-		erase(begin(), end());
-	} // clear() of STLport (cUserTracks 0x1839D0); its own name because the other users are not checked with it
+	// clear() of STLport (cUserTracks 0x1839D0); its own name because the other users are not checked with it
+	void erase_all() { erase(begin(), end()); }
 	~vector() { _Destroy(begin(), end()); }
 	void _M_clear() { _M_end_of_storage.deallocate(_M_start, _M_end_of_storage._M_data - _M_start); }
 	void _M_set(T *s, T *f, T *e)
@@ -301,6 +535,17 @@ public:
 		_M_finish = f;
 		_M_end_of_storage._M_data = e;
 	}
+	uint32 capacity() const { return uint32(_M_end_of_storage._M_data - _M_start); }
+	T *_M_allocate_and_copy(uint32 n, const T *first, const T *last)
+	{
+		T *result = _M_end_of_storage.allocate(n);
+		__copy_trivial(first, last, result);
+		return result;
+	}
+	void reserve(uint32 n); // a function in the original (0x472520 for pointers)
+	void insert(iterator position, uint32 n, const T &x) { _M_fill_insert(position, n, x); }
+	// a function in the original (0x47A4F0 for pointers)
+	void _M_fill_insert(iterator position, uint32 n, const T &x);
 	void _M_insert_overflow(T *position, const T &x, const __false_type &, uint32 fill_len, bool atend)
 	{
 		const uint32 old_size = size();
@@ -315,8 +560,8 @@ public:
 			new_finish = uninitialized_fill_n(new_finish, fill_len, x);
 		if (!atend)
 			new_finish = uninitialized_copy(position, _M_finish, new_finish);
-		__destroy_aux(_M_start, _M_finish,
-			typename __type_traits<T>::is_trivial()); // this order of the loads: CPedAttractorManager 0x333F08
+		// this order of the loads: CPedAttractorManager 0x333F08
+		__destroy_aux(_M_start, _M_finish, typename __type_traits<T>::is_trivial());
 		_M_clear();
 		_M_set(new_start, new_finish, new_start + len);
 	}
@@ -331,7 +576,21 @@ public:
 		_M_clear();
 		_M_set(new_start, new_finish, new_start + len);
 	}
-	void push_back(const T &x)
+	//! FAKE: the same again for _M_fill_insert, only the statement with fill_n is divided: CStreaming::FixupAfterDefrag
+	//! (push_back) and _M_fill_insert need different forms of it, STLport has one function
+	void _M_insert_overflow_n(T *position, const T &x, uint32 fill_len, bool atend)
+	{
+		const uint32 old_size = size();
+		const uint32 len = old_size + max(old_size, fill_len);
+		T *new_start = _M_end_of_storage.allocate(len);
+		T *new_finish = __copy_trivial(_M_start, position, new_start);
+		new_finish = fill_n(new_finish, fill_len, x);
+		if (!atend)
+			new_finish = __copy_trivial(position, _M_finish, new_finish);
+		_M_clear();
+		_M_set(new_start, new_finish, new_start + len);
+	}
+	void push_back(const T &x = T())
 	{
 		if (_M_finish != _M_end_of_storage._M_data) {
 			_Construct(_M_finish, x);
@@ -355,17 +614,78 @@ public:
 		_STL::swap(_M_end_of_storage, x._M_end_of_storage);
 	}
 };
+template<class T> void
+vector<T>::reserve(uint32 n)
+{
+	if (capacity() < n) {
+		const uint32 old_size = size();
+		T *tmp;
+		if (_M_start) {
+			tmp = _M_allocate_and_copy(n, _M_start, _M_finish);
+			_M_clear();
+		} else
+			tmp = _M_end_of_storage.allocate(n);
+		_M_set(tmp, tmp + old_size, tmp + n);
+	}
+}
+// the form for types without a constructor and an operator= of their own; no other is used
+template<class T> void
+vector<T>::_M_fill_insert(iterator position, uint32 n, const T &x)
+{
+	if (n != 0) {
+		if (uint32(_M_end_of_storage._M_data - _M_finish) >= n) {
+			T x_copy = x;
+			const uint32 elems_after = _M_finish - position;
+			T *old_finish = _M_finish;
+			if (elems_after > n) {
+				__copy_trivial(_M_finish - n, _M_finish, _M_finish);
+				_M_finish += n;
+				__copy_backward_ptrs(position, old_finish - n, old_finish);
+				fill(position, position + n, x_copy);
+			} else {
+				__uninitialized_fill_n(_M_finish, n - elems_after, x_copy, typename __type_traits<T>::is_trivial());
+				_M_finish += n - elems_after;
+				__copy_trivial(position, old_finish, _M_finish);
+				_M_finish += elems_after;
+				fill(position, old_finish, x_copy);
+			}
+		} else
+			_M_insert_overflow_n(position, x, n, false);
+	}
+}
 template<class T> inline void
 swap(vector<T> &a, vector<T> &b)
 {
 	a.swap(b);
 }
+template<class T> inline bool
+equal(const T *first1, const T *last1, const T *first2)
+{
+	for (; first1 != last1; ++first1, ++first2)
+		if (!(*first1 == *first2))
+			return false;
+	return true;
+}
+template<class T> inline bool
+operator==(const vector<T> &x, const vector<T> &y)
+{
+	return x.size() == y.size() && equal(x.begin(), x.end(), y.begin());
+}
 
 template<class A, class B> struct pair {
 	A first;
 	B second;
+	pair() : first(A()), second(B()) {}
 	pair(const A &a, const B &b) : first(a), second(b) {}
+	template<class U, class V> pair(const pair<U, V> &p) : first(p.first), second(p.second) {}
+	// written out as in STLport: member by member, not one block
+	pair(const pair<A, B> &p) : first(p.first), second(p.second) {}
 };
+template<class A, class B> inline pair<A, B>
+make_pair(const A &a, const B &b)
+{
+	return pair<A, B>(a, b);
+}
 
 // The hash table of STLport, as far as hash_set<T> for pointers needs it. Its members are functions of their own.
 template<class T> struct _Hashtable_node {
@@ -375,7 +695,19 @@ template<class T> struct _Hashtable_node {
 template<class T> struct hash {
 	uint32 operator()(uint32 x) const { return x; }
 };
-template<class T> struct equal_to {
+template<class A, class R> struct unary_function {
+	typedef A argument_type;
+	typedef R result_type;
+};
+template<class A, class B, class R> struct binary_function {
+	typedef A first_argument_type;
+	typedef B second_argument_type;
+	typedef R result_type;
+};
+template<class T> struct _Identity : public unary_function<T, T> {
+	const T &operator()(const T &x) const { return x; }
+};
+template<class T> struct equal_to : public binary_function<T, T, bool> {
 	bool operator()(const T &a, const T &b) const { return a == b; }
 };
 template<class T> class hashtable;
@@ -396,17 +728,67 @@ template<class T> struct _Ht_iterator {
 		return *this;
 	}
 };
+template<class T> struct less : public binary_function<T, T, bool> {
+	bool operator()(const T &a, const T &b) const { return a < b; }
+};
+template<class T> less<T>
+__less(T *)
+{
+	return less<T>();
+}
+template<class T, class V, class Compare, class Distance> T *
+__lower_bound(T *first, T *last, const V &val, Compare comp, Distance *)
+{
+	Distance len = last - first;
+	Distance half;
+	while (len > 0) {
+		half = len >> 1;
+		T *middle = first;
+		middle += half;
+		if (comp(*middle, val)) {
+			first = middle;
+			++first;
+			len = len - half - 1;
+		} else
+			len = half;
+	}
+	return first;
+}
+template<class T> struct _Stl_prime {
+	static const uint32 _M_list[28];
+}; // sizes of a hash table
+template<class T> const uint32 _Stl_prime<T>::_M_list[28] = { // 0x4CD038
+	53, 97, 193, 389, 769, 1543, 3079, 6151, 12289, 24593, 49157, 98317, 196613, 393241, 786433, 1572869, 3145739,
+	6291469, 12582917, 25165843, 50331653, 100663319, 201326611, 402653189, 805306457, 1610612741, 3221225473u,
+	4294967291u
+};
+typedef _Stl_prime<bool> _Stl_prime_type;
 template<class T> class hashtable {
 public:
 	typedef _Hashtable_node<T> _Node;
 	typedef _Ht_iterator<T> iterator;
 	hash<T> _M_hash;
 	equal_to<T> _M_equals;
+	_Identity<T> _M_get_key;
 	vector<_Node *> _M_buckets;
 	_STL_alloc_proxy<uint32, _Node, allocator<_Node> > _M_num_elements;
 
 	uint32 _M_next_size(uint32 n) const; // the next prime number
+		// can go with the block for LCS_PC at the end of Streaming.cpp
 	PC_ONLY(hashtable() : _M_num_elements(allocator<_Node>(), 0){})
+	hashtable(uint32 n, const hash<T> &hf, const equal_to<T> &eql, const allocator<T> &a)
+		: _M_hash(hf), _M_equals(eql), _M_get_key(_Identity<T>()), _M_buckets(allocator<_Node *>()),
+		  _M_num_elements(allocator<_Node>(), 0)
+	{
+		_M_initialize_buckets(n);
+	}
+	void _M_initialize_buckets(uint32 n)
+	{
+		const uint32 n_buckets = _M_next_size(n);
+		_M_buckets.reserve(n_buckets);
+		_M_buckets.insert(_M_buckets.end(), n_buckets, (_Node *)0);
+		_M_num_elements._M_data = 0;
+	}
 	uint32 bucket_count() const { return _M_buckets.size(); }
 	template<class K> uint32 _M_bkt_num_key(const K &key, uint32 n) const { return _M_hash(key) % n; }
 	uint32 _M_bkt_num(const T &obj, uint32 n) const { return _M_bkt_num_key(obj, n); }
@@ -501,6 +883,14 @@ hashtable<T>::erase(const iterator &it)
 		}
 	}
 }
+template<class T> uint32
+hashtable<T>::_M_next_size(uint32 n) const
+{
+	const uint32 *first = (const uint32 *)_Stl_prime_type::_M_list;
+	const uint32 *last = (const uint32 *)_Stl_prime_type::_M_list + 28;
+	const uint32 *pos = __lower_bound(first, last, n, __less((uint32 *)0), (int32 *)0);
+	return pos == last ? *(last - 1) : *pos;
+}
 template<class T> void
 hashtable<T>::resize(uint32 hint)
 {
@@ -528,7 +918,7 @@ public:
 	typedef hashtable<T> _Ht;
 	typedef _Ht_iterator<T> iterator;
 	_Ht _M_ht;
-	hash_set();
+	hash_set() : _M_ht(100, hash<T>(), equal_to<T>(), allocator<T>()) {}
 	iterator begin() { return _M_ht.begin(); }
 	iterator end() { return _M_ht.end(); }
 	pair<iterator, bool> insert(const T &obj)
@@ -542,19 +932,6 @@ public:
 };
 }
 namespace _STL { // sort (0x2048B8-0x205250 in WorldStream.cpp): introsort with heap sort when it goes too deep
-template<class A, class B, class R> struct binary_function {
-	typedef A first_argument_type;
-	typedef B second_argument_type;
-	typedef R result_type;
-};
-template<class T> struct less : public binary_function<T, T, bool> {
-	bool operator()(const T &a, const T &b) const { return a < b; }
-};
-template<class T> less<T>
-__less(T *)
-{
-	return less<T>();
-}
 template<class T> inline const T &
 __median(const T &a, const T &b, const T &c, less<T> comp)
 {

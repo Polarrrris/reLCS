@@ -12,7 +12,9 @@ enum {
 };
 class CMemoryHeap {
 public:
-	uint8 unk_0[0x40]; // size unknown, larger than 8 bytes (not in small data)
+	uint8 unk_0[0x174];
+	uint32 unk_174; // size of the class unknown
+	CMemoryHeap();
 	void PushMemId(int32 id);
 	void PopMemId();
 	void RegisterMemPointer(void *ptr);
@@ -144,3 +146,5 @@ public:
 	static cMainMemoryManager *Instance(); // 0x14F2B8
 	static void Init(void *memory, uint32 size); // 0x14F358, name ours
 };
+void *MainMemoryAllocateAligned(uint32 size, uint32 alignment); // 0x1CC5E8, name ours
+void MainMemoryFreeAligned(void *p); // 0x1CC628, name ours

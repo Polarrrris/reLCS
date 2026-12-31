@@ -191,7 +191,6 @@ entities/physical.h
 leeds/DeviceManager.cpp
 leeds/HashKey.cpp
 leeds/Memory.cpp
-leeds/NodeAlloc.cpp
 leeds/ParametricEvaluator.cpp
 leeds/Random.cpp
 leeds/RelocatableChunk.cpp
@@ -206,6 +205,7 @@ leeds/chunk.h
 leeds/devicemanager.h
 leeds/heap.h
 leeds/linklist.h
+leeds/MemoryHeap.cpp
 leeds/singleton.h
 leeds/slist.h
 leeds/stl.h
@@ -218,6 +218,8 @@ math/Rect.cpp
 math/VectorMath.cpp
 math/math_vu.h
 math/matrix.h
+math/UnitMatrix.cpp
+math/Unknown42C028.cpp
 math/vector.h
 math/vu0.h
 modelinfo/BaseModelInfo.cpp
@@ -319,6 +321,7 @@ renderer/mblur.h
 renderer/navarrow.h
 renderer/occlusion.h
 renderer/particle.h
+renderer/ParticleMgr.cpp
 renderer/pointlights.h
 renderer/render.h
 renderer/renderer.h

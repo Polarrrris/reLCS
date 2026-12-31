@@ -1024,6 +1024,7 @@ CShinyTexts::RegisterOne(CVector p0, CVector p1, CVector p2, CVector p3, float u
 	}
 }
 
+C3dMarker C3dMarkers::m_aMarkerArray[NUM3DMARKERS];
 CMoneyMessage CMoneyMessages::aMoneyMessages[NUMMONEYMESSAGES];
 
 void
@@ -1175,7 +1176,6 @@ C3dMarker::Render()
 	sphere[3] = radius;
 }
 
-C3dMarker C3dMarkers::m_aMarkerArray[NUM3DMARKERS];
 int32 C3dMarkers::NumActiveMarkers;
 RslElementGroup **C3dMarkers::m_pRslElementGroupArray;
 

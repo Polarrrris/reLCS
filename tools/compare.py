@@ -66,7 +66,7 @@ Result = collections.namedtuple("Result", "file error functions references defin
 
 def compile_file(source, folders, count, work):
     """source -> object file, by the steps of the original: preprocessor, compiler, assembler"""
-    include = [x for f in folders for x in ("-I", f)]
+    include = [x for f in [*folders, HERE + "/include"] for x in ("-I", f)]
     c = source.endswith(".c")
     language = ["-x", "c", "-std=gnu89", "-undef"] if c else ["-x", "c++"]
     r = subprocess.run(["cpp", "-nostdinc", *include, "-P", *language, source, work + "/a.ii"], capture_output=True, text=True)
@@ -473,7 +473,7 @@ def know(addresses):
 
 
 def job(path, folders, count, program, table, limit):
-    name = os.path.basename(path)[:-4]
+    name = os.path.splitext(os.path.basename(path))[0]
     with tempfile.TemporaryDirectory(prefix="compare-") as work:
         try:
             o = elf.ObjectFile(compile_file(path, folders, count, work))
@@ -550,8 +550,9 @@ def read_program(path):
 def read_lists():
     """name -> source file, folders of all files, files of register_count_64.txt, file -> functions of functions.csv"""
     listed = []
-    with open(ROOT + "/cmake/game_files.txt") as f:
-        listed += [ROOT + "/src/" + l.strip() for l in f if l.strip() and l[0] != "#"]
+    for name in ("/cmake/game_files.txt", "/tools/not_built.txt"):
+        with open(ROOT + name) as f:
+            listed += [ROOT + "/src/" + l.strip() for l in f if l.strip() and l[0] != "#"]
     folders = sorted({os.path.dirname(f) for f in listed})
     sources = {os.path.splitext(os.path.basename(f))[0]: f for f in listed if f.endswith((".cpp", ".c"))}
     with open(HERE + "/register_count_64.txt") as f:

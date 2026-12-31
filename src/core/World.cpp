@@ -2193,7 +2193,6 @@ CWorld::CameraToIgnoreThisObject(CEntity *ent)
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-CPtrList CWorld::ms_listMovingEntityPtrs; // 0x3D9720
 uint8 CWorld::PlayerInFocus; // 0x3D9BC8
 uint8 CWorld::bForceProcessControl; // 0x3D9C8D
 CEntity *CWorld::pIgnoreEntity; // 0x3D9CA4
@@ -2205,6 +2204,7 @@ uint8 CWorld::bIncludeBikers; // 0x3D9CF2
 uint8 CWorld::bProcessCutsceneOnly; // 0x3D9CF3
 uint8 CWorld::bSecondShift; // 0x3D9CF4
 CPlayerInfo CWorld::Players[1]; // 0x408E40
+CPtrList CWorld::ms_listMovingEntityPtrs; // 0x3D9720
 CColPoint CWorld::m_aTempColPts[32]; // 0x408FD0
 CColPoint gaTempSphereColPoints[32]; // 0x4097D0
 CVehicle *gapSirenVehicles[20]; // 0x409FD0

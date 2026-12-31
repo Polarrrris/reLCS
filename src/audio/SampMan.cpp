@@ -21,6 +21,14 @@ struct tRpcBuffer {
 } __attribute__((aligned(64)));
 
 // Names of all globals of this file are ours, except gbNoPspAudio and g_ALChannels
+// only the constructor is left, it does nothing
+class cWaveLog {
+public:
+	cWaveLog(int32 size, int32 unk);
+	uint32 unk_0;
+};
+cSampleManager SampleManager; // 0x3DF580
+cWaveLog gWaveLog(16384, 32); // 0x3D9450
 uint32 aLoopedSamples[67]; // 0x3EFEE8, only written
 tChannelTable gChannels; // 0x3F0000
 tRpcBuffer gStreamBuffer; // 0x3F0600
@@ -29,19 +37,19 @@ struct {
 	int32 data[4 * sizeof(tChannelTable)];
 } gSampleBuffer __attribute__((aligned(64))); // 0x3F0680, 0x5A40 bytes: Service receives as much as it sends
 sceSifClientData gSampleClient; // 0x3F60C0
-struct cWaveLog {
-	uint8 unk_0[4];
-};
-extern cWaveLog gWaveLog; // 0x3D9450
 int32 gbNoPspAudio = 0; // 0x3CF2B4
 int32 gSampManCounter = 0; // 0x3CF2B8
 int32 gMissionAudioDelay = 0; // 0x3CF2BC
+float gSfxDuckedVolume = 0.2f; // 0x3CF2D4
 float gSfxVolumeScale = 1.0f; // 0x3CF2D8
+float gSfxDuckStep = (1.0f - gSfxDuckedVolume) / 3.0f; // 0x3D9454
+float gSfxUnduckStep = (1.0f - gSfxDuckedVolume) / 12.0f; // 0x3D9458
 
 int32 SampManRpcInit();
 int32 StreamRpcInit();
 int32 SampManCommand(uint32 command, int32 arg);
 int32 StreamCommand(uint32 command, int32 arg);
+cWaveLog::cWaveLog(int32 size, int32 unk) {}
 void
 LogPrintf(void *log, const char *format, ...)
 {
@@ -527,6 +535,3 @@ SampManCommand(uint32 command, int32 arg)
 	sceSifCallRpc(&gSampleClient, command, 0, &gSampleBuffer, 16, &gSampleBuffer, 64, nil, nil);
 	return gSampleBuffer.data[0];
 }
-
-// Data that is declared elsewhere; values from the original executable (pc/data.py)
-cSampleManager SampleManager; // 0x3DF580

@@ -868,5 +868,4 @@ MainMemoryFree2(void *p)
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 gNumBlocksMoved; // 0x3D9CA0
-CMemoryHeap gMainHeap; // 0x418110
 sMovedBlock gMovedBlocks[256]; // 0x660BC0

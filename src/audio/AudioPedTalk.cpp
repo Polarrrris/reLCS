@@ -2641,3 +2641,6 @@ cAudioManager::GetPhrase(uint32 &phrase, uint32 &prevPhrase, uint32 sample, uint
 	}
 	prevPhrase = phrase;
 }
+
+//! MAYBE: name ours, nothing reads them
+CVector gUnk40D500[2] = { CVector(-1042.546f, 88.794f, 11.324f), CVector(-1004.476f, 181.697f, 11.324f) };

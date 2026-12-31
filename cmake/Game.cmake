@@ -45,7 +45,7 @@ set(LCS_NEW_FLAGS -std=gnu++17 -fno-sized-deallocation -fpermissive -Wall -Wno-p
 
 # --- the decompiled files of the game: cmake/game_files.txt (path below src/). src/rsl is the render library of the original; src/fakersl stands in for a part of it, with an rsl.h of its own
 file(STRINGS cmake/game_files.txt lines REGEX "^[^#]")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS cmake/game_files.txt cmake/ctor_order.txt)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS cmake/game_files.txt cmake/ctor_order.txt tools/not_built.txt)
 foreach(line ${lines})
 	set(path ${CMAKE_CURRENT_SOURCE_DIR}/src/${line})
 	get_filename_component(directory ${path} DIRECTORY)
@@ -60,7 +60,12 @@ foreach(line ${lines})
 endforeach()
 list(REMOVE_DUPLICATES LCS_INCLUDES)
 
-# --- our own files in src/
+# --- our own files in src/; the files of tools/not_built.txt are only for the comparison with the original
+set(LCS_NOT_BUILT)
+file(STRINGS tools/not_built.txt lines REGEX "^[^#]")
+foreach(line ${lines})
+	list(APPEND LCS_NOT_BUILT ${CMAKE_CURRENT_SOURCE_DIR}/src/${line})
+endforeach()
 function(lcs_new_files result)
 	set(list)
 	foreach(folder ${ARGN})
@@ -68,7 +73,7 @@ function(lcs_new_files result)
 		list(APPEND list ${files})
 	endforeach()
 	if(list AND LCS_ORIGINAL)
-		list(REMOVE_ITEM list ${LCS_ORIGINAL})
+		list(REMOVE_ITEM list ${LCS_ORIGINAL} ${LCS_NOT_BUILT})
 	endif()
 	set(${result} ${list} PARENT_SCOPE)
 endfunction()

@@ -25,6 +25,8 @@ bool Draw3DLine(int v0, int v1);
 
 int32 CCranes::NumCranes = 0;
 uint32 CCranes::CarsCollectedMilitaryCrane = 0;
+//! GUESS: some object whose constructor stores nothing stood here, of which kind is not known
+CVector2D gUnkCranes;
 extern uint32 TimerForCamInterpolation;
 
 #define IS_CRANE(ent) \

@@ -13,7 +13,7 @@ With the Python package `capstone`, `-v` shows the instructions as text and not 
 
 ## What is compared
 
-- **Instructions** of the 4,708 functions in `functions.csv`; 47 of them are functions that the compiler makes to set up global variables.
+- **Instructions** of the 4,981 functions in `functions.csv`; 97 of them are functions that the compiler makes to set up global variables.
 - **Addresses.** A call has to go to the right function, and a name has to stand for the same address in all files.
 - **Data that these functions use**: constants, strings, tables of `switch`, first values of variables.
 
@@ -23,13 +23,15 @@ With the Python package `capstone`, `-v` shows the instructions as text and not 
 | `MISSING` | a function of the table is not in its file (renamed, moved, or its parameters changed: the names in the table contain them) |
 | `NOT COMPILED` | the file has an error for this compiler |
 | `ADDRESS/DATA` | the instructions are the same, but a call, a variable or a value is another one |
-| `PADDING` | only with `-v`: only the `nop`s that the assembler adds are at other places. They show where a line of the source ends and which small functions are inline. 4,506 of the 4,708 functions have them at the same places so far, and the others don't count as an error yet |
+| `PADDING` | only with `-v`: only the `nop`s that the assembler adds are at other places. They show where a line of the source ends and which small functions are inline. 4,777 of the 4,981 functions have them at the same places so far, and the others don't count as an error yet |
 
 `functions.csv` holds address, number of instructions, file and name (as GCC 2.95 writes it) of each function, and its checksum.
 
 ### What is not compared yet
 
-**About 5 % of the code of the game has no source here yet**: some 30,000 of 588,000 instructions in about 500 places. Most of it is called by nothing that we know of, or only by other missing code. It also holds the functions that set up the global variables of about 50 more files; our source has these variables, but not yet in a form that gives the same function. The division into files and the order of the variables haven't been compared with the original either. Sony's libraries and the C library, behind the code of the game, are not part of this source.
+**About 2 % of the code of the game has no source here yet**: some 10,300 of 616,000 instructions. More than half of it are programs for the vector units of the console, the rest is called by nothing that we know of, or only by other missing code. The division into files and the order of the variables haven't been compared with the original either. Sony's libraries and the C library, behind the code of the game, are not part of this source.
+
+The files listed in `not_built.txt` are not needed for playing, so the build leaves them out and only `compare.py` compiles them: the player of the films, drivers of the console, Sony's DMA debugger and zlib (the build takes that of the system). Sony's debugger and zlib are C and not C++. `include/` has the few declarations of the C library that both need; they are ours and hold only what is used.
 
 ### Without the game
 
@@ -59,16 +61,17 @@ The repository contains none of the game, and of the compiler only the patch, wh
 
 ## Where the names of the functions come from
 
-The executable contains no list of its functions. `names.csv` says for each of the 4,708 functions where the name in this source comes from:
+The executable contains no list of its functions. `names.csv` says for each of the 4,981 functions where the name in this source comes from:
 
 | `source` | Functions | Meaning |
 |---|---|---|
-| `Android` | 3,912 | The Android version of Liberty City Stories still has the names of its functions with class and parameters, and one of them has this class and name. For 3,423 of them a comparison of the code of both versions also gives this function. `by name only`: no such proof, because the function is too short, or the versions differ too much |
+| `Android` | 3,928 | The Android version of Liberty City Stories still has the names of its functions with class and parameters, and one of them has this class and name. For 3,438 of them a comparison of the code of both versions also gives this function. `by name only`: no such proof, because the function is too short, or the versions differ too much |
 | `Android, other class` | 10 | The same, but there the function belongs to another class (`note`) |
 | `reVC` | 107 | From re3/reVC |
-| `library` | 27 | STLport, from its public source |
-| `compiler` | 59 | Made or named by the compiler |
-| `ours` | 555 | Named by us after what the function does. The original name is not known |
-| `none` | 38 | No name yet, only the address |
+| `library` | 50 | STLport and zlib, from their public source |
+| `executable` | 2 | From a text in the executable |
+| `compiler` | 109 | Made or named by the compiler |
+| `ours` | 736 | Named by us after what the function does. The original name is not known |
+| `none` | 39 | No name yet, only the address |
 
 `address` is that in the American version (SLUS-21423), `function` the name as GCC 2.95 writes it. `class` says the same for the name of the class; constructors and destructors are named after it. "other parameters there" marks where the parameters are not those of the Android version. Names of variables and members are not listed.

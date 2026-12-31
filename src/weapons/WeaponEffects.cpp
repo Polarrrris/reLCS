@@ -19,6 +19,8 @@ RslTexture *gpCrossHairTex; // 3d99f4
 RslTexture *gpCrossHairTexFirstPerson; // 3d99f8, name ours
 CWeaponEffects gCrossHair;
 
+CWeaponEffects::CWeaponEffects() {}
+
 void
 CWeaponEffects::Init()
 {

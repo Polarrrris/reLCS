@@ -15,6 +15,7 @@ public:
 class CPtrList {
 public: // size 0x4 ok
 	CPtrNode *first; // 0x0 ok
+	CPtrList() { first = nil; }
 	void InsertNode(CPtrNode *node)
 	{
 		node->prev = nil;

@@ -13,9 +13,10 @@ public: // 0x40 bytes
 	CRGBA m_colour;  // 0x2C
 	CEntity *m_pEntity; // 0x30
 	float m_fHealth; // 0x34, 0..1: the value (brightness) of the colour
+	CWeaponEffects(); // empty
 	static void Init();
 	static void MarkTarget(CVector pos, uint8 red, uint8 green, uint8 blue, uint8 alpha, float size, CEntity *entity);
 	static void ClearCrossHair();
 	static void Render();
 };
-extern CWeaponEffects gCrossHair; // 60b810
+extern CWeaponEffects gCrossHair; // 0x60B810

@@ -29,8 +29,11 @@ struct intro_script_rectangle { // 0x18
 	uint8 m_bIsUsed;
 	uint8 m_bBeforeFade;
 	int16 m_nTextureId;
-	CRect m_sRect;
+	struct {
+		float left, bottom, right, top; // no constructor of CRect runs here
+	} m_sRect;
 	CRGBA m_sColor; // 0x14
+	intro_script_rectangle() {}
 };
 struct intro_text_line { // 0xF4
 	float m_fScaleX;

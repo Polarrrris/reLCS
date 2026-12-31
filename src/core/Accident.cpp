@@ -5,7 +5,11 @@
 #include "pools.h"
 #include "world.h"
 
+CAccident::CAccident() : m_pVictim(nil), m_nMedicsAttending(0), m_nMedicsPerformingCPR(0) {}
+
 CAccidentManager gAccidentManager;
+
+CAccidentManager::CAccidentManager() {} // calls the constructor of the 20 accidents
 
 CAccident *
 CAccidentManager::GetNextFreeAccident()

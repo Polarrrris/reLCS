@@ -45,8 +45,8 @@ public:
 enum { SHINYTEXT_WALK = 1, SHINYTEXT_FLAT };
 class CShinyText {
 public: // size 0x70 ok
-	CVector m_verts[4]; // 0x00
-	CVector2D m_texCoords[4]; // 0x40
+	CPlainVector m_verts[4]; // 0x00
+	RslV2 m_texCoords[4]; // 0x40
 	float m_camDist; // 0x60
 	uint8 m_type; // 0x64
 	uint8 m_red, m_green, m_blue;

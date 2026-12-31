@@ -108,7 +108,8 @@ struct RslObject { // type 1 = element, 2 = element group, 3 = light, 4 = camera
 };
 struct RslLinkList {
 	RslLLLink link;
-	RslLinkList() { link.next = link.prev = &link; }
+	RslLLLink *GetTerminator() { return &link; }
+	RslLinkList() { link.next = link.prev = GetTerminator(); }
 }; // as RwLinkList
 struct RslObjectHasNode {
 	RslObject object;

@@ -2915,15 +2915,17 @@ CRunningScript::ReturnFromGosubOrFunction()
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-cSList<tScriptCorona> CTheScripts::mCoronas; // 0x3D9420
 int16 CTheScripts::FirstMissionVar; // 0x3D9C4C
 int16 CTheScripts::NumMissionVars; // 0x3D9C4E
+//! GUESS: nobody reads it any more, only its three zeros are certain
+CVector gUnk3DBBF0 = CVector(0.0f, 0.0f, 0.0f);
 CMissionCleanup CTheScripts::MissionCleanUp; // 0x3DBC00
 CStuckCarCheck CTheScripts::StuckCars; // 0x3DBDA0
 script_sphere_struct CTheScripts::ScriptSphereArray[16]; // 0x3DC0A0
 intro_text_line CTheScripts::IntroTextLines[48]; // 0x3DC3A0
 intro_script_rectangle CTheScripts::IntroRectangles[16]; // 0x3DF160
 CSprite2d CTheScripts::ScriptSprites[16]; // 0x3DF2E0
+cSList<tScriptCorona> CTheScripts::mCoronas; // 0x3D9420
 int32 ScriptParams[32]; // 0x3DF320
 CUpsideDownCarCheck CTheScripts::UpsideDownCars; // 0x64B0E0
 CRunningScript CTheScripts::ScriptsArray[128]; // 0x64B110

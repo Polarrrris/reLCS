@@ -55,6 +55,8 @@ bool CPopulation::bZoneChangeHasHappened;
 int32 CPopulation::ms_nTotalMissionPeds, CPopulation::ms_nTotalCarPassengerPeds;
 uint8 CPopulation::m_CountDownToPedsAtStart;
 int32 gLastSelectedCivilianIndex;
+//! GUESS: some object whose constructor stores nothing stood here, of which kind is not known
+CVector2D gUnkPopulation;
 
 // Names of the helpers are ours
 

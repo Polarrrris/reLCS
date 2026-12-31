@@ -24,6 +24,7 @@ public:
 	};
 	int32 unk_0;
 	T *first; // 4
+	cSList() { first = nil; }
 	iterator begin() { return iterator(first); }
 	iterator end() { return iterator(nil); }
 	void Insert(T *node)

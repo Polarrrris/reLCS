@@ -176,13 +176,6 @@ CParticle::ReloadConfig()
 }
 
 void
-cParticleSystemMgr::Initialise()
-{
-	for (int32 i = 0; i < MAX_PARTICLES; i++)
-		m_aParticles[i].m_pParticles = nil;
-}
-
-void
 CParticle::Initialise()
 {
 	ReloadConfig();
@@ -1458,4 +1451,3 @@ CParticle *CParticle::m_pUnusedListHead = nil;
 CParticle::CParticle() {} // 0x1CC6A8
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-cParticleSystemMgr mod_ParticleSystemManager; // 0x3D9AF8

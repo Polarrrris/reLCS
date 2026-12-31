@@ -2700,8 +2700,8 @@ FixupTexture(RslTexture *texture, void *data) // name ours
 void
 CStreaming::FixupAfterDefrag()
 {
-	_STL::vector<intptr> moved;
 	int32 numBlocks = gNumBlocksMoved;
+	_STL::vector<intptr> moved;
 
 	_STL::hash_set<sPointerKey>::iterator it = gRegisteredPointers.begin();
 	while (it != gRegisteredPointers.end()) {
@@ -2836,20 +2836,5 @@ int32 CStreaming::ms_lastImageRead; // 0x3D9D10
 int32 CStreaming::ms_numModelsRequested; // 0x3D9D14
 int32 CStreaming::ms_numPriorityRequests; // 0x3D9D18
 int32 CStreaming::ms_lastVehicleDeleted; // 0x3D9D1C
-#ifdef LCS_PC // in the original templates of the STLport headers (0x192220, 0x192AE0)
-namespace _STL {
-template<> uint32
-hashtable<sPointerKey>::_M_next_size(uint32 n) const
-{
-	static const uint32 primes[] = { 53, 97, 193, 389, 769, 1543, 3079, 6151, 12289, 24593, 49157, 98317, 196613,
-		393241, 786433 };
-	uint32 i = 0;
-	while (i < ARRAY_SIZE(primes) - 1 && primes[i] < n)
-		i++;
-	return primes[i];
-}
-template<> hash_set<sPointerKey>::hash_set() { _M_ht.resize(100); }
-}
-#endif
 _STL::hash_set<sPointerKey> gRegisteredPointers; // 0x40A1D0
 CStreamingChannel CStreaming::ms_channel[2]; // 0x661920

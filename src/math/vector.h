@@ -180,6 +180,17 @@ public:
 	void Normalise() { *this *= 1.0f / Sqrt(MagnitudeSqr()); }
 } __attribute__((aligned(16)));
 
+//! MAYBE: name ours. A vector without a constructor: the original runs none for the elements of the arrays that have
+//! this type here, but copies them like a CVector, as one quadword
+struct CPlainVector {
+	float x, y, z;
+	CPlainVector &operator=(const CVector &v)
+	{
+		*(CVector *)this = v;
+		return *this;
+	}
+} __attribute__((aligned(16)));
+
 class CVector2D {
 public:
 	float x, y;

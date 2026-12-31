@@ -103,8 +103,8 @@ extern "C" {
 int32 DIntr();
 int32 EIntr();  // 0x383440, 0x383490
 int32 CreateSema(sSemaphore *);
-int32 AddIntcHandler(int32 cause, int32 (*handler)(int32), int32 next, void *arg); // 0x29A0F8
-int32 RemoveIntcHandler(int32 cause, int32 id); // 0x29A158
+int32 AddInterruptHandler(int32 cause, int32 (*handler)(int32), int32 next, void *arg); // 0x29A0F8
+int32 RemoveInterruptHandler(int32 cause, int32 id); // 0x29A158
 void sceGsResetGraph(int16 mode, int16 interlace, int16 videoMode, int16 frameMode); // 0x35E948
 void sceGsResetPath();   // 0x35E820
 }
@@ -523,8 +523,8 @@ CreateOffscreenTextures(int32 interlace, int32 kind, int16 displayWidth, int16 d
 		gScreenSemaphoreParam.initCount = 0;
 		gScreenSemaphoreParam.maxCount = 1;
 		gScreenSemaphore = CreateSema(&gScreenSemaphoreParam);
-		gVBlankHandler = AddIntcHandler(2, VBlankHandler, 0, 0);
-		gVBlankEndHandler = AddIntcHandler(3, VBlankHandler, 0, 0);
+		gVBlankHandler = AddInterruptHandler(2, VBlankHandler, 0, 0);
+		gVBlankEndHandler = AddInterruptHandler(3, VBlankHandler, 0, 0);
 		gInstalled = true;
 		gDefaultTest = 0x50000;
 	}
@@ -539,8 +539,8 @@ DestroyOffscreenTextures() // 0x2D95E8
 	if (gVBlankEndHandler < 0)
 		return false;
 	gInstalled = false;
-	RemoveIntcHandler(2, gVBlankHandler);
-	RemoveIntcHandler(3, gVBlankEndHandler);
+	RemoveInterruptHandler(2, gVBlankHandler);
+	RemoveInterruptHandler(3, gVBlankEndHandler);
 	return true;
 }
 

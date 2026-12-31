@@ -71,6 +71,7 @@ public: // size 0x80 ok
 	int32 m_bVisible; // 0x68
 	uint8 m_uRed, m_uGreen, m_uBlue; // 0x6C
 	float m_fScale;  // 0x70
+	CScrollBar() { m_bVisible = false; }
 	void SetVisibility(bool visible) { m_bVisible = visible; }
 	int32 IsVisible() { return m_bVisible; }
 	void Init(CVector pos1, CVector pos2, uint8 type, uint8 red, uint8 green, uint8 blue, float scale);

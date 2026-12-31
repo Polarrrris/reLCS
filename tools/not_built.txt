@@ -1,0 +1,50 @@
+# files of src/ that tools/compare.py compares but the build does not contain, because nothing calls them or src/fakersl
+# and src/skel do their work.
+# Sony's DMA debugger, in C:
+renderer/DebugText.c
+skel/ps2/DmaCheck.c
+skel/ps2/GifCheck.c
+skel/ps2/sonydebug.h
+# The player of the films on the disc:
+leeds/ReadBuffer.cpp
+skel/ps2/AudioDecoder.cpp
+skel/ps2/movie.h
+skel/ps2/MovieCallbacks.cpp
+skel/ps2/MovieDisplay.cpp
+skel/ps2/MovieMemory.cpp
+skel/ps2/MoviePlayer.cpp
+skel/ps2/StrFile.cpp
+skel/ps2/ViBuffer.cpp
+skel/ps2/VideoDecoder.cpp
+skel/ps2/VoBuffer.cpp
+# The hardware of the console, and tool code that nothing calls:
+core/PadData.cpp
+core/paddata.h
+leeds/ColourQuantizer.cpp
+leeds/colourquantizer.h
+leeds/Image.cpp
+leeds/image.h
+leeds/palette.h
+leeds/QuantColour.cpp
+renderer/TextureList.cpp
+rsl/DrawingBuffers.cpp
+rsl/DrawTarget.cpp
+rsl/drawtarget.h
+save/MemoryCardQueue.cpp
+skel/ps2/InterruptHandlers.cpp
+skel/ps2/IOPModules.cpp
+# The part of zlib 1.2.2 that the game uses; the build takes zlib from the system:
+zlib/adler32.c
+zlib/crc32.c
+zlib/crc32.h
+zlib/inffast.c
+zlib/inffast.h
+zlib/inffixed.h
+zlib/inflate.c
+zlib/inflate.h
+zlib/inftrees.c
+zlib/inftrees.h
+zlib/zconf.h
+zlib/zlib.h
+zlib/zutil.c
+zlib/zutil.h

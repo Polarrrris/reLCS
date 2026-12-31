@@ -37,19 +37,6 @@ debugstub(const char *format, ...)
 {
 } // 0x192AA8, name ours
 
-void
-CMemoryHeap::RegisterMemPointer(void *ptr)
-{
-} // 0x1CC5B0
-void
-CMemoryHeap::PushMemId(int32 id)
-{
-}  // 0x1CC5B8
-void
-CMemoryHeap::PopMemId()
-{
-}    // 0x1CC5C0
-
 static int16 numDebugLines = 0; // 0x3D9DC8, name ours, never read
 void
 DebugInitTextBuffer()
@@ -70,10 +57,6 @@ unk_1CAF28()
 }
 void
 unk_1CAF30()
-{
-}
-void
-unk_1CC5D0()
 {
 }
 void
@@ -142,12 +125,6 @@ SetTexture(C_Texture *texture, float scale)
 {
 	gGSDevice.SetTextureStage(texture, 0, 0);
 } // 0x3506C0
-
-void
-MainMemoryFreeAligned(void *p)
-{
-	cMainMemoryManager::Instance()->Free(p);
-} // 0x1CC628
 
 extern "C" int vsprintf(char *buffer, const char *format, va_list args);
 extern "C" int puts(const char *string);

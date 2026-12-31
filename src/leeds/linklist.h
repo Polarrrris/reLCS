@@ -13,6 +13,7 @@ template<class T> struct CLinkList {
 	CLink<T> head, tail;  // 0x00
 	CLink<T> freeHead, freeTail; // 0x20
 	CLink<T> *links;  // 0x40
+	CLinkList() { links = nil; }
 	void Init(int32 n);
 	void Clear();
 	CLink<T> *Insert(const T &item);

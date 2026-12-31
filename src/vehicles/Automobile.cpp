@@ -75,8 +75,8 @@ extern bool gMultiplayerSuperBrakeOnPause;
 uint8 CAutomobile::m_sAllTaxiLights = false;
 int16 nLastControlInput = 0;
 const float fSpeedMult[] = { 0.8f, 0.75f, 0.85f, 0.9f, 0.85f, 0.85f };
-CVector vecDAMAGE_ENGINE_POS_SMALL(-0.1f, -0.1f, 0.0f);
 CVector vecDAMAGE_ENGINE_POS_BIG(-0.5f, -0.3f, 0.0f);
+CVector vecDAMAGE_ENGINE_POS_SMALL(-0.1f, -0.1f, 0.0f);
 float fTrainKillSpeed = 0.00001f; // squared; name ours
 CVector vecHunterGunPos(0.0f, 4.8f, -1.3f);
 CVector vecHunterRocketPos(2.5f, 1.0f, -0.5f);

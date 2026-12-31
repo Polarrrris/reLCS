@@ -89,26 +89,3 @@ FloatToInt(float f)
 {
 	return (int32)fptoui(f);
 }
-
-// The allocator of the STL is written in NodeAlloc.cpp, as a class of its own
-class cNodeAlloc {
-public:
-	static void *Allocate(uint32 size);
-	static void Deallocate(void *p, uint32 size);
-};
-namespace _STL {
-struct __node_alloc {
-	static void *_M_allocate(uint32 n);
-	static void _M_deallocate(void *p, uint32 n);
-};
-void *
-__node_alloc::_M_allocate(uint32 n)
-{
-	return cNodeAlloc::Allocate(n);
-}
-void
-__node_alloc::_M_deallocate(void *p, uint32 n)
-{
-	cNodeAlloc::Deallocate(p, n);
-}
-}

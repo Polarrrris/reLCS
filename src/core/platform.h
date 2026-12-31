@@ -81,6 +81,8 @@ typedef bool
 #define BREAKPOINT() __asm__ volatile("break")
 #define CopyDown(to, from, size) \
 	memcpy(to, from, size) // to a lower address, the two may overlap: memcpy of the PS2 library goes upwards
+// sq $zero; a macro, as an inline function it gives another order in ClearScreen (MovieDisplay)
+#define ClearQuad(p) (*(uint128 *)(p) = 0)
 #else
 #if defined(__LP64__) && !defined(LCS_64) // LCS_64: from CMakeLists.txt
 #error "64 bits: only with cmake (LCS_64)"

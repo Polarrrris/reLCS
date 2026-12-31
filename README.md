@@ -2,7 +2,7 @@
 
 GTA: Liberty City Stories, decompiled from the PlayStation 2 version to C++, running natively on Linux (x86-64 and ARM64) and Windows with a Vulkan renderer.
 
-This is a decompilation of the original executable, not a modification of reVC or of the earlier reLCS projects. The code was written from the machine code of the American version (SLUS-21423) and compared with it: **all 4,708 functions written so far compile to the same instructions as the original** (583,000 instructions). **About 5 % of the game's code is not written yet**; most of that is called by nothing that we know of. GitHub checks the functions after every change with checksums ([matching](https://github.com/Polarrrris/reLCS/actions/workflows/matching.yml)), and you can check them with your own copy of the game: [tools/README.md](tools/README.md) says how, what is missing, and what had to be changed in the compiler, because the exact build used for the game isn't known. In some places more than one way to write the code gives the same instructions, so the form here need not be the one of the original source. The executable has no list of names. Most names of functions come from the Android version of the same game, which still has them; others come from reVC and public libraries, and about one in eight is ours. [tools/names.csv](tools/names.csv) says which is which. Names of variables follow reVC where the game has the same thing.
+This is a decompilation of the original executable, not a modification of reVC or of the earlier reLCS projects. The code was written from the machine code of the American version (SLUS-21423) and compared with it: **all 4,981 functions written so far compile to the same instructions as the original** (605,000 instructions). **About 2 % of the game's code is not written yet**; more than half of that are programs for the vector units of the console, which this port doesn't need. GitHub checks the functions after every change with checksums ([matching](https://github.com/Polarrrris/reLCS/actions/workflows/matching.yml)), and you can check them with your own copy of the game: [tools/README.md](tools/README.md) says how, what is missing, and what had to be changed in the compiler, because the exact build used for the game isn't known. In some places more than one way to write the code gives the same instructions, so the form here need not be the one of the original source. The executable has no list of names. Most names of functions come from the Android version of the same game, which still has them; others come from reVC and public libraries, and about one in eight is ours. [tools/names.csv](tools/names.csv) says which is which. Names of variables follow reVC where the game has the same thing.
 
 - **Vulkan** through [librw](https://github.com/aap/librw), with the Vulkan backend of [librw-vulkan](https://github.com/Polarrrris/librw-vulkan)
 - **The game at its original 30 Hz, the picture at the rate of the screen**: camera, people, vehicles and moving parts are interpolated
@@ -86,6 +86,7 @@ The menu has two pages for the picture, both in Display. "Graphics": the shape o
 |---|---|
 | `src/leeds`, `src/rsl` | base and render library of the original |
 | `src/fakersl`, `src/rw` | stand in for that render library, on librw |
+| `src/zlib` | zlib 1.2.2 as in the original, only for the comparison |
 | `src/skel` | window, input, sound, files and memory card for the PC |
 | `src/extras` | settings of the PC version |
 | `pc/` | small helpers for the build: floating point as on the PS2 |
@@ -112,6 +113,7 @@ The form of the source is set in `.clang-format`; `./format.sh` applies it, and 
 - [re3/reVC](https://github.com/halpz/re3) by aap, erorcun, Fire_Head, Nick007J, Serge, shfil and other contributors: names, class members and the structure of the source.
 - [librw](https://github.com/aap/librw) by aap and contributors ([license](vendor/librw/LICENSE)), [glslang](https://github.com/KhronosGroup/glslang) ([license](vendor/glslang/LICENSE.txt)), [SDL2](https://www.libsdl.org).
 - [Sanny Builder Library](https://library.sannybuilder.com): names of script commands.
+- `src/zlib`: [zlib](https://zlib.net) 1.2.2, Copyright (C) 1995-2004 Jean-loup Gailly and Mark Adler (license in [zlib.h](src/zlib/zlib.h)), with a change for this game, see the README there.
 - `src/libm`: mathematics of fdlibm, Copyright (C) 1993 by Sun Microsystems, Inc.
 
 Like re3 and reVC, this code has no license:

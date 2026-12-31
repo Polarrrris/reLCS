@@ -19,6 +19,7 @@ class CSetPiece {
 public: // size 0x38 ok
 	uint8 m_nType;   // 0x00
 	uint32 m_nLastTimeCreated; // 0x04
+	CSetPiece() : m_nType(SETPIECE_NONE), m_nLastTimeCreated(0) {}
 	RslV2 m_vTriggerInf, m_vTriggerSup; // 0x08
 	CVector2D m_vSpawn1, m_vSpawn2; // 0x18
 	CVector2D m_vTarget1, m_vTarget2; // 0x28

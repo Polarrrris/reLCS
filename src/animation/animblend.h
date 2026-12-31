@@ -117,7 +117,6 @@ MainMemoryFree(void *p)
 {
 	cMainMemoryManager::Instance()->Free(p);
 } // name ours, as 0x1CC628
-void MainMemoryFreeAligned(void *p); // 0x1CC628, name ours
 RslSkin *RslSkinGeometryGetSkin(RslGeometry *geometry);
 int32 RslSkinGetNumBones(RslSkin *skin);
 RslTAnimTree *RslSkinElementGetTAnimTree(const RslElement *element);

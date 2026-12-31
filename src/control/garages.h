@@ -146,6 +146,7 @@ public:
 	uint8 unk_F8[4];
 	bool4 unk_FC;  // 0xFC, cleared by CGarages::AddOne
 
+	CGarage() {}
 	float GetGarageCenterX() { return (m_fInfX + m_fSupX) / 2.0f; }
 	float GetGarageCenterY() { return (m_fInfY + m_fSupY) / 2.0f; }
 

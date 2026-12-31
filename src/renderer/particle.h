@@ -146,6 +146,7 @@ struct tParticleSystemData { // size 0x94 ok
 };
 class cParticleSystemMgr {
 public:
+	cParticleSystemMgr();
 	tParticleSystemData *m_aParticles; // a pointer in LCS: the table is loaded with the game data
 	void Initialise();
 };

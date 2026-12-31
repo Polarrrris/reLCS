@@ -125,6 +125,8 @@ const int16 WeatherTypesList[64] = {
 };
 
 tRainStreak Streaks[NUM_RAIN_STREAKS];
+//! GUESS: only an empty loop over 400 objects is left of it in the original; perhaps the snow flakes (Snow above)
+CVector2D gUnkSnowFlakes[400];
 
 void
 CWeather::Init()

@@ -19,10 +19,10 @@ address,function,source,class,note
 100760,RslCameraGetViewWindow__FPC9RslCamera,Android,,
 100768,RslCameraGetCurrent__Fv,Android,,
 100770,PrepareNonBuildingProjMatrix__FP9RslCamera,Android,,
-100810,GetChunk__10cNodeAllocUiRi,ours,ours,
-100980,Refill__10cNodeAllocUi,ours,ours,
-100a28,Allocate__10cNodeAllocUi,ours,ours,
-100a80,Deallocate__10cNodeAllocPvUi,ours,ours,
+100810,_S_chunk_alloc__Q24_STLt12__node_alloc2b1i0UiRi,library,library,STLport
+100980,_S_refill__Q24_STLt12__node_alloc2b1i0Ui,library,library,STLport
+100a28,_M_allocate__Q24_STLt12__node_alloc2b1i0Ui,library,library,STLport
+100a80,_M_deallocate__Q24_STLt12__node_alloc2b1i0PvUi,library,library,STLport
 100ab0,CreateInstance__Q24baset10cSingleton1Z12cWorldStream,Android,Android,by name only
 100ae8,RslObjectInitialize__FP9RslObjecti,ours,,
 100b00,Init__13CMovingThings,Android,Android,
@@ -63,6 +63,7 @@ address,function,source,class,note
 104378,Update__13CPlaneBanners,Android,Android,
 1043c8,RegisterPoint__13CPlaneBannersG7CVectorUi,Android,Android,
 104430,GetJustIndex_NoFreeAssert__t5CPool2Z7CObjectZ15CCutsceneObjectP7CObject,reVC,Android,
+104450,__static_initialization_and_destruction_0,compiler,,
 104530,debug__FPCce,reVC,,
 104568,SetTranslateOnly__7CMatrixfff,reVC,Android,
 1045a8,LoadResourceImage__Fv,Android,,
@@ -164,6 +165,7 @@ address,function,source,class,note
 1120a0,GetIndex__t5CPool2Z4CPedZ10CPlayerPedP4CPed,reVC,Android,
 1120e8,GetIndex__t5CPool2Z8CVehicleZ11CAutomobileP8CVehicle,reVC,Android,
 112130,GetIndex__t5CPool2Z7CObjectZ15CCutsceneObjectP7CObject,reVC,Android,
+112178,__static_initialization_and_destruction_0,compiler,,
 1122c8,MattRenderScene__Fv,Android,,
 1122f8,__13CMattRenderer,Android,Android,named after its class; by name only
 112388,Reset__13CMattRenderer,Android,Android,
@@ -172,9 +174,16 @@ address,function,source,class,note
 112660,Render__13CMattRenderer,Android,Android,
 1127c0,CreateInstance__Q24baset10cSingleton1Z13CMattRenderer,ours,Android,
 1127f8,clear__Q24_STLt10_List_base1ZP7CEntity,library,library,STLport
+112860,__static_initialization_and_destruction_0,compiler,,
 112868,_$_13CMattRenderer,Android,Android,named after its class; by name only
 112978,_$_Q24base9cResident,ours,ours,named after its class
 1129a8,_$_Q24baset10cSingleton1Z13CMattRenderer,Android,Android,named after its class; by name only
+112a08,GetIOPImagePath__FPc,ours,,
+112bf0,FindIOPModule__FPCcPc,ours,,
+112e30,DefaultLoadCallback__Fi,ours,,
+112e60,InitIOPModules,ours,,
+113078,LoadIOPModule,ours,,
+1132f8,CallIOPLoadCallback__Fi,ours,,
 113330,__nw__8CPtrNodeUi,Android,Android,operator; by name only
 113358,__dl__8CPtrNodePv,Android,Android,operator
 113398,New__t5CPool2Z8CPtrNodeZ8CPtrNode,reVC,Android,
@@ -197,6 +206,8 @@ address,function,source,class,note
 114028,RemoveAllCollision__9CColStore,Android,Android,
 1140d0,Load__9CColStorebPt5CPool2Z6ColDefZ6ColDef,Android,Android,
 1140e0,DoScriptsWantThisIn__9CColStorei,Android,Android,
+1141e8,__static_initialization_and_destruction_0,compiler,,
+114240,__8cWaveLogii,ours,ours,named after its class
 114248,LogPrintf__FPvPCce,ours,,
 114280,LoadComment__FUiUi,ours,,
 1142a8,GetChannelBit__FiPiT1,ours,,
@@ -241,6 +252,7 @@ address,function,source,class,note
 1151a8,SampManRpcInit__Fv,ours,,
 115210,SampManCommand__FUii,ours,,
 115270,SetImpl__Q24baset8cStringT1ZcPCcUi,Android,Android,
+115398,__static_initialization_and_destruction_0,compiler,,
 115438,Initialise__6CRadar,Android,Android,
 115548,LoadTextures__6CRadar,Android,Android,
 115a48,GetNewUniqueBlipIndex__6CRadari,Android,Android,
@@ -292,6 +304,7 @@ address,function,source,class,note
 11b150,StreamRadarSections__6CRadarRC7CVector,Android,Android,
 11b1e0,DrawRadarMap__6CRadar,Android,Android,
 11b448,AdjustForWideScreen__6CRadarf,Android,Android,
+11b4a8,__static_initialization_and_destruction_0,compiler,,
 11b8b8,CalculateTrianglePlanes__10CCollisionP9CColModel,Android,Android,
 11b998,RemoveTrianglePlanes__10CCollisionP9CColModel,Android,Android,
 11ba08,ProcessSphereSphere__10CCollisionRC10CColSphereT1R9CColPointRf,Android,Android,
@@ -399,6 +412,7 @@ address,function,source,class,note
 13b3e8,CloseAllDoors__11CAutomobile,Android,Android,
 13b560,DoHoverSuspensionRatios__11CAutomobile,Android,Android,
 13b810,ProcessCarWheelPair__11CAutomobileiifP7CVectorT4fffb,Android,Android,
+13c808,__static_initialization_and_destruction_0,compiler,,
 13c930,Attach__7CMatrixP9RslMatrixb,Android,Android,by name only
 13c9c8,GetHeightAboveRoad__11CAutomobile,Android,Android,by name only
 13c9f0,__18cAudioScriptObject,Android,Android,named after its class
@@ -451,6 +465,14 @@ address,function,source,class,note
 1413d0,UpdateTime__21CAnimBlendAssociationff,Android,Android,
 1414c0,UpdateBlend__21CAnimBlendAssociationf,Android,Android,
 1415b0,Set__11CQuaternionffff,Android,Android,other parameters there; by name only
+1415e0,GifFixedToFloat,ours,,
+141668,GifMessage,ours,,
+141688,GetPrimText,ours,,
+1417e8,GetPixelFormatName,ours,,
+1418c0,GetGsBits,ours,,
+141940,disassembleRegister,executable,,error message
+143ca0,GetGsRegister,ours,,
+143d20,DisassemblePacked,ours,,
 143f40,ConvertDataToWorldUnits__16cHandlingDataMgrP13tHandlingData,Android,Android,
 144010,ConvertDataToGameUnits__16cHandlingDataMgrP13tHandlingData,Android,Android,
 144268,GetFlyingPointer__16cHandlingDataMgrUc,Android,Android,
@@ -481,6 +503,9 @@ address,function,source,class,note
 145080,_$_Q24baset10cSingleton1Z14cDeviceManager,Android,Android,named after its class; by name only
 1450d8,FindItem__10CDirectoryPCcRUiT2,Android,Android,
 1451f8,__as__9CColPointRC9CColPoint,Android,Android,operator
+145268,StrFileOpen__FP8sStrFilePc,ours,,
+145560,StrFileClose__FP8sStrFile,ours,,
+1455b0,StrFileRead__FP8sStrFilePvi,ours,,
 1455f8,__18CAnimBlendSequence,Android,Android,named after its class
 145618,_$_18CAnimBlendSequence,Android,Android,named after its class
 145680,SetName__18CAnimBlendSequencePCc,Android,Android,
@@ -597,6 +622,7 @@ address,function,source,class,note
 14e930,IsThisCarBeingTargettedByAnyCrane__7CCranesP8CVehicle,Android,Android,
 14e9a0,GetJustIndex_NoFreeAssert__t5CPool2Z9CBuildingZ9CBuildingP9CBuilding,reVC,Android,
 14e9c0,GetJustIndex_NoFreeAssert__t5CPool2Z7CObjectZ15CCutsceneObjectP7CObject,reVC,Android,
+14e9e8,__static_initialization_and_destruction_0,compiler,,
 14ea18,Initialise__9CShotInfo,Android,Android,
 14eaf8,AddShot__9CShotInfoP7CEntity11eWeaponTypeG7CVectorT3,Android,Android,
 14eea8,Update__9CShotInfo,Android,Android,
@@ -749,6 +775,7 @@ address,function,source,class,note
 163788,Update__10CExplosion,Android,Android,
 1643b0,TestForExplosionInArea__10CExplosion14eExplosionTypeffffff,Android,Android,
 164460,RemoveAllExplosionsInArea__10CExplosionG7CVectorf,Android,Android,
+1644f8,__static_initialization_and_destruction_0,compiler,,
 164568,AsciiToUnicode__FPCcPUs,Android,,
 164598,UnicodeStrcat__FPUsPCUs,Android,,
 164600,UnicodeStrcpy__FPUsPCUs,Android,,
@@ -800,6 +827,7 @@ address,function,source,class,note
 166e50,SetDropShadowPosition__5CFonts,Android,Android,by name only
 166e60,FindNewCharacter__5CFonts,Android,Android,
 166f48,CheckControlCharacter__FPUs,ours,,
+167050,__static_initialization_and_destruction_0,compiler,,
 1670b0,GetJapaneseWidth__FUsUc,Android,,other parameters there
 167258,GetCharacterSize__5CFontUs,Android,Android,
 167448,__cl__25cVolatileFunctionCallback22eVolatileCallbackState,ours,ours,operator
@@ -860,6 +888,7 @@ address,function,source,class,note
 16bfd8,UseDarkBackground__Fv,Android,,
 16c008,RenderBackground__7CCloudssssssss,Android,Android,
 16c5a0,RenderHorizon__7CClouds,Android,Android,
+16c788,__static_initialization_and_destruction_0,compiler,,
 16c7b0,unk_16c7b0__Fv,none,,
 16c7b8,ActivatePedThreat__Fv,Android,,
 16c838,WeaponCheat1__Fv,Android,,
@@ -998,6 +1027,7 @@ address,function,source,class,note
 172c30,DPadRightJustUp__4CPad,Android,Android,by name only
 172c70,GetLeftStickX__4CPad,Android,Android,
 172ca0,GetLeftStickY__4CPad,Android,Android,
+172cf8,__static_initialization_and_destruction_0,compiler,,
 172d80,__21CAnimBlendAssociation,Android,Android,named after its class
 172dd0,__21CAnimBlendAssociationR21CAnimBlendAssociation,Android,Android,named after its class
 172e28,_$_21CAnimBlendAssociation,Android,Android,named after its class
@@ -1069,6 +1099,7 @@ address,function,source,class,note
 17bde8,IsWanderPathClear__6CWorldRC7CVectorT1fi,Android,Android,
 17c208,StopAllLawEnforcersInTheirTracks__6CWorld,Android,Android,
 17c2b8,CameraToIgnoreThisObject__6CWorldP7CEntity,Android,Android,
+17c310,__static_initialization_and_destruction_0,compiler,,
 17c3e0,__tcf_0,compiler,,
 17c408,DefinedState__Fv,Android,,
 17c528,GetFirstElementCallback__FP10RslElementPv,Android,,
@@ -1108,6 +1139,7 @@ address,function,source,class,note
 1833c0,PruneWakeTrail__5CBoat,Android,Android,
 183428,AddWakePoint__5CBoatG7CVector,Android,Android,
 183578,FillBoatList__5CBoat,Android,Android,
+183800,__static_initialization_and_destruction_0,compiler,,
 183858,__8cVuPlane,ours,ours,named after its class
 183868,Set__8cVuPlaneRC9CVuVectorT1,ours,ours,
 1838d8,GetUppercaseKey__7CKeyGenPCc,Android,Android,
@@ -1251,8 +1283,14 @@ address,function,source,class,note
 192068,UnregisterElementGroup__10CStreamingP15RslElementGroup,Android,Android,
 1920a8,_M_skip_to_next__Q24_STLt12_Ht_iterator1Z11sPointerKey,library,library,STLport
 192110,erase__Q24_STLt9hashtable1Z11sPointerKeyRCQ24_STLt12_Ht_iterator1Z11sPointerKey,library,library,STLport
+1921c8,__less__H1ZUi_4_STLPX01_Q24_STLt4less1ZX01,library,,STLport
+1921d0,__lower_bound__H4ZCUiZUiZQ24_STLt4less1ZUiZi_4_STLPX01T1RCX11X21PX31_PX01,library,,STLport
+192220,_M_next_size__CQ24_STLt9hashtable1Z11sPointerKeyUi,library,library,STLport
 192280,resize__Q24_STLt9hashtable1Z11sPointerKeyUi,library,library,STLport
 1924b0,insert_unique_noresize__Q24_STLt9hashtable1Z11sPointerKeyRC11sPointerKey,library,library,STLport
+1925d0,reserve__Q24_STLt6vector1ZPQ24_STLt15_Hashtable_node1Z11sPointerKeyUi,library,library,STLport
+192738,_M_fill_insert__Q24_STLt6vector1ZPQ24_STLt15_Hashtable_node1Z11sPointerKeyPPQ24_STLt15_Hashtable_node1Z11sPointerKeyUiRCPQ24_STLt15_Hashtable_node1Z11sPointerKey,library,library,STLport
+192a00,__static_initialization_and_destruction_0,compiler,,
 192aa8,debugstub__FPCce,ours,,
 192b00,__as__9cVuMatrixRC9cVuMatrix,ours,ours,operator
 192b28,__ml__FRC9cVuMatrixT0,Android,,other parameters there; by name only
@@ -1352,6 +1390,7 @@ address,function,source,class,note
 19cc18,IsModelIndexADoor__8CGaragesUi,Android,Android,
 19ce38,GetJustIndex_NoFreeAssert__t5CPool2Z6CDummyZ6CDummyP6CDummy,reVC,Android,
 19ce58,GetIndex__t5CPool2Z6CDummyZ6CDummyP6CDummy,reVC,Android,
+19cea8,__static_initialization_and_destruction_0,compiler,,
 19cf10,Initialise__14CTempColModels,Android,Android,
 19e148,__static_initialization_and_destruction_0,compiler,,
 19e270,PostInitialiseGameSpecificSetup__13cAudioManager,Android,Android,
@@ -1550,9 +1589,41 @@ address,function,source,class,note
 1b4768,ProcessMissionAudio__13cAudioManager,Android,Android,
 1b4800,ProcessMissionAudioSlot__13cAudioManagerUc,Android,Android,
 1b5098,GetPhrase__13cAudioManagerRUiT1UiUi,Android,Android,
+1b5120,__static_initialization_and_destruction_0,compiler,,
 1b51c0,InitGearRatios__13cTransmission,Android,Android,
 1b5320,CalculateDriveAcceleration__13cTransmissionRCfRUcRfT1PfT5UcUc,Android,Android,
 1b57f8,CalculateGearForSimpleCar__13cTransmissionfRUc,Android,Android,
+1b5860,GetRed__Q24base9sPixel565Us,ours,ours,
+1b5870,GetGreen__Q24base9sPixel565Us,ours,ours,
+1b5880,GetBlue__Q24base9sPixel565Us,ours,ours,
+1b5890,GetAlpha__Q24base9sPixel565Us,ours,ours,
+1b5898,Pack__Q24base9sPixel565UcUcUcUc,ours,ours,
+1b58c0,GetRed__Q24base10sPixel1555Us,ours,ours,
+1b58d0,GetGreen__Q24base10sPixel1555Us,ours,ours,
+1b58e0,GetBlue__Q24base10sPixel1555Us,ours,ours,
+1b58f0,GetAlpha__Q24base10sPixel1555Us,ours,ours,
+1b5900,Pack__Q24base10sPixel1555UcUcUcUc,ours,ours,
+1b5938,GetRed__Q24base10sPixel4444Us,ours,ours,
+1b5948,GetGreen__Q24base10sPixel4444Us,ours,ours,
+1b5950,GetBlue__Q24base10sPixel4444Us,ours,ours,
+1b5960,GetAlpha__Q24base10sPixel4444Us,ours,ours,
+1b5970,Pack__Q24base10sPixel4444UcUcUcUc,ours,ours,
+1b59a0,__Q24base6cImage,Android,Android,named after its class
+1b59c8,_$_Q24base6cImage,Android,Android,named after its class
+1b5a30,Swap__Q24base6cImageRQ24base6cImage,ours,Android,
+1b5ac8,__Q24base6cImageRCQ24base6cImage,Android,Android,named after its class
+1b5c48,__as__Q24base6cImageRCQ24base6cImage,Android,Android,operator
+1b5e78,Clear__Q24base6cImage,Android,Android,other parameters there
+1b5ed8,GetFilterRadius__Q24base6cImageQ34base6cImage12eFilterTypes,ours,Android,
+1b5f48,Filter__Q24base6cImagedQ34base6cImage12eFilterTypes,ours,Android,
+1b64f0,Create__Q24base6cImageUiUiQ34base6cImage7eFormatUib,Android,Android,
+1b6610,Unpack__Q24base6cImageUiQ34base6cImage7eFormat,ours,Android,
+1b6738,GetPixel__CQ24base6cImageUiUi,ours,Android,
+1b6978,SetRawPixel__Q24base6cImageUiUiUi,ours,Android,
+1b6af0,SetPixel__Q24base6cImageUiUiGQ24base12sImageColour,ours,Android,
+1b6c28,ChangeFormat__Q24base6cImageQ34base6cImage7eFormatQ34base6cImage12eDitherTypesPQ24base16cColourQuantizerf,ours,Android,
+1b75a8,SetPalette__Q24base6cImagePCUcUiQ34base6cImage7eFormat,ours,Android,
+1b7690,FindNearestColour__CQ24base6cImageUcUcUcUc,ours,Android,
 1b7a28,__14CBaseModelInfo13ModelInfoType,Android,Android,named after its class
 1b7a70,Shutdown__14CBaseModelInfo,Android,Android,
 1b7ad0,DeleteCollisionModel__14CBaseModelInfo,Android,Android,
@@ -1627,6 +1698,7 @@ address,function,source,class,note
 1c5698,DriveVehicle__4CPed,Android,Android,
 1c6780,RemoveWeaponAnims__4CPedif,Android,Android,
 1c68a0,CanStrikeLockonTarget__C4CPed,Android,Android,
+1c6990,__static_initialization_and_destruction_0,compiler,,
 1c6a28,IsFlagSet__C11CWeaponInfoUi,reVC,Android,
 1c6cb0,Init__8CPickups,Android,Android,
 1c6d30,Update__8CPickups,Android,Android,
@@ -1670,11 +1742,17 @@ address,function,source,class,note
 1cc258,CanPickUpInCar__8CPickupsUi,Android,Android,
 1cc2e0,GetNoOfUsedSpaces__Ct5CPool2Z7CObjectZ15CCutsceneObject,reVC,Android,
 1cc320,GetNoOfFreeSpaces__Ct5CPool2Z7CObjectZ15CCutsceneObject,reVC,Android,
+1cc350,__static_initialization_and_destruction_0,compiler,,
+1cc410,CreateMovieMemory__Fv,ours,,
+1cc4a0,DeleteMovieMemory__Fv,ours,,
+1cc5a0,__11CMemoryHeap,Android,Android,named after its class; by name only
 1cc5b0,RegisterMemPointer__11CMemoryHeapPv,Android,Android,
 1cc5b8,PushMemId__11CMemoryHeapi,Android,Android,
 1cc5c0,PopMemId__11CMemoryHeap,Android,Android,
 1cc5d0,unk_1CC5D0__Fv,none,,
+1cc5e8,MainMemoryAllocateAligned__FUiUi,ours,,
 1cc628,MainMemoryFreeAligned__FPv,ours,,
+1cc658,__static_initialization_and_destruction_0,compiler,,
 1cc6a8,__9CParticle,Android,Android,named after its class; by name only
 1cc6b8,ReloadConfig__9CParticle,Android,Android,
 1cc7b8,Initialise__9CParticle,Android,Android,
@@ -1686,6 +1764,7 @@ address,function,source,class,note
 1cfed8,RemovePSystem__9CParticle13tParticleType,Android,Android,
 1cff30,RemoveParticle__9CParticleP9CParticleT1P19tParticleSystemData,Android,Android,
 1cff58,AddJetExplosion__9CParticleRC7CVectorff,Android,Android,
+1d02b8,__static_initialization_and_destruction_0,compiler,,
 1d0318,GetUsed__12sDisplayList,ours,ours,
 1d0378,DeleteRslObject__13CPedModelInfo,Android,Android,
 1d03c8,CreateHitColModelSkinned__13CPedModelInfoP15RslElementGroup,Android,Android,
@@ -1694,6 +1773,21 @@ address,function,source,class,note
 1d0890,LoadModel__13CPedModelInfoPvPCv,Android,Android,
 1d08f0,__static_initialization_and_destruction_0,compiler,,
 1d0960,_$_13CPedModelInfo,Android,Android,named after its class; by name only
+1d0a40,AudioDecoderCreate__FP13sAudioDecoderPUcii,ours,,
+1d0b30,AudioDecoderDelete__FP13sAudioDecoder,ours,,
+1d0b70,AudioDecoderPause__FP13sAudioDecoder,ours,,
+1d0bf8,AudioDecoderResume__FP13sAudioDecoder,ours,,
+1d0c68,AudioDecoderStart__FP13sAudioDecoder,ours,,
+1d0c88,AudioDecoderReset__FP13sAudioDecoder,ours,,
+1d0cd0,AudioDecoderBeginPut__FP13sAudioDecoderPPUcPiT1T2,ours,,
+1d0d80,AudioDecoderEndPut__FP13sAudioDecoderi,ours,,
+1d0ea0,AudioDecoderIsPreset__FP13sAudioDecoder,ours,,
+1d0eb8,AudioDecoderSendToIop__FP13sAudioDecoder,ours,,
+1d1068,GetFreeIopRange__FPPUcPiT0T1P13sAudioDecoderi,ours,,
+1d1110,SendRingToRing__FPUciT0iT0iT0i,ours,,
+1d1258,SendToIop__FPUcT0i,ours,,
+1d12d8,SetInputVolume__FUi,ours,,
+1d1340,SetMasterVolume__FUi,ours,,
 1d1398,UpdateValue__Q24base20cParametricEvaluatorf,Android,Android,by name only
 1d17d8,DrawGlow__FiiiG5CRGBAff,ours,,
 1d1df0,__4CPedUi,Android,Android,named after its class
@@ -1884,6 +1978,7 @@ address,function,source,class,note
 1f16e8,NailToSubwayTracks__4CPed,Android,Android,
 1f1908,New__t5CPool2Z4CPedZ10CPlayerPed,reVC,Android,
 1f19a8,Delete__t5CPool2Z4CPedZ10CPlayerPedP4CPed,reVC,Android,
+1f19f0,__static_initialization_and_destruction_0,compiler,,
 1f1a70,Get2dEffects__Fv,ours,,
 1f1a78,SetAddRotOffset__7CWeaponb,ours,Android,
 1f1aa0,Init__8CRubbish,Android,Android,
@@ -1948,6 +2043,7 @@ address,function,source,class,note
 1f67c8,ClearMultiplayerSplashScreen__Fv,Android,,
 1f6818,GetNoOfUsedSpaces__Ct5CPool2Z4CPedZ10CPlayerPed,reVC,Android,
 1f6858,GetNoOfUsedSpaces__Ct5CPool2Z8CVehicleZ11CAutomobile,reVC,Android,
+1f6898,__static_initialization_and_destruction_0,compiler,,
 1f6910,RslGeometryDestroy__FP11RslGeometry,Android,,
 1f6958,RslGeometryGetNumMaterials__FPC11RslGeometry,Android,,
 1f6960,RslGeometryForAllMaterials__FP11RslGeometryPFP11RslMaterialPv_P11RslMaterialPv,Android,,
@@ -2014,18 +2110,28 @@ address,function,source,class,note
 1fbf68,Lock__12cVolatileRamb,Android,Android,
 1fc030,Unlock__12cVolatileRamb,Android,Android,
 1fc050,__static_initialization_and_destruction_0,compiler,,
+1fc100,__static_initialization_and_destruction_0,compiler,,
 1fc218,__11cVu0ProgramPvT1Ui,ours,ours,named after its class
 1fc270,Load__11cVu0Program,ours,ours,
 1fc2a0,Wait__11cVu0Program,ours,ours,
+1fc2c0,ClearScreen__Fiiiii,ours,,
+1fc588,MakePictureTags__FPUcT0iii,ours,,
+1fc908,MovieVBlankHandler__Fi,ours,,
+1fcb18,PictureSentHandler__Fi,ours,,
+1fcb68,StartDisplay__Fi,ours,,
+1fcbc8,EndDisplay__Fv,ours,,
+1fcbf0,__10CPlaceName,Android,Android,named after its class
 1fcc18,Init__10CPlaceName,Android,Android,by name only
 1fcc28,Process__10CPlaceName,Android,Android,
 1fcd48,ProcessAfterFrontEndShutDown__10CPlaceName,Android,Android,
 1fcd68,Display__10CPlaceName,Android,Android,
+1fcdb8,__15CCurrentVehicle,Android,Android,named after its class
 1fcde0,Init__15CCurrentVehicle,Android,Android,by name only
 1fcde8,Process__15CCurrentVehicle,Android,Android,
 1fce38,Display__15CCurrentVehicle,Android,Android,
 1fcee0,Init__12CUserDisplay,Android,Android,
 1fcf28,Process__12CUserDisplay,Android,Android,
+1fcf88,__static_initialization_and_destruction_0,compiler,,
 1fd320,__12cWorldStream,Android,Android,named after its class; by name only
 1fd758,Reset__12cWorldStream,Android,Android,
 1fd7d0,Suspend__12cWorldStream22eVolatileCallbackState,Android,Android,
@@ -2110,6 +2216,10 @@ address,function,source,class,note
 206f10,AddShortCutDropOffPointForMission__10CGameLogicG7CVectorf,Android,Android,
 206f50,RemoveShortCutDropOffPointForMission__10CGameLogic,Android,Android,
 206f58,AfterDeathArrestSetUpShortCutTaxi__10CGameLogic,Android,Android,
+207100,__static_initialization_and_destruction_0,compiler,,
+207168,VideoCallback__FP5sMpegP17sMpegCallbackDataPv,ours,,
+2072a0,AudioCallback__FP5sMpegP17sMpegCallbackDataPv,ours,,
+207388,CopyRingToRing__FPUciT0iT0iT0i,ours,,
 207670,__11CProjectileib,Android,Android,named after its class
 207748,_$_11CProjectile,Android,Android,named after its class
 2077a0,RslNodeForAllChildren__FP7RslNodePFP7RslNodePv_P7RslNodePv,Android,,
@@ -2138,6 +2248,7 @@ address,function,source,class,note
 208230,RslNodeGetLTM__FP7RslNode,Android,,
 208278,Init__10CCollision,Android,Android,by name only
 2082c0,Init__t9CLinkList1ZP9CColModeli,reVC,reVC,
+208358,__static_initialization_and_destruction_0,compiler,,
 2083a0,SetFOV__5CDrawf,Android,Android,
 2083a8,CalculateAspectRatio__5CDraw,Android,Android,
 2083f8,BeforeScriptFade__Fv,ours,,
@@ -2148,6 +2259,7 @@ address,function,source,class,note
 20c890,_$_13sDisplayState,ours,ours,named after its class
 20c980,__tcf_0,compiler,,
 20c9a8,GetDisplayState__Fv,ours,,
+20ca48,__static_initialization_and_destruction_0,compiler,,
 20cc38,UploadTexture__FPUcUiUiUiUiPCvUi,ours,,
 20cd68,ClearRectangle__FUiUiUiUiUiUiUiUi,ours,,
 20cde0,CreateRectangleList__FUiUiUiUiUiUiUiUi,ours,,
@@ -2182,6 +2294,19 @@ address,function,source,class,note
 2113a8,SuspendHandler__11CWaterLevel22eVolatileCallbackState,Android,Android,
 2113f0,RandomFunc__11CWaterLevel,Android,Android,
 211420,DoCodeForAmbienceVolume__11CWaterLevel,Android,Android,
+211480,ResetMemoryCardQueue__Fv,ours,,
+211578,FinishCommand__Fii,ours,,
+2115c0,FormatCard__Fiii,ours,,
+211658,CountFiles__Fiii,ours,,
+211760,MakeDirectory__Fiii,ours,,
+211840,FindDirectory__Fiii,ours,,
+211920,GetDirectorySize__Fiii,ours,,
+211a78,ListDirectories__Fiii,ours,,
+211c98,FindFile__Fiii,ours,,
+211e68,WriteFile__Fiii,ours,,
+212180,ReadFile__Fiii,ours,,
+212300,DeleteFile__Fiii,ours,,
+212420,UpdateMemoryCardQueue__FiiP9sCardInfo,ours,,
 212610,DmaFlush__Fv,ours,,
 212680,DmaSendChainDouble__FPvT0,ours,,
 2126e8,DmaSendChainFirst__FPvT0,ours,,
@@ -2288,6 +2413,23 @@ address,function,source,class,note
 2240c8,SetNotFreeAt__t5CPool2Z7CObjectZ15CCutsceneObjecti,reVC,Android,
 224148,New__t5CPool2Z7CObjectZ15CCutsceneObjecti,reVC,Android,
 224180,Delete__t5CPool2Z7CObjectZ15CCutsceneObjectP7CObject,reVC,Android,
+224208,GetPiece__FP9sViBufferUi,ours,,
+224250,SetD3Chcr__FUi,ours,,
+2242c0,SetD4Chcr__FUi,ours,,
+224330,SetTag__FP7sDmaTagUiUiUi,ours,,
+224358,ViBufferCreate__FP9sViBufferPUcP7sDmaTagiP10sTimeStampi,ours,,
+2243d0,ViBufferReset__FP9sViBuffer,ours,,
+224530,ViBufferBeginPut__FP9sViBufferPPUcPiT1T2,ours,,
+224628,ViBufferEndPut__FP9sViBufferi,ours,,
+224680,ViBufferAddDma__FP9sViBuffer,ours,,
+224880,ViBufferStopDma__FP9sViBuffer,ours,,
+224990,ViBufferRestartDma__FP9sViBuffer,ours,,
+224cc0,ViBufferDelete__FP9sViBuffer,ours,,
+224d18,ViBufferCount__FP9sViBuffer,ours,,
+224d68,ViBufferFlush__FP9sViBuffer,ours,,
+224dc0,ViBufferModifyTimeStamps__FP9sViBufferP10sTimeStamp,ours,,
+224f20,ViBufferPutTimeStamp__FP9sViBufferP10sTimeStamp,ours,,
+225030,ViBufferGetTimeStamp__FP9sViBufferP10sTimeStamp,ours,,
 2251d8,GivePlayerRemoteControlledCar__7CRemoteffffUs,Android,Android,
 225410,TakeRemoteControlledCarFromPlayer__7CRemoteb,Android,Android,
 225570,ProcessCommands800To899__14CRunningScripti,Android,Android,
@@ -2302,6 +2444,7 @@ address,function,source,class,note
 22b240,AddToInvisibilitySwapArray__11CTheScriptsP7CEntityb,Android,Android,
 22b310,UndoBuildingSwaps__11CTheScripts,Android,Android,
 22b3d0,UndoEntityInvisibilitySettings__11CTheScripts,Android,Android,
+22b470,__static_initialization_and_destruction_0,compiler,,
 22b4d0,Initialise__10CEventList,Android,Android,
 22b560,Update__10CEventList,Android,Android,
 22b5e0,RegisterEvent__10CEventList10eEventType12eEventEntityP7CEntityP4CPedi,Android,Android,
@@ -2310,12 +2453,15 @@ address,function,source,class,note
 22b9d8,ClearEvent__10CEventListi,Android,Android,
 22ba08,FindClosestEvent__10CEventList10eEventTypeG7CVectorPi,Android,Android,
 22bad0,ReportCrimeForEvent__10CEventList10eEventTypeUib,Android,Android,
+22bdb8,__static_initialization_and_destruction_0,compiler,,
+22be20,inflate_fast,library,,zlib
 22c3f8,__Q24base26cRelocatableChunkClassInfoPCcPCvi,Android,Android,named after its class
 22c4b8,RegisterRelocatableChunkFunc__4basePCv,Android,Android,
 22c4e8,Fixup__Q24base17cRelocatableChunkPvb,Android,Android,other parameters there; by name only
 22c538,Fixup__Q24base17cRelocatableChunkPv,Android,Android,
 22c558,Fixup__Q24base17cRelocatableChunkRCQ24base12sChunkHeaderPv,Android,Android,
 22c698,ReleaseRelocations__Q24base17cRelocatableChunkPQ24base12sChunkHeader,ours,Android,
+22c750,__static_initialization_and_destruction_0,compiler,,
 22c798,InitialisePoliceRadioZones__13cAudioManager,Android,Android,
 22ca28,InitialisePoliceRadio__13cAudioManager,Android,Android,
 22caa0,ResetPoliceRadio__13cAudioManager,Android,Android,
@@ -2358,6 +2504,16 @@ address,function,source,class,note
 22ea70,__t5CPool2Z8CVehicleZ11CAutomobileiPCc,Android,Android,named after its class; by name only
 22eb08,__t5CPool2Z7CObjectZ15CCutsceneObjectiPCc,Android,Android,named after its class; by name only
 22eba0,__t5CPool2Z18cAudioScriptObjectZ18cAudioScriptObjectiPCc,Android,Android,named after its class; by name only
+22ece0,VoBufferCreate__FP9sVoBufferP8sPictureP12sPictureTagsi,ours,,
+22ed28,VoBufferDelete__FP9sVoBuffer,ours,,
+22ed30,VoBufferReset__FP9sVoBuffer,ours,,
+22ed40,VoBufferIsFull__FP9sVoBuffer,ours,,
+22ed58,VoBufferIncCount__FP9sVoBuffer,ours,,
+22edd0,VoBufferGetPicture__FP9sVoBuffer,ours,,
+22ee18,VoBufferIsEmpty__FP9sVoBuffer,ours,,
+22ee28,VoBufferGetTags__FP9sVoBuffer,ours,,
+22ee90,VoBufferDecCount__FP9sVoBuffer,ours,,
+22eeb8,Make__17cTextureListMakerPC19sTextureDescriptionPUl,ours,ours,
 22fc70,Init__6CStats,Android,Android,
 230268,RegisterFastestTime__6CStatsii,Android,Android,
 230298,RegisterHighestScore__6CStatsii,Android,Android,
@@ -2486,6 +2642,12 @@ address,function,source,class,note
 23e540,Attach__14sMaterialStateP10cStageList,ours,ours,
 23e5b8,SendMaterial__FUiP14sMaterialState,ours,,
 23e630,SendChangedMaterial__FUiP14sMaterialState,ours,,
+23e650,ReadBufferCreate__FP11sReadBuffer,ours,,
+23e668,ReadBufferDelete__FP11sReadBuffer,ours,,
+23e670,ReadBufferBeginPut__FP11sReadBufferPPUc,ours,,
+23e6a0,ReadBufferEndPut__FP11sReadBufferi,ours,,
+23e6e8,ReadBufferBeginGet__FP11sReadBufferPPUc,ours,,
+23e730,ReadBufferEndGet__FP11sReadBufferi,ours,,
 23e758,Initialise__4CHud,Android,Android,
 23eb50,ReInitialise__4CHud,Android,Android,
 23ee18,GetRidOfAllHudMessages__4CHud,Android,Android,
@@ -2515,6 +2677,7 @@ address,function,source,class,note
 245c90,GetRadarPosY__4CHud,Android,Android,by name only
 245ca0,DoHudFade__4CHud,Android,Android,
 245d10,UseTimerCounterFontSettings__4CHud,Android,Android,
+245dd0,__static_initialization_and_destruction_0,compiler,,
 245e50,Init__10CSpecialFX,Android,Android,
 245fb8,Shutdown__10CSpecialFX,Android,Android,
 245fe0,__tcf_0,compiler,,
@@ -2556,10 +2719,26 @@ address,function,source,class,note
 249ff0,PlaceMarker__10C3dMarkersUiUsG7CVectorfUcUcUcUcUsfsPC7CVectorfUcUc,Android,Android,
 24b140,PlaceMarkerSet__10C3dMarkersUiUsR7CVectorfUcUcUcUcUsfs,Android,Android,
 24b348,CopyMarker__10C3dMarkersUiUiUcUc,Android,Android,
+24b428,__static_initialization_and_destruction_0,compiler,,
 24dca0,CalcHashKey__4basePCc,Android,Android,
 24dcd0,CalcHashKey__4basePCUcUi,Android,Android,other parameters there; by name only
 24dd28,ProcessCommands1400To1499__14CRunningScripti,Android,Android,
 250630,Remove__t6cSList1Z13tScriptCoronaP13tScriptCorona,ours,ours,
+250678,ClearTable__Q24base16cColourQuantizer,ours,Android,
+250730,AddColour__Q24base16cColourQuantizeriiiii,ours,Android,
+250798,AddImage__Q24base16cColourQuantizerRCQ24base6cImage,ours,Android,
+250858,FindEigenvectors__4baseiPA3_dT2d,ours,Android,
+250d98,FindSplit__4basePPQ24base11sUsedColourii,ours,Android,
+251c88,FindAxis__4basePPQ24base11sUsedColouriiRQ24base12sQuantColourRQ24base10sColourBox,ours,Android,
+252100,SetBox__4basePQ24base10sColourBoxPPQ24base11sUsedColouriii,ours,Android,
+2522c8,SplitBox__4basePQ24base10sColourBoxPPQ24base11sUsedColourii,ours,Android,
+2524f8,Build__Q24base16cColourQuantizeri,ours,Android,
+252ed0,Find__Q24base16cColourQuantizeriiii,ours,Android,
+253028,FindNearest__Q24base16cColourQuantizerRCQ24base12sQuantColour,ours,Android,
+253640,FindOrAdd__Q24baset11cTree16Node1ZQ24base21cColourQuantizerTallyiiiii,ours,Android,
+2537a0,Sort__H1ZPQ24base11sUsedColour_4basePX01i_v,ours,,
+253b48,_$_Q24base15cTree16NodeBase,ours,ours,named after its class
+253ba0,_$_Q24baset11cTree16Node1ZQ24base21cColourQuantizerTally,Android,Android,named after its class
 253c00,__5CHeliiUc,Android,Android,named after its class
 253db8,_$_5CHeli,Android,Android,named after its class
 253e10,SetModelIndex__5CHeliUi,Android,Android,
@@ -2589,6 +2768,7 @@ address,function,source,class,note
 259aa0,UpdateCoronaCoors__8CCoronasUiRC7CVectorff,Android,Android,
 259b70,DoSunAndMoon__8CCoronas,Android,Android,
 259dc8,ProcessLightsForEntity__7CEntity,Android,Android,
+25a980,__static_initialization_and_destruction_0,compiler,,
 25a9e0,Init__9CAntennas,Android,Android,
 25aa18,Update__9CAntennas,Android,Android,
 25aa70,Render__9CAntennas,Android,Android,
@@ -2888,6 +3068,8 @@ address,function,source,class,note
 29a038,RetTranslationWhenClosed__10CTrainDoor,Android,Android,by name only
 29a060,RetTranslationWhenOpen__10CTrainDoor,Android,Android,
 29a088,Open__10CTrainDoorf,Android,Android,
+29a0f8,AddInterruptHandler__FiPFi_iiPv,ours,,
+29a158,RemoveInterruptHandler__Fii,ours,,
 29a1c0,FindSwitchDistanceClose__6CCarAIP8CVehicle,Android,Android,
 29a1d8,FindSwitchDistanceFar__6CCarAIP8CVehicle,Android,Android,
 29a220,BackToCruisingIfNoWantedLevel__6CCarAIP8CVehicle,Android,Android,
@@ -3163,10 +3345,31 @@ address,function,source,class,note
 2b5e00,PruneReferences__7CEntity,Android,Android,
 2b5e58,RemoveReferencesToPlayer__11CReferences,Android,Android,
 2b5eb0,PruneAllReferencesInWorld__11CReferences,Android,Android,
+2b6008,__14CWeaponEffects,Android,Android,named after its class
 2b6018,Init__14CWeaponEffects,Android,Android,by name only
 2b6108,MarkTarget__14CWeaponEffectsG7CVectorUcUcUcUcfP7CEntity,Android,Android,
 2b6238,ClearCrossHair__14CWeaponEffects,Android,Android,
 2b6250,Render__14CWeaponEffects,Android,Android,
+2b6880,__static_initialization_and_destruction_0,compiler,,
+2b68e8,VideoDecoderCreate__FP13sVideoDecoderPUciT1P7sDmaTagiP10sTimeStampi,ours,,
+2b69f0,VideoDecoderSetStream__FP13sVideoDecoderiiPFP5sMpegP17sMpegCallbackDataPv_iPv,ours,,
+2b6a10,VideoDecoderBeginPut__FP13sVideoDecoderPPUcPiT1T2,ours,,
+2b6a30,VideoDecoderEndPut__FP13sVideoDecoderi,ours,,
+2b6a50,VideoDecoderReset__FP13sVideoDecoder,ours,,
+2b6a58,VideoDecoderDelete__FP13sVideoDecoder,ours,,
+2b6a98,VideoDecoderGetState__FP13sVideoDecoder,ours,,
+2b6aa0,VideoDecoderSetState__FP13sVideoDecoderUi,ours,,
+2b6ab0,VideoDecoderPutTimeStamp__FP13sVideoDecoderllPUci,ours,,
+2b6af8,VideoDecoderInputCount__FP13sVideoDecoder,ours,,
+2b6b20,VideoDecoderFlush__FP13sVideoDecoder,ours,,
+2b6bf8,VideoDecoderIsFlushed__FP13sVideoDecoder,ours,,
+2b6c40,VideoDecoderMain__FPv,ours,,
+2b6cd0,DecodeVideo__FP13sVideoDecoder,ours,,
+2b6ef0,MpegNoData__FP5sMpegP17sMpegCallbackDataPv,ours,,
+2b6f28,MpegStopDma__FP5sMpegP17sMpegCallbackDataPv,ours,,
+2b6f58,MpegRestartDma__FP5sMpegP17sMpegCallbackDataPv,ours,,
+2b6f88,MpegTimeStamp__FP5sMpegP17sMpegCallbackDataPv,ours,,
+2b6fd8,CopyToStream__FPUciT0iT0iT0i,ours,,
 2b7110,__10CTreadable,Android,Android,named after its class; by name only
 2b7148,_$_10CTreadable,Android,Android,named after its class; by name only
 2b71a8,__dl__10CTreadablePv,Android,Android,operator; by name only
@@ -3274,6 +3477,7 @@ address,function,source,class,note
 2bb428,RslTexListFindHashNamedTexture__FP10RslTexListUi,Android,,
 2bb4a8,TextureDefaultFind__FPCc,Android,,other parameters there
 2bb590,RslTextureRead__FPCcT0,Android,,other parameters there
+2bb5d0,__static_initialization_and_destruction_0,compiler,,
 2bb620,__9CVuVectorfff,ours,ours,named after its class
 2bb640,__9CVuVectorffff,ours,ours,named after its class
 2bb658,ScaleV4__FP5RslV4f,ours,,
@@ -3360,6 +3564,9 @@ address,function,source,class,note
 2cd080,Remove__t9CLinkList1Z10EntityInfoPt5CLink1Z10EntityInfo,reVC,reVC,
 2cd0c0,Clear__t9CLinkList1Z10EntityInfo,reVC,reVC,
 2cd118,InsertSorted__t9CLinkList1Z10EntityInfoRC10EntityInfo,reVC,reVC,
+2cd1c8,__static_initialization_and_destruction_0,compiler,,
+2cd210,zcalloc,library,,zlib
+2cd230,zcfree,library,,zlib
 2cd250,Init__12CWaterCannon,Android,Android,
 2cd310,Update_OncePerFrame__12CWaterCannons,Android,Android,
 2cd528,Update_NewInput__12CWaterCannonP7CVectorT1,Android,Android,
@@ -3370,6 +3577,7 @@ address,function,source,class,note
 2ce178,Update__13CWaterCannons,Android,Android,
 2ce1e8,Render__13CWaterCannons,Android,Android,
 2ce258,FireTruckControl__11CAutomobile,Android,Android,
+2ceca8,__static_initialization_and_destruction_0,compiler,,
 2ced58,__15CMemoryCardInfo,Android,Android,named after its class; by name only
 2cedd8,__11CMemoryCard,Android,Android,named after its class; by name only
 2cee70,FindFile__11CMemoryCardiPCc,ours,Android,
@@ -3413,6 +3621,7 @@ address,function,source,class,note
 2d1f40,Ascii2Sjis__FUc,reVC,,
 2d2048,AsciiToSjisString__FPCcPUs,ours,,
 2d20e8,Init__11CMemoryCard,Android,Android,by name only
+2d21b0,__static_initialization_and_destruction_0,compiler,,
 2d2208,SetWillAttackPlayerWithCops__6CGangs8ePedTypeb,Android,Android,
 2d2230,GetWillAttackPlayerWithCops__6CGangs8ePedType,Android,Android,
 2d2260,__9CGangInfo,Android,Android,named after its class; by name only
@@ -3421,8 +3630,13 @@ address,function,source,class,note
 2d23c8,SetGangPedModels__6CGangssii,Android,Android,by name only
 2d23f0,SetGangWeapons__6CGangssii,Android,Android,by name only
 2d2420,ChooseGangPedModel__6CGangss,Android,Android,
+2d24a8,__static_initialization_and_destruction_0,compiler,,
+2d2528,PadInit__Fi,ours,,
+2d25e8,PadOpen__FP8sPadDataiii,ours,,
+2d2700,PadRead__FP8sPadData,ours,,
 2d2c58,ModifySpeed__10CAutoPilotf,Android,Android,
 2d2f58,RemoveOnePathNode__10CAutoPilot,Android,Android,
+2d2fa8,inflate_table,library,,zlib
 2d35d8,GetTranslatedName__5CZone,Android,Android,
 2d3630,Update__9CTheZones,Android,Android,
 2d3708,PointLiesWithinZone__9CTheZonesPC7CVectorP5CZone,Android,Android,
@@ -3507,6 +3721,7 @@ address,function,source,class,note
 2d7dc8,Remove__t9CLinkList1ZQ221CVisibilityComponents15AlphaObjectInfoPt5CLink1ZQ221CVisibilityComponents15AlphaObjectInfo,reVC,reVC,
 2d7e08,Clear__t9CLinkList1ZQ221CVisibilityComponents15AlphaObjectInfo,reVC,reVC,
 2d7e60,InsertSorted__t9CLinkList1ZQ221CVisibilityComponents15AlphaObjectInfoRCQ221CVisibilityComponents15AlphaObjectInfo,reVC,reVC,
+2d7ef8,__static_initialization_and_destruction_0,compiler,,
 2d7f40,CrossProduct__FRC7CVectorT0,Android,,
 2d7fb0,Multiply3x3__FRC7CMatrixRC7CVector,Android,,
 2d8050,Multiply3x3__FRC7CVectorRC7CMatrix,Android,,
@@ -3555,6 +3770,7 @@ address,function,source,class,note
 2dadc8,RslStreamClose__FP9RslStreamPv,Android,,
 2dae20,RslStreamSkip__FP9RslStreamUi,Android,,
 2dae98,RslStreamRead__FP9RslStreamPvUi,Android,,
+2daf38,__static_initialization_and_destruction_0,compiler,,
 2daf88,StartStoringShadow__FRC7CVector,Android,,
 2dafd0,StoreShadowVert__FRC7CVectorT0,Android,,
 2db0d8,FinishStoringShadow__FP13CStaticShadow,Android,,
@@ -3610,6 +3826,12 @@ address,function,source,class,note
 2e2a50,SetPedTypes__FPP8CPedType,ours,,
 2e2a58,unk_2E2A58__Fv,none,,
 2e2a70,SetPedStats__FPP9CPedStats,"Android, other class",,CPed::SetPedStats
+2e3158,DmaMessage,ours,,
+2e32a8,IsDmaAddress,ours,,
+2e3380,DmaToMemoryAddress,ours,,
+2e33d0,MemoryToDmaAddress,ours,,
+2e3400,CheckDmaAddress,ours,,
+2e3530,CheckDmaTag,ours,,
 2e3d68,__8CColLineRC7CVectorT1,Android,Android,named after its class
 2e3db8,VuTestSphere__FUiPC9CVuVectorPiT2,ours,,
 2e3de4,VuTestBox__FUiPC9CVuVectorPiT2,ours,,
@@ -3693,6 +3915,8 @@ address,function,source,class,note
 2e9648,__static_initialization_and_destruction_0,compiler,,
 2e96b8,_$_16CSimpleModelInfo,Android,Android,named after its class; by name only
 2e96e8,GetRslObject__16CSimpleModelInfo,Android,Android,by name only
+2e9720,FromRGB__Q24base12sQuantColourfffff,ours,ours,
+2e9c40,ToRGB__CQ24base12sQuantColourfRfN32,ours,ours,
 2ea220,Init__12cMatrixState,ours,ours,
 2ea268,SetModelMatrix__12cMatrixStateR7CMatrix,ours,ours,
 2ea298,__14cLightingStagei,ours,ours,named after its class
@@ -3788,7 +4012,18 @@ address,function,source,class,note
 2f0308,PlaceGangMembersInCircle__11CPopulation8ePedTypeiRC7CVector,Android,Android,
 2f0978,PlaceCouple__11CPopulation8ePedTypeiT1iG7CVector,Android,Android,
 2f0d50,GetNoOfFreeSpaces__Ct5CPool2Z4CPedZ10CPlayerPed,reVC,Android,
+2f0d80,__static_initialization_and_destruction_0,compiler,,
 2f0db0,ProcessCommands1500To1599__14CRunningScripti,Android,Android,
+2f37e0,DebugReadNumber,ours,,
+2f38d0,DebugInit,ours,,
+2f3c18,DebugRemoveColours,ours,,
+2f3c90,DebugNotInitialised,ours,,
+2f3cd0,DebugReset,ours,,
+2f3d08,DebugAddLine,ours,,
+2f3eb0,DebugMessage,ours,,
+2f4050,DebugLength,ours,,
+2f40d0,DebugFindFormat,ours,,
+2f4118,DEBUG_addField,executable,,error message
 2f44a8,ConvertBoneTag2BoneName__Fi,Android,,by name only
 2f45e0,ConvertPedNode2BoneTag__Fi,Android,,by name only
 2f4698,Initialise__7CWanted,Android,Android,
@@ -3894,7 +4129,11 @@ address,function,source,class,note
 2fa1f0,ClearThisBigPrintNow__9CMessagesUi,Android,Android,
 2fa260,ClearAllMessagesDisplayedByGame__9CMessages,Android,Android,
 2fa298,DisplayAfterFade__9CMessages,Android,Android,
+2fa340,crc32,library,,zlib
+2fa370,crc32_little,library,,zlib
+2fabf0,__18cParticleSystemMgr,Android,Android,named after its class
 2fabf8,Initialise__18cParticleSystemMgr,Android,Android,
+2fac20,__static_initialization_and_destruction_0,compiler,,
 2fac78,InitialiseOnceBeforeRsl3DEngine__5CGame,Android,Android,by name only
 2facf0,InitialiseRsl3DEngine__5CGame,Android,Android,by name only
 2fadd8,InitialiseOnceAfterRsl3DEngine__5CGame,Android,Android,
@@ -4120,6 +4359,8 @@ address,function,source,class,note
 31eb48,AddTexListRefForFrame__Fi,ours,,
 31eba0,gpuReleaseReferences__Fv,ours,,
 31ed18,gpuFlush__Fv,ours,,
+31ed48,Init__15cDrawingBuffersRC14sDrawingFormatb,ours,ours,
+31f7d0,GetBytesPerPixel__Fi,ours,,
 31f850,GetModelInfo__10CModelInfoPCcPi,Android,Android,
 31f8e0,GetModelInfoFromHashKey__10CModelInfoUiPi,Android,Android,
 31f940,Load2dEffects__10CModelInfoUiP9C2dEffect,Android,Android,
@@ -4200,6 +4441,7 @@ address,function,source,class,note
 326e58,RestoreWeatherState__8CWeather,Android,Android,
 326ea8,AddHeatHaze__8CWeather,Android,Android,
 326eb0,AddBeastie__8CWeather,Android,Android,
+327018,__static_initialization_and_destruction_0,compiler,,
 327078,Init__18CRecordDataForGame,Android,Android,
 327080,SaveOrRetrieveDataForThisFrame__18CRecordDataForGame,Android,Android,
 327088,Init__19CRecordDataForChase,Android,Android,
@@ -4318,6 +4560,13 @@ address,function,source,class,note
 330030,Instance__13cResidentList,ours,ours,
 330070,Add__13cResidentListPQ24base9cResident,ours,ours,
 3300d0,GetSwapNippleAndDPad__4CPad,ours,Android,
+3300d8,inflateReset,library,,zlib
+330140,inflateInit2_,library,,zlib
+330258,inflateInit_,library,,zlib
+330280,fixedtables,library,,zlib
+3302b0,updatewindow,library,,zlib
+330408,inflate,library,,zlib
+331cc8,inflateEnd,library,,zlib
 331d48,__10cSmallHeap,Android,Android,named after its class; by name only
 331d78,Initialise__10cSmallHeap,ours,Android,
 331e10,EnsureSpaceForBigFile__FUi,ours,,
@@ -4424,6 +4673,7 @@ address,function,source,class,note
 3377c8,UpdatePedStateOnDeparture__C20CPedShelterAttractorP4CPed,Android,Android,by name only
 3377d0,UpdatePedStateOnDeparture__C24CPedIceCreamVanAttractorP4CPed,Android,Android,by name only
 3377d8,UpdatePedStateOnDeparture__C18CPedPizzaAttractorP4CPed,Android,Android,by name only
+337810,__static_initialization_and_destruction_0,compiler,,
 337840,GetHeadOfQueueWaitTime__13CPedAttractor,Android,Android,by name only
 337850,_$_13CPedAttractor,Android,Android,named after its class; by name only
 337920,_$_16CPedAtmAttractor,Android,Android,named after its class; by name only
@@ -4612,11 +4862,17 @@ address,function,source,class,note
 34f3e0,Update__10CSkidmarks,Android,Android,
 34f4a0,Render__10CSkidmarks,Android,Android,
 34f860,RegisterOne__10CSkidmarksUiRC7CVectorff13eSkidmarkTypePb,Android,Android,
+34fc40,__static_initialization_and_destruction_0,compiler,,
 34fcb8,SeedRandom__4basei,Android,Android,
 34fce0,Random__4basev,Android,Android,
 34fd40,RandomReal__4basev,Android,Android,
 34fda0,SeedRandomMT__4baseUi,Android,Android,
 34fe28,RandomMT__4basev,Android,Android,
+34ffe0,Set__11sDrawTargetUiUiiUiUiUiUiUiiUli,ours,ours,
+350160,GetOffsetX__11sDrawTarget,ours,ours,
+350178,GetOffsetY__11sDrawTarget,ours,ours,
+350188,__9CAccident,Android,Android,named after its class
+3501a8,__16CAccidentManager,Android,Android,named after its class
 350210,GetNextFreeAccident__16CAccidentManager,Android,Android,by name only
 350240,ReportAccident__16CAccidentManagerP4CPed,Android,Android,
 3503c8,Update__16CAccidentManager,Android,Android,
@@ -4624,6 +4880,7 @@ address,function,source,class,note
 350578,CountActiveAccidents__16CAccidentManager,Android,Android,
 3505c0,WorkToDoForMedics__16CAccidentManager,Android,Android,by name only
 350608,UnattendedAccidents__16CAccidentManager,Android,Android,
+350650,__static_initialization_and_destruction_0,compiler,,
 3506a8,RslTextureDestroyDispList__FP10RslTexturePv,Android,,
 3506c0,SetTexture__FP9C_Texturef,ours,,
 3506f0,Init__11CRoadBlocks,Android,Android,
@@ -4633,6 +4890,7 @@ address,function,source,class,note
 352020,RegisterScriptRoadBlock__11CRoadBlocksG7CVectorT1,Android,Android,by name only
 3520d0,ClearScriptRoadBlocks__11CRoadBlocks,Android,Android,
 352100,__static_initialization_and_destruction_0,compiler,,
+352160,adler32,library,,zlib
 352380,Init__10CCullZonesiP14CAttributeZone,Android,Android,
 3523b0,Update__10CCullZones,Android,Android,
 352560,ForceCullZoneCoors__10CCullZonesG7CVector,Android,Android,
@@ -4672,6 +4930,7 @@ address,function,source,class,note
 356110,SendLights__FUiP11cLightState,ours,,
 356190,SendChangedLights__FUiP11cLightState,ours,,
 3561b8,HeapDumpPrintf__FPCce,ours,,
+356220,__static_initialization_and_destruction_0,compiler,,
 356290,FindCutsceneAudioTrackId__FPCc,Android,,by name only
 3563b8,ReadCutsceneLine__FPcT0i,ours,,
 356450,LoadCutsceneData_preload__12CCutsceneMgr,Android,Android,
@@ -4701,6 +4960,20 @@ address,function,source,class,note
 358d60,Update__9CSetPiece,Android,Android,
 359b38,TryToGenerateCopCar__9CSetPieceG9CVector2DT1,Android,Android,
 359d78,TryToGenerateCopPed__9CSetPieceG9CVector2D,Android,Android,
+359ee0,__static_initialization_and_destruction_0,compiler,,
+359f40,MoviePlayerOpen__Fv,ours,,
+35a000,MoviePlayerClose__Fv,ours,,
+35a020,PlayMovie__FPCcii,Android,,other parameters there
+35a0c0,unk_35A0C0__Fv,none,,
+35a0c8,PlayStream__FP13sVideoDecoderP11sReadBufferP8sStrFileii,ours,,
+35a3d8,SwitchThread__Fv,ours,,
+35a3f8,IsAudioReady__Fv,ours,,
+35a440,WaitForDisc__Fv,ours,,
+35a4d8,InitMovie__FPc,ours,,
+35a7e8,ShutdownMovie__Fv,ours,,
+35a910,IdleThread__FPv,Android,,
+35a930,MovieError__FPCc,ours,,
+35a958,FeedAudio__Fv,ours,,
 35a990,Init__7CBridge,Android,Android,
 35aa38,Update__7CBridge,Android,Android,
 35b120,ShouldLightsBeFlashing__7CBridge,Android,Android,

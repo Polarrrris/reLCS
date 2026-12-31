@@ -753,4 +753,6 @@ int32 gUnk3D9E10 = 0;
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
 int32 CCollision::ms_collisionInMemory; // 0x3D9E18
+//! GUESS: a list that nothing uses any more, only its constructor is left; of what is not known
+CLinkList<CColModel *> gUnk42B468;
 CLinkList<CColModel *> CCollision::ms_colModelCache; // 0x42B4A0

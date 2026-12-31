@@ -86,3 +86,26 @@ GetDisplayState()
 	static sDisplayState state; // 0x42B4D8
 	return &state;
 }
+
+//! GUESS: a matrix of zeros and the unit matrix, their type is ours; nothing reads them, only the constructors are left
+struct sUnkRow4 {
+	float x, y, z, w;
+	sUnkRow4(float a, float b, float c, float d)
+	{
+		x = a;
+		y = b;
+		z = c;
+		w = d;
+	}
+};
+struct sUnkMatrix4 {
+	sUnkRow4 a, b, c, d;
+	sUnkMatrix4(const sUnkRow4 &r0, const sUnkRow4 &r1, const sUnkRow4 &r2, const sUnkRow4 &r3)
+		: a(r0), b(r1), c(r2), d(r3)
+	{
+	}
+};
+sUnkMatrix4 gUnk42B508(sUnkRow4(0.0f, 0.0f, 0.0f, 0.0f), sUnkRow4(0.0f, 0.0f, 0.0f, 0.0f),
+	sUnkRow4(0.0f, 0.0f, 0.0f, 0.0f), sUnkRow4(0.0f, 0.0f, 0.0f, 0.0f));
+sUnkMatrix4 gUnk42B548(sUnkRow4(1.0f, 0.0f, 0.0f, 0.0f), sUnkRow4(0.0f, 1.0f, 0.0f, 0.0f),
+	sUnkRow4(0.0f, 0.0f, 1.0f, 0.0f), sUnkRow4(0.0f, 0.0f, 0.0f, 1.0f));
