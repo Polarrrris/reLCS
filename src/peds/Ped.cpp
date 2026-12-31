@@ -5697,6 +5697,9 @@ CPed::SetFollowPathDynamic()
 		}
 	}
 
+	//! GUESS: not used, as width above; that so much code stood here is certain, what it was is not
+	float distToEntity = (m_followPathWalkAroundEnt->GetPosition() - GetPosition()).Magnitude();
+	float distToDest = (m_followPathDestPos - GetPosition()).Magnitude();
 	int32 planeInFront = -1; // the last plane that the line enters
 	int32 planeBehind = -1;  // the last plane that it leaves
 	CVector lineStart = startPos;
@@ -5859,11 +5862,11 @@ CPed::SetFollowPathDynamic()
 
 	float totalLengthVar1 = 0.0f;
 	for (i = 0; i < numDestsVariant1 - 1; i++)
-		totalLengthVar1 += (destsVariant1[i] - destsVariant1[i + 1]).Magnitude();
+		totalLengthVar1 += (destsVariant1[i + 1] - destsVariant1[i]).Magnitude();
 
 	float totalLengthVar2 = 0.0f;
 	for (i = 0; i < numDestsVariant2 - 1; i++)
-		totalLengthVar2 += (destsVariant2[i] - destsVariant2[i + 1]).Magnitude();
+		totalLengthVar2 += (destsVariant2[i + 1] - destsVariant2[i]).Magnitude();
 
 	int32 variantToUse;
 	if (dests1isOk && dests2isOk) {
@@ -5895,18 +5898,24 @@ CPed::SetFollowPathDynamic()
 		ClearFollowPath();
 		for (i = 1; i < numDestsVariant1 - 1; i++) {
 			CVector nodePos = destsVariant1[i];
-			CPathNode *nextNode = &m_pathNodeObjPool[m_nNumPathNodes];
-			nextNode->SetPosition(&nodePos);
-			m_pathNodesToGo[m_nNumPathNodes] = nextNode;
+			CPathNode &nextNode = m_pathNodeObjPool[m_nNumPathNodes];
+			int32 x = nodePos.x * 8.0f, y = nodePos.y * 8.0f, z = nodePos.z * 8.0f;
+			nextNode.x = x;
+			nextNode.y = y;
+			nextNode.z = z;
+			m_pathNodesToGo[m_nNumPathNodes] = &nextNode;
 			m_nNumPathNodes++;
 		}
 	} else if (variantToUse == 2) {
 		ClearFollowPath();
 		for (i = 1; i < numDestsVariant2 - 1; i++) {
 			CVector nodePos = destsVariant2[i];
-			CPathNode *nextNode = &m_pathNodeObjPool[m_nNumPathNodes];
-			nextNode->SetPosition(&nodePos);
-			m_pathNodesToGo[m_nNumPathNodes] = nextNode;
+			CPathNode &nextNode = m_pathNodeObjPool[m_nNumPathNodes];
+			int32 x = nodePos.x * 8.0f, y = nodePos.y * 8.0f, z = nodePos.z * 8.0f;
+			nextNode.x = x;
+			nextNode.y = y;
+			nextNode.z = z;
+			m_pathNodesToGo[m_nNumPathNodes] = &nextNode;
 			m_nNumPathNodes++;
 		}
 	}

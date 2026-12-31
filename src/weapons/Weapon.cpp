@@ -2468,11 +2468,20 @@ CWeapon::DoDoomAiming(CEntity *shooter, CVector *source, CVector *target)
 	int32 closestEntity;
 
 	for (int16 i = 0; i < lastEntity; i++) {
-		if (shooterPed != entities[i] && shooterPed->CanSeeEntity(entities[i], DEGTORAD(22.5f))) {
-			CEntity *victim = entities[i];
+		//! GUESS: a pointer of its own; with entities[i] the compiler does not step through the list
+		CEntity **list = entities;
+		if (shooterPed != list[i] && shooterPed->CanSeeEntity(list[i], DEGTORAD(22.5f))) {
+			CEntity *victim = list[i];
 			if (victim->GetStatus() != STATUS_TRAIN_MOVING && victim->GetStatus() != STATUS_TRAIN_NOT_MOVING &&
 				victim->GetStatus() != STATUS_HELI && victim->GetStatus() != STATUS_PLANE &&
 				victim->GetStatus() != STATUS_WRECKED) {
+				//! GUESS: not used, inferred from a register and the constants that stay in the loop; the height as
+				//! below
+				float z;
+				if (victim->IsPed() && ((CPed *)victim)->bIsDucking)
+					z = victim->GetPosition().z - 0.5f;
+				else
+					z = victim->GetPosition().z + 0.3f;
 				float distToVictim = Sqrt(SQR(shooterPed->GetMatrix().px - victim->GetMatrix().px) +
 					SQR(shooterPed->GetMatrix().py - victim->GetMatrix().py));
 				float distToVictimZ = Abs(shooterPed->GetMatrix().pz - victim->GetMatrix().pz);
