@@ -72,7 +72,6 @@ WaterBlock *CWaterLevel::msWaterModel[4];
 int32 gnWaterVolatile1 = 0, gnWaterVolatile3 = 0, gnWaterVolatile4 = 0;
 extern int32 gnWaterVolatile2; // 3d5580, 3d5584, 3d558c, 3d5590; not known what they are
 
-float fWave2Ampl = 0.1f;
 extern int32 unk_3D7C44;
 
 float aAlphaFade[5] = { 0.0f, 0.8f, 0.2f, 0.8f, 0.0f };
@@ -501,6 +500,7 @@ CWaterLevel::RenderSeaBirds()
 	}
 }
 float fEnvScale = 0.5f;  // names from Vice City, matched by use
+float fWave2Ampl = 0.1f;
 float fNormMult = 2.0f;
 float fNormMultB = 1.0f;
 float fNormalDirectionScalar1 = 2.0f;

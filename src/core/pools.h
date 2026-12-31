@@ -76,9 +76,10 @@ public:
 	}
 	T *GetAt(int handle);
 	int32 GetIndex(T *entry);
-	int32 GetJustIndex(T *entry) { return (U *)entry - m_entries; }
-	int32 GetJustIndex_NoFreeAssert(
-		T *entry); // name from Vice City; a real function in the original (0x104430 for objects, 0x32F238 for vehicles)
+	// Names from Vice City. Without the asserts both are the same code, but the original has two functions (for objects
+	// 0x14E9C0 and 0x104430): the garages and the scripts call the first, the tests of pointers the second
+	int32 GetJustIndex(T *entry);
+	int32 GetJustIndex_NoFreeAssert(T *entry);
 	int32 GetNoOfUsedSpaces() const;
 	int32 GetNoOfFreeSpaces() const; // 0x21EFB0 for the vehicle pool
 	uint32 GetMaxEntrySize() const { return sizeof(U); }
@@ -173,7 +174,7 @@ CPool<T, U>::SetNotFreeAt(int32 handle)
 template<class T, class U> void
 CPool<T, U>::Delete(T *entry)
 {
-	int i = GetJustIndex(entry);
+	int i = (U *)entry - m_entries;
 	SetIsFree(i, true);
 	POOL_CLOSE(i)
 	if (i < m_allocPtr)
@@ -191,10 +192,15 @@ CPool<T, U>::GetAt(int handle)
 template<class T, class U> int32
 CPool<T, U>::GetIndex(T *entry)
 {
-	int i = GetJustIndex(entry);
+	int i = (U *)entry - m_entries;
 	if ((uint32)i < (uint32)(m_size + POOL_RESERVE))
 		return (i << 8) | m_flags[i];
 	return -1;
+}
+template<class T, class U> int32
+CPool<T, U>::GetJustIndex(T *entry)
+{
+	return (U *)entry - m_entries;
 }
 template<class T, class U> int32
 CPool<T, U>::GetJustIndex_NoFreeAssert(T *entry)

@@ -322,9 +322,9 @@ CGarage::IsDoorThere(int32 n) const // the tests of RefreshDoorPointers, which r
 	if (door == nil)
 		return false;
 	if (n == 1 ? m_bDoor1IsDummy : m_bDoor2IsDummy)
-		return !CPools::GetDummyPool()->GetIsFree(CPools::GetDummyPool()->GetJustIndex_NoFreeAssert((CDummy *)door)) &&
+		return !CPools::GetDummyPool()->GetIsFree(CPools::GetDummyPool()->GetJustIndex((CDummy *)door)) &&
 			id == (CPools::GetDummyPool()->GetIndex((CDummy *)door) & 0x7F);
-	return !CPools::GetObjectPool()->GetIsFree(CPools::GetObjectPool()->GetJustIndex_NoFreeAssert((CObject *)door)) &&
+	return !CPools::GetObjectPool()->GetIsFree(CPools::GetObjectPool()->GetJustIndex((CObject *)door)) &&
 		id == (CPools::GetObjectPool()->GetIndex((CObject *)door) & 0x7F);
 }
 #endif
@@ -1646,7 +1646,7 @@ CGarage::RefreshDoorPointers(bool bCreate)
 	m_bRecreateDoorOnNextRefresh = false;
 	if (m_pDoor1) {
 		if (m_bDoor1IsDummy) {
-			int32 index = CPools::GetDummyPool()->GetJustIndex_NoFreeAssert((CDummy *)m_pDoor1);
+			int32 index = CPools::GetDummyPool()->GetJustIndex((CDummy *)m_pDoor1);
 			if (CPools::GetDummyPool()->GetIsFree(index))
 				bNeedToFindDoorEntities = true;
 			else {
@@ -1656,7 +1656,7 @@ CGarage::RefreshDoorPointers(bool bCreate)
 					bNeedToFindDoorEntities = true;
 			}
 		} else {
-			int32 index = CPools::GetObjectPool()->GetJustIndex_NoFreeAssert((CObject *)m_pDoor1);
+			int32 index = CPools::GetObjectPool()->GetJustIndex((CObject *)m_pDoor1);
 			if (CPools::GetObjectPool()->GetIsFree(index))
 				bNeedToFindDoorEntities = true;
 			else {
@@ -1669,7 +1669,7 @@ CGarage::RefreshDoorPointers(bool bCreate)
 	}
 	if (m_pDoor2) {
 		if (m_bDoor2IsDummy) {
-			int32 index = CPools::GetDummyPool()->GetJustIndex_NoFreeAssert((CDummy *)m_pDoor2);
+			int32 index = CPools::GetDummyPool()->GetJustIndex((CDummy *)m_pDoor2);
 			if (CPools::GetDummyPool()->GetIsFree(index))
 				bNeedToFindDoorEntities = true;
 			else {
@@ -1679,7 +1679,7 @@ CGarage::RefreshDoorPointers(bool bCreate)
 					bNeedToFindDoorEntities = true;
 			}
 		} else {
-			int32 index = CPools::GetObjectPool()->GetJustIndex_NoFreeAssert((CObject *)m_pDoor2);
+			int32 index = CPools::GetObjectPool()->GetJustIndex((CObject *)m_pDoor2);
 			if (CPools::GetObjectPool()->GetIsFree(index))
 				bNeedToFindDoorEntities = true;
 			else {

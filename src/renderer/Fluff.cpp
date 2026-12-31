@@ -631,8 +631,10 @@ static char aMessage22[] = "WELCOME TO FRANCIS INTERNATIONAL AIRPORT . . . "; //
 static char aMessage23[] = "PLEASE DO NOT LEAVE LUGGAGE UNATTENDED . . . "; // 3886d0
 static char aMessage24[] = "FOLLOW 1 FOR LONG AND SHORT TERM PARKING "; // 388700
 static char aTunnel1[] = "FIRST PHASE LIBERTY TUNNEL ABOUT TO BE COMPLETED . . .   ";
+static char aTunnel2[] = "FIRST PHASE LIBERTY TUNNEL HAS BEEN COMPLETED . . .   ";
 static char aTunnel3[] = "LIBERTY TUNNEL HAS BEEN OPENED TO ALL TRAFFIC . . .   ";
 static char aBridge1[] = "THE GRAND OPENING OF CALLAHAN BRIDGE IS ONLY DAYS AWAY. . . ";
+static char aBridge2[] = "LONG DELAYS BEHIND US AS CALLAHAN BRIDGE IS NEARLY COMPLETED . . . ";
 static char aBridge3[] = "WORK SHY STRIKERS RETURN TO THEIR JOBS . . . STAUNTON LIFT BRIDGE IS OPERATIONAL AGAIN ";
 static char aMessage25[] = ")GRAND THEFT PORTO) OUT NOW . . . "; // 3888c0
 static char aMessage26[] = "OUR STUFF IS CHEAPER THAN CHEAP . . . "; // 3888e8
@@ -664,8 +666,6 @@ static char aMessage45[] = "WWW.ROCKSTARGAMES.COM    "; // 388ee8
 static char aMessage46[] = "WWW.ROCKSTARLEEDS.COM    "; // 388f08
 static char aMessage47[] = "WWW.ROCKSTARLEEDS.COM    "; // 388f28
 static char aMessage48[] = "WWW.ROCKSTARLEEDS.COM    "; // 388f48
-static char aTunnel2[] = "FIRST PHASE LIBERTY TUNNEL HAS BEEN COMPLETED . . .   ";
-static char aBridge2[] = "LONG DELAYS BEHIND US AS CALLAHAN BRIDGE IS NEARLY COMPLETED . . . ";
 
 const char *
 FindTunnelMessage()

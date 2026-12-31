@@ -349,4 +349,5 @@ skin_loop:
 	maddaz.xyz acc, vf25, vf28z		mtir vi14, vf31w
 	maddw.xyz vf29, vf26, vf28w		jr vi15
 	nop								sq.xyz vf29, -1(vi02)
+	.align 4
 vuSkinCodeEnd:

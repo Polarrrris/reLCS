@@ -1700,11 +1700,11 @@ CTheScripts::SaveAllScripts(uint8 *data, uint32 *size)
 			if (pBuilding->GetIsATreadable()) {
 				type = 1;
 				handle = ((CPool<CTreadable> *)CPools::GetTreadablePool())
-							 ->GetJustIndex_NoFreeAssert((CTreadable *)BuildingSwapArray[i].m_pBuilding) +
+							 ->GetJustIndex((CTreadable *)BuildingSwapArray[i].m_pBuilding) +
 					1;
 			} else {
 				type = 2;
-				handle = CPools::GetBuildingPool()->GetJustIndex_NoFreeAssert(BuildingSwapArray[i].m_pBuilding) + 1;
+				handle = CPools::GetBuildingPool()->GetJustIndex(BuildingSwapArray[i].m_pBuilding) + 1;
 			}
 		} else {
 			type = 0;
@@ -1723,20 +1723,18 @@ CTheScripts::SaveAllScripts(uint8 *data, uint32 *size)
 				if (((CBuilding *)pEntity)->GetIsATreadable()) {
 					type = 1;
 					handle = ((CPool<CTreadable> *)CPools::GetTreadablePool())
-								 ->GetJustIndex_NoFreeAssert((CTreadable *)InvisibilitySettingArray[i]) +
+								 ->GetJustIndex((CTreadable *)InvisibilitySettingArray[i]) +
 						1;
 				} else {
 					type = 2;
-					handle =
-						CPools::GetBuildingPool()->GetJustIndex_NoFreeAssert((CBuilding *)InvisibilitySettingArray[i]) +
-						1;
+					handle = CPools::GetBuildingPool()->GetJustIndex((CBuilding *)InvisibilitySettingArray[i]) + 1;
 				}
 			} else if (pEntity->IsObject()) {
 				type = 3;
-				handle = CPools::GetObjectPool()->GetJustIndex_NoFreeAssert((CObject *)pEntity) + 1;
+				handle = CPools::GetObjectPool()->GetJustIndex((CObject *)pEntity) + 1;
 			} else if (pEntity->IsDummy()) {
 				type = 4;
-				handle = CPools::GetDummyPool()->GetJustIndex_NoFreeAssert((CDummy *)pEntity) + 1;
+				handle = CPools::GetDummyPool()->GetJustIndex((CDummy *)pEntity) + 1;
 			}
 		} else {
 			type = 0;

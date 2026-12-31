@@ -1,7 +1,7 @@
 name: matching
 
-# Compiles the files of the game with the compiler of the original and compares every function with its checksum
-# (tools/functions.csv). Without the game: tools/README.md
+# Compiles the files of the game with the compiler of the original and compares every piece with its checksum
+# (tools/pieces.csv). Without the game: tools/README.md
 on:
   push:
     branches: [main]
@@ -29,4 +29,4 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -qy bison gcc-multilib
           python3 tools/setup.py
-      - run: python3 tools/compare.py
+      - run: python3 tools/join.py

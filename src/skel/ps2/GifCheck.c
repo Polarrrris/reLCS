@@ -295,9 +295,9 @@ const char *gPrimFlagNames[] = { "IIP", "TME", "FGE", "ABE", "AA1", "FST", "CTXT
 // 0x38D000
 const char *gPrimFlagTexts[] = { "Gouraud", "Textured", "Fog", "Alpha Blending", "AntiAliasing", "UV is used",
 	"Context 2", "Fragment control fixed" };
-// The registers of a GIFTAG. Nothing uses the table, the compiler wrote only its texts
-static const char *gGifTagRegisters[] = { "PRIM", "RGBAQ", "ST", "UV", "XYZF2", "XYZ2", "TEX0_1", "TEX0_2", "CLAMP_1",
-	"CLAMP_2", "FOG", ALARM("*RESERVED*"), "XYZF3", "XYZ3", "A+D", "NOP" };
+// The registers of a GIFTAG. Nothing uses the table, and the original program has only its texts
+static const char *const gGifTagRegisters[] = { "PRIM", "RGBAQ", "ST", "UV", "XYZF2", "XYZ2", "TEX0_1", "TEX0_2",
+	"CLAMP_1", "CLAMP_2", "FOG", ALARM("*RESERVED*"), "XYZF3", "XYZ3", "A+D", "NOP" };
 uint32 gGifAddress; // 0x3D9C98, of the data that is written
 static char gPrimText[240]; // 0x3F9710, the size is not known
 
@@ -931,6 +931,22 @@ GetGsRegister(int32 reg, uint32 *data, int32 packed)
 	return 11;
 }
 
+// A register in the REGLIST format. Not in the program: the linker removed it, only its texts are still there
+// (0x3AAE30); the second one is also that of the next function. Name and body are guesses
+int32
+DisassembleReglist(uint32 reg, uint32 *data, char *line)
+{
+	int32 result = 0;
+	uint32 id = GetGsRegister(reg, data, false);
+
+	if (reg == 14)
+		result = GifMessage(
+			709, DEBUG_FATAL, "REGLIST mode GIF tag has a A+D setting in the REGS field. Treating as a NOP.");
+	else if (reg == 11)
+		result = GifMessage(710, DEBUG_FATAL, "Encountered *Reserved* (0xb) in GIFTAG REGS field. Treating as a NOP.");
+	return result | disassembleRegister(id, data, line);
+}
+
 // A register in the PACKED format
 //! @bug The fog of XYZF2 lands in the low bits of Z, the shift by 24 is missing.
 int32
@@ -990,3 +1006,7 @@ DisassemblePacked(uint32 reg, uint32 *data, char *line)
 	}
 	return result;
 }
+
+// Behind this stood the functions that write a GIFTAG and go through a whole list of the DMA controller. The linker
+// removed them; their texts are still at 0x3AAF50 to 0x3AB2C8, and this table, the FLG field of a GIFTAG. Name ours
+const char *gGifModes[] = { "PACKED", "REGLIST", "IMAGE  ", "Disable" }; // 0x38D020

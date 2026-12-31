@@ -620,8 +620,8 @@ address,instructions,file,name,checksum
 14e698,139,Cranes,SetHookMatrix__6CCrane,4e285fd37732
 14e8c8,25,Cranes,IsThisCarBeingCarriedByAnyCrane__7CCranesP8CVehicle,2bb13d31936e
 14e930,18,Cranes,IsThisCarBeingTargettedByAnyCrane__7CCranesP8CVehicle,d70870267b89
-14e9a0,7,Script5,GetJustIndex_NoFreeAssert__t5CPool2Z9CBuildingZ9CBuildingP9CBuilding,bca40b99899e
-14e9c0,7,Script5,GetJustIndex_NoFreeAssert__t5CPool2Z7CObjectZ15CCutsceneObjectP7CObject,a74177b0df02
+14e9a0,7,Script5,GetJustIndex__t5CPool2Z9CBuildingZ9CBuildingP9CBuilding,bca40b99899e
+14e9c0,7,Script5,GetJustIndex__t5CPool2Z7CObjectZ15CCutsceneObjectP7CObject,a74177b0df02
 14e9e8,2,Cranes,__static_initialization_and_destruction_0,a057f93b02e3
 14ea18,54,ShotInfo,Initialise__9CShotInfo,11eaeb0d33e5
 14eaf8,236,ShotInfo,AddShot__9CShotInfoP7CEntity11eWeaponTypeG7CVectorT3,fdc230561d1e
@@ -1388,7 +1388,7 @@ address,instructions,file,name,checksum
 19c688,154,Garages,Save__8CGaragesPUcPUi,2cd5fc46b705
 19c8f0,201,Garages,Load__8CGaragesPUcUi,e7e99162326d
 19cc18,129,Garages,IsModelIndexADoor__8CGaragesUi,78f0fa68a2b4
-19ce38,7,Garages,GetJustIndex_NoFreeAssert__t5CPool2Z6CDummyZ6CDummyP6CDummy,bca40b99899e
+19ce38,7,Garages,GetJustIndex__t5CPool2Z6CDummyZ6CDummyP6CDummy,bca40b99899e
 19ce58,18,Garages,GetIndex__t5CPool2Z6CDummyZ6CDummyP6CDummy,fcb890df4c10
 19cea8,16,Garages,__static_initialization_and_destruction_0,0e0c0f4f8bdb
 19cf10,1166,TempColModels,Initialise__14CTempColModels,8b3500438725
@@ -4205,7 +4205,7 @@ address,instructions,file,name,checksum
 302420,72,Script5,ReadObjectNamesFromScript__11CTheScripts,b08286c39741
 302540,38,Script5,UpdateObjectIndices__11CTheScripts,343b98a5a3c7
 3025d8,99,Script5,ReadMultiScriptFileOffsetsFromScript__11CTheScripts,0d50a26fcc1d
-302780,7,Script5,GetJustIndex_NoFreeAssert__t5CPool2Z10CTreadableZ10CTreadableP10CTreadable,bca40b99899e
+302780,7,Script5,GetJustIndex__t5CPool2Z10CTreadableZ10CTreadableP10CTreadable,bca40b99899e
 3027c0,85,Noise,__6CNoiseiiPFv_ff,e8dc5790ce16
 302918,123,Noise,Get__6CNoiseff,8338318f8c8f
 302b08,54,Noise,Update__6CNoisef,9fbb31592da8
@@ -4867,6 +4867,7 @@ address,instructions,file,name,checksum
 34ecf0,2,PlayerPed,GiveCarHandling__10CPlayerPedUi,a057f93b02e3
 34ed08,355,PlayerPed,GetInitialFreeAimPosition__C10CPlayerPed,75253f90a718
 34f298,7,PlayerPed,Render__10CPlayerPed,700dcc173c91
+34f2d8,2,PlayerPed,SetMoveAnim__10CPlayerPed,a057f93b02e3
 34f2e0,2,WeaponInfo,SetWeaponTables__FP13CWeaponTables,49f44ed01aee
 34f2f0,7,WeaponInfo,GetWeaponInfo__11CWeaponInfo11eWeaponType,71e586829769
 34f318,49,Skidmarks,Init__10CSkidmarks,5ae64e9b0fe8
