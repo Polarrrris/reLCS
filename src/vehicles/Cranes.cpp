@@ -230,6 +230,13 @@ void CCranes::RenderCables()
 	}
 }
 
+// Moves a part that the level renderer draws. Name ours
+static inline void SetAnimatedMatrix(cWorldStream &stream, int32 i, const CMatrix &matrix)
+{
+	stream.m_animated[i].changed = 1;
+	stream.m_animated[i].original = matrix;
+}
+
 void CCrane::Update()
 {
 	bool process = false;
@@ -288,8 +295,8 @@ void CCrane::Update()
 			   CTimer::GetTimeInMilliseconds() > m_nTimeForNextCheck){
 				CWorld::AdvanceCurrentScanCode();
 				uint32 xstart = CWorld::GetSectorIndex(m_fPickupX1);
-				uint32 xend = CWorld::GetSectorIndex(m_fPickupX2);
 				uint32 ystart = CWorld::GetSectorIndex(m_fPickupY1);
+				uint32 xend = CWorld::GetSectorIndex(m_fPickupX2);
 				uint32 yend = CWorld::GetSectorIndex(m_fPickupY2);
 				for(uint32 i = xstart; i <= xend; i++)
 					for(uint32 j = ystart; j <= yend; j++){
@@ -345,12 +352,14 @@ void CCrane::Update()
 			}
 			break;
 		}
-		case DROPPING_TARGET:
-			if(GoTowardsTarget(m_fDropoffAngle, m_fDropoffDistance, m_fDropoffHeight + (m_bIsCrusher ? 7.0f : 2.0f), m_bIsCrusher ? 0.6f : 0.3f)){
+		case DROPPING_TARGET: {
+			float speed = m_bIsCrusher ? 0.6f : 0.3f;
+			if(GoTowardsTarget(m_fDropoffAngle, m_fDropoffDistance, GetHeightToDropoffHeight(), speed)){
 				m_nCraneState = IDLE;
 				m_nTimeForNextCheck = CTimer::GetTimeInMilliseconds() + 10000;
 			}
 			break;
+		}
 		}
 
 		float x, y, z;
@@ -369,7 +378,7 @@ void CCrane::Update()
 		case ROTATING_TARGET:
 			if(m_pVehiclePickedUp){
 				m_pVehiclePickedUp->SetPosition(m_vecHookCurPos.x, m_vecHookCurPos.y, (m_vecHookCurPos.z - m_pVehiclePickedUp->GetColModel()->boundingBox.max.z));
-				m_pVehiclePickedUp->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+				m_pVehiclePickedUp->SetMoveSpeed(0.0f, 0.0f, 0.0f);
 				CVector up;
 				up.z = 20.0f;
 				up.x = x - m_vecHookCurPos.x;
@@ -409,9 +418,7 @@ void CCrane::Update()
 	m_pCraneEntity->UpdateRslNode();
 	if(m_bIsCrusher && m_pCraneEntity->GetPosition().y > 0.0f && m_pCraneEntity->GetModelIndex() == gpModelIndices->MODELID_CRANE_1)
 		if(WorldStream.m_animated[6].active){
-			cWorldStream &stream = WorldStream;
-			stream.m_animated[6].changed = 1;
-			stream.m_animated[6].original = *m_pCraneEntity;
+			SetAnimatedMatrix(WorldStream, 6, *m_pCraneEntity);
 		}
 	SetHookMatrix();
 }

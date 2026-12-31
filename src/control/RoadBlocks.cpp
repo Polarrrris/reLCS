@@ -35,15 +35,17 @@ void CRoadBlocks::Init()
 	ClearScriptRoadBlocks();
 }
 
+#define LINK(n) gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[node].firstLink + (n)]]
 void CRoadBlocks::GenerateRoadBlocks()
 {
 	CMatrix tmp1, tmp2;	// unused
 
-	CVector forward, dir, pos;
+	CVector forward, dir;
 
 	int32 frame = CTimer::GetFrameCounter() & 0xF;
-	for(int32 nRoadblockNode = NUMROADBLOCKS * frame / 16; nRoadblockNode < Min((int32)NumRoadBlocks, NUMROADBLOCKS * (frame + 1) / 16); nRoadblockNode++){
+	for(int32 nRoadblockNode = NUMROADBLOCKS * frame / 16; nRoadblockNode < MinV(NUMROADBLOCKS * (frame + 1) / 16, (int32)NumRoadBlocks); nRoadblockNode++){
 		int32 node = RoadBlockNodes[nRoadblockNode];
+		CVector pos;
 		CPathNode *pNode = &gpThePaths->m_pathNodes[node];
 		pos.x = pNode->GetX();
 		pos.y = pNode->GetY();
@@ -54,31 +56,27 @@ void CRoadBlocks::GenerateRoadBlocks()
 				if(!InOrOut[nRoadblockNode]){
 					InOrOut[nRoadblockNode] = true;
 					if(FindPlayerVehicle() && (CGeneral::GetRandomNumber() & 0x7F) < CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted.m_RoadblockDensity){
-						CCarPathLink *pLink1 = &gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[node].firstLink]];
-						CCarPathLink *pLink2 = &gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[node].firstLink + 1]];
-						dir.x = pLink2->GetX() - pLink1->GetX();
-						float length = Max(pLink1->numLeftLanes + pLink1->numRightLanes, pLink2->numLeftLanes + pLink2->numRightLanes) * 5.0f + 5.0f;
-						dir.y = gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[node].firstLink + 1]].GetY() -
-							gpThePaths->m_carPathLinks[gpThePaths->m_carPathConnections[gpThePaths->m_pathNodes[node].firstLink]].GetY();
-						forward.x = dir.y;
-						forward.y = -dir.x;
-						forward.z = 0.0f;
-						forward.Normalise();
-						if(gpThePaths->m_pathNodes[node].HasDivider()){
-							float width = gpThePaths->m_pathNodes[node].GetDividerWidth();
-							length = length * 0.5f + width;
-							CreateRoadBlockBetween2Points(
-								gpThePaths->m_pathNodes[node].GetPosition() + length * forward,
-								gpThePaths->m_pathNodes[node].GetPosition() + width * forward);
-							CreateRoadBlockBetween2Points(
-								gpThePaths->m_pathNodes[node].GetPosition() - width * forward,
-								gpThePaths->m_pathNodes[node].GetPosition() - length * forward);
-						}else{
-							length *= 0.5f;
-							CreateRoadBlockBetween2Points(
-								gpThePaths->m_pathNodes[node].GetPosition() + length * forward,
-								gpThePaths->m_pathNodes[node].GetPosition() - length * forward);
-						}
+	float length = Max(LINK(0).numLeftLanes + LINK(0).numRightLanes, LINK(1).numLeftLanes + LINK(1).numRightLanes);
+	length = length * 5.0f + 5.0f;
+	dir.x = LINK(1).GetX() - LINK(0).GetX();
+	dir.y = LINK(1).GetY() - LINK(0).GetY();
+	forward.x = dir.y;
+	forward.y = -dir.x;
+	forward.z = 0.0f;
+	forward.Normalise();
+	if(gpThePaths->m_pathNodes[node].HasDivider()){
+		float width = gpThePaths->m_pathNodes[node].GetDividerWidth();
+		CreateRoadBlockBetween2Points(
+			gpThePaths->m_pathNodes[node].GetPosition() + (length * 0.5f + width) * forward,
+			gpThePaths->m_pathNodes[node].GetPosition() + width * forward);
+		CreateRoadBlockBetween2Points(
+			gpThePaths->m_pathNodes[node].GetPosition() - width * forward,
+			gpThePaths->m_pathNodes[node].GetPosition() - (length * 0.5f + width) * forward);
+	}else{
+		CreateRoadBlockBetween2Points(
+			gpThePaths->m_pathNodes[node].GetPosition() + (length * 0.5f) * forward,
+			gpThePaths->m_pathNodes[node].GetPosition() - (length * 0.5f) * forward);
+	}
 					}
 				}
 				continue;
@@ -89,12 +87,16 @@ void CRoadBlocks::GenerateRoadBlocks()
 
 	int32 i = CTimer::GetFrameCounter() & 0xF;
 	if(aScriptRoadBlocks[i].m_bInUse){
-		if((aScriptRoadBlocks[i].GetPosition() - FindPlayerCoors()).Magnitude() < 100.0f){
+		CVector mid;
+		mid = (aScriptRoadBlocks[i].m_vInf + aScriptRoadBlocks[i].m_vSup) * 0.5f;
+		float dist = SqrtAsm((mid - FindPlayerCoors()).MagnitudeSqr());
+		if(dist < 100.0f){
 			CreateRoadBlockBetween2Points(aScriptRoadBlocks[i].m_vInf, aScriptRoadBlocks[i].m_vSup);
 			aScriptRoadBlocks[i].m_bInUse = false;
 		}
 	}
 }
+#undef LINK
 
 bool CRoadBlocks::GenerateRoadBlockCopsForCar(CVehicle *pVehicle, int32 roadBlockType)
 {

@@ -399,6 +399,8 @@ CSprite::RenderOneXLUSprite_Rotate_Aspect(float x, float y, float z, float w, fl
 	verts[0].SetU(us[0]);
 	verts[0].SetV(vs[0]);
 	verts[1].SetU(us[1]);
+	//! FAKE: without effect; the compiler then keeps the numbers in the registers of the original
+	colour.b = colour.b;
 	verts[1].SetV(vs[1]);
 	verts[2].SetU(us[2]);
 	verts[2].SetV(vs[2]);
@@ -465,6 +467,8 @@ CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(float x, float y, float z, 
 		verts[i].SetRGBA(colour.r, colour.g, colour.b, colour.a);
 	}
 	verts[0].SetU(us[0]);
+	//! FAKE: without effect; the compiler then gives two numbers the registers of the original
+	colour.r = colour.r;
 	verts[0].SetV(vs[0]);
 	verts[1].SetU(us[1]);
 	verts[1].SetV(vs[1]);
@@ -478,6 +482,9 @@ CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(float x, float y, float z, 
 	if(nSpriteBufferIndex >= SPRITEBUFFERSIZE)
 		FlushSpriteBuffer();
 }
+
+//! FAKE: a value handed through; the compiler then gives two numbers in the function below the registers of the original
+static inline uint8 PassOn(uint8 value) { return value; }
 
 void
 CSprite::RenderOneXLUSprite_Rotate_Dimension(float x, float y, float z, float w, float h, uint8 r, uint8 g, uint8 b, int16 intens, float recipz, float rotation, uint8 a)
@@ -533,10 +540,10 @@ CSprite::RenderOneXLUSprite_Rotate_Dimension(float x, float y, float z, float w,
 	verts[1].SetZ(screenz);
 	verts[2].SetZ(screenz);
 	verts[3].SetZ(screenz);
-	verts[0].SetRGBA(colour.r, colour.g, colour.b, colour.a);
-	verts[1].SetRGBA(colour.r, colour.g, colour.b, colour.a);
-	verts[2].SetRGBA(colour.r, colour.g, colour.b, colour.a);
-	verts[3].SetRGBA(colour.r, colour.g, colour.b, colour.a);
+	verts[0].SetRGBA(colour.r, colour.g, colour.b, PassOn(colour.a));
+	verts[1].SetRGBA(colour.r, colour.g, colour.b, PassOn(colour.a));
+	verts[2].SetRGBA(colour.r, colour.g, colour.b, PassOn(colour.a));
+	verts[3].SetRGBA(colour.r, colour.g, colour.b, PassOn(colour.a));
 	verts[0].SetU(us[0]);
 	verts[0].SetV(vs[0]);
 	verts[1].SetU(us[1]);

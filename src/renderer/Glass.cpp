@@ -350,6 +350,15 @@ void CGlass::AskForObjectToBeRenderedInGlass(CEntity *entity)
 		apEntitiesToBeRendered[NumGlassEntities++] = entity;
 }
 
+static inline void GetTrianglePoints(const CColModel *col, int32 i, CVector &a, CVector &b, CVector &c)	// name ours
+{
+	const CColTriangle &tri = col->triangles[i];
+	const CompressedVector *verts = col->vertices;
+	GetVertex(verts, tri.a).Get(a);
+	GetVertex(verts, tri.b).Get(b);
+	GetVertex(verts, tri.c).Get(c);
+}
+
 void CGlass::RenderEntityInGlass(CEntity *entity)
 {
 	CObject *object = (CObject*)entity;
@@ -357,28 +366,26 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 	if(object->bGlassBroken)
 		return;
 
+	CVector fwdNorm;
 	float distToCamera = (TheCamera.GetPosition() - object->GetPosition()).Magnitude();
 	if(distToCamera > 40.0f)
 		return;
 
-	CVector fwdNorm = object->GetForward();
+	fwdNorm = object->GetForward();
 	fwdNorm.Normalise();
 	uint8 alpha = CalcAlphaWithNormal(&fwdNorm);	// not used here, as in Vice City
 
-	CColModel *col = object->GetColModel();
+	CBaseModelInfo **models = CModelInfo::ms_modelInfoPtrs;
+	CColModel *col = models[object->GetModelIndex()]->GetColModel();
 	if(col->numTriangles >= 2){
 		CVector v[6];
-		GetVertex(col->vertices, col->triangles[0].a).Get(v[0]);
-		GetVertex(col->vertices, col->triangles[0].b).Get(v[1]);
-		GetVertex(col->vertices, col->triangles[0].c).Get(v[2]);
-		GetVertex(col->vertices, col->triangles[1].a).Get(v[3]);
-		GetVertex(col->vertices, col->triangles[1].b).Get(v[4]);
-		GetVertex(col->vertices, col->triangles[1].c).Get(v[5]);
+		GetTrianglePoints(col, 0, v[0], v[1], v[2]);
+		GetTrianglePoints(col, 1, v[3], v[4], v[5]);
 		for(int i = 0; i < 6; i++)
 			v[i] = *object * v[i];
 
 		if(object->bGlassCracked){
-			uint8 alpha = 60;
+			alpha = 60;
 			if(distToCamera > 30.0f)
 				alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * alpha);
 
@@ -423,13 +430,14 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 		if(TempBufferIndicesStoredReflection >= TEMPBUFFERINDEXREFLECTIONSIZE - 13 || TempBufferVerticesStoredReflection >= TEMPBUFFERVERTREFLECTIONSIZE - 5)
 			RenderReflectionPolys();
 
-		uint8 alpha = 20;
+		alpha = 20;
 		if(distToCamera > 30.0f)
 			alpha = int32((1.0f - (distToCamera - 30.0f) * 4.0f / 40.0f) * alpha);
 
 		float v_ = 2.0f * TheCamera.GetForward().z * 0.2f;
 		float FwdAngle = CGeneral::GetATanOfXY(TheCamera.GetForward().x, TheCamera.GetForward().y);
-		float u_ = FwdAngle / TWOPI + float(object->m_randomSeed & 15) * 0.02f;
+		float u_ = FwdAngle / TWOPI;
+		u_ += float(object->m_randomSeed & 15) * 0.02f;
 		TempVertexBuffer[TempBufferVerticesStoredReflection + 0].SetU(u_);
 		TempVertexBuffer[TempBufferVerticesStoredReflection + 0].SetV(v_);
 		TempVertexBuffer[TempBufferVerticesStoredReflection + 1].SetU(u_ + 0.2f);
@@ -444,8 +452,8 @@ void CGlass::RenderEntityInGlass(CEntity *entity)
 		TempVertexBuffer[TempBufferVerticesStoredReflection + 5].SetV(v_);
 
 		for(int i = 0; i < 6; i++){
-			TempVertexBuffer[TempBufferVerticesStoredReflection + i].SetPos(v[i].x, v[i].y, v[i].z);
 			TempVertexBuffer[TempBufferVerticesStoredReflection + i].SetRGBA(120, 120, 120, alpha >> 1);
+			TempVertexBuffer[TempBufferVerticesStoredReflection + i].SetPos(v[i].x, v[i].y, v[i].z);
 		}
 
 		TempBufferRenderIndexList[TempBufferIndicesStoredReflection + 0] = TempBufferVerticesStoredReflection - TEMPBUFFERVERTREFLECTIONOFFSET + 0;

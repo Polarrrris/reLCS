@@ -117,6 +117,8 @@ static char CarsplashFiles[][14] =
 	"carsplash_04"
 };
 
+template<class T> static inline T ClampR(const T &v, const T &lo, const T &hi) { return v < lo ? lo : hi < v ? hi : v; }	// name ours
+
 CParticle gParticleArray[MAX_PARTICLES_ON_SCREEN];	// 4182b0
 
 RslTexture *gpSmokeTex[5];
@@ -140,31 +142,31 @@ RslRaster *gpBirdfrontRaster[4];
 RslTexture *gpBoatTex[8];
 RslRaster *gpBoatRaster[8];
 
-// 3d975c-3d984c: the textures are reached by absolute address, the rasters through $gp
-RslTexture *gpFlame1Tex; RslRaster *gpFlame1Raster = nil;
-RslTexture *gpFlame5Tex; RslRaster *gpFlame5Raster = nil;
+// 3d975c-3d984c
+RslTexture *gpFlame1Tex; RslRaster *gpFlame1Raster;
+RslTexture *gpFlame5Tex; RslRaster *gpFlame5Raster;
 RslTexture *gpSmoke2Tex; RslRaster *gpSmoke2Raster;
-RslTexture *gpBloodTex; RslRaster *gpBloodRaster = nil;
-RslTexture *gpPointlightTex; RslRaster *gpPointlightPixelData = nil;	// 3d9780
-RslTexture *gpBoatWakeTex; RslRaster *gpBoatWakeRaster = nil;
+RslTexture *gpBloodTex; RslRaster *gpBloodRaster;
+RslTexture *gpPointlightTex; RslRaster *gpPointlightPixelData;	// 3d9780
+RslTexture *gpBoatWakeTex; RslRaster *gpBoatWakeRaster;
 RslTexture *gpRainDropTex; RslRaster *gpRainDropRaster;
-RslTexture *gpRainDropSmallTex; RslRaster *gpRainDropSmallRaster = nil;
+RslTexture *gpRainDropSmallTex; RslRaster *gpRainDropSmallRaster;
 RslTexture *gpRainSplashupTex[2]; RslRaster *gpRainSplashupRaster[2];
 RslTexture *gpLeafTex[2]; RslRaster *gpLeafRaster[2];
-RslTexture *gpGungeTex; RslRaster *gpGungeRaster = nil;
-RslTexture *gpCloudTex1; RslRaster *gpCloudRaster1 = nil;
-RslTexture *gpCloudTex4; RslRaster *gpCloudRaster4 = nil;
-RslTexture *gpBloodSmallTex; RslRaster *gpBloodSmallRaster = nil;
-RslTexture *gpBulletHitTex; RslRaster *gpBulletHitRaster = nil;
-RslTexture *gpCollisionSmokeTex; RslRaster *gpCollisionSmokeRaster = nil;
-RslTexture *gpGunShellTex; RslRaster *gpGunShellRaster = nil;
-RslTexture *gpSparkTex; RslRaster *gpSparkRaster = nil;
-RslTexture *gpNewspaperTex; RslRaster *gpNewspaperRaster = nil;
-RslTexture *gpGunSmokeTex; RslRaster *gpGunSmokeRaster = nil;
-RslTexture *gpDotTex; RslRaster *gpDotRaster = nil;	// 3d9814; nothing sets it
-RslTexture *gpHeatHazeTex; RslRaster *gpHeatHazeRaster = nil;
-RslTexture *gpBeastieTex; RslRaster *gpBeastieRaster = nil;
-RslTexture *gpMpHitTex; RslRaster *gpMpHitRaster = nil;	// "mphit", names ours
+RslTexture *gpGungeTex; RslRaster *gpGungeRaster;
+RslTexture *gpCloudTex1; RslRaster *gpCloudRaster1;
+RslTexture *gpCloudTex4; RslRaster *gpCloudRaster4;
+RslTexture *gpBloodSmallTex; RslRaster *gpBloodSmallRaster;
+RslTexture *gpBulletHitTex; RslRaster *gpBulletHitRaster;
+RslTexture *gpCollisionSmokeTex; RslRaster *gpCollisionSmokeRaster;
+RslTexture *gpGunShellTex; RslRaster *gpGunShellRaster;
+RslTexture *gpSparkTex; RslRaster *gpSparkRaster;
+RslTexture *gpNewspaperTex; RslRaster *gpNewspaperRaster;
+RslTexture *gpGunSmokeTex; RslRaster *gpGunSmokeRaster;
+RslTexture *gpDotTex; RslRaster *gpDotRaster;	// 3d9814; nothing sets it
+RslTexture *gpHeatHazeTex; RslRaster *gpHeatHazeRaster;
+RslTexture *gpBeastieTex; RslRaster *gpBeastieRaster;
+RslTexture *gpMpHitTex; RslRaster *gpMpHitRaster;	// "mphit", names ours
 RslTexture *gpRainDripTex[2]; RslRaster *gpRainDripRaster[2];
 RslTexture *gpRainDripDarkTex[2]; RslRaster *gpRainDripDarkRaster[2];
 RslTexture *gpFireHoseTex; RslRaster *gpFireHoseRaster;
@@ -176,7 +178,6 @@ float CParticle::m_CosTable[SIN_COS_TABLE_SIZE];
 static int32 Randomizer = 0;	// 3d4ce0
 float PARTICLE_WIND_TEST_SCALE = 0.002f;	// 3d4d3c
 int32 gbDontDrawParticles = 0;	// 3d4d40, name ours; nothing writes it
-int32 gnFlyersMinSize = 12;	// 3d4d44, name ours
 
 // Buffers of the commands for the GS, see Sprite.cpp
 #include "display.h"
@@ -574,6 +575,13 @@ void CParticle::Initialise() {
 	}
 
 	debug("CParticle ready");
+}
+
+// Not in the program: the linker left it out, only its two texts are there. What stood between them is not known
+void CParticle::Shutdown()
+{
+	debug("Shutting down CParticle...");
+	debug("CParticle shut down");
 }
 
 void CParticle::AddParticlesAlongLine(tParticleType type, const CVector &vecStart, const CVector &vecEnd, const CVector &vecDir, float fPower, CEntity *pEntity, float fSize, int32 nRotationSpeed, int32 nRotation, int32 nCurFrame, int32 nLifeSpan) {
@@ -1274,17 +1282,23 @@ void CParticle::Update()
 }
 
 
-void CParticle::Render()
+template<class T, class U> inline T Max(const T &size, const U &minimum)
+{
+	return size > minimum ? size : minimum;
+}
+
+void
+CParticle::Render()
 {
 	gFans2D = 1;
 
-	RslRenderStateSet((RslRenderState)2, (void*)0);
-	RslRenderStateSet((RslRenderState)3, (void*)1);
-	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void*)0);
-	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)0);
-	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)1);
-	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)5);
-	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)6);
+	RslRenderStateSet((RslRenderState)2, (void *)0);
+	RslRenderStateSet((RslRenderState)3, (void *)1);
+	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void *)0);
+	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)0);
+	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)1);
+	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)5);
+	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)6);
 
 	CSprite::InitSpriteBuffer2D();
 
@@ -1292,279 +1306,226 @@ void CParticle::Render()
 
 	RslRaster *prevFrame = nil;
 
-	for ( int32 i = 0; i < NUM_PARTICLE_SYSTEMS; i++ )
-	{
+	for (int32 i = 0; i < NUM_PARTICLE_SYSTEMS; i++) {
 		tParticleSystemData *psystem = &mod_ParticleSystemManager.m_aParticles[i];
-		gClipping2D = false;
 		CParticle *particle = psystem->m_pParticles;
 
 		RslRaster **frames = psystem->m_ppRaster;
+		gClipping2D = false;
 		tParticleType type = psystem->m_Type;
 
-		if ( type == PARTICLE_ENGINE_SMOKE
-			|| type == PARTICLE_ENGINE_SMOKE2
-			|| type == PARTICLE_ENGINE_STEAM
-			|| type == PARTICLE_CARFLAME_SMOKE
-						|| type == PARTICLE_RUBBER_SMOKE || type == PARTICLE_BURNINGRUBBER_SMOKE
-						|| type == PARTICLE_EXHAUST_FUMES || type == PARTICLE_CARCOLLISION_DUST )
-		{
+		if (type == PARTICLE_ENGINE_SMOKE || type == PARTICLE_ENGINE_SMOKE2 || type == PARTICLE_ENGINE_STEAM ||
+			type == PARTICLE_CARFLAME_SMOKE || type == PARTICLE_RUBBER_SMOKE || type == PARTICLE_BURNINGRUBBER_SMOKE ||
+			type == PARTICLE_EXHAUST_FUMES || type == PARTICLE_CARCOLLISION_DUST) {
 			gClipping2D = true;
 		}
 
-		if ( particle )
-		{
-			if ( (flags & DRAW_OPAQUE) != (psystem->Flags & DRAW_OPAQUE)
-				|| (flags & DRAW_DARK) != (psystem->Flags & DRAW_DARK) )
-			{
+		if (particle) {
+			if ((flags & DRAW_OPAQUE) != (psystem->Flags & DRAW_OPAQUE) ||
+				(flags & DRAW_DARK) != (psystem->Flags & DRAW_DARK)) {
 				CSprite::FlushSpriteBuffer();
 
-				if ( psystem->Flags & DRAW_OPAQUE )
-				{
-					RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)5);
-					RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)6);
-				}
-				else
-				{
-					if ( psystem->Flags & DRAW_DARK )
-						RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)5);
-					else
-						RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)2);
-
-					RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)2);
+				if (psystem->Flags & DRAW_OPAQUE) {
+					RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)5);
+					RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)6);
+				} else if (psystem->Flags & DRAW_DARK) {
+					RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)5);
+					RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)2);
+				} else {
+					RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)2);
+					RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)2);
 				}
 
 				flags = psystem->Flags;
 			}
 
-			if ( frames != nil )
-			{
+			if (frames != nil) {
 				RslRaster *curFrame = *frames;
-				if ( curFrame != prevFrame )
-				{
+				if (curFrame != prevFrame) {
 					CSprite::FlushSpriteBuffer();
-					RslRenderStateSet(rslRENDERSTATETEXTURERASTER, (void*)curFrame);
+					RslRenderStateSet(rslRENDERSTATETEXTURERASTER, (void *)curFrame);
 					prevFrame = curFrame;
 				}
 			}
 		}
 
-		float minStretch = 0.1f, maxStretch = 1.0f;
-		while ( particle != nil )
-		{
+		while (particle != nil) {
 			bool canDraw = particle->m_nAlpha != 0;
-			if(gDisplayList.GetFree() < 0x25800 || gbDontDrawParticles)
+			if (gDisplayList.GetFree() < 0x25800 || gbDontDrawParticles)
 				canDraw = false;
 
-			if ( canDraw && psystem->m_nFinalAnimationFrame != 0 && frames != nil )
-			{
+			if (canDraw && psystem->m_nFinalAnimationFrame != 0 && frames != nil) {
 				RslRaster *curFrame = frames[particle->m_nCurrentFrame];
-				if ( prevFrame != curFrame )
-				{
+				if (prevFrame != curFrame) {
 					CSprite::FlushSpriteBuffer();
-					RslRenderStateSet(rslRENDERSTATETEXTURERASTER, (void*)curFrame);
+					RslRenderStateSet(rslRENDERSTATETEXTURERASTER, (void *)curFrame);
 					prevFrame = curFrame;
 				}
 			}
 
 			RslRGBA color = particle->m_Color;
-			uint8 b = color.b;
 			uint8 r = color.r;
 			uint8 g = color.g;
+			uint8 b = color.b;
 
-			if(!canDraw) {
-				particle = particle->m_pNext;
-				continue;
-			}
-			if ( psystem->Flags & DRAWTOP2D )
-			{
-				CalcScreenZ(particle->m_vecPosition.z);
+			if (canDraw && (psystem->Flags & DRAWTOP2D)) {
 				float stretchTexW;
-				float stretchTexH;
+				float stretchTexH = 63.0f;
+				CalcScreenZ(particle->m_vecPosition.z);
 
-				if ( i == PARTICLE_RAINDROP || i == PARTICLE_RAINDROP_SMALL || i == PARTICLE_RAINDROP_2D )
-				{
-					stretchTexW = psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(minStretch, maxStretch) * (float)particle->m_nCurrentFrame + 63.0f;
-					stretchTexH = psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(minStretch, maxStretch) * (float)particle->m_nCurrentFrame + 63.0f;
-				}
-				else
-				{
-					stretchTexW = psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(minStretch, maxStretch) + 63.0f;
-					stretchTexH = psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(minStretch, maxStretch) + 63.0f;
+				if (i == PARTICLE_RAINDROP || i == PARTICLE_RAINDROP_SMALL || i == PARTICLE_RAINDROP_2D) {
+					stretchTexW = psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(0.1f, 1.0f) *
+							(float)particle->m_nCurrentFrame +
+						stretchTexH;
+					stretchTexH = psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(0.1f, 1.0f) *
+							(float)particle->m_nCurrentFrame +
+						stretchTexH;
+				} else {
+					stretchTexW =
+						psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(0.1f, 1.0f) + stretchTexH;
+					stretchTexH =
+						psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(0.1f, 1.0f) + stretchTexH;
 				}
 
-				if ( canDraw )
-				{
-					if ( particle->m_nRotation != 0 )
-					{
-						CSprite::RenderBufferedOneXLUSprite2D_Rotate_Dimension(
-								particle->m_vecPosition.x,
-								particle->m_vecPosition.y,
-								particle->m_fSize * stretchTexW,
-								particle->m_fSize * stretchTexH,
-								color,
-								particle->m_nColorIntensity,
-								DEGTORAD((float)particle->m_nRotation),
-								particle->m_nAlpha);
-					}
-					else
-					{
-						CSprite::RenderBufferedOneXLUSprite2D(
-								particle->m_vecPosition.x,
-								particle->m_vecPosition.y,
-								particle->m_fSize * stretchTexW,
-								particle->m_fSize * stretchTexH,
-								color,
-								particle->m_nColorIntensity,
-								particle->m_nAlpha);
+				if (canDraw) {
+					if (particle->m_nRotation != 0) {
+						CSprite::RenderBufferedOneXLUSprite2D_Rotate_Dimension(particle->m_vecPosition.x,
+							particle->m_vecPosition.y, particle->m_fSize * stretchTexW,
+							particle->m_fSize * stretchTexH, color, particle->m_nColorIntensity,
+							DEGTORAD((float)particle->m_nRotation), particle->m_nAlpha);
+					} else {
+						CSprite::RenderBufferedOneXLUSprite2D(particle->m_vecPosition.x, particle->m_vecPosition.y,
+							particle->m_fSize * stretchTexW, particle->m_fSize * stretchTexH,
+							color, particle->m_nColorIntensity, particle->m_nAlpha);
 					}
 				}
 
 				canDraw = false;
 			}
 
-			if ( canDraw )
-			{
-				struct { int32 x, y, w, h; } rect;
-				CVector coors;
+			struct {
+				int32 x, y, w, h;
+			} rect;
+			CVector coors;
+
+			if (canDraw) {
 				float w;
 				float h;
 
 				REPLAY(ReplayKey((uintptr)particle);)
-				if ( CSprite::CalcScreenCoors(particle->m_vecPosition, &coors, &w, &h, true) )
-				{
+				if (CSprite::CalcScreenCoors(particle->m_vecPosition, &coors, &w, &h, true)) {
+					if (i == PARTICLE_ENGINE_SMOKE || i == PARTICLE_ENGINE_SMOKE2 || i == PARTICLE_ENGINE_STEAM ||
+						i == PARTICLE_CARFLAME_SMOKE || i == PARTICLE_RUBBER_SMOKE ||
+						i == PARTICLE_BURNINGRUBBER_SMOKE || i == PARTICLE_EXHAUST_FUMES ||
+						i == PARTICLE_CARCOLLISION_DUST) {
+						switch (TheCamera.GetLookDirection()) {
+						case LOOKING_LEFT:
+						case LOOKING_RIGHT:
+							w += psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(1.0f, 7.5f);
+							h += psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(0.1f, 1.0f);
+							break;
 
-					if ( i == PARTICLE_ENGINE_SMOKE || i == PARTICLE_ENGINE_SMOKE2
-						|| i == PARTICLE_ENGINE_STEAM
-						|| i == PARTICLE_CARFLAME_SMOKE
-						|| i == PARTICLE_RUBBER_SMOKE || i == PARTICLE_BURNINGRUBBER_SMOKE
-						|| i == PARTICLE_EXHAUST_FUMES || i == PARTICLE_CARCOLLISION_DUST )
-					{
-						switch ( TheCamera.GetLookDirection() )
-						{
-							case LOOKING_LEFT:
-							case LOOKING_RIGHT:
-								w += psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(maxStretch, 7.5f);
-								h += psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(minStretch, maxStretch);
-								break;
-
-							default:
-								w += psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(minStretch, maxStretch);
-								h += psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(minStretch, maxStretch);
-								break;
+						default:
+							w += psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(0.1f, 1.0f);
+							h += psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(0.1f, 1.0f);
+							break;
 						}
-					}
-					else if ( i == PARTICLE_WATER_HYDRANT )
-					{
-						w += psystem->m_vecTextureStretch.x * (1.0f - (float)((particle->m_nTimeWhenWillBeDestroyed - CTimer::GetTimeInMilliseconds()) / particle->m_nTimeWhenWillBeDestroyed));
-						h += psystem->m_vecTextureStretch.y * (1.0f - (float)((particle->m_nTimeWhenWillBeDestroyed - CTimer::GetTimeInMilliseconds()) / particle->m_nTimeWhenWillBeDestroyed));
-					}
-					else if ( i == PARTICLE_FLYERS )
-					{
+					} else if (i == PARTICLE_WATER_HYDRANT) {
+						w += psystem->m_vecTextureStretch.x *
+							(1.0f -
+								(float)((particle->m_nTimeWhenWillBeDestroyed - CTimer::GetTimeInMilliseconds()) /
+									particle->m_nTimeWhenWillBeDestroyed));
+						h += psystem->m_vecTextureStretch.y *
+							(1.0f -
+								(float)((particle->m_nTimeWhenWillBeDestroyed - CTimer::GetTimeInMilliseconds()) /
+									particle->m_nTimeWhenWillBeDestroyed));
+					} else if (i == PARTICLE_FLYERS) {
 						w += psystem->m_vecTextureStretch.x;
 						h += psystem->m_vecTextureStretch.y;
 
-						w = Max(w, (float)gnFlyersMinSize);
-						h = Max(h, (float)gnFlyersMinSize);
-					}
-					else
-					{
-						w += psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(minStretch, maxStretch);
-						h += psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(minStretch, maxStretch);
+						w = Max(w, 12);
+						h = Max(h, 12);
+					} else {
+						w += psystem->m_vecTextureStretch.x * CGeneral::GetRandomNumberInRange(0.1f, 1.0f);
+						h += psystem->m_vecTextureStretch.y * CGeneral::GetRandomNumberInRange(0.1f, 1.0f);
 					}
 
 					{
-						if ( i == PARTICLE_WATER_HYDRANT )
-						{
+						if (i == PARTICLE_WATER_HYDRANT) {
 							// The rectangle of Vice City's CMBlur::AddRenderFx is still computed, but nothing uses it.
 							CalcScreenZ(particle->m_vecPosition.z);
-							if(w > 0.0f) {
+							if (w > 0.0f) {
 								rect.x = int32(coors.x - particle->m_fSize * w);
 								rect.w = int32(coors.x + particle->m_fSize * w);
 							} else {
 								rect.w = int32(coors.x - particle->m_fSize * w);
 								rect.x = int32(coors.x + particle->m_fSize * w);
 							}
-							if(h > 0.0f) {
+							if (h > 0.0f) {
 								rect.y = int32(coors.y - particle->m_fSize * h);
 								rect.h = int32(coors.y + particle->m_fSize * h);
 							} else {
 								rect.h = int32(coors.y - particle->m_fSize * h);
 								rect.y = int32(coors.y + particle->m_fSize * h);
 							}
-						}
-						else
-						{
-							if ( particle->m_nRotation != 0 && i != PARTICLE_BEASTIE )
-							{					
-								CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(coors.x, coors.y, coors.z,
-										particle->m_fSize * w, particle->m_fSize * h,
-										r,
-										g,
-										b,
-										particle->m_nColorIntensity,
-										1.0f / coors.z,
-										DEGTORAD((float)particle->m_nRotation),
-										particle->m_nAlpha);
-							}
-							else if ( psystem->Flags & SCREEN_TRAIL )
-							{
+						} else {
+							if (particle->m_nRotation != 0 && i != PARTICLE_BEASTIE) {
+									CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(coors.x, coors.y, coors.z,
+										particle->m_fSize * w, particle->m_fSize * h, r, g, b,
+										particle->m_nColorIntensity, 1.0f / coors.z,
+										DEGTORAD((float)particle->m_nRotation), particle->m_nAlpha);
+							} else if (psystem->Flags & SCREEN_TRAIL) {
+								float timeStep = CTimer::GetTimeStep();
 								float fRotation;
 								float fTrailLength;
 
-								if ( particle->m_fZGround == 0.0f )
-								{
+								if (particle->m_fZGround == 0.0f) {
 									fTrailLength = 0.0f;
 									fRotation = 0.0f;
-								}
-								else
-								{
+								} else {
+									float y = coors.y;
 									float distX = coors.x - particle->m_fZGround;
-									float distY = coors.y - particle->m_fExpansionRate;
+									float distY = y - particle->m_fExpansionRate;
 
-									float fDist = Sqrt(distX * distX + distY * distY);
-									if(fDist == 0.0f)
-										fDist = 1.0f;
+									fTrailLength = Sqrt(distX * distX + distY * distY);
+									if (fTrailLength == 0.0f)
+										fTrailLength = 1.0f;
 
-									fTrailLength = fDist;
-
-									float fRot = asinf(Clamp(distX / fDist, -1.0f, 1.0f));
+									float fRot = asinf(ClampR(distX / fTrailLength, -1.0f, 1.0f));
 
 									fRotation = fRot;
 
-									if ( distY < 0.0f )
+									if (distY < 0.0f)
 										fRotation = PI - fRot;
 
-									float fSpeed = particle->m_vecVelocity.Magnitude();
+									float fNewTrailLength = particle->m_vecVelocity.Magnitude();
+									fNewTrailLength *= timeStep;
 
-									float fNewTrailLength = fSpeed * CTimer::GetTimeStep() * w * 2.0f;
+									float width = w;
+									fNewTrailLength = fNewTrailLength * width * 2.0f;
+									//! GUESS: width is set a second time and not used; where and to what is not known
+									width = 0.0f;
 
-									if ( fDist > fNewTrailLength )
+									if (fTrailLength > fNewTrailLength)
 										fTrailLength = fNewTrailLength;
 								}
 
 								CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(coors.x, coors.y, coors.z,
-										particle->m_fSize * w,
-										particle->m_fSize * h + fTrailLength * psystem->m_fTrailLengthMultiplier,
-										r,
-										g,
-										b,
-										particle->m_nColorIntensity,
-										1.0f / coors.z,
-										fRotation,
-										particle->m_nAlpha);
+									particle->m_fSize * w,
+									particle->m_fSize * h + psystem->m_fTrailLengthMultiplier * fTrailLength,
+									r, g, b, particle->m_nColorIntensity, 1.0f / coors.z, fRotation,
+									particle->m_nAlpha);
 
-								particle->m_fZGround = coors.x;				// WTF ?
-								particle->m_fExpansionRate =  coors.y;		// WTF ?
-							}
-							else if ( psystem->Flags & SPEED_TRAIL )
-							{
+								particle->m_fZGround = coors.x;    // WTF ?
+								particle->m_fExpansionRate = coors.y;  // WTF ?
+							} else if (psystem->Flags & SPEED_TRAIL) {
+								CVector vecScreenPosition;
 								CVector vecPrevPos = particle->m_vecPosition - particle->m_vecVelocity;
 								float fRotation;
 								float fTrailLength;
-								CVector vecScreenPosition;
 
-								if ( CSprite::CalcScreenCoors(vecPrevPos, &vecScreenPosition, &fTrailLength, &fRotation, true) )
-								{
+								if (CSprite::CalcScreenCoors(
+										vecPrevPos, &vecScreenPosition, &fTrailLength, &fRotation, true)) {
 									float distX = coors.x - vecScreenPosition.x;
 									float distY = coors.y - vecScreenPosition.y;
 
@@ -1572,68 +1533,39 @@ void CParticle::Render()
 
 									fTrailLength = fDist;
 
-									float fRot = asinf(Clamp(distX / fDist, -1.0f, 1.0f));
+									float fRot = asinf(ClampR(distX / fDist, -1.0f, 1.0f));
 
 									fRotation = fRot;
 
-									if ( distY < 0.0f )
+									if (distY < 0.0f)
 										fRotation = PI - fRot;
-								}
-								else
-								{
-									fRotation = 0.0f;
+								} else {
 									fTrailLength = 0.0f;
+									fRotation = 0.0f;
 								}
 
 								CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(coors.x, coors.y, coors.z,
-										particle->m_fSize * w,
-										particle->m_fSize * h + fTrailLength * psystem->m_fTrailLengthMultiplier,
-										r,
-										g,
-										b,
-										particle->m_nColorIntensity,
-										1.0f / coors.z,
-										fRotation,
-										particle->m_nAlpha);
-							}
-							else if ( psystem->Flags & VERT_TRAIL )
-							{
-								float fTrailLength = Abs(particle->m_vecVelocity.z * 10.0f);
+									particle->m_fSize * w,
+									particle->m_fSize * h + psystem->m_fTrailLengthMultiplier * fTrailLength,
+									r, g, b, particle->m_nColorIntensity, 1.0f / coors.z, fRotation,
+									particle->m_nAlpha);
+							} else if (psystem->Flags & VERT_TRAIL) {
+								float fTrailLength = particle->m_vecVelocity.z * 10.0f;
+								if (fTrailLength < 0.0f)
+									fTrailLength = -fTrailLength;
 
 								CSprite::RenderBufferedOneXLUSprite(coors.x, coors.y, coors.z,
-										particle->m_fSize * w,
-										(particle->m_fSize + fTrailLength * psystem->m_fTrailLengthMultiplier) * h,
-										r,
-										g,
-										b,
-										particle->m_nColorIntensity,
-										1.0f / coors.z,
-										particle->m_nAlpha);
-							}
-							else if ( i == PARTICLE_RAINDROP_SMALL )
-							{
+									particle->m_fSize * w,
+									(particle->m_fSize + psystem->m_fTrailLengthMultiplier * fTrailLength) * h,
+									r, g, b, particle->m_nColorIntensity, 1.0f / coors.z, particle->m_nAlpha);
+							} else if (i == PARTICLE_RAINDROP_SMALL) {
 								CSprite::RenderBufferedOneXLUSprite(coors.x, coors.y, coors.z,
-										particle->m_fSize * w * 0.05f,
-										particle->m_fSize * h,
-										r,
-										g,
-										b,
-										particle->m_nColorIntensity,
-										1.0f / coors.z,
-										particle->m_nAlpha);
-							}
-							/*else if ( i == PARTICLE_BOAT_WAKE )*/
-							else
-							{							
+									particle->m_fSize * w * 0.05f, particle->m_fSize * h, r, g,
+									b, particle->m_nColorIntensity, 1.0f / coors.z, particle->m_nAlpha);
+							} else {
 								CSprite::RenderBufferedOneXLUSprite(coors.x, coors.y, coors.z,
-										particle->m_fSize * w,
-										particle->m_fSize * h,
-										r,
-										g,
-										b,
-										particle->m_nColorIntensity,
-										1.0f / coors.z,
-										particle->m_nAlpha);
+									particle->m_fSize * w, particle->m_fSize * h, r, g, b,
+									particle->m_nColorIntensity, 1.0f / coors.z, particle->m_nAlpha);
 							}
 						}
 					}
@@ -1645,14 +1577,13 @@ void CParticle::Render()
 
 		CSprite::FlushSpriteBuffer();
 		REPLAY(ReplayKey(0);)
-
 	}
 
-	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void*)0);
-	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void*)1);
-	RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void*)1);
-	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void*)5);
-	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void*)6);
+	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)0);
+	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)1);
+	RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void *)1);
+	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)5);
+	RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)6);
 
 	gClipping2D = false;
 	gFans2D = 0;

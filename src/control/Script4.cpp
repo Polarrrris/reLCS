@@ -55,7 +55,6 @@
 #include "rubbish.h"
 #include "particleobject.h"
 #include "statlines.h"
-static const uint8 SphereMarkerColour[4] = { 255, 255, 128, 255 };	// 3d5870, name ours (not the variables gMarkerRed.. at 3d7900)
 
 #define PICKUP_PLACEMENT_OFFSET 0.5f
 #define PED_FIND_Z_OFFSET 5.0f

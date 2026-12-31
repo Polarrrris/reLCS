@@ -760,7 +760,7 @@ void CRadar::Draw3dMarkers()
 		case BLIP_CONTACT_POINT:
 			if(!CTheScripts::IsPlayerOnAMission()){
 				if(ms_RadarTrace[i].m_eBlipDisplay == BLIP_DISPLAY_BOTH || ms_RadarTrace[i].m_eBlipDisplay == BLIP_DISPLAY_MARKER_ONLY)
-					C3dMarkers::PlaceMarkerSet(i | (ms_RadarTrace[i].m_BlipIndex << 16), MARKERTYPE_CYLINDER, ms_RadarTrace[i].m_vecPos, 2.0f, gMarkerRed, gMarkerGreen, gMarkerBlue, SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.2f, 0);
+					C3dMarkers::PlaceMarkerSet(i | (ms_RadarTrace[i].m_BlipIndex << 16), MARKERTYPE_CYLINDER, ms_RadarTrace[i].m_vecPos, 2.0f, SphereMarkerColour[0], SphereMarkerColour[1], SphereMarkerColour[2], SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.2f, 0);
 			}
 			break;
 		case BLIP_CAR: {

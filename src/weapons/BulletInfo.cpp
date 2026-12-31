@@ -30,7 +30,7 @@
 // inlined in the original, though PlayOneShotScriptObject does the same
 #define PLAY_SCRIPT_SOUND(id) \
 	{ \
-		cAudioScriptObject *pAudio = new cAudioScriptObject; \
+		pAudio = new cAudioScriptObject; \
 		pAudio->Posn = pHitEntity->GetPosition(); \
 		pAudio->AudioId = id; \
 		pAudio->AudioEntity = AEHANDLE_NONE; \
@@ -86,6 +86,8 @@ bool CBulletInfo::AddBullet(CEntity *pSource, eWeaponType type, CVector vecPosit
 void CBulletInfo::Update()
 {
 	bPlayerSniperBullet = false;
+	CColPoint point;
+	bool checkHit = true;	//! MAYBE: never changed; the original compares 1 with 1 here, name ours
 	for(int i = 0; i < NUM_BULLETS; i++){
 		CBulletInfo *pBullet = &gaBulletInfo[i];
 		if(pBullet->m_pSource && pBullet->m_pSource->GetType() == ENTITY_TYPE_PED && !((CPed*)pBullet->m_pSource)->IsPointerValid())
@@ -95,7 +97,6 @@ void CBulletInfo::Update()
 		if(CTimer::GetTimeInMilliseconds() > pBullet->m_fTimer)
 			pBullet->m_bInUse = false;
 
-		CColPoint point;
 		CVector vecOldPos = pBullet->m_vecPosition;
 		CVector vecNewPos;
 		vecNewPos = pBullet->m_vecPosition + CTimer::GetTimeStep() * 0.5f * pBullet->m_vecSpeed;
@@ -104,8 +105,8 @@ void CBulletInfo::Update()
 			continue;
 		}
 		CWorld::bIncludeDeadPeds = true;
-		CWorld::bIncludeBikers = true;
 		CWorld::bIncludeCarTyres = true;
+		CWorld::bIncludeBikers = true;
 		CWorld::pIgnoreEntity = pBullet->m_pSource;
 		CEntity *pHitEntity;
 		if(CWorld::ProcessLineOfSight(vecOldPos, vecNewPos, point, pHitEntity, true, true, true, true, true, false, false, true, false)){
@@ -123,7 +124,7 @@ void CBulletInfo::Update()
 					}
 					CVector2D dist = pPed->GetPosition() - point.GetPoint();
 					int32 dir = pPed->GetLocalDirection(dist);
-					pPed->InflictDamage(pBullet->m_pSource, pBullet->m_eWeaponType, pBullet->m_nDamage, (ePedPieceTypes)point.surfaceB.piece, dir);
+					pPed->InflictDamage(pBullet->m_pSource, pBullet->m_eWeaponType, pBullet->m_nDamage, (ePedPieceTypes)point.GetPieceB(), dir);
 					if(pPed->m_nPedType == PEDTYPE_COP)
 						CEventList::RegisterEvent(EVENT_SHOOT_COP, EVENT_ENTITY_PED, pHitEntity, (CPed*)pBullet->m_pSource, 1000);
 					else
@@ -155,24 +156,23 @@ void CBulletInfo::Update()
 				}
 			}else if(pHitEntity->IsVehicle()){
 				if(!pBullet->m_pSource || !pBullet->m_pSource->IsPed() || ((CPed*)pBullet->m_pSource)->m_attachedTo != pHitEntity){
-					uint8 piece = point.surfaceB.piece;
-					if(piece >= CAR_PIECE_WHEEL_LF && piece <= CAR_PIECE_WHEEL_RR){
-						((CVehicle*)pHitEntity)->BurstTyre(piece, true);
+					if(point.GetPieceB() >= CAR_PIECE_WHEEL_LF && point.GetPieceB() <= CAR_PIECE_WHEEL_RR){
+						((CVehicle*)pHitEntity)->BurstTyre(point.GetPieceB(), true);
 						for(uint8 j = 0; j < NUM_TYRE_POP_SMOKES; j++)
-							CParticle::AddParticle(PARTICLE_BULLETHIT_SMOKE, point.point, point.normal * 0.05f);
+							CParticle::AddParticle(PARTICLE_BULLETHIT_SMOKE, point.GetPoint(), point.GetNormal() * 0.05f);
 					}else{
 						((CVehicle*)pHitEntity)->InflictDamage(pBullet->m_pSource, pBullet->m_eWeaponType, pBullet->m_nDamage, CVector(0.0f, 0.0f, 0.0f));
 						if(pBullet->m_eWeaponType == WEAPONTYPE_FLAMETHROWER)
 							gFireManager.StartFire(pHitEntity, pBullet->m_pSource, 0.8f, true, true);
 						else{
 							for(uint8 j = 0; j < NUM_VEHICLE_SPARKS; j++)
-								CParticle::AddParticle(PARTICLE_SPARK, point.point, point.normal * 0.05f);
+								CParticle::AddParticle(PARTICLE_SPARK, point.GetPoint(), point.GetNormal() * 0.05f);
 						}
 					}
 				}
 			}else{
 				for(uint32 j = 0; j < NUM_OTHER_SPARKS; j++)
-					CParticle::AddParticle(PARTICLE_SPARK, point.point, point.normal * 0.05f);
+					CParticle::AddParticle(PARTICLE_SPARK, point.GetPoint(), point.GetNormal() * 0.05f);
 				CEntity *source = pBullet->m_pSource;
 				if(!source || !source->IsPed() || ((CPed*)source)->m_attachedTo != pHitEntity){
 					if(pHitEntity->IsObject()){
@@ -183,7 +183,7 @@ void CBulletInfo::Update()
 								pHitObject->AddToMovingList();
 							}
 							if(!pHitObject->GetIsStatic()){
-								CVector moveForce = point.normal * -BULLET_HIT_FORCE;
+								CVector moveForce = point.GetNormal() * -BULLET_HIT_FORCE;
 								pHitObject->ApplyMoveForce(moveForce.x, moveForce.y, moveForce.z);
 							}
 							pHitObject->m_nLastWeaponToDamage = pBullet->m_eWeaponType;
@@ -194,8 +194,9 @@ void CBulletInfo::Update()
 					}
 				}
 			}
-			if(pBullet->m_eWeaponType == WEAPONTYPE_SNIPERRIFLE || pBullet->m_eWeaponType == WEAPONTYPE_LASERSCOPE){
+			if((pBullet->m_eWeaponType == WEAPONTYPE_SNIPERRIFLE || pBullet->m_eWeaponType == WEAPONTYPE_LASERSCOPE) && checkHit == true){
 				CPed *player = FindPlayerPed();
+				cAudioScriptObject *pAudio;
 				switch(pHitEntity->GetType()){
 				case ENTITY_TYPE_BUILDING:
 					PLAY_SCRIPT_SOUND(SCRIPT_SOUND_BULLET_HIT_GROUND_1)
@@ -221,17 +222,17 @@ void CBulletInfo::Update()
 					break;
 				}
 			}
-			CGlass::WasGlassHitByBullet(pHitEntity, point.point);
+			CGlass::WasGlassHitByBullet(pHitEntity, point.GetPoint());
 			CWeapon::BlowUpExplosiveThings(pHitEntity);
 		}
-		CWorld::pIgnoreEntity = nil;
 		CWorld::bIncludeDeadPeds = false;
 		CWorld::bIncludeCarTyres = false;
 		CWorld::bIncludeBikers = false;
+		CWorld::pIgnoreEntity = nil;
 		if(pBullet->m_eWeaponType == WEAPONTYPE_SNIPERRIFLE || pBullet->m_eWeaponType == WEAPONTYPE_LASERSCOPE){
+			bPlayerSniperBullet = true;
 			PlayerSniperBulletStart = pBullet->m_vecPosition;
 			PlayerSniperBulletEnd = vecNewPos;
-			bPlayerSniperBullet = true;
 			CHeli::TestSniperCollision(&PlayerSniperBulletStart, &PlayerSniperBulletEnd);
 		}
 		pBullet->m_vecPosition = vecNewPos;

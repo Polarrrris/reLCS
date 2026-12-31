@@ -137,6 +137,7 @@ uint8 cMusicManager::Initialise()
 				m_aTracks[i].m_nLength = 100;
 			if(isRadio)
 				m_aTracks[i].m_nPosition = AudioManager.m_anRandomTable[i % 5] * random % m_aTracks[i].m_nLength;
+			//! FAKE: the same calculation a second time
 			else if(i < 25)
 				m_aTracks[i].m_nPosition = AudioManager.m_anRandomTable[i % 5] * random % m_aTracks[i].m_nLength;
 			else

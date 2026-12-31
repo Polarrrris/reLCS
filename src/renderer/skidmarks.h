@@ -11,7 +11,7 @@ class CSkidmark { public:	// size 0x1A0 ok
 	uint32 m_lastUpdate;	// 0x184
 	uint32 m_fadeStart;	// 0x188
 	uint32 m_fadeEnd;	// 0x18C
-	uint32 m_type;		// 0x190
+	int32 m_type;		// 0x190, signed: the switch in Render
 	int16 m_last;		// 0x194
 	uint8 m_state;		// 0x196
 	bool m_wasUpdated;	// 0x198

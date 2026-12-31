@@ -221,7 +221,7 @@ public:
 	bool GetLookOverShoulderPos(CEntity *target, CPed *cop, CVector &targetCoors, CVector &sourceOut);
 	float CalculateBoundingSphereForCam();
 	void ShrinkCamUntilItFits(float minNear);
-	void DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve);
+	bool DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve);
 	void FixSourceAboveWaterLevel(const CVector &targetCoors);
 };
 

@@ -898,10 +898,8 @@ int32 CCarCtrl::CountCarsOfType(int32 mi)
 	return total;
 }
 
-static inline CVector GetRandomOffsetForVehicle(int32 seed, int32 node)
-{
-	return CVector((((seed + node) & 7) - 3) * 0.009f, (((seed + node) >> 3 & 7) - 3) * 0.009f, 0.0f);
-}
+static inline float GetRandomOffsetX(int32 seed, int32 node) { return (((seed + node) & 7) - 3) * 0.009f; }
+static inline float GetRandomOffsetY(int32 seed, int32 node) { return (((seed + node) >> 3 & 7) - 3) * 0.009f; }
 
 void CCarCtrl::UpdateCarOnRails(CVehicle *pVehicle)
 {
@@ -932,10 +930,14 @@ void CCarCtrl::UpdateCarOnRails(CVehicle *pVehicle)
 	float nextPathLinkForwardY = gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].dirY * nextDirection;
 	float currentLaneOffset = (pVehicle->AutoPilot.m_nCurrentLane + gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nCurrentPathNodeInfo].OneWayLaneOffset()) * LANE_WIDTH;
 	float nextLaneOffset = (pVehicle->AutoPilot.m_nNextLane + gpThePaths->m_carPathLinks[pVehicle->AutoPilot.m_nNextPathNodeInfo].OneWayLaneOffset()) * LANE_WIDTH;
-	CVector directionCurrentLink = GetRandomOffsetForVehicle(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo);
-	directionCurrentLink += CVector(currentPathLinkForwardX, currentPathLinkForwardY, 0.0f);
-	CVector directionNextLink = GetRandomOffsetForVehicle(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo);
-	directionNextLink += CVector(nextPathLinkForwardX, nextPathLinkForwardY, 0.0f);
+	CVector directionCurrentLink(
+		GetRandomOffsetX(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo) + currentPathLinkForwardX,
+		GetRandomOffsetY(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nCurrentPathNodeInfo) + currentPathLinkForwardY,
+		0.0f);
+	CVector directionNextLink(
+		GetRandomOffsetX(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo) + nextPathLinkForwardX,
+		GetRandomOffsetY(pVehicle->m_randomSeed, pVehicle->AutoPilot.m_nNextPathNodeInfo) + nextPathLinkForwardY,
+		0.0f);
 	directionCurrentLink.Normalise();
 	directionNextLink.Normalise();
 	CVector positionOnCurrentLinkIncludingLane(

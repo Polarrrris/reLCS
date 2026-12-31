@@ -149,10 +149,13 @@ void CClouds::Render()
 			if(CSprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false)){
 				float recipz = 1.0f / screenpos.z;
 				uint8 intensity = (int32)(starintens * (1.0f - (CGeneral::GetRandomNumber() & 31) * 0.015f));	// twinkle
-				float width = szx * 0.8f;
-				float height = szy * 0.8f;
-				CSprite::RenderBufferedOneXLUSprite(screenpos.x, screenpos.y, screenpos.z,
-					StarSizes[i % 9] * width, StarSizes[i % 9] * height,
+				float w = szx * 0.8f;
+				float width = StarSizes[i % 9] * w;
+				//! FAKE: the index is calculated twice, before szy is read
+				float size = StarSizes[i % 9];
+				float h = szy * 0.8f;
+				float height = size * h;
+				CSprite::RenderBufferedOneXLUSprite(screenpos.x, screenpos.y, screenpos.z, width, height,
 					intensity, intensity, intensity, 255, recipz, 255);
 			}
 		}
@@ -184,9 +187,11 @@ void CClouds::Render()
 			worldpos.y += LowCloudsY[i] * 800.0f;
 			worldpos.z = LowCloudsZ[i] * 60.0f + 40.0f;
 			REPLAY(ReplayKey(0x620 + i);)
-			if(CSprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false))
+			if(CSprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false)){
+				float recipz = 1.0f / screenpos.z;
 				CSprite::RenderBufferedOneXLUSprite_Rotate_Dimension(screenpos.x, screenpos.y, screenpos.z,
-					szx * 320.0f, szy * 40.0f, r, g, b, 255, 1.0f / screenpos.z, ms_cameraRoll, 255);
+					szx * 320.0f, szy * 40.0f, r, g, b, 255, recipz, ms_cameraRoll, 255);
+			}
 		}
 		CSprite::FlushSpriteBuffer();
 	}
@@ -210,6 +215,8 @@ void CClouds::Render()
 			REPLAY(ReplayKey(0x640 + i);)
 
 			if(CSprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false)){
+				//! FAKE: a variable of its own: the original does not share the constant with bCloudOnScreen
+				bool blocked = false;
 				sundx = screenpos.x - CCoronas::SunScreenX;
 				sundy = screenpos.y - CCoronas::SunScreenY;
 				sundist = SqrtF(SQR(sundx) + SQR(sundy));
@@ -228,8 +235,10 @@ void CClouds::Render()
 					br = (int32)(br * (1.0f - hilight) + hilight * 255.0f);
 					bg = (int32)(bg * (1.0f - hilight) + hilight * 190.0f);
 					bb = (int32)(bb * (1.0f - hilight) + hilight * 190.0f);
-					if(sundist < 64.0f)
-						CCoronas::SunBlockedByClouds = true;
+					if(sundist < 64.0f){
+						blocked = true;
+						CCoronas::SunBlockedByClouds = blocked;
+					}
 				}else
 					hilight = 0.0f;
 				float recipz = 1.0f / screenpos.z;
@@ -257,13 +266,18 @@ void CClouds::Render()
 
 			if(bCloudOnScreen[i] && CSprite::CalcScreenCoors(worldpos, &screenpos, &szx, &szy, false) && hilight > 0.0f){
 				float angle = GetATanOfXY(sundx, sundy);
-				if(sundist < 213.0f)
+				if(sundist < 213.0f){
+					float recipz = 1.0f / screenpos.z;
 					CSprite::RenderBufferedOneXLUSprite_Rotate_Aspect(screenpos.x, screenpos.y, screenpos.z,
-						szx * 30.0f, szy * 30.0f, (int32)(hilight * 200.0f), 0, 0, 255, 1.0f / screenpos.z,
+						szx * 30.0f, szy * 30.0f, (int32)(hilight * 200.0f), 0, 0, 255, recipz,
 						1.7f - angle + ms_cameraRoll, 255);
+				}
 			}
 		}
 		CSprite::FlushSpriteBuffer();
+		//! GUESS: an empty loop, as a macro that is empty in the finished game leaves it
+		do{
+		}while(0);
 	}
 
 	RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)false);

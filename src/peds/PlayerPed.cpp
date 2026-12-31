@@ -651,19 +651,13 @@ CPlayerPed::SetRealMoveAnim()
 						curRunStopAssoc = CAnimManager::AddAnimation(GetClump(), ASSOCGRP_STD, ANIM_STD_RUNSTOP1);
 						curRunStopAssoc->blendAmount = 1.0f;
 						curRunStopAssoc->SetDeleteCallback(RestoreHeadingRateCB, this);
-						m_headingRate = 0.0f;					curSprintAssoc->blendDelta = -1000.0f;
-					curSprintAssoc->flags |= ASSOC_DELETEFADEDOUT;
-					curWalkAssoc->ClearFlags(ASSOC_RUNNING);
-					curRunAssoc->ClearFlags(ASSOC_RUNNING);
-					curWalkAssoc->blendAmount = 0.0f;
-					curRunAssoc->blendAmount = 0.0f;
-					curWalkAssoc->blendDelta = 0.0f;
-					curRunAssoc->blendDelta = 0.0f;
 					} else {
 						curRunStopRAssoc = CAnimManager::AddAnimation(GetClump(), ASSOCGRP_STD, ANIM_STD_RUNSTOP2);
 						curRunStopRAssoc->blendAmount = 1.0f;
 						curRunStopRAssoc->SetDeleteCallback(RestoreHeadingRateCB, this);
-						m_headingRate = 0.0f;					curSprintAssoc->blendDelta = -1000.0f;
+					}
+					m_headingRate = 0.0f;
+					curSprintAssoc->blendDelta = -1000.0f;
 					curSprintAssoc->flags |= ASSOC_DELETEFADEDOUT;
 					curWalkAssoc->ClearFlags(ASSOC_RUNNING);
 					curRunAssoc->ClearFlags(ASSOC_RUNNING);
@@ -671,7 +665,6 @@ CPlayerPed::SetRealMoveAnim()
 					curRunAssoc->blendAmount = 0.0f;
 					curWalkAssoc->blendDelta = 0.0f;
 					curRunAssoc->blendDelta = 0.0f;
-					}
 				} else if (curSprintAssoc->blendDelta >= 0.0f) {
 					// Stop sprinting when tired
 					curSprintAssoc->flags |= ASSOC_DELETEFADEDOUT;
@@ -1132,6 +1125,7 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 	aimPos = m_pFreeAimTarget->GetPosition();
 
 	// up and down: the height changes with the distance, the angle against the axis of the player stays between 50 and 110 degrees
+	float newAngle;
 	CMatrix invPlayer;
 	Invert(GetMatrix(), invPlayer);
 	CVector dir = m_pFreeAimTarget->GetPosition();
@@ -1145,12 +1139,12 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 	dir = newPos;
 	dir = invPlayer * dir;
 	dir.Normalise();
-	float newAngle = RADTODEG(acosf(DotProduct(dir, CVector(0.0f, 0.0f, 1.0f))));
+	newAngle = RADTODEG(acosf(DotProduct(dir, CVector(0.0f, 0.0f, 1.0f))));
 
 	if ((newAngle >= 50.0f || (newAngle < 50.0f && newAngle > oldAngle)) &&
 		(newAngle <= 110.0f || (newAngle > 110.0f && newAngle < oldAngle))) {
 		aimPos = newPos;
-		m_pFreeAimTarget->GetMatrix().SetTranslateOnly(newPos);
+		m_pFreeAimTarget->GetMatrix().SetTranslateOnly(aimPos);
 	}
 
 	// left and right: rotation in camera space, at most 110 degrees from the heading of the player
@@ -1181,9 +1175,9 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 	if (CWorld::ProcessLineOfSight(camPos, m_pFreeAimTarget->GetPosition(), point, entity, true, true, true, true, false, false, false, false, false) && entity != this) {
 		dir = invPlayer * m_pFreeAimTarget->GetPosition();
 		dir.Normalise();
-		float angle = RADTODEG(acosf(DotProduct(dir, CVector(0.0f, 0.0f, 1.0f))));
-		if (angle >= 45.0f && angle <= 124.0f)
-			m_pFreeAimTarget->GetMatrix().SetTranslateOnly(point.point);
+		newAngle = RADTODEG(acosf(DotProduct(dir, CVector(0.0f, 0.0f, 1.0f))));
+		if (newAngle >= 45.0f && newAngle <= 124.0f)
+			m_pFreeAimTarget->GetMatrix().SetTranslateOnly(point.GetPoint());
 	}
 }
 

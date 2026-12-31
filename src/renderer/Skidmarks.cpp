@@ -93,18 +93,21 @@ void CSkidmarks::Render()
 		else
 			fade = 255*(mark.m_fadeEnd - CTimer::GetTimeInMilliseconds()) / (mark.m_fadeEnd - mark.m_fadeStart);
 
-		for(j = 0; j <= mark.m_last; j++){
+		int32 last = mark.m_last;
+		for(j = 0; j <= last; j++){
 			uint32 alpha = 128;
 			if(j == 0 || j == mark.m_last && mark.m_state == 2)
 				alpha = 0;
 			alpha = alpha*fade/256;
 
-			TempVertexBuffer[j*2+0].SetRGBA(GS_COLOUR(color.r), GS_COLOUR(color.g), GS_COLOUR(color.b), GS_COLOUR(alpha));
-			TempVertexBuffer[j*2+0].SetUV(0.0f, j*5.01f);
-			TempVertexBuffer[j*2+0].SetPos(mark.m_pos[j].x + mark.m_sideX[j], mark.m_pos[j].y + mark.m_sideY[j], mark.m_pos[j].z + 0.1f);
-			TempVertexBuffer[j*2+1].SetRGBA(GS_COLOUR(color.r), GS_COLOUR(color.g), GS_COLOUR(color.b), GS_COLOUR(alpha));
-			TempVertexBuffer[j*2+1].SetUV(1.0f, j*5.01f);
-			TempVertexBuffer[j*2+1].SetPos(mark.m_pos[j].x - mark.m_sideX[j], mark.m_pos[j].y - mark.m_sideY[j], mark.m_pos[j].z + 0.1f);
+			cVertex3D *vertex = &TempVertexBuffer[j*2+0];
+			vertex->SetRGBA(GS_COLOUR(color.r), GS_COLOUR(color.g), GS_COLOUR(color.b), GS_COLOUR(alpha));
+			vertex->SetPos(mark.m_pos[j].x + mark.m_sideX[j], mark.m_pos[j].y + mark.m_sideY[j], mark.m_pos[j].z + 0.1f);
+			vertex->SetUV(0.0f, j*5.01f);
+			vertex = &TempVertexBuffer[j*2+1];
+			vertex->SetRGBA(GS_COLOUR(color.r), GS_COLOUR(color.g), GS_COLOUR(color.b), GS_COLOUR(alpha));
+			vertex->SetPos(mark.m_pos[j].x - mark.m_sideX[j], mark.m_pos[j].y - mark.m_sideY[j], mark.m_pos[j].z + 0.1f);
+			vertex->SetUV(1.0f, j*5.01f);
 		}
 
 			if(Draw3DBegin(TempVertexBuffer, 2*(mark.m_last+1), nil, 1)){

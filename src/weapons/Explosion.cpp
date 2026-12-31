@@ -352,15 +352,16 @@ void CExplosion::Update()
 			continue;
 		}
 
-		CVector position = explosion.m_vecPosition;
 		explosion.m_fRadius += explosion.m_fPropagationRate * CTimer::GetTimeStep();
+		CVector position = explosion.m_vecPosition;
 		int32 someTime = explosion.m_fStopTime - CTimer::GetTimeInMilliseconds();
 		switch(explosion.m_ExplosionType){
 		case EXPLOSION_CAR:
 		case EXPLOSION_CAR_QUICK:
 		case EXPLOSION_BOAT:
 			if(someTime < 3500){
-				if((explosion.m_nIteration & 1) == 1){
+				bool even = (explosion.m_nIteration & 1) == 0;
+				if(!even){
 					if(explosion.m_pVictimEntity != nil){
 						float size = CGeneral::GetRandomNumberInRange(0.5f, 0.8f);
 						CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, explosion.m_pVictimEntity->GetPosition(), CVector(0.0f, 0.0f, 0.0f), nil, size, color, 0, 0, 0, 0);
@@ -384,9 +385,12 @@ void CExplosion::Update()
 						}
 					}
 					if(CTimer::GetTimeInMilliseconds() > explosion.m_fStartTime){
-						explosion.m_fStartTime = (int32)(CTimer::GetTimeInMilliseconds() + ((CGeneral::GetRandomNumber() & 0x7F) + 125));
+						int32 num = CTimer::GetTimeInMilliseconds();
+						int32 delay = (CGeneral::GetRandomNumber() & 0x7F) + 125;
+						num += delay;
+						explosion.m_fStartTime = num;
 						CVector pos = explosion.m_pVictimEntity->GetPosition();
-						int32 num = (CGeneral::GetRandomNumber() & 1) + 1;
+						num = (CGeneral::GetRandomNumber() & 1) + 1;
 						for(int j = 0; j < num; j++)
 							CParticle::AddParticle(PARTICLE_EXPLOSION_MEDIUM, pos, CVector(0.0f, 0.0f, 0.0f), nil, 3.5f, color, 0, 0, 0, 0);
 					}
@@ -424,7 +428,7 @@ void CExplosion::Update()
 					CColPoint colPoint;
 					CEntity *pEntity;
 					if(CWorld::ProcessVerticalLine(point1, -1000.0f, colPoint, pEntity, true, false, false, false, true, false, nil))
-						explosion.m_fZshift = colPoint.point.z;
+						explosion.m_fZshift = colPoint.GetPoint().z;
 					else
 						explosion.m_fZshift = explosion.m_vecPosition.z;
 				}
@@ -453,9 +457,9 @@ void CExplosion::Update()
 					pos.z = (CGeneral::GetRandomNumber() & 0x7F) + 1;
 					pos.Normalise();
 					float dist = ff * (explosion.m_nIteration + 1) * 0.2f;
-					pos.x = pos.x * dist + explosion.m_vecPosition.x;
-					pos.y = pos.y * dist + explosion.m_vecPosition.y;
-					pos.z = pos.z * dist + explosion.m_vecPosition.z + 0.5f;
+					pos.x = pos.x * dist + explosion.GetPosition().x;
+					pos.y = pos.y * dist + explosion.GetPosition().y;
+					pos.z = pos.z * dist + explosion.GetPosition().z + 0.5f;
 					int32 rotSpeed = CGeneral::GetRandomNumberInRange(-3, 3);
 					int32 rot = CGeneral::GetRandomNumberInRange(-180, 180);
 					CParticle::AddParticle(PARTICLE_EXPLOSION_LARGE, pos, CVector(0.0f, 0.0f, 0.0f), nil, 0.0f, color, rotSpeed, rot, 0, 0);

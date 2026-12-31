@@ -177,6 +177,7 @@ void cWorldStream::Suspend(eVolatileCallbackState state)
 		if(m_level)
 			for(int32 i = 0; i < m_level->numResources; i++)
 				m_level->resources[i].allocation = nil;
+		m_numStreamedSectors = 0;
 		m_nextSectors.clear();
 		m_streamPosition = nil;
 		m_streamHeight = 0.0f;
@@ -184,7 +185,10 @@ void cWorldStream::Suspend(eVolatileCallbackState state)
 		m_currentData = nil;
 		m_nextData = nil;
 		m_streamBuffer = nil;
+		//! FAKE: the number is read and written back; it is already 0 here
+		int32 num = m_numStreamedSectors;
 		m_numStreamedSectors = 0;
+		m_numStreamedSectors = num;
 	}
 }
 

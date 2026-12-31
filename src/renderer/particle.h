@@ -97,6 +97,7 @@ class CParticle { public:	// size 0x50 ok
 	static float Cos(int32 value) { return m_CosTable[value]; }
 	static void ReloadConfig();
 	static void Initialise();
+	static void Shutdown();
 	static void AddParticlesAlongLine(tParticleType, const CVector &, const CVector &, const CVector &, float, CEntity *, float, int32, int32, int32, int32);
 	static CParticle *AddParticle(tParticleType type, const CVector &pos, const CVector &dir, CEntity *entity = 0, float size = 0.0f, int32 rotationSpeed = 0, int32 rotation = 0, int32 frame = 0, int32 lifeSpan = 0);
 	static CParticle *AddParticle(tParticleType type, const CVector &pos, const CVector &dir, CEntity *entity, float size, const RslRGBA &colour, int32 rotationSpeed = 0, int32 rotation = 0, int32 frame = 0, int32 lifeSpan = 0);

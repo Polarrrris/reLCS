@@ -3194,11 +3194,10 @@ float CCam::CalculateBoundingSphereForCam()
 // 298e98
 void CCam::ShrinkCamUntilItFits(float minNear)
 {
-	float t, nearClip;
 
 	while(true){
-		t = Tan(DEGTORAD(FOV * 0.5f));
-		nearClip = RslCameraGetNearClipPlane(Scene.camera);
+		float t = Tan(DEGTORAD(FOV * 0.5f));
+		float nearClip = RslCameraGetNearClipPlane(Scene.camera);
 		if(nearClip < minNear)
 			break;
 		// the offset is copied once more through its RslV3 part (seen in the frame), how it was written is not known
@@ -3212,7 +3211,7 @@ static float fLastNearClip = 0.0f;
 static float fLastRadius = 0.0f;
 
 // 298fd8
-void CCam::DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve)
+bool CCam::DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve)
 {
 	CEntity *entity = nil;
 	bool bTooClose = false;
@@ -3253,7 +3252,8 @@ void CCam::DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve
 		RslCameraSetNearClipPlane(Scene.camera, nearClip);
 	}
 
-	if(bTooClose && unk_00 != CVector(0.0f, 0.0f, 0.0f)){
+	bool bRestore = bTooClose && unk_00 != CVector(0.0f, 0.0f, 0.0f);
+	if(bRestore){
 		gForceCamBehindPlayer = true;
 		pos = unk_00;
 		nearClip = fLastNearClip;
@@ -3274,11 +3274,13 @@ void CCam::DoGeometryAvoidance(const CVector &targetCoors, EFrontResolve resolve
 	}
 	pos = pos - nearClip * Front;
 	Source = pos;
-	CVector dist = targetCoors - Source;
+	CVector dist;
+	dist = targetCoors - Source;
 	if(dist.Magnitude() > 8.0f){
 		Source = oldSource;
 		unk_00 = Source;
 	}
+	return true;
 }
 
 // 299678

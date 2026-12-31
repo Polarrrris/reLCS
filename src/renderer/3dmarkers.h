@@ -2,7 +2,7 @@
 #pragma once
 #include "matrix.h"
 #include "rgba.h"
-extern uint8 gMarkerRed, gMarkerGreen, gMarkerBlue;	// names ours: colour of the marker cylinders
+static const uint8 SphereMarkerColour[4] = { 255, 255, 128, 255 };	// name ours; every file that uses it has its own copy (0x3CF7C8, 0x3D5870, 0x3D7900)
 #define SPHERE_MARKER_A 228
 #define SPHERE_MARKER_PULSE_PERIOD 2048
 #define NUM3DMARKERS 32

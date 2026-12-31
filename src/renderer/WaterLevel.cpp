@@ -280,8 +280,8 @@ CWaterLevel::RenderWater()
 	uint8 blue = pTimeCycle->m_fCurrentWaterBlue;
 	uint32 color = red | (green << 8) | (blue << 16) | 0xFF000000;
 
-	TempBufferVerticesStored = 0;
 	TempBufferIndicesStored = 0;
+	TempBufferVerticesStored = 0;
 	WavesCalculatedThisFrame = false;
 
 	RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpWaterPixelData);
@@ -347,20 +347,21 @@ CWaterLevel::RenderWater()
 		}
 	}
 
+	//! MAYBE: switches that are always off, left from clipping at the edges seen by the camera
+	bool bUseCamStartY = false, bUseCamEndY = false, bUseCamStartX = false, bUseCamEndX = false;
 	int32 i, j;
 	for(i = 0; i < 26; i++){
+		float fX = i * EXTRAHUGE_SECTOR_SIZE - WATER_OFFSET - 1280.0f;
+		fCentreX = fX + EXTRAHUGE_SECTOR_SIZE/2;
 		for(j = 0; j < 5; j++){
-			float fX = i * EXTRAHUGE_SECTOR_SIZE - WATER_OFFSET - 1280.0f;
 			float fY = j * EXTRAHUGE_SECTOR_SIZE - WATER_OFFSET - 1280.0f;
-			{
-				fCentreX = fX + EXTRAHUGE_SECTOR_SIZE/2;
+			if(!bUseCamStartY){
 				fCentreY = fY + EXTRAHUGE_SECTOR_SIZE/2;
 				fDist = Sqrt(SQR(fCentreX - fCamX) + SQR(fCentreY - fCamY));
 				if(fDist <= fHugeSectorMaxRenderDistSqr)
 					RenderOneFlatExtraHugeWaterPoly(fCentreX - EXTRAHUGE_SECTOR_SIZE/2, fCentreY - EXTRAHUGE_SECTOR_SIZE/2, 0.0f, (RslRGBA&)color);
 			}
-			{
-				fCentreX = fX + EXTRAHUGE_SECTOR_SIZE/2;
+			if(!bUseCamEndY){
 				fCentreY = -(fY + EXTRAHUGE_SECTOR_SIZE/2);
 				fDist = Sqrt(SQR(fCentreX - fCamX) + SQR(fCentreY - fCamY));
 				if(fDist <= fHugeSectorMaxRenderDistSqr)
@@ -370,20 +371,19 @@ CWaterLevel::RenderWater()
 	}
 
 	for(i = 5; i < 21; i++){
+		float fY = i * EXTRAHUGE_SECTOR_SIZE - WATER_OFFSET - 1280.0f;
+		fCentreY = fY + EXTRAHUGE_SECTOR_SIZE/2;
 		for(j = 0; j < 5; j++){
 			float fX = j * EXTRAHUGE_SECTOR_SIZE - WATER_OFFSET - 1280.0f;
-			float fY = i * EXTRAHUGE_SECTOR_SIZE - WATER_OFFSET - 1280.0f;
-			{
+			if(!bUseCamStartX){
 				fCentreX = fX + EXTRAHUGE_SECTOR_SIZE/2;
-				fCentreY = fY + EXTRAHUGE_SECTOR_SIZE/2;
 				fDist = Sqrt(SQR(fCentreX - fCamX) + SQR(fCentreY - fCamY));
 				if(fDist <= fHugeSectorMaxRenderDistSqr)
 					RenderOneFlatExtraHugeWaterPoly(fCentreX - EXTRAHUGE_SECTOR_SIZE/2, fCentreY - EXTRAHUGE_SECTOR_SIZE/2, 0.0f, (RslRGBA&)color);
 			}
-			{
+			if(!bUseCamEndX){
 				float fX2 = -j * EXTRAHUGE_SECTOR_SIZE + WATER_OFFSET + 1280.0f;
 				fCentreX = fX2 - EXTRAHUGE_SECTOR_SIZE/2;
-				fCentreY = fY + EXTRAHUGE_SECTOR_SIZE/2;
 				fDist = Sqrt(SQR(fCentreX - fCamX) + SQR(fCentreY - fCamY));
 				if(fDist <= fHugeSectorMaxRenderDistSqr)
 					RenderOneFlatExtraHugeWaterPoly(fCentreX - EXTRAHUGE_SECTOR_SIZE/2, fCentreY - EXTRAHUGE_SECTOR_SIZE/2, 0.0f, (RslRGBA&)color);

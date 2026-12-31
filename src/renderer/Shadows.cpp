@@ -947,11 +947,10 @@ void CShadows::TidyUpShadows()
 
 void CShadows::RenderIndicatorShadow(uintptr id, uint8 type, RslTexture *tex, CVector *pos, float frontX, float frontY, float sideX, float sideY, int16 intensity)
 {
-	CVector position(*pos), unused;	// the frame has room for a second vector
-	C3dMarkers::PlaceMarkerSet(id, MARKERTYPE_CYLINDER, position, Max(frontX, -sideY), gMarkerRed, gMarkerGreen, gMarkerBlue, SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.2f, 0);
+	CVector unused, position;	//! MAYBE: the second vector and the reference are chosen for the match
+	CVector &center = position;
+	center = *pos;
+	C3dMarkers::PlaceMarkerSet(id, MARKERTYPE_CYLINDER, position, Max(frontX, -sideY), SphereMarkerColour[0], SphereMarkerColour[1], SphereMarkerColour[2], SPHERE_MARKER_A, SPHERE_MARKER_PULSE_PERIOD, 0.2f, 0);
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
-uint8 gMarkerRed = 255;	// 0x3D7900
-uint8 gMarkerGreen = 255;	// 0x3D7901
-uint8 gMarkerBlue = 128;	// 0x3D7902

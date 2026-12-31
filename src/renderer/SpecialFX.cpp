@@ -604,7 +604,7 @@ CBrightLights::Init()
 void
 CBrightLights::Render()
 {
-	int32 i;
+	int32 i, j;
 
 	if(NumBrightLights == 0)
 		return;
@@ -635,7 +635,7 @@ CBrightLights::Render()
 		case BRIGHTLIGHT_FRONT_SMALL:
 		case BRIGHTLIGHT_FRONT_BIG:
 		case BRIGHTLIGHT_FRONT_TALL:
-			r = 255; g = 255; b = 255;
+			r = g = b = 255;
 			break;
 		case BRIGHTLIGHT_TRAFFIC_RED:
 		case BRIGHTLIGHT_REAR_LONG:
@@ -667,7 +667,7 @@ CBrightLights::Render()
 		case BRIGHTLIGHT_TRAFFIC_GREEN:
 		case BRIGHTLIGHT_TRAFFIC_YELLOW:
 		case BRIGHTLIGHT_TRAFFIC_RED:
-			for(int32 j = 0; j < 6; j++){
+			for(j = 0; j < 6; j++){
 				TempVertexBuffer[TempBufferVerticesStored + j].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(a));
 				TempVertexBuffer[TempBufferVerticesStored + j].SetPos(aBrightLights[i].m_pos.x + TrafficLightsUp[j] * aBrightLights[i].m_up.x + TrafficLightsSide[j] * aBrightLights[i].m_side.x,
 					aBrightLights[i].m_pos.y + TrafficLightsUp[j] * aBrightLights[i].m_up.y + TrafficLightsSide[j] * aBrightLights[i].m_side.y,
@@ -681,7 +681,7 @@ CBrightLights::Render()
 
 		case BRIGHTLIGHT_FRONT_LONG:
 		case BRIGHTLIGHT_REAR_LONG:
-			for(int32 j = 0; j < 8; j++){
+			for(j = 0; j < 8; j++){
 				TempVertexBuffer[TempBufferVerticesStored + j].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(a));
 				TempVertexBuffer[TempBufferVerticesStored + j].SetPos(aBrightLights[i].m_pos.x + LongCarHeadLightsUp[j] * aBrightLights[i].m_up.x + LongCarHeadLightsSide[j] * aBrightLights[i].m_side.x + LongCarHeadLightsFront[j] * aBrightLights[i].m_front.x,
 					aBrightLights[i].m_pos.y + LongCarHeadLightsUp[j] * aBrightLights[i].m_up.y + LongCarHeadLightsSide[j] * aBrightLights[i].m_side.y + LongCarHeadLightsFront[j] * aBrightLights[i].m_front.y,
@@ -695,7 +695,7 @@ CBrightLights::Render()
 
 		case BRIGHTLIGHT_FRONT_SMALL:
 		case BRIGHTLIGHT_REAR_SMALL:
-			for(int32 j = 0; j < 8; j++){
+			for(j = 0; j < 8; j++){
 				TempVertexBuffer[TempBufferVerticesStored + j].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(a));
 				TempVertexBuffer[TempBufferVerticesStored + j].SetPos(aBrightLights[i].m_pos.x + SmallCarHeadLightsUp[j] * aBrightLights[i].m_up.x + SmallCarHeadLightsSide[j] * aBrightLights[i].m_side.x + SmallCarHeadLightsFront[j] * aBrightLights[i].m_front.x,
 					aBrightLights[i].m_pos.y + SmallCarHeadLightsUp[j] * aBrightLights[i].m_up.y + SmallCarHeadLightsSide[j] * aBrightLights[i].m_side.y + SmallCarHeadLightsFront[j] * aBrightLights[i].m_front.y,
@@ -709,7 +709,7 @@ CBrightLights::Render()
 
 		case BRIGHTLIGHT_FRONT_BIG:
 		case BRIGHTLIGHT_REAR_BIG:
-			for(int32 j = 0; j < 8; j++){
+			for(j = 0; j < 8; j++){
 				TempVertexBuffer[TempBufferVerticesStored + j].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(a));
 				TempVertexBuffer[TempBufferVerticesStored + j].SetPos(aBrightLights[i].m_pos.x + BigCarHeadLightsUp[j] * aBrightLights[i].m_up.x + BigCarHeadLightsSide[j] * aBrightLights[i].m_side.x + BigCarHeadLightsFront[j] * aBrightLights[i].m_front.x,
 					aBrightLights[i].m_pos.y + BigCarHeadLightsUp[j] * aBrightLights[i].m_up.y + BigCarHeadLightsSide[j] * aBrightLights[i].m_side.y + BigCarHeadLightsFront[j] * aBrightLights[i].m_front.y,
@@ -723,7 +723,7 @@ CBrightLights::Render()
 
 		case BRIGHTLIGHT_FRONT_TALL:
 		case BRIGHTLIGHT_REAR_TALL:
-			for(int32 j = 0; j < 8; j++){
+			for(j = 0; j < 8; j++){
 				TempVertexBuffer[TempBufferVerticesStored + j].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(a));
 				TempVertexBuffer[TempBufferVerticesStored + j].SetPos(aBrightLights[i].m_pos.x + TallCarHeadLightsUp[j] * aBrightLights[i].m_up.x + TallCarHeadLightsSide[j] * aBrightLights[i].m_side.x + TallCarHeadLightsFront[j] * aBrightLights[i].m_front.x,
 					aBrightLights[i].m_pos.y + TallCarHeadLightsUp[j] * aBrightLights[i].m_up.y + TallCarHeadLightsSide[j] * aBrightLights[i].m_side.y + TallCarHeadLightsFront[j] * aBrightLights[i].m_front.y,
@@ -736,7 +736,7 @@ CBrightLights::Render()
 			break;
 
 		case BRIGHTLIGHT_SIREN:
-			for(int32 j = 0; j < 6; j++){
+			for(j = 0; j < 6; j++){
 				TempVertexBuffer[TempBufferVerticesStored + j].SetRGBA(GS_COLOUR(r), GS_COLOUR(g), GS_COLOUR(b), GS_COLOUR(a));
 				TempVertexBuffer[TempBufferVerticesStored + j].SetPos(aBrightLights[i].m_pos.x + SirenLightsUp[j] * TheCamera.GetUp().x + SirenLightsSide[j] * TheCamera.GetRight().x,
 					aBrightLights[i].m_pos.y + SirenLightsUp[j] * TheCamera.GetUp().y + SirenLightsSide[j] * TheCamera.GetRight().y,
