@@ -304,3 +304,16 @@ PackAlpha(uint32 a, uint32 b, uint32 c, uint32 d, int8 fix)
 {
 	return (int64)fix << 32 | (uint64)d << 6 | (uint64)c << 4 | (uint64)b << 2 | (uint64)a;
 } // ((a - b) * c >> 7) + d
+
+struct sQuad {
+	uint64 a, b;
+};
+
+inline uint32
+sDisplayList::GetUsed() // 0x1D0318
+{
+	uint8 *buffer = m_buffers[m_building];
+	sQuad *beforeStart = (sQuad *)(buffer - sizeof(sQuad));
+	uint8 *end = buffer + BUFFERSIZE;
+	return ((sQuad *)m_current - beforeStart) * sizeof(sQuad) + (end - m_end);
+}

@@ -3,6 +3,8 @@
 #include "display.h"
 #include "lights.h"
 
+static int32 SendLights(uint32 data, cLightState *lights);
+static int32 SendChangedLights(uint32 data, cLightState *lights);
 extern uint8 vuLightCode, vuLightCodeEnd;  // 0x272740, 0x272C30: four lights
 extern uint8 vuOneLightCode,
 	vuOneLightCodeEnd; // 0x272C30, 0x273080: names ours, the difference between the two programs is not clear
@@ -66,6 +68,25 @@ cLightState::SetMaterial(uint8 r, uint8 g, uint8 b)
 	m_material.z = b;
 }
 
+void
+cLightState::Attach(cStageList *stages, int32 oneLight)
+{
+	sStageRoutines routines;
+	sStageFunctions functions;
+	functions.setConstants = (tStageFunction)SendLights;
+	functions.setLights = (tStageFunction)SendChangedLights;
+	functions.arg1 = (intptr)this;
+	if (!oneLight) {
+		routines.routine[0] = &vuLightStart;
+		stages->Add(
+			&vuLightCode, &vuLightCodeEnd, &vuLightData, &vuLightDataEnd, gLightFunctions, &routines, &functions);
+	} else {
+		routines.routine[0] = &vuOneLightStart;
+		stages->Add(&vuOneLightCode, &vuOneLightCodeEnd, &vuLightData, &vuLightDataEnd, gOneLightFunctions, &routines,
+			&functions);
+	}
+}
+
 static int32
 SendLights(uint32 data, cLightState *lights) // 0x356110
 {
@@ -84,23 +105,4 @@ SendChangedLights(uint32 data, cLightState *lights) // 0x356190
 	if (lights->m_changed)
 		return SendLights(data, lights);
 	return 0;
-}
-
-void
-cLightState::Attach(cStageList *stages, int32 oneLight)
-{
-	sStageRoutines routines;
-	sStageFunctions functions;
-	functions.setConstants = (tStageFunction)SendLights;
-	functions.setLights = (tStageFunction)SendChangedLights;
-	functions.arg1 = (intptr)this;
-	if (!oneLight) {
-		routines.routine[0] = &vuLightStart;
-		stages->Add(
-			&vuLightCode, &vuLightCodeEnd, &vuLightData, &vuLightDataEnd, gLightFunctions, &routines, &functions);
-	} else {
-		routines.routine[0] = &vuOneLightStart;
-		stages->Add(&vuOneLightCode, &vuOneLightCodeEnd, &vuLightData, &vuLightDataEnd, gOneLightFunctions, &routines,
-			&functions);
-	}
 }

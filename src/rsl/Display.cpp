@@ -7,6 +7,7 @@
 #include "matrix.h"
 #include "rsl.h"
 
+void WaitForVU1();
 extern "C" int strncmp(const char *a, const char *b, size_t n);
 void UploadTexture(uint8 *list, uint32 format, uint32 logWidth, uint32 logHeight, uint32 size, const void *data,
 	uint32 address); // 0x20CC38, copies the tags for 128 bytes; names ours
@@ -36,7 +37,6 @@ extern uint8 vu2D4790, vu2D4BC0, vu2D4FC0, vu2D5110, vu22F3B0, vu22F790, vu22FB4
 void EnableAlphaTest(bool on);
 void SetAlphaScale(float alpha);
 void ScaleV4(RslV4 *v, float f); // 0x2BB658
-
 void VuSetData(uint32 address); // 0x2E3E88: address of the planes in the memory of vector unit 0
 void VuTestSphere(uint32 program, const CVuVector *sphere, int32 *outside, int32 *inside); // 0x2E3DB8
 void VuTestBox(uint32 program, const CVuVector *box, int32 *outside, int32 *inside); // 0x2E3DE4
@@ -1332,14 +1332,6 @@ FlushConstants() // 0x2A02F0
 	gDirty &= DIRTY_PART;
 }
 
-// Lines in space are cut and projected here, the vector unit only does triangles
-void
-WaitForVU1()
-{
-	gDisplayList.Add(DMA_CNT);
-	gDisplayList.Add((uint64)VIF_FLUSHA << 32);
-}
-
 void
 BeginLines() // 0x2A0EA8, name ours
 {
@@ -1487,6 +1479,14 @@ SendLine(int32 context, uint32 primitive, const sLineVertex *a, const sLineVerte
 		reg[2].value = value | *(uint32 *)&pos.x;
 		reg += 3;
 	}
+}
+
+// Lines in space are cut and projected here, the vector unit only does triangles
+void
+WaitForVU1()
+{
+	gDisplayList.Add(DMA_CNT);
+	gDisplayList.Add((uint64)VIF_FLUSHA << 32);
 }
 
 void

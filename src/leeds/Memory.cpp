@@ -1,10 +1,36 @@
-// base::cMemoryBlock, base::cMemoryManager (0x14f3a0-0x150f00), base::cMemoryPool (0x2bb238)
+// base::cMemoryBlock, base::cMemoryManager (0x14f3a0-0x150f00)
 #include "types.h"
 #include "heap.h"
 
 void HeapDumpPrintf(const char *format, ...); // 3561b8, name ours: formats into a buffer
-
 extern int32 gNumBlocksMoved; // 3d9ca0
+
+// The memory of the game: everything between the end of the program and the stack
+extern uint8 gProgramEnd[]; // 0x673168, a symbol of the linker script (name ours)
+extern uint8 gStackEnd[]; // 0x1FE0000, the same
+static bool gMainMemoryInitialised = false; // 0x3D03EC, name ours
+
+cMainMemoryManager *
+cMainMemoryManager::Instance()
+{
+	static cMainMemoryManager instance; // 0x406D50
+	return &instance;
+}
+
+cMainMemoryManager::cMainMemoryManager()
+{
+	if (!gMainMemoryInitialised) {
+		uint32 size = gStackEnd - gProgramEnd - 0x4E2000;
+		gMainMemoryInitialised = true;
+		Init(gProgramEnd, size);
+	}
+}
+
+void
+cMainMemoryManager::Init(void *memory, uint32 size)
+{
+	Instance()->base::cMemoryManager::Init(memory, size, 0x64000);
+}
 
 namespace base {
 
@@ -760,56 +786,6 @@ cMemoryManager::UpdatePointer(void *pointer)
 	return false;
 }
 
-// 1 or 2 KB more; the first element is returned
-void *
-cMemoryPool::Grow(cMemoryManager *manager)
-{
-	uint32 bytes = 1024;
-	if (size > 64 && size != 128 && size != 256)
-		bytes = 2048;
-	uint8 *page = (uint8 *)manager->AllocatePages(bytes, this);
-	if (page == nil)
-		return manager->AllocateFromHeap(size);
-	uint8 *end = page + bytes;
-	total += bytes;
-	free = (void **)(page + size);
-	uint8 *p = page + size;
-	while (p <= end - size * 2) {
-		uint8 *next = p + size;
-		*(void **)p = next;
-		p = next;
-	}
-	*(void **)p = nil;
-	return page;
-}
-
-}
-
-// The memory of the game: everything between the end of the program and the stack
-extern uint8 gProgramEnd[]; // 0x673168, a symbol of the linker script (name ours)
-extern uint8 gStackEnd[]; // 0x1FE0000, the same
-static bool gMainMemoryInitialised = false; // 0x3D03EC, name ours
-
-cMainMemoryManager *
-cMainMemoryManager::Instance()
-{
-	static cMainMemoryManager instance; // 0x406D50
-	return &instance;
-}
-
-cMainMemoryManager::cMainMemoryManager()
-{
-	if (!gMainMemoryInitialised) {
-		uint32 size = gStackEnd - gProgramEnd - 0x4E2000;
-		gMainMemoryInitialised = true;
-		Init(gProgramEnd, size);
-	}
-}
-
-void
-cMainMemoryManager::Init(void *memory, uint32 size)
-{
-	Instance()->base::cMemoryManager::Init(memory, size, 0x64000);
 }
 
 void *

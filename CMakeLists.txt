@@ -40,7 +40,8 @@ set(game ${LCS_ORIGINAL})
 if(LCS_FAKERSL)
 	lcs_new_files(ours fakersl rw skel extras)
 	list(FILTER ours EXCLUDE REGEX "/fakersl/test/")
-	set(replaced VertexProgram.cpp RslLight.cpp RslSkin.cpp RslMaterial.cpp DmaController.cpp)	# their functions are in other files of fakersl, or nobody calls them
+	set(replaced BatchProgram.cpp ClearDepth.cpp DmaChannel.cpp DmaController.cpp DmaLink.cpp FullScreen.cpp Glow.cpp LastPicture.cpp MatrixState.cpp
+		ProgramCode.cpp Rectangle.cpp RslLight.cpp RslMaterial.cpp StageList.cpp TexturedRectangle.cpp VertexFormat.cpp Vu0Program.cpp VuUpload.cpp)	# their functions are in other files of fakersl, or nobody calls them
 	foreach(f ${ours})
 		if(f MATCHES "/fakersl/([^/]*)$")
 			list(APPEND replaced ${CMAKE_MATCH_1})

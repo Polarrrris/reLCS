@@ -1,4 +1,5 @@
 #include "collision.h"
+
 // the VU0 part of CCollision: lines and spheres against triangles run as VU0 micro programs, started while the CPU
 // unpacks the next triangle
 #include "surface.h"
@@ -86,19 +87,6 @@ ProcessSphereTriangleResult(
 		}
 	}
 	return false;
-}
-
-bool
-CCollision::TestSphereTriangle(
-	const CColSphere &sphere, const CompressedVector *verts, const CColTriangle &tri, const CColTrianglePlane &plane)
-{
-	VuTriangleData vutri;
-	CVuVector vusphere;
-	vusphere = *(const CVector *)&sphere.center;
-	vusphere.w = sphere.radius;
-	UnpackTriangle(vutri, GetVertex(verts, tri.a), GetVertex(verts, tri.b), GetVertex(verts, tri.c), plane);
-	SphereToTriangleCollisionCompressed(vusphere, vutri);
-	return GetVUresult() != 0;
 }
 
 bool
@@ -343,8 +331,7 @@ CCollision::IsStoredPolyStillValidVerticalLine(const CVector &pos, float z, CCol
 	p1.z = z;
 	CVuVector plane, pnt;
 	plane = CrossProduct(poly->vert2 - poly->vert0, poly->vert1 - poly->vert0);
-	float scale = 1.0f / Sqrt(plane.MagnitudeSqr());
-	plane *= scale;
+	plane.Normalise();
 	plane.w = DotProduct(plane, poly->vert0);
 	LineToTriangleCollision(
 		p0, p1, *(CVuVector *)&poly->vert0, *(CVuVector *)&poly->vert1, *(CVuVector *)&poly->vert2, plane);
@@ -542,4 +529,17 @@ CCollision::ProcessColModels(const CMatrix &matrixA, CColModel &modelA, const CM
 		}
 	}
 	return numCollisions;
+}
+
+bool
+CCollision::TestSphereTriangle(
+	const CColSphere &sphere, const CompressedVector *verts, const CColTriangle &tri, const CColTrianglePlane &plane)
+{
+	VuTriangleData vutri;
+	CVuVector vusphere;
+	vusphere = *(const CVector *)&sphere.center;
+	vusphere.w = sphere.radius;
+	UnpackTriangle(vutri, GetVertex(verts, tri.a), GetVertex(verts, tri.b), GetVertex(verts, tri.c), plane);
+	SphereToTriangleCollisionCompressed(vusphere, vutri);
+	return GetVUresult() != 0;
 }

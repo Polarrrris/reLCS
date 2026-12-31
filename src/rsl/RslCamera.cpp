@@ -133,6 +133,12 @@ RslCameraBeginUpdate(RslCamera *camera)
 	return camera;
 }
 
+void
+RsSetScreenOffset(int32 x, int32 y)
+{
+	SetPictureOffset(x, y);
+} // 0x100448
+
 RslCamera *
 RslCameraEndUpdate(RslCamera *camera)
 {

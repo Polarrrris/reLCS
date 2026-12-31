@@ -10,9 +10,7 @@
 #include "camera.h"
 #include "frontend.h"
 #include "math_vu.h"
-
-int32 GetScreenWidth();  // 2d9ac0, names ours
-int32 GetScreenHeight(); // 2d9ad0
+#include "picture.h"
 
 static float gfRedScreen = -1.0f; // 3d72f8, name ours: a red screen that fades out. Nothing in the game ever starts it
 RslTexture *gpCrossHairTex; // 3d99f4

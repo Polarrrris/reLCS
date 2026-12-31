@@ -185,8 +185,52 @@ public:
 	}
 	float MagnitudeSqr() const;
 	CVuVector &operator*=(float f);
-	void Normalise() { *this *= 1.0f / Sqrt(MagnitudeSqr()); }
+	void Normalise()
+	{
+		float scale = 1.0f / Sqrt(MagnitudeSqr());
+		*this *= scale;
+	}
 } __attribute__((aligned(16)));
+
+// Assembler for vector unit 0 and the accumulator of the FPU in the original
+#ifndef LCS_PC
+inline CVuVector &
+CVuVector::operator*=(float f) // 0x26FCA0, w stays as it is
+{
+	__asm__ volatile("lqc2 vf01,0(%0)\n\tmfc1 $8,%1\n\tqmtc2 $8,vf02\n\tvmulx.xyz vf01,vf01,vf02x\n\tsqc2 vf01,0(%0)"
+		:
+		: "r"(this), "f"(f)
+		: "$8");
+	return *this;
+}
+
+inline float
+CVuVector::MagnitudeSqr() const // 0x26FCC0
+{
+	float sq;
+	__asm__ volatile(
+		"lwc1 $f2,0(%1)\n\tlwc1 $f3,4(%1)\n\tlwc1 $f4,8(%1)\n\tmula.s $f2,$f2\n\tmadda.s $f3,$f3\n\tmadd.s %0,$f4,$f4"
+		: "=f"(sq)
+		: "r"(this)
+		: "$f2", "$f3", "$f4");
+	return sq;
+}
+#else
+inline CVuVector &
+CVuVector::operator*=(float f) // w stays as it is
+{
+	x *= f;
+	y *= f;
+	z *= f;
+	return *this;
+}
+
+inline float
+CVuVector::MagnitudeSqr() const
+{
+	return x * x + y * y + z * z;
+}
+#endif
 
 //! MAYBE: name ours. A vector without a constructor: the original runs none for the elements of the arrays that have
 //! this type here, but copies them like a CVector, as one quadword

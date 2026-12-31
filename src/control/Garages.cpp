@@ -2402,7 +2402,7 @@ CGarage::CenterCarInGarage(CVehicle *pVehicle)
 		pVehicle->py += offset.y * (RESPRAY_CENTERING_COEFFICIENT / distance);
 	}
 	if (!IsEntityEntirelyInside3D(pVehicle, 0.3f))
-		pVehicle->SetTranslateOnly(pos.x, pos.y, pos.z);
+		pVehicle->SetTranslateOnly(pos);
 }
 
 bool

@@ -227,4 +227,20 @@ public:
 	const CQuaternion &operator-=(const CQuaternion &right);
 	void Copy(const CQuaternion &q);
 };
+inline void
+CQuaternion::Set(float x_, float y_, float z_, float w_) // 0x1415B0
+{
+	x = x_;
+	y = y_;
+	z = z_;
+	w = w_;
+}
 float DotProduct(const CQuaternion &q1, const CQuaternion &q2);
+
+inline void
+CMatrix::SetTranslateOnly(float x, float y, float z) // 0x104568
+{
+	px = x;
+	py = y;
+	pz = z;
+}

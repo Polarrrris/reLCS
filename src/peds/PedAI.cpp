@@ -48,6 +48,7 @@
 #include "clock.h"
 #include "zones.h"
 #include "garages.h"
+
 // variables of this file (read through $gp)
 CPedAnimInfo *PedAnimInfo = NULL; // 0x3D8624
 int16 nEnterCarRangeMultiplier = 1; // 0x3D8628
@@ -467,6 +468,30 @@ CPed::SetObjective(eObjective newObj, CVector dest, float safeDist)
 }
 
 void
+CPed::SetObjective(eObjective newObj, int16 routePoint, int16 routeType)
+{
+	if (m_nPedState == PED_DIE || m_nPedState == PED_DEAD)
+		return;
+	if (m_prevObjective == newObj && newObj != OBJECTIVE_NONE)
+		return;
+	if (m_objective == newObj && newObj == OBJECTIVE_FOLLOW_ROUTE && m_routeLastPoint == routePoint &&
+		m_routeType == routeType)
+		return;
+	ClearPointGunAt();
+	SetObjectiveTimer(0);
+	bObjectiveCompleted = false;
+	if (IsTemporaryObjective(m_objective))
+		m_prevObjective = newObj;
+	else {
+		if (m_objective != newObj)
+			SetStoredObjective();
+		m_objective = newObj;
+	}
+	if (newObj == OBJECTIVE_FOLLOW_ROUTE)
+		SetFollowRoute(routePoint, routeType);
+}
+
+void
 CPed::SetObjective(eObjective newObj, CVector dest)
 {
 	//! MAYBE: a variable of its own is needed for the match
@@ -589,30 +614,6 @@ CPed::SetObjective(eObjective newObj, float heading, const CVector &pos)
 		SetObjective(newObj, pos);
 		m_attractorHeading = heading;
 	}
-}
-
-void
-CPed::SetObjective(eObjective newObj, int16 routePoint, int16 routeType)
-{
-	if (m_nPedState == PED_DIE || m_nPedState == PED_DEAD)
-		return;
-	if (m_prevObjective == newObj && newObj != OBJECTIVE_NONE)
-		return;
-	if (m_objective == newObj && newObj == OBJECTIVE_FOLLOW_ROUTE && m_routeLastPoint == routePoint &&
-		m_routeType == routeType)
-		return;
-	ClearPointGunAt();
-	SetObjectiveTimer(0);
-	bObjectiveCompleted = false;
-	if (IsTemporaryObjective(m_objective))
-		m_prevObjective = newObj;
-	else {
-		if (m_objective != newObj)
-			SetStoredObjective();
-		m_objective = newObj;
-	}
-	if (newObj == OBJECTIVE_FOLLOW_ROUTE)
-		SetFollowRoute(routePoint, routeType);
 }
 
 void
@@ -4693,6 +4694,12 @@ CPed::GoToNearestDoor(CVehicle *veh)
 	SetSeek(posToOpen, 0.5f);
 	SetMoveState(PEDMOVE_RUN);
 }
+
+void
+SetPedAnimInfo(CPedAnimInfo *info)
+{
+	PedAnimInfo = info;
+} // 0x3162F8
 
 void
 CPed::PedSetQuickDraggedOutCarPositionCB(CAnimBlendAssociation *animAssoc, void *arg)

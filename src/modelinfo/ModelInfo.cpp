@@ -86,9 +86,3 @@ CModelInfo::Load(uint32 num, CBaseModelInfo **ptrs)
 				((CVehicleModelInfo *)ms_modelInfoPtrs[i])->SetElementRenderCallbacks();
 	}
 }
-
-C2dEffect *
-Get2dEffects()
-{
-	return CModelInfo::ms_2dEffects;
-} // 0x1F1A70

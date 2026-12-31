@@ -3,7 +3,6 @@
 #include "game.h"
 #include "stats.h"
 
-void debug(const char *fmt, ...);
 extern bool gbFastTime;
 
 // 0x1F8760

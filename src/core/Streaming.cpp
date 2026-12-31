@@ -47,7 +47,6 @@ GetTexList(int32 slot)
 	return CTexListStore::ms_pTexListPool->GetSlot(slot);
 } // name ours
 bool FileExistsOnMemCard(uint32 id);
-void debugstub(const char *fmt, ...); // name ours: empty function with variable arguments (0x192AA8)
 const char *GetLevelSplashScreen(int level);
 void LoadSplash(const char *name);
 void LoadingIslandScreen(const char *name);
@@ -88,7 +87,6 @@ Fill(T *first, T *last, const T &value)
 		*first = value;
 } // std::fill
 RslElement *SetElementModelId(RslElement *element, void *data); // 0x18DED0, name ours
-
 extern uint8 gbPrintRequests; // 0x3CF0FC, name ours
 
 CStreamingData *CStreaming::mspInst = nil;
@@ -135,6 +133,14 @@ ReRequestModel(int32 id)
 {
 	CStreaming::RequestModel(id, CStreaming::mspInst->ms_aInfoForModel[id].m_flags);
 }
+
+// For the version for the developers' machine: other data from the memory card
+bool
+FileExistsOnMemCard(uint32 id)
+{
+	uint8 unused[0x100];
+	return false;
+} // 0x18A330
 
 void
 CStreamingInfo::AddToList(CStreamingInfo *link)
@@ -568,6 +574,11 @@ CStreaming::RequestModel(int32 id, int32 flags)
 
 	mspInst->ms_aInfoForModel[id].m_loadState = STREAMSTATE_INQUEUE;
 	mspInst->ms_aInfoForModel[id].m_flags = flags;
+}
+
+void
+unk_18B718(int32)
+{
 }
 
 void
@@ -2643,6 +2654,12 @@ InitStreamingLists() // 0x191548: makes the lists of the models empty
 	CStreaming::mspInst->ms_endRequestedList.m_prev = &CStreaming::mspInst->ms_startRequestedList;
 }
 
+static RslTexture *
+FixupTexture(RslTexture *texture, void *data) // name ours
+{
+	return texture;
+}
+
 RslElement *
 CStreaming::RegisterInstance(RslElement *element, void *data)
 {
@@ -2650,17 +2667,17 @@ CStreaming::RegisterInstance(RslElement *element, void *data)
 	return element;
 }
 
-void
-CStreaming::RegisterInstance(RslElementGroup *group)
-{
-	RslElementGroupForAllElements(group, RegisterInstance, nil);
-}
-
 RslElement *
 CStreaming::UnregisterInstance(RslElement *element, void *data)
 {
 	UnregisterPointer(&element->geometry, 2);
 	return element;
+}
+
+void
+CStreaming::RegisterInstance(RslElementGroup *group)
+{
+	RslElementGroupForAllElements(group, RegisterInstance, nil);
 }
 
 void
@@ -2689,12 +2706,6 @@ CStreaming::_MoveMemory(int32 size, bool all)
 		DebugPrintf("TOTAL MEMORY FRAGMENTATION FUCK UP!!! OOH DEAR!\n");
 	else
 		FixupAfterDefrag();
-}
-
-static RslTexture *
-FixupTexture(RslTexture *texture, void *data) // name ours
-{
-	return texture;
 }
 
 void

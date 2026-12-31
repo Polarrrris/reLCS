@@ -4,17 +4,6 @@
 #include "text.h"
 #include "statlines.h"
 
-namespace base {
-template<> cUserTracks *cSingleton<cUserTracks>::mspInstance = nil; // 3d0884
-// 16af10: in the original at the end of MusicManager.cpp (made by the compiler from the template)
-template<> void
-cSingleton<cUserTracks>::CreateInstance()
-{
-	mspInstance = new cUserTracks;
-	cResidentList::Instance()->Add(mspInstance);
-}
-}
-
 uint16 gUserTrackName[64]; // 40a0f0, also used by MusicManager.cpp
 
 cUserTracks::cUserTracks() : m_bActive(false), unk_14(0), unk_18(0), unk_54(0) { m_state = GetState(); }

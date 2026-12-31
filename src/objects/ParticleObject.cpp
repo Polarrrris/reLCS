@@ -6,6 +6,7 @@
 #include "general.h"
 #include "game.h"
 #include "dmaudio.h"
+#include "effects.h"
 
 CParticleObject *CParticleObject::pCloseListHead = nil;
 CParticleObject *CParticleObject::pFarListHead = nil;
@@ -37,6 +38,31 @@ CAudioHydrant::Remove(CParticleObject *particleobject)
 			DMAudio.DestroyEntity(List[i].AudioEntity);
 			List[i].AudioEntity = AEHANDLE_NONE;
 			List[i].pParticleObject = nil;
+		}
+	}
+}
+
+void
+CEntity::AddSteamsFromGround(CVector *unused)
+{
+	int i;
+	CBaseModelInfo *mi = CModelInfo::GetModelInfo(GetModelIndex());
+	for (i = 0; i < mi->m_num2dEffects; i++) {
+		C2dEffect *effect = mi->Get2dEffect(i);
+		if (effect->type != EFFECT_PARTICLE)
+			continue;
+		CVector pos = *this * effect->pos;
+		CVector dir(effect->particle.dir);
+		switch (effect->particle.particleType) {
+		case 0: CParticleObject::AddObject(POBJECT_PAVEMENT_STEAM, pos, dir, effect->particle.scale, false); break;
+		case 1: CParticleObject::AddObject(POBJECT_WALL_STEAM, pos, dir, effect->particle.scale, false); break;
+		case 4: CParticleObject::AddObject(POBJECT_DARK_SMOKE, pos, dir, effect->particle.scale, false); break;
+		case 2: CParticleObject::AddObject(POBJECT_DRY_ICE, pos, effect->particle.scale, false); break;
+		case 3: CParticleObject::AddObject(POBJECT_SMALL_FIRE, pos, dir, effect->particle.scale, false); break;
+		case 5: CParticleObject::AddObject(POBJECT_WATER_FOUNTAIN_VERT, pos, dir, effect->particle.scale, false); break;
+		case 6:
+			CParticleObject::AddObject(POBJECT_WATER_FOUNTAIN_HORIZ, pos, dir, effect->particle.scale, false);
+			break;
 		}
 	}
 }
@@ -106,7 +132,7 @@ CParticleObject::AddObject(uint16 type, CVector const &pos, CVector const &targe
 	pobj->m_nState = POBJECTSTATE_UPDATE_CLOSE;
 	pobj->m_Type = (eParticleObjectType)type;
 
-	pobj->SetTranslateOnly(pos.x, pos.y, pos.z);
+	pobj->SetTranslateOnly(pos);
 	pobj->m_vecTarget = target;
 
 	pobj->m_nNumEffectCycles = 1;
@@ -335,7 +361,7 @@ CParticleObject::AddObject(tParticleType type, CVector const &pos, CVector const
 	pobj->m_Type = (eParticleObjectType)-1;
 	pobj->m_ParticleType = type;
 
-	pobj->SetTranslateOnly(pos.x, pos.y, pos.z);
+	pobj->SetTranslateOnly(pos);
 	pobj->m_vecTarget = target;
 
 	pobj->m_nNumEffectCycles = numEffectCycles;

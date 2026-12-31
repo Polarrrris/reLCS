@@ -1,7 +1,7 @@
 # Order of the objects of the program: files with constructors of global variables, in the order in which the original runs them. The table of the original at 0x39ECA8; all other files follow behind
 SetPieces.cpp
 CutsceneMgr_overlay.cpp
-OnscreenTimer.cpp
+OnscreenTimerColours.cpp
 RoadBlocks.cpp
 Accident.cpp
 Skidmarks.cpp
@@ -56,7 +56,7 @@ RelocatableChunk.cpp
 EventList.cpp
 Unknown42C028.cpp
 DisplayState.cpp
-Collision.cpp
+CollisionInit.cpp
 GameLogic.cpp
 UserDisplay.cpp
 UnitMatrix.cpp
@@ -70,7 +70,7 @@ MemoryHeap.cpp
 Pickups.cpp
 PedFight.cpp
 Timecycle.cpp
-AudioPedTalk.cpp
+AudioLogic.cpp
 TempColModels.cpp
 Garages.cpp
 Streaming.cpp

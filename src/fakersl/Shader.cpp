@@ -1,7 +1,7 @@
-// Shader.cpp : cShader and cStageList without programs of the vector unit (VertexProgram.cpp of the original).
-// Game code names a stage by the address of a routine in the memory of the vector unit. Here these are only names: a
-// list of stages remembers which object was attached with which name, a shader which stages it calls; src/rw makes one
-// vertex shader for each combination.
+// Shader.cpp : cShader and cStageList without programs of the vector unit (Shader.cpp, StageList.cpp and others of
+// src/rsl). Game code names a stage by the address of a routine in the memory of the vector unit. Here these are only
+// names: a list of stages remembers which object was attached with which name, a shader which stages it calls; src/rw
+// makes one vertex shader for each combination.
 #include "vumath.h"
 #include "display.h"
 #include "vertexlist.h"

@@ -32,7 +32,7 @@ static uint32 lastFrameOfCarNodes = -1;
 static uint32 numPedNodesInRange = 0;
 static uint32 pedNodeCounter = 0;
 
-static int32 RandomIndex(int32 n);
+inline int32 RandomIndex(int32 n);
 
 void
 CPathFind::DoPathSearch(uint8 type, CVector start, int32 startNodeId, CVector target, CPathNode **nodes,
@@ -936,7 +936,7 @@ CCarPathLink::OneWayLaneOffset()
 	return 0.5f + GetLaneOffset();
 }
 
-static int32
+inline int32
 RandomIndex(int32 n)
 {
 	return CGeneral::GetRandomNumberInRange(0, n);

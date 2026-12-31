@@ -93,6 +93,12 @@ cAudioManager::SetMissionScriptPoliceAudio(uint32 sfx)
 	}
 }
 
+uint8
+cAudioManager::GetMissionScriptPoliceAudioPlayingStatus()
+{
+	return g_nMissionAudioPlayingStatus;
+}
+
 void
 cAudioManager::DoPoliceRadioCrackle()
 {
@@ -274,10 +280,4 @@ cAudioManager::AgeCrimes()
 				m_aCrimes[i].type = CRIME_NONE;
 		}
 	}
-}
-
-uint8
-cAudioManager::GetMissionScriptPoliceAudioPlayingStatus()
-{
-	return g_nMissionAudioPlayingStatus;
 }

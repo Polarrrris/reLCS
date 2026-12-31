@@ -219,4 +219,9 @@ public: // size 0x1C ok
 	int32 GetAmmoTotal() { return m_nAmmoTotal; }
 	int32 GetType() { return m_eWeaponType; }
 };
+inline void
+CWeapon::SetAddRotOffset(bool set)
+{
+	m_bAddRotOffset = set;
+} // 0x1F1A78
 void FireOneInstantHitRound(CVector *source, CVector *target, int32 damage);

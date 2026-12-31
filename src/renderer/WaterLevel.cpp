@@ -83,6 +83,37 @@ extern int32 unk_3D7C44;
 
 float aAlphaFade[5] = { 0.0f, 0.8f, 0.2f, 0.8f, 0.0f };
 
+void WaterLevelInitialise2();
+
+void
+SetWaterLevel(int32 unk, CWaterLevel *water) // 0x20D168; the first argument is not used
+{
+	CWaterLevel::mspInst = water;
+	WaterLevelInitialise2();
+}
+
+void
+WaterLevelInitialise2()
+{
+	cVolatileRam *volatileRam = &cVolatileRam::msInstance;
+	volatileRam->AddCallback(MakeVolatileCallback(CWaterLevel::SuspendHandler));
+
+	CTexListStore::PushCurrentTexList();
+	CTexListStore::SetCurrentTexList(CTexListStore::FindTexListSlot("particle"));
+	if (gpWaterTex == nil)
+		gpWaterTex = RslTextureRead("waterclear256", nil);
+	gpWaterPixelData = (RslPixelData *)RslTextureGetRaster(gpWaterTex);
+	if (gpWaterEnvTex == nil)
+		gpWaterEnvTex = RslTextureRead("waterreflection2", nil);
+	gpWaterEnvPixelData = (RslPixelData *)RslTextureGetRaster(gpWaterEnvTex);
+	if (gpWaterWakeTex == nil)
+		gpWaterWakeTex = RslTextureRead("waterwake", nil);
+	gpWaterWakePixelData = (RslPixelData *)RslTextureGetRaster(gpWaterWakeTex);
+	CTexListStore::PopCurrentTexList();
+	CWaterLevel::CreateWavyElement();
+	debug("Done Initing waterlevels\n");
+}
+
 void
 CWaterLevel::CreateWavyElement()
 {
@@ -1168,37 +1199,6 @@ CWaterLevel::DoCodeForAmbienceVolume()
 		if (mRecentlyRenderedWavySector > 75)
 			mRecentlyRenderedWavySector = 75;
 	}
-}
-
-void WaterLevelInitialise2();
-
-void
-SetWaterLevel(int32 unk, CWaterLevel *water) // 0x20D168; the first argument is not used
-{
-	CWaterLevel::mspInst = water;
-	WaterLevelInitialise2();
-}
-
-void
-WaterLevelInitialise2()
-{
-	cVolatileRam *volatileRam = &cVolatileRam::msInstance;
-	volatileRam->AddCallback(MakeVolatileCallback(CWaterLevel::SuspendHandler));
-
-	CTexListStore::PushCurrentTexList();
-	CTexListStore::SetCurrentTexList(CTexListStore::FindTexListSlot("particle"));
-	if (gpWaterTex == nil)
-		gpWaterTex = RslTextureRead("waterclear256", nil);
-	gpWaterPixelData = (RslPixelData *)RslTextureGetRaster(gpWaterTex);
-	if (gpWaterEnvTex == nil)
-		gpWaterEnvTex = RslTextureRead("waterreflection2", nil);
-	gpWaterEnvPixelData = (RslPixelData *)RslTextureGetRaster(gpWaterEnvTex);
-	if (gpWaterWakeTex == nil)
-		gpWaterWakeTex = RslTextureRead("waterwake", nil);
-	gpWaterWakePixelData = (RslPixelData *)RslTextureGetRaster(gpWaterWakeTex);
-	CTexListStore::PopCurrentTexList();
-	CWaterLevel::CreateWavyElement();
-	debug("Done Initing waterlevels\n");
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)

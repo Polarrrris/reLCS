@@ -57,6 +57,7 @@
 #include "worldstream.h"
 #include "script.h"
 #include "garages.h"
+
 #ifdef LCS_LIBRW
 #include "native.h"
 #ifdef LCS_LIBRW
@@ -89,15 +90,6 @@ void unk_2C9700(); // calls MakeEnvironmentTexture
 void unk_325C98(); // empty
 void unk_1CAF30(); // empty, probably CFluff::Render or snow
 void CdStreamUpdateError();
-void
-MemoryCardVersionCheck()
-{
-}
-void
-MemoryCardShit()
-{
-}
-
 RslCamera *RslCameraBeginUpdate(RslCamera *camera);
 RslCamera *RslCameraEndUpdate(RslCamera *camera);
 void RenderScene();
@@ -106,7 +98,6 @@ void RenderEffects();
 void Render2dStuff();
 void RenderMenus();
 void Render2dStuffAfterFade();
-
 void LoadResourceImage();
 bool UnloadResourceImage(); // 0x104970, name ours
 void CreateOffscreenTextures(int32 interlace, int32 kind, int16 displayWidth, int16 displayHeight, int16 displayFormat,
@@ -1053,6 +1044,11 @@ LoadingIslandScreen(const char *)
 	DebugPrintf("LoadingIslandScreen: end of func\n");
 }
 
+void
+MemoryCardVersionCheck()
+{
+}
+
 // stands still until start or select of the second controller is pressed
 void
 ProcessSlowMode()
@@ -1072,6 +1068,11 @@ ProcessSlowMode()
 	}
 	CPad::GetPad(0)->OldState = state;
 	CPad::GetPad(0)->NewState = state;
+}
+
+void
+MemoryCardShit()
+{
 }
 
 // returns false when the game is to be started again

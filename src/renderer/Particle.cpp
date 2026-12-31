@@ -145,6 +145,8 @@ extern uint8
 extern int32 gFans2D; // 3d71f0, DrawImmediate.cpp: set to 1 while the particles are drawn
 extern int32 gClipping2D; // 3d71ec, DrawImmediate.cpp: set for the smoke types
 
+CParticle::CParticle() {} // 0x1CC6A8
+
 void
 CParticle::ReloadConfig()
 {
@@ -1447,7 +1449,5 @@ CParticle::HandleShootableBirdsStuff(CEntity *entity, const CVector &camPos)
 
 // at the end of the file: the functions reach it by absolute address
 CParticle *CParticle::m_pUnusedListHead = nil;
-
-CParticle::CParticle() {} // 0x1CC6A8
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)

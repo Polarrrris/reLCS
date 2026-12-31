@@ -80,10 +80,6 @@ char *strchr(const char *, int);
 #endif
 int sprintf(char *buf, const char *format, ...);
 }
-void debug(const char *fmt, ...);
-void Error(const char *fmt, ...);
-int DebugPrintf(const char *fmt, ...);
-void debugstub(const char *fmt, ...); // name ours: a second empty function with variable arguments (0x192AA8)
 extern "C" uint32 fptoui(
 	float f); // 0x2E3E94, assembler; also what the compiler calls for (uint32)float. Called explicitly the memory is
 									// read again after it (CPlayerPed::PlayerControlSniper, PlayerControlM16)
@@ -239,3 +235,28 @@ template<class T> struct InStruct {
 };
 
 #define HALFPI 1.57079633f
+
+// Output for the developers: four separate empty functions
+inline void
+debug(const char *format, ...)
+{
+	PC_ONLY(__builtin_va_list a; __builtin_va_start(a, format); PlatformDebugPrint(format, a); __builtin_va_end(a);)
+}  // 0x104530
+
+inline int
+DebugPrintf(const char *format, ...)
+{
+	PC_ONLY(__builtin_va_list a; __builtin_va_start(a, format); PlatformDebugPrint(format, a); __builtin_va_end(a);)
+	return 0;
+} // 0x104BA0
+
+inline void
+Error(const char *format, ...)
+{
+	PC_ONLY(__builtin_va_list a; __builtin_va_start(a, format); PlatformDebugPrint(format, a); __builtin_va_end(a);)
+}  // 0x1530B0
+
+inline void
+debugstub(const char *format, ...)
+{
+} // 0x192AA8, name ours

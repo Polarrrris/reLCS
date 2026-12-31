@@ -1266,6 +1266,12 @@ AnimAssocDefinition CAnimManager::ms_aAnimAssocDefinitions[NUM_ANIM_ASSOC_GROUPS
 	{ "VIC7", "VIC7", 1, 1, aVic7Names, aVic7Descs }, // 83
 };
 
+void
+SetAnimManagerData(CAnimManager::Data *data)
+{
+	CAnimManager::mspInst = data;
+} // 0x1F72C8
+
 CAnimBlock *
 CAnimManager::GetAnimationBlock(const char *name)
 {

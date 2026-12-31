@@ -1657,21 +1657,6 @@ CAutomobile::ReduceHornCounter()
 }
 
 void
-CAutomobile::Teleport(CVector pos)
-{
-	CWorld::Remove(this);
-
-	SetPosition(pos);
-	SetOrientation(0.0f, 0.0f, 0.0f);
-	SetMoveSpeed(0.0f, 0.0f, 0.0f);
-	SetTurnSpeed(0.0f, 0.0f, 0.0f);
-
-	ResetSuspension();
-
-	CWorld::Add(this);
-}
-
-void
 CAutomobile::ProcessBuoyancy()
 {
 	CVector point, impulse;
@@ -3025,6 +3010,278 @@ CAutomobile::ProcessControl()
 }
 
 void
+CAutomobile::Teleport(CVector pos)
+{
+	CWorld::Remove(this);
+
+	SetPosition(pos);
+	SetOrientation(0.0f, 0.0f, 0.0f);
+	SetMoveSpeed(0.0f, 0.0f, 0.0f);
+	SetTurnSpeed(0.0f, 0.0f, 0.0f);
+
+	ResetSuspension();
+
+	CWorld::Add(this);
+}
+
+void
+CAutomobile::ProcessSwingingDoor(int32 component, eDoors door)
+{
+	uint8 status = Damage.GetDoorStatus(door);
+	if (status != DOOR_STATUS_SWINGING)
+		return;
+
+	if (m_aCarNodes[component] == nil)
+		return;
+
+	CMatrix mat(RslNodeGetMatrix(m_aCarNodes[component]));
+	CVector pos = mat.GetPosition();
+	float axes[3] = { 0.0f, 0.0f, 0.0f };
+
+	Doors[door].Process(this);
+	axes[Doors[door].GetAxis()] = Doors[door].GetAngle();
+	mat.SetRotate(axes[0], axes[1], axes[2]);
+	mat.Translate(pos);
+	mat.UpdateRW();
+
+	// make wind rip off bonnet
+	if (door == DOOR_BONNET && Doors[DOOR_BONNET].m_nDoorState == DOORST_OPEN &&
+		DotProduct(m_vecMoveSpeed, GetForward()) > 0.4f) {
+		CObject *comp = SpawnFlyingComponent(CAR_BONNET, COMPGROUP_DOOR);
+		// make both doors invisible on car
+		SetComponentVisibility(m_aCarNodes[CAR_BONNET], ELEMENT_FLAG_NONE);
+		Damage.SetDoorStatus(DOOR_BONNET, DOOR_STATUS_MISSING);
+
+		if (comp) {
+			if (CGeneral::GetRandomNumber() & 1)
+				comp->m_vecMoveSpeed = 0.4f * m_vecMoveSpeed + 0.1f * GetRight() + 0.5f * GetUp();
+			else
+				comp->m_vecMoveSpeed = 0.4f * m_vecMoveSpeed - 0.1f * GetRight() + 0.5f * GetUp();
+			comp->ApplyTurnForce(10.0f * GetUp(), GetForward());
+		}
+	}
+}
+
+CObject *
+CAutomobile::RemoveBonnetInPedCollision()
+{
+	if (Damage.GetDoorStatus(DOOR_BONNET) == DOOR_STATUS_SWINGING) {
+		CDoor &bonnet = Doors[DOOR_BONNET];
+		float angle = bonnet.GetAngle();
+		if (angle > bonnet.RetAngleWhenOpen() * 0.4f) {
+			CObject *obj = SpawnFlyingComponent(CAR_BONNET, COMPGROUP_DOOR);
+			// make both doors invisible on car
+			SetComponentVisibility(m_aCarNodes[CAR_BONNET], ELEMENT_FLAG_NONE);
+			Damage.SetDoorStatus(DOOR_BONNET, DOOR_STATUS_MISSING);
+			return obj;
+		}
+	}
+	return nil;
+}
+
+void
+CAutomobile::ResetSuspension()
+{
+	int i;
+	for (i = 0; i < 4; i++) {
+		m_aSuspensionSpringRatio[i] = 1.0f;
+		m_aWheelTimer[i] = 0.0f;
+		m_aWheelRotation[i] = 0.0f;
+		m_aWheelState[i] = WHEEL_STATE_NORMAL;
+	}
+}
+
+void
+CAutomobile::AddDamagedVehicleParticles()
+{
+	if (this == FindPlayerVehicle() && TheCamera.GetLookingForwardFirstPerson())
+		return;
+	if (this != FindPlayerVehicle() && (CTimer::GetFrameCounter() + m_randomSeed) & 1)
+		return;
+	if (m_fHealth < 650.0f) {
+		CVector direction = fSpeedMult[5] * m_vecMoveSpeed;
+		CVector damagePos =
+			((CVehicleModelInfo *)CModelInfo::GetModelInfo(CEntity::GetModelIndex()))->m_positions[CAR_POS_HEADLIGHTS];
+
+		switch (Damage.GetDoorStatus(DOOR_BONNET)) {
+		case DOOR_STATUS_OK:
+		case DOOR_STATUS_SMASHED:
+			// Bonnet is still there, smoke comes out at the edge
+			damagePos += vecDAMAGE_ENGINE_POS_SMALL;
+			break;
+		case DOOR_STATUS_SWINGING:
+		case DOOR_STATUS_MISSING:
+			// Bonnet is gone, smoke comes out at the engine
+			damagePos += vecDAMAGE_ENGINE_POS_BIG;
+			break;
+		}
+
+		if (CEntity::GetModelIndex() == MI_BFINJECT)
+			damagePos = CVector(0.3f, -1.5f, -0.1f);
+		else if (CEntity::GetModelIndex() == MI_CADDY)
+			damagePos = CVector(0.6f, -1.0f, -0.25f);
+		else if (pHandling->Flags & HANDLING_IS_HELI) {
+			damagePos.x = 0.4f * GetColModel()->boundingBox.max.x;
+			damagePos.y = 0.2f * GetColModel()->boundingBox.min.y;
+			damagePos.z = 0.3f * GetColModel()->boundingBox.max.z;
+		} else
+			damagePos.z += fDamagePosSpeedShift * (GetColModel()->boundingBox.max.z - damagePos.z) *
+				DotProduct(m_vecMoveSpeed, GetForward());
+		damagePos = GetMatrix() * damagePos;
+		damagePos.z += 0.15f;
+
+		bool electric = pHandling->Transmission.nEngineType == 'E';
+
+		if (electric && m_fHealth < 320.0f && m_fHealth > 1.0f) {
+			float speed = m_vecMoveSpeed.Magnitude();
+			direction = 0.85f * m_vecMoveSpeed;
+			direction += GetRight() * ((1.0f - 2.0f * speed) * CGeneral::GetRandomNumberInRange(0.0f, 0.04f));
+			direction.z += 0.001f;
+			int32 n = (CGeneral::GetRandomNumber() & 7) + 2;
+			for (int16 i = 0; i < n; i++)
+				CParticle::AddParticle(PARTICLE_SPARK_SMALL, damagePos, direction);
+			if (((CTimer::GetFrameCounter() + m_randomSeed) & 7) == 0) {
+				direction = 0.8f * m_vecMoveSpeed;
+				CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
+			}
+		} else if (electric && m_fHealth < 460.0f) {
+			float speed = m_vecMoveSpeed.Magnitude();
+			direction = 0.85f * m_vecMoveSpeed;
+			direction += GetRight() * ((1.0f - 2.0f * speed) * CGeneral::GetRandomNumberInRange(0.0f, 0.04f));
+			direction.z += 0.001f;
+			int32 n = (CGeneral::GetRandomNumber() & 3) + 1;
+			for (int16 i = 0; i < n; i++)
+				CParticle::AddParticle(PARTICLE_SPARK_SMALL, damagePos, direction);
+			if (((CTimer::GetFrameCounter() + m_randomSeed) & 0xF) == 0) {
+				direction = 0.8f * m_vecMoveSpeed;
+				CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
+			}
+		} else if (m_fHealth < 250.0f) {
+			// fire, done in ProcessControl
+		} else if (m_fHealth < 320.0f) {
+			direction = fSpeedMult[0] * direction;
+			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, damagePos, direction);
+		} else if (m_fHealth < 390.0f) {
+			CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, fSpeedMult[1] * direction);
+			direction = fSpeedMult[2] * direction;
+			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction);
+		} else if (m_fHealth < 460.0f) {
+			if (((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 0 ||
+				((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 2)
+				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, fSpeedMult[3] * direction);
+		} else {
+			int32 seed = m_randomSeed;
+			int32 rnd = (CTimer::GetFrameCounter() + seed) & 0xFF;
+			if (rnd < 10 || rnd < 70 && rnd > 25 || rnd < 160 && rnd > 100 || rnd < 200 && rnd > 175 || rnd > 235)
+				return;
+			float speed = m_vecMoveSpeed.Magnitude();
+			direction.z += 0.05f * MaxR(1.0f - 1.6f * speed, 0.0f);
+			if (electric) {
+				direction = 0.85f * m_vecMoveSpeed;
+				direction += GetRight() * ((1.0f - 2.0f * speed) * CGeneral::GetRandomNumberInRange(0.0f, 0.04f));
+				direction.z += 0.001f;
+				int32 n = (CGeneral::GetRandomNumber() & 2) + 2;
+				for (int16 i = 0; i < n; i++)
+					CParticle::AddParticle(PARTICLE_SPARK_SMALL, damagePos, direction);
+				if (((CTimer::GetFrameCounter() + m_randomSeed) & 0xF) == 0) {
+					direction = 0.8f * m_vecMoveSpeed;
+					CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
+				}
+			} else {
+				if (TheCamera.GetLookDirection() != LOOKING_FORWARD)
+					CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
+				else if (((CTimer::GetFrameCounter() + m_randomSeed) & 1) == 0) {
+					direction = fSpeedMult[4] * m_vecMoveSpeed;
+					CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
+				}
+			}
+		}
+	}
+}
+
+int32
+CAutomobile::AddWheelDirtAndWater(CColPoint &colpoint, uint32 belowEffectSpeed)
+{
+	if (!belowEffectSpeed && colpoint.surfaceB.type != SURFACE_SAND && colpoint.surfaceB.type != SURFACE_SAND_BEACH)
+		return 0;
+
+	switch (colpoint.surfaceB.type) {
+	case SURFACE_GRASS: {
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = -0.05f * m_vecMoveSpeed.x;
+		dir.y = -0.05f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 8, 24, 8, 255 };
+		for (int32 i = 0; i < 4; i++) {
+			float size = CGeneral::GetRandomNumberInRange(0.02f, 0.1f);
+			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
+			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
+		}
+		return 0;
+	}
+	case SURFACE_GRAVEL: {
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = -0.05f * m_vecMoveSpeed.x;
+		dir.y = -0.05f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 64, 64, 64, 255 };
+		for (int32 i = 0; i < 4; i++) {
+			float size = CGeneral::GetRandomNumberInRange(0.04f, 0.09f);
+			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
+			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
+		}
+		return 1;
+	}
+	case SURFACE_MUD_DRY: {
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = -0.05f * m_vecMoveSpeed.x;
+		dir.y = -0.05f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 64, 32, 16, 255 };
+		for (int32 i = 0; i < 4; i++) {
+			float size = CGeneral::GetRandomNumberInRange(0.02f, 0.06f);
+			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
+			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
+		}
+		return 0;
+	}
+	case SURFACE_SAND:
+	case SURFACE_SAND_BEACH: {
+		float wetRoads;
+		if (CTimer::GetFrameCounter() & 2 ||
+			(wetRoads = CWeather::WetRoads) > 0.0f && CGeneral::GetRandomNumberInRange(wetRoads, 1.01f) > 0.5f)
+			return 0;
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = 0.5f * m_vecMoveSpeed.x;
+		dir.y = 0.5f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 170, 165, 140, 255 };
+		for (int32 i = 0; i < 1; i++) {
+			float size = 2.0f * m_vecMoveSpeed.Magnitude();
+			dir.z = CGeneral::GetRandomNumberInRange(0.02f, 0.055f);
+			CParticle::AddParticle(PARTICLE_SAND, pos, dir, 0, size, colour);
+		}
+		return 0;
+	}
+	default:
+		if (CWeather::WetRoads > 0.01f) {
+			CVector pos = colpoint.point;
+			pos.z += 0.25f;
+			RslRGBA colour = { 48, 48, 64, 0 };
+			if (CTimer::GetFrameCounter() & 1) {
+				CVector sprayPos = pos;
+				sprayPos.z += 0.25f;
+				CVector dir(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(0.005f, 0.04f));
+				CParticle::AddParticle(
+					PARTICLE_WATERSPRAY, sprayPos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.5f), colour);
+			}
+			return 0;
+		}
+		return 1;
+	}
+}
+
+void
 CAutomobile::PreRender()
 {
 	CVector sirenPos1, sirenPos2, sirenPos;
@@ -4284,263 +4541,6 @@ CAutomobile::PreRender()
 			mat.SetRotateX(rotation);
 		mat.Translate(pos);
 		mat.UpdateRW();
-	}
-}
-
-void
-CAutomobile::ProcessSwingingDoor(int32 component, eDoors door)
-{
-	uint8 status = Damage.GetDoorStatus(door);
-	if (status != DOOR_STATUS_SWINGING)
-		return;
-
-	if (m_aCarNodes[component] == nil)
-		return;
-
-	CMatrix mat(RslNodeGetMatrix(m_aCarNodes[component]));
-	CVector pos = mat.GetPosition();
-	float axes[3] = { 0.0f, 0.0f, 0.0f };
-
-	Doors[door].Process(this);
-	axes[Doors[door].GetAxis()] = Doors[door].GetAngle();
-	mat.SetRotate(axes[0], axes[1], axes[2]);
-	mat.Translate(pos);
-	mat.UpdateRW();
-
-	// make wind rip off bonnet
-	if (door == DOOR_BONNET && Doors[DOOR_BONNET].m_nDoorState == DOORST_OPEN &&
-		DotProduct(m_vecMoveSpeed, GetForward()) > 0.4f) {
-		CObject *comp = SpawnFlyingComponent(CAR_BONNET, COMPGROUP_DOOR);
-		// make both doors invisible on car
-		SetComponentVisibility(m_aCarNodes[CAR_BONNET], ELEMENT_FLAG_NONE);
-		Damage.SetDoorStatus(DOOR_BONNET, DOOR_STATUS_MISSING);
-
-		if (comp) {
-			if (CGeneral::GetRandomNumber() & 1)
-				comp->m_vecMoveSpeed = 0.4f * m_vecMoveSpeed + 0.1f * GetRight() + 0.5f * GetUp();
-			else
-				comp->m_vecMoveSpeed = 0.4f * m_vecMoveSpeed - 0.1f * GetRight() + 0.5f * GetUp();
-			comp->ApplyTurnForce(10.0f * GetUp(), GetForward());
-		}
-	}
-}
-
-CObject *
-CAutomobile::RemoveBonnetInPedCollision()
-{
-	if (Damage.GetDoorStatus(DOOR_BONNET) == DOOR_STATUS_SWINGING) {
-		CDoor &bonnet = Doors[DOOR_BONNET];
-		float angle = bonnet.GetAngle();
-		if (angle > bonnet.RetAngleWhenOpen() * 0.4f) {
-			CObject *obj = SpawnFlyingComponent(CAR_BONNET, COMPGROUP_DOOR);
-			// make both doors invisible on car
-			SetComponentVisibility(m_aCarNodes[CAR_BONNET], ELEMENT_FLAG_NONE);
-			Damage.SetDoorStatus(DOOR_BONNET, DOOR_STATUS_MISSING);
-			return obj;
-		}
-	}
-	return nil;
-}
-
-void
-CAutomobile::ResetSuspension()
-{
-	int i;
-	for (i = 0; i < 4; i++) {
-		m_aSuspensionSpringRatio[i] = 1.0f;
-		m_aWheelTimer[i] = 0.0f;
-		m_aWheelRotation[i] = 0.0f;
-		m_aWheelState[i] = WHEEL_STATE_NORMAL;
-	}
-}
-
-void
-CAutomobile::AddDamagedVehicleParticles()
-{
-	if (this == FindPlayerVehicle() && TheCamera.GetLookingForwardFirstPerson())
-		return;
-	if (this != FindPlayerVehicle() && (CTimer::GetFrameCounter() + m_randomSeed) & 1)
-		return;
-	if (m_fHealth < 650.0f) {
-		CVector direction = fSpeedMult[5] * m_vecMoveSpeed;
-		CVector damagePos =
-			((CVehicleModelInfo *)CModelInfo::GetModelInfo(CEntity::GetModelIndex()))->m_positions[CAR_POS_HEADLIGHTS];
-
-		switch (Damage.GetDoorStatus(DOOR_BONNET)) {
-		case DOOR_STATUS_OK:
-		case DOOR_STATUS_SMASHED:
-			// Bonnet is still there, smoke comes out at the edge
-			damagePos += vecDAMAGE_ENGINE_POS_SMALL;
-			break;
-		case DOOR_STATUS_SWINGING:
-		case DOOR_STATUS_MISSING:
-			// Bonnet is gone, smoke comes out at the engine
-			damagePos += vecDAMAGE_ENGINE_POS_BIG;
-			break;
-		}
-
-		if (CEntity::GetModelIndex() == MI_BFINJECT)
-			damagePos = CVector(0.3f, -1.5f, -0.1f);
-		else if (CEntity::GetModelIndex() == MI_CADDY)
-			damagePos = CVector(0.6f, -1.0f, -0.25f);
-		else if (pHandling->Flags & HANDLING_IS_HELI) {
-			damagePos.x = 0.4f * GetColModel()->boundingBox.max.x;
-			damagePos.y = 0.2f * GetColModel()->boundingBox.min.y;
-			damagePos.z = 0.3f * GetColModel()->boundingBox.max.z;
-		} else
-			damagePos.z += fDamagePosSpeedShift * (GetColModel()->boundingBox.max.z - damagePos.z) *
-				DotProduct(m_vecMoveSpeed, GetForward());
-		damagePos = GetMatrix() * damagePos;
-		damagePos.z += 0.15f;
-
-		bool electric = pHandling->Transmission.nEngineType == 'E';
-
-		if (electric && m_fHealth < 320.0f && m_fHealth > 1.0f) {
-			float speed = m_vecMoveSpeed.Magnitude();
-			direction = 0.85f * m_vecMoveSpeed;
-			direction += GetRight() * ((1.0f - 2.0f * speed) * CGeneral::GetRandomNumberInRange(0.0f, 0.04f));
-			direction.z += 0.001f;
-			int32 n = (CGeneral::GetRandomNumber() & 7) + 2;
-			for (int16 i = 0; i < n; i++)
-				CParticle::AddParticle(PARTICLE_SPARK_SMALL, damagePos, direction);
-			if (((CTimer::GetFrameCounter() + m_randomSeed) & 7) == 0) {
-				direction = 0.8f * m_vecMoveSpeed;
-				CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
-			}
-		} else if (electric && m_fHealth < 460.0f) {
-			float speed = m_vecMoveSpeed.Magnitude();
-			direction = 0.85f * m_vecMoveSpeed;
-			direction += GetRight() * ((1.0f - 2.0f * speed) * CGeneral::GetRandomNumberInRange(0.0f, 0.04f));
-			direction.z += 0.001f;
-			int32 n = (CGeneral::GetRandomNumber() & 3) + 1;
-			for (int16 i = 0; i < n; i++)
-				CParticle::AddParticle(PARTICLE_SPARK_SMALL, damagePos, direction);
-			if (((CTimer::GetFrameCounter() + m_randomSeed) & 0xF) == 0) {
-				direction = 0.8f * m_vecMoveSpeed;
-				CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
-			}
-		} else if (m_fHealth < 250.0f) {
-			// fire, done in ProcessControl
-		} else if (m_fHealth < 320.0f) {
-			direction = fSpeedMult[0] * direction;
-			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, damagePos, direction);
-		} else if (m_fHealth < 390.0f) {
-			CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, fSpeedMult[1] * direction);
-			direction = fSpeedMult[2] * direction;
-			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction);
-		} else if (m_fHealth < 460.0f) {
-			if (((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 0 ||
-				((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 2)
-				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, fSpeedMult[3] * direction);
-		} else {
-			int32 seed = m_randomSeed;
-			int32 rnd = (CTimer::GetFrameCounter() + seed) & 0xFF;
-			if (rnd < 10 || rnd < 70 && rnd > 25 || rnd < 160 && rnd > 100 || rnd < 200 && rnd > 175 || rnd > 235)
-				return;
-			float speed = m_vecMoveSpeed.Magnitude();
-			direction.z += 0.05f * MaxR(1.0f - 1.6f * speed, 0.0f);
-			if (electric) {
-				direction = 0.85f * m_vecMoveSpeed;
-				direction += GetRight() * ((1.0f - 2.0f * speed) * CGeneral::GetRandomNumberInRange(0.0f, 0.04f));
-				direction.z += 0.001f;
-				int32 n = (CGeneral::GetRandomNumber() & 2) + 2;
-				for (int16 i = 0; i < n; i++)
-					CParticle::AddParticle(PARTICLE_SPARK_SMALL, damagePos, direction);
-				if (((CTimer::GetFrameCounter() + m_randomSeed) & 0xF) == 0) {
-					direction = 0.8f * m_vecMoveSpeed;
-					CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
-				}
-			} else {
-				if (TheCamera.GetLookDirection() != LOOKING_FORWARD)
-					CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
-				else if (((CTimer::GetFrameCounter() + m_randomSeed) & 1) == 0) {
-					direction = fSpeedMult[4] * m_vecMoveSpeed;
-					CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction, 0, 0.1f, 0, 0, 0, 1000);
-				}
-			}
-		}
-	}
-}
-
-int32
-CAutomobile::AddWheelDirtAndWater(CColPoint &colpoint, uint32 belowEffectSpeed)
-{
-	if (!belowEffectSpeed && colpoint.surfaceB.type != SURFACE_SAND && colpoint.surfaceB.type != SURFACE_SAND_BEACH)
-		return 0;
-
-	switch (colpoint.surfaceB.type) {
-	case SURFACE_GRASS: {
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = -0.05f * m_vecMoveSpeed.x;
-		dir.y = -0.05f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 8, 24, 8, 255 };
-		for (int32 i = 0; i < 4; i++) {
-			float size = CGeneral::GetRandomNumberInRange(0.02f, 0.1f);
-			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
-			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
-		}
-		return 0;
-	}
-	case SURFACE_GRAVEL: {
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = -0.05f * m_vecMoveSpeed.x;
-		dir.y = -0.05f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 64, 64, 64, 255 };
-		for (int32 i = 0; i < 4; i++) {
-			float size = CGeneral::GetRandomNumberInRange(0.04f, 0.09f);
-			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
-			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
-		}
-		return 1;
-	}
-	case SURFACE_MUD_DRY: {
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = -0.05f * m_vecMoveSpeed.x;
-		dir.y = -0.05f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 64, 32, 16, 255 };
-		for (int32 i = 0; i < 4; i++) {
-			float size = CGeneral::GetRandomNumberInRange(0.02f, 0.06f);
-			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.06f);
-			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
-		}
-		return 0;
-	}
-	case SURFACE_SAND:
-	case SURFACE_SAND_BEACH: {
-		float wetRoads;
-		if (CTimer::GetFrameCounter() & 2 ||
-			(wetRoads = CWeather::WetRoads) > 0.0f && CGeneral::GetRandomNumberInRange(wetRoads, 1.01f) > 0.5f)
-			return 0;
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = 0.5f * m_vecMoveSpeed.x;
-		dir.y = 0.5f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 170, 165, 140, 255 };
-		for (int32 i = 0; i < 1; i++) {
-			float size = 2.0f * m_vecMoveSpeed.Magnitude();
-			dir.z = CGeneral::GetRandomNumberInRange(0.02f, 0.055f);
-			CParticle::AddParticle(PARTICLE_SAND, pos, dir, 0, size, colour);
-		}
-		return 0;
-	}
-	default:
-		if (CWeather::WetRoads > 0.01f) {
-			CVector pos = colpoint.point;
-			pos.z += 0.25f;
-			RslRGBA colour = { 48, 48, 64, 0 };
-			if (CTimer::GetFrameCounter() & 1) {
-				CVector sprayPos = pos;
-				sprayPos.z += 0.25f;
-				CVector dir(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(0.005f, 0.04f));
-				CParticle::AddParticle(
-					PARTICLE_WATERSPRAY, sprayPos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.5f), colour);
-			}
-			return 0;
-		}
-		return 1;
 	}
 }
 

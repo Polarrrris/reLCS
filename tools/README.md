@@ -29,7 +29,7 @@ With the Python package `capstone`, `-v` shows the instructions as text and not 
 
 ### What is not compared yet
 
-Every function of the game has its source here. What the executable has besides is the start-up code, Sony's libraries and the C library, which are not part of this source, and the last instructions of functions that the linker removed. The division into files and the order of the variables haven't been compared with the original yet.
+Every function of the game has its source here. What the executable has besides is the start-up code, Sony's libraries and the C library, which are not part of this source, and the last instructions of functions that the linker removed. The source files are divided as in the original: each one is a contiguous piece of the executable. The order of the variables hasn't been compared yet.
 
 The programs of the vector units are here too (`src/rsl/vu/*.dsm`, `src/math/VuCollision.dsm`, 13 files), with a small assembler for them, `vuas.py`, but `compare.py` doesn't look at them. They were written in assembly language, two instructions for each step, so unlike the rest of the source these files follow the original instruction by instruction. The names, the comments and the division into files are ours.
 

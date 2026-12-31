@@ -38,9 +38,3 @@ CAnimBlendElementGroupData::ForAllNodes(void (*callback)(AnimBlendNodeData *, vo
 	for (i = 0; i < numNodes; i++)
 		(*callback)(&nodes[i], arg);
 }
-
-void
-AllocateAnimBlendElementGroupData(RslElementGroup *group) // 0x2D6578, name ours
-{
-	RslElementGroupSetAnimBlend(group, new CAnimBlendElementGroupData);
-}

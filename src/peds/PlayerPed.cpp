@@ -48,6 +48,7 @@
 #include "clock.h"
 #include "zones.h"
 #include "garages.h"
+
 bool CPlayerPed::bDontAllowWeaponChange = false; // 0x3D9034
 static uint8 playerWeaponAccuracy = 95; // 0x3D904C, name ours
 static float attackButtonDecay = 0.94f; // 0x3D9050, name ours
@@ -1629,6 +1630,13 @@ CPlayerPed::UpdateCameraWeaponModes(CPad *padUsed)
 }
 
 void
+CPlayerPed::MakeChangesForNewWeapon(int32 slot)
+{
+	if (slot != -1)
+		MakeChangesForNewWeapon(m_weapons[slot].m_eWeaponType);
+}
+
+void
 CPlayerPed::MakeChangesForNewWeapon(eWeaponType weapon)
 {
 	if (m_nPedState == PED_SNIPER_MODE) {
@@ -1649,13 +1657,6 @@ CPlayerPed::MakeChangesForNewWeapon(eWeaponType weapon)
 		weaponAnim->flags |= ASSOC_FADEOUTWHENDONE;
 	}
 	TheCamera.ClearPlayerWeaponMode();
-}
-
-void
-CPlayerPed::MakeChangesForNewWeapon(int32 slot)
-{
-	if (slot != -1)
-		MakeChangesForNewWeapon(m_weapons[slot].m_eWeaponType);
 }
 
 void

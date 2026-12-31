@@ -27,9 +27,3 @@ void
 cVolatileRam::Unlock(bool)
 {
 }
-
-int32
-cVolatileRam::IsLocked()
-{
-	return m_locked;
-} // 0x205558

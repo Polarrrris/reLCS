@@ -48,6 +48,9 @@
 #include "clock.h"
 #include "zones.h"
 #include "garages.h"
+
+void AnimBlockRemoved(int32 animBlock); // 0x18A0F8, empty
+
 // variables of this file (read through $gp)
 bool CPed::bNastyLimbsCheat = false; // 0x3D4E88
 bool CPed::bFannyMagnetCheat = false; // 0x3D4E8C
@@ -388,6 +391,17 @@ CPed::~CPed()
 		m_followPathWalkAroundEnt->CleanUpOldReference(&m_followPathWalkAroundEnt);
 	DMAudio.DestroyEntity(m_audioEntityId);
 }
+
+void *
+CPed::operator new(size_t size)
+{
+	return CPools::GetPedPool()->New();
+} // 0x1D2DD0, the tables call it operator delete
+void
+CPed::operator delete(void *p)
+{
+	CPools::GetPedPool()->Delete((CPed *)p);
+} // 0x1D2E00
 
 void
 CPed::SetModelIndex(uint32 mi)
@@ -2670,6 +2684,13 @@ particleProduceFootDust(CPed *ped, CVector const &pos, float size, int times)
 		}
 		break;
 	}
+}
+
+CVector &
+CPed::GetBonePosition(CVector &pos, uint32 node) // 0x1DC0F8
+{
+	TransformToNode(pos, node);
+	return pos;
 }
 
 void
@@ -5942,6 +5963,15 @@ CPed::SetFollowPathDynamic()
 }
 
 void
+CPed::ClearFollowPath() // 0x1E8538
+{
+	for (int32 i = 0; i < 8; i++)
+		m_pathNodesToGo[i] = nil;
+	m_nNumPathNodes = 0;
+	m_nCurPathNodeId = 0;
+}
+
+void
 CPed::FollowPath()
 {
 	m_pCurPathNode = m_pathNodesToGo[m_nCurPathNodeId];
@@ -6251,6 +6281,11 @@ CPed::SetDead()
 	bDoBloodyFootprints = false;
 	bVehExitWillBeInstant = false;
 	CEventList::RegisterEvent(EVENT_DEAD_PED, EVENT_ENTITY_PED, this, NULL, 1000);
+}
+
+void
+CPed::Die()
+{
 }
 
 void
@@ -6956,7 +6991,7 @@ CPed::LookForInterestingNodes()
 					numEffects = model->GetNum2dEffects();
 					if (numEffects)
 						for (int16 e = 0; e < numEffects; e++) {
-							effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
+							effect = model->Get2dEffect(e);
 							if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 								float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
 								if (distSq < sq(8.0f)) {
@@ -6974,7 +7009,7 @@ CPed::LookForInterestingNodes()
 					numEffects = model->GetNum2dEffects();
 					if (numEffects)
 						for (int16 e = 0; e < numEffects; e++) {
-							effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
+							effect = model->Get2dEffect(e);
 							if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 								float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
 								if (distSq < sq(8.0f)) {
@@ -6992,7 +7027,7 @@ CPed::LookForInterestingNodes()
 					numEffects = model->GetNum2dEffects();
 					if (numEffects)
 						for (int16 e = 0; e < numEffects; e++) {
-							effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
+							effect = model->Get2dEffect(e);
 							if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 								float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
 								if (distSq < sq(8.0f)) {
@@ -7010,7 +7045,7 @@ CPed::LookForInterestingNodes()
 					numEffects = model->GetNum2dEffects();
 					if (numEffects)
 						for (int16 e = 0; e < numEffects; e++) {
-							effect = model->m_2dEffectsID >= 0 ? &Get2dEffects()[model->m_2dEffectsID + e] : NULL;
+							effect = model->Get2dEffect(e);
 							if (effect->type == EFFECT_ATTRACTOR && effect->attractor.probability >= randVal) {
 								float distSq = (entity->GetMatrix() * effect->pos - GetPosition()).MagnitudeSqr();
 								if (distSq < sq(8.0f)) {
@@ -8838,6 +8873,133 @@ void
 CPed::HoldPosition()
 {
 	unk_43C = 2;
+}
+
+void
+LoadScriptAnimBlock(int32 id)
+{
+	int32 block; //! @bug not set for other numbers
+	switch (id) {
+	case 36:
+	case 37: block = CAnimManager::GetAnimationBlockIndex("MPNote"); break;
+	case 38:
+	case 39:
+	case 40:
+	case 41:
+	case 42:
+	case 43:
+	case 44:
+	case 45: block = CAnimManager::GetAnimationBlockIndex("cs_misc"); break;
+	case 46: block = CAnimManager::GetAnimationBlockIndex("donh2"); break;
+	case 47: block = CAnimManager::GetAnimationBlockIndex("donh3"); break;
+	case 48:
+	case 49: block = CAnimManager::GetAnimationBlockIndex("jdt2"); break;
+	case 50: block = CAnimManager::GetAnimationBlockIndex("jdt4"); break;
+	case 51:
+	case 52: block = CAnimManager::GetAnimationBlockIndex("jdt5"); break;
+	case 53:
+	case 83: block = CAnimManager::GetAnimationBlockIndex("jdt6"); break;
+	case 54: block = CAnimManager::GetAnimationBlockIndex("mar1"); break;
+	case 55:
+	case 56:
+	case 57:
+	case 58: block = CAnimManager::GetAnimationBlockIndex("mar2"); break;
+	case 59:
+	case 60:
+	case 61: block = CAnimManager::GetAnimationBlockIndex("mar3"); break;
+	case 62: block = CAnimManager::GetAnimationBlockIndex("sal1"); break;
+	case 63:
+	case 64: block = CAnimManager::GetAnimationBlockIndex("sal2"); break;
+	case 65:
+	case 66:
+	case 84: block = CAnimManager::GetAnimationBlockIndex("sal3"); break;
+	case 67:
+	case 68: block = CAnimManager::GetAnimationBlockIndex("sal4"); break;
+	case 69:
+	case 70: block = CAnimManager::GetAnimationBlockIndex("sal6"); break;
+	case 71: block = CAnimManager::GetAnimationBlockIndex("sal7"); break;
+	case 72: block = CAnimManager::GetAnimationBlockIndex("vic2"); break;
+	case 73:
+	case 74: block = CAnimManager::GetAnimationBlockIndex("vic3"); break;
+	case 75:
+	case 76:
+	case 77: block = CAnimManager::GetAnimationBlockIndex("vic4"); break;
+	case 78: block = CAnimManager::GetAnimationBlockIndex("vic6"); break;
+	case 79:
+	case 80:
+	case 81: block = CAnimManager::GetAnimationBlockIndex("tourist"); break;
+	case 82: block = CAnimManager::GetAnimationBlockIndex("mac2"); break;
+	case 85: block = CAnimManager::GetAnimationBlockIndex("vic7"); break;
+	}
+	CStreaming::RequestAnim(block, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_SCRIPTOWNED);
+	CStreaming::LoadAllRequestedModels(false);
+}
+
+inline void
+RemoveAnimBlock(const char *name) // name ours
+{
+	if (CAnimManager::GetAnimationBlock(name)) {
+		int32 block = CAnimManager::GetAnimationBlockIndex(name);
+		CStreaming::RemoveAnim(block);
+		AnimBlockRemoved(block);
+	}
+}
+
+void
+RemoveScriptAnimBlock(int32 id)
+{
+	switch (id) {
+	case 36:
+	case 37: RemoveAnimBlock("MPNote"); break;
+	case 38:
+	case 39:
+	case 40:
+	case 41:
+	case 42:
+	case 43:
+	case 44:
+	case 45: RemoveAnimBlock("cs_misc"); break;
+	case 46: RemoveAnimBlock("donh2"); break;
+	case 47: RemoveAnimBlock("donh3"); break;
+	case 48:
+	case 49: RemoveAnimBlock("jdt2"); break;
+	case 50: RemoveAnimBlock("jdt4"); break;
+	case 51:
+	case 52: RemoveAnimBlock("jdt5"); break;
+	case 53:
+	case 83: RemoveAnimBlock("jdt6"); break;
+	case 54: RemoveAnimBlock("mar1"); break;
+	case 55:
+	case 56:
+	case 57:
+	case 58: RemoveAnimBlock("mar2"); break;
+	case 59:
+	case 60:
+	case 61: RemoveAnimBlock("mar3"); break;
+	case 62: RemoveAnimBlock("sal1"); break;
+	case 63:
+	case 64: RemoveAnimBlock("sal2"); break;
+	case 65:
+	case 66:
+	case 84: RemoveAnimBlock("sal3"); break;
+	case 67:
+	case 68: RemoveAnimBlock("sal4"); break;
+	case 69:
+	case 70: RemoveAnimBlock("sal6"); break;
+	case 71: RemoveAnimBlock("sal7"); break;
+	case 72: RemoveAnimBlock("vic2"); break;
+	case 73:
+	case 74: RemoveAnimBlock("vic3"); break;
+	case 75:
+	case 76:
+	case 77: RemoveAnimBlock("vic4"); break;
+	case 78: RemoveAnimBlock("vic6"); break;
+	case 79:
+	case 80:
+	case 81: RemoveAnimBlock("tourist"); break;
+	case 82: RemoveAnimBlock("mac2"); break;
+	case 85: RemoveAnimBlock("vic7"); break;
+	}
 }
 
 void

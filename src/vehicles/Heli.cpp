@@ -26,6 +26,7 @@
 #include "ZoneCull.h"
 #include "game.h"
 #include "render.h"
+
 class CWindModifiers {
 public:
 	static void RegisterOne(CVector pos, int32 power);
@@ -117,6 +118,78 @@ static float LongPathY[7] = { 371.0, 362.0, 488.0, 548.0, 451.0, 346.0, 308.0 };
 static float LongPathZ[7] = { 57.0, 90.0, 105.0, 100.0, 81.0, 79.0, 70.0 };
 
 static int32 PathPoint;
+
+void
+CHeli::PreRender()
+{
+	float radius = 10.0f;
+	radius += (GetPosition().z - FindPlayerCoors().z - 1.0f - 10.0f) * 0.3f;
+	HeliDustGenerate(this, radius, FindPlayerCoors().z, MaxF(16.0f - 4.0f * CTimer::GetTimeStep(), 2.0f));
+	CShadows::StoreShadowForVehicle(this, VEH_SHD_TYPE_HELI);
+}
+
+void
+CHeli::PreRenderAlways()
+{
+	CVector shadowPos;
+	shadowPos.x = m_fSearchLightX;
+	shadowPos.y = m_fSearchLightY;
+	shadowPos.z = GetPosition().z;
+	if (m_fSearchLightIntensity > 0.0f) {
+		CShadows::StoreShadowToBeRendered(SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &shadowPos, 6.0f, 0.0f, 0.0f,
+			-6.0f, 80 * m_fSearchLightIntensity, 80 * m_fSearchLightIntensity, 80 * m_fSearchLightIntensity,
+			80 * m_fSearchLightIntensity, 50.0f, true, 1.0f, nil, false);
+
+		CVector front, toPlayer;
+		front = GetMatrix() * CVector(0.0f, 7.0f, 0.0f);
+		toPlayer = FindPlayerCoors() - front;
+		toPlayer.Normalise();
+		float intensity =
+			m_fSearchLightIntensity * pTimeCycle->GetSpriteBrightness() * pTimeCycle->GetSpriteBrightness();
+		if (DotProduct(toPlayer, TheCamera.GetForward()) < -0.8f)
+			CCoronas::RegisterCorona((uintptr)this, 255 * intensity, 255 * intensity, 255 * intensity, 255, front,
+				10.0f, 60.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_HEADLIGHTS, CCoronas::REFLECTION_OFF,
+				CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+		else
+			CCoronas::RegisterCorona((uintptr)this, 200 * intensity, 200 * intensity, 200 * intensity, 255, front, 8.0f,
+				60.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_HEADLIGHTS, CCoronas::REFLECTION_OFF,
+				CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+	}
+
+	CVector back, unused; //! GUESS: unused: inferred from the size of the frame
+	back = GetMatrix() * CVector(0.0f, -9.0f, 0.0f);
+	if (CTimer::GetTimeInMilliseconds() & 0x100)
+		CCoronas::RegisterCorona((uintptr)this + 2, 255, 0, 0, 255, back, 1.0f, 60.0f, CCoronas::TYPE_STAR,
+			CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+	else
+		CCoronas::RegisterCorona((uintptr)this + 2, 0, 0, 0, 255, back, 1.0f, 60.0f, CCoronas::TYPE_STAR,
+			CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+}
+
+void
+CHeli::Render()
+{
+	CMatrix mat;
+	CVector pos;
+
+	mat.Attach(RslNodeGetMatrix(m_aHeliNodes[HELI_TOPROTOR]));
+	pos = mat.GetPosition();
+	mat.SetRotateZ(m_fRotorRotation);
+	mat.Translate(pos);
+	mat.UpdateRW();
+
+	m_fRotorRotation += Quotient(3.14f, 6.5f);
+	if (m_fRotorRotation > 6.28f)
+		m_fRotorRotation -= 6.28f;
+
+	mat.Attach(RslNodeGetMatrix(m_aHeliNodes[HELI_BACKROTOR]));
+	pos = mat.GetPosition();
+	mat.SetRotateX(m_fRotorRotation);
+	mat.Translate(pos);
+	mat.UpdateRW();
+
+	CEntity::Render();
+}
 
 void
 CHeli::ProcessControl()
@@ -572,219 +645,6 @@ CHeli::ProcessControl()
 }
 
 void
-CHeli::PreRender()
-{
-	float radius = 10.0f;
-	radius += (GetPosition().z - FindPlayerCoors().z - 1.0f - 10.0f) * 0.3f;
-	HeliDustGenerate(this, radius, FindPlayerCoors().z, MaxF(16.0f - 4.0f * CTimer::GetTimeStep(), 2.0f));
-	CShadows::StoreShadowForVehicle(this, VEH_SHD_TYPE_HELI);
-}
-
-void
-CHeli::Render()
-{
-	CMatrix mat;
-	CVector pos;
-
-	mat.Attach(RslNodeGetMatrix(m_aHeliNodes[HELI_TOPROTOR]));
-	pos = mat.GetPosition();
-	mat.SetRotateZ(m_fRotorRotation);
-	mat.Translate(pos);
-	mat.UpdateRW();
-
-	m_fRotorRotation += Quotient(3.14f, 6.5f);
-	if (m_fRotorRotation > 6.28f)
-		m_fRotorRotation -= 6.28f;
-
-	mat.Attach(RslNodeGetMatrix(m_aHeliNodes[HELI_BACKROTOR]));
-	pos = mat.GetPosition();
-	mat.SetRotateX(m_fRotorRotation);
-	mat.Translate(pos);
-	mat.UpdateRW();
-
-	CEntity::Render();
-}
-
-void
-CHeli::PreRenderAlways()
-{
-	CVector shadowPos;
-	shadowPos.x = m_fSearchLightX;
-	shadowPos.y = m_fSearchLightY;
-	shadowPos.z = GetPosition().z;
-	if (m_fSearchLightIntensity > 0.0f) {
-		CShadows::StoreShadowToBeRendered(SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &shadowPos, 6.0f, 0.0f, 0.0f,
-			-6.0f, 80 * m_fSearchLightIntensity, 80 * m_fSearchLightIntensity, 80 * m_fSearchLightIntensity,
-			80 * m_fSearchLightIntensity, 50.0f, true, 1.0f, nil, false);
-
-		CVector front, toPlayer;
-		front = GetMatrix() * CVector(0.0f, 7.0f, 0.0f);
-		toPlayer = FindPlayerCoors() - front;
-		toPlayer.Normalise();
-		float intensity =
-			m_fSearchLightIntensity * pTimeCycle->GetSpriteBrightness() * pTimeCycle->GetSpriteBrightness();
-		if (DotProduct(toPlayer, TheCamera.GetForward()) < -0.8f)
-			CCoronas::RegisterCorona((uintptr)this, 255 * intensity, 255 * intensity, 255 * intensity, 255, front,
-				10.0f, 60.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_HEADLIGHTS, CCoronas::REFLECTION_OFF,
-				CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
-		else
-			CCoronas::RegisterCorona((uintptr)this, 200 * intensity, 200 * intensity, 200 * intensity, 255, front, 8.0f,
-				60.0f, CCoronas::TYPE_STAR, CCoronas::FLARE_HEADLIGHTS, CCoronas::REFLECTION_OFF,
-				CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
-	}
-
-	CVector back, unused; //! GUESS: unused: inferred from the size of the frame
-	back = GetMatrix() * CVector(0.0f, -9.0f, 0.0f);
-	if (CTimer::GetTimeInMilliseconds() & 0x100)
-		CCoronas::RegisterCorona((uintptr)this + 2, 255, 0, 0, 255, back, 1.0f, 60.0f, CCoronas::TYPE_STAR,
-			CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
-	else
-		CCoronas::RegisterCorona((uintptr)this + 2, 0, 0, 0, 255, back, 1.0f, 60.0f, CCoronas::TYPE_STAR,
-			CCoronas::FLARE_NONE, CCoronas::REFLECTION_OFF, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
-}
-
-RslObject *
-GetHeliElementObjectCB(RslObject *object, void *data)
-{
-	RslElement *element = (RslElement *)object;
-	if (RslElementGetFlags(element) & 4)
-		*(RslElement **)data = element;
-	return object;
-}
-
-CObject *
-CHeli::SpawnFlyingComponent(int32 component)
-{
-	RslElement *element;
-	RslNode *frame;
-	RslMatrix *matrix;
-	CObject *obj;
-
-	if (m_aHeliNodes[component]) {
-		element = nil;
-		RslElement **pElement = &element;
-		RslNodeForAllObjects(m_aHeliNodes[component], GetHeliElementObjectCB, pElement);
-		if (element == nil)
-			return nil;
-
-		obj = new CObject;
-		if (obj == nil)
-			return nil;
-
-		obj->SetModelIndexNoCreate(MI_CAR_WHEEL);
-		// object needs base model
-		obj->RefModelInfo(GetModelIndex());
-
-		// create new atomic
-		matrix = RslNodeGetLTM(m_aHeliNodes[component]);
-		frame = RslNodeCreate();
-		element = RslElementDuplicate(element);
-		*RslNodeGetMatrix(frame) = *matrix;
-		RslElementSetNode(element, frame);
-		CVisibilityComponents::SetElementRenderCallback(element, nil);
-		CStreaming::RegisterInstance(element, nil);
-		obj->AttachToRslObject((RslObject *)element);
-		obj->bDontStream = true;
-
-		// init object
-		obj->m_fMass = 10.0f;
-		obj->m_fTurnMass = 25.0f;
-		obj->m_fAirResistance = 0.99f;
-		obj->m_fElasticity = 0.1f;
-		obj->m_fBuoyancy = obj->m_fMass * GRAVITY / 0.75f;
-		obj->ObjectCreatedBy = TEMP_OBJECT;
-		obj->SetIsStatic(false);
-		obj->bIsPickup = false;
-
-		// life time
-		CObject::nNoTempObjects++;
-		if (component == HELI_TOPROTOR)
-			obj->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 1000;
-		else
-			obj->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 3000;
-
-		obj->m_vecMoveSpeed = m_vecMoveSpeed;
-		if (GetUp().z > 0.0f)
-			obj->m_vecMoveSpeed.z = 0.3f;
-		else
-			obj->m_vecMoveSpeed.z = 0.0f;
-
-		obj->m_vecTurnSpeed = m_vecTurnSpeed * 2.0f;
-
-		if (component == HELI_BACKROTOR)
-			obj->m_vecTurnSpeed.x = 0.5f;
-		else if (component == HELI_TOPKNOT || component == HELI_TOPROTOR)
-			obj->m_vecTurnSpeed.z = 0.5f;
-		else
-			obj->m_vecTurnSpeed.y = 0.5f;
-
-		obj->bRenderScorched = true;
-
-		CWorld::Add(obj);
-
-		element = nil;
-		RslNodeForAllObjects(m_aHeliNodes[component], GetHeliElementObjectCB, pElement);
-		if (element)
-			RslElementSetFlags(element, 0);
-
-		return obj;
-	}
-	return nil;
-}
-
-CVector
-CHeli::FindSwatPositionRelativeToHeli(int32 n)
-{
-	switch (n) {
-	case 3: return CVector(1.2f, 1.0f, -0.5f);
-	case 2: return CVector(-1.2f, 1.0f, -0.5f);
-	case 1: return CVector(1.2f, -1.0f, -0.5f);
-	case 0: return CVector(-1.2f, -1.0f, -0.5f);
-	default: return CVector(0.0f, 0.0f, 0.0f);
-	}
-}
-
-bool
-CHeli::SendDownSwat()
-{
-	if (m_numSwat == 0)
-		return false;
-	if (!CStreaming::HasModelLoaded(MI_SWAT))
-		return false;
-	if (CGeneral::GetRandomNumber() & 0x7F)
-		return false;
-	if ((GetPosition() - FindPlayerCoors()).Magnitude() > 50.0f)
-		return false;
-	if (m_vecMoveSpeed.Magnitude() > 0.1f)
-		return false;
-
-	CVector pos;
-
-	CMatrix mat(GetMatrix());
-	pos = Multiply3x3(mat, FindSwatPositionRelativeToHeli(m_numSwat - 1));
-	pos += GetPosition();
-
-	float waterLevel;
-
-	float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, pos.z, nil);
-	if (Abs(FindPlayerCoors().z - groundZ) < 2.5f) {
-		if (CRopes::RegisterRope((uintptr)this + m_numSwat - 1, pos, false)) {
-			CCopPed *swat = (CCopPed *)CPopulation::AddPed(PEDTYPE_COP, 3, pos, 0, true);
-			swat->SetUsesCollision(false);
-			swat->SetUsesCollision(true);
-			swat->m_pRopeEntity = this;
-			RegisterReference(&swat->m_pRopeEntity);
-			swat->m_nRopeID = (uintptr)this + m_numSwat - 1;
-			m_numSwat--;
-			m_aSwatState[m_numSwat] = 255;
-			CAnimManager::BlendAnimation((RslElementGroup *)swat->m_rslObject, ASSOCGRP_STD, ANIM_STD_ABSEIL, 4.0f);
-			return true;
-		}
-	}
-	return false;
-}
-
-void
 CHeli::InitHelis()
 {
 	int32 i;
@@ -799,50 +659,6 @@ CHeli::InitHelis()
 	CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(MI_CHOPPER);
 	if (mi && mi->GetModelType() == MITYPE_VEHICLE && mi->m_vehicleType == VEHICLE_TYPE_HELI)
 		mi->SetColModel(&gpTempColModels->ms_colModelPed1);
-}
-
-CHeli *
-GenerateHeli(bool catalina)
-{
-	CHeli *heli;
-	CVector heliPos;
-	int32 i;
-
-	if (!catalina) {
-		heli = new CHeli(MI_CHOPPER, PERMANENT_VEHICLE);
-		heliPos = FindPlayerCoors();
-		float angle = (float)(CGeneral::GetRandomNumber() & 0xFF) / 0x100 * 6.28f;
-		heliPos.x += 250.0f * Sin(angle);
-		heliPos.y += 250.0f * Cos(angle);
-		if (heliPos.x < -2000.0f || heliPos.x > 2000.0f || heliPos.y < -2000.0f || heliPos.y > 2000.0f) {
-			heliPos = FindPlayerCoors();
-			heliPos.x -= 250.0f * Sin(angle);
-			heliPos.y -= 250.0f * Cos(angle);
-		}
-		heliPos.z += 50.0f;
-	} else
-		heliPos = CVector(-224.0f, 201.0f, 83.0f);
-	heli->GetMatrix().SetTranslate(heliPos.x, heliPos.y, heliPos.z);
-	if (catalina)
-		heli->GetMatrix().SetRotateZOnly(4.71f); // game actually uses 3.14 here
-
-	heli->SetStatus(STATUS_ABANDONED);
-	heli->bIsLocked = true;
-
-	int8 id = -1;
-	bool found = false;
-	while (!found) {
-		id++;
-		found = true;
-		for (int16 i = 0; i < NUM_HELIS; i++)
-			if (CHeli::pHelis[i] && CHeli::pHelis[i]->m_nHeliId == id)
-				found = false;
-	}
-	heli->m_nHeliId = id;
-
-	CWorld::Add(heli);
-
-	return heli;
 }
 
 void
@@ -983,13 +799,48 @@ CHeli::UpdateHelis()
 				pHelis[i]->m_heliStatus = HELI_STATUS_FLY_AWAY;
 }
 
-void
-CHeli::SpecialHeliPreRender()
+CHeli *
+GenerateHeli(bool catalina)
 {
+	CHeli *heli;
+	CVector heliPos;
 	int32 i;
-	for (i = 0; i < NUM_HELIS; i++)
-		if (pHelis[i])
-			pHelis[i]->PreRenderAlways();
+
+	if (!catalina) {
+		heli = new CHeli(MI_CHOPPER, PERMANENT_VEHICLE);
+		heliPos = FindPlayerCoors();
+		float angle = (float)(CGeneral::GetRandomNumber() & 0xFF) / 0x100 * 6.28f;
+		heliPos.x += 250.0f * Sin(angle);
+		heliPos.y += 250.0f * Cos(angle);
+		if (heliPos.x < -2000.0f || heliPos.x > 2000.0f || heliPos.y < -2000.0f || heliPos.y > 2000.0f) {
+			heliPos = FindPlayerCoors();
+			heliPos.x -= 250.0f * Sin(angle);
+			heliPos.y -= 250.0f * Cos(angle);
+		}
+		heliPos.z += 50.0f;
+	} else
+		heliPos = CVector(-224.0f, 201.0f, 83.0f);
+	heli->GetMatrix().SetTranslate(heliPos.x, heliPos.y, heliPos.z);
+	if (catalina)
+		heli->GetMatrix().SetRotateZOnly(4.71f); // game actually uses 3.14 here
+
+	heli->SetStatus(STATUS_ABANDONED);
+	heli->bIsLocked = true;
+
+	int8 id = -1;
+	bool found = false;
+	while (!found) {
+		id++;
+		found = true;
+		for (int16 i = 0; i < NUM_HELIS; i++)
+			if (CHeli::pHelis[i] && CHeli::pHelis[i]->m_nHeliId == id)
+				found = false;
+	}
+	heli->m_nHeliId = id;
+
+	CWorld::Add(heli);
+
+	return heli;
 }
 
 bool
@@ -1075,6 +926,156 @@ CHeli::TestSniperCollision(CVector *line0, CVector *line1)
 		}
 	}
 	return hit;
+}
+
+void
+CHeli::SpecialHeliPreRender()
+{
+	int32 i;
+	for (i = 0; i < NUM_HELIS; i++)
+		if (pHelis[i])
+			pHelis[i]->PreRenderAlways();
+}
+
+RslObject *
+GetHeliElementObjectCB(RslObject *object, void *data)
+{
+	RslElement *element = (RslElement *)object;
+	if (RslElementGetFlags(element) & 4)
+		*(RslElement **)data = element;
+	return object;
+}
+
+CObject *
+CHeli::SpawnFlyingComponent(int32 component)
+{
+	RslElement *element;
+	RslNode *frame;
+	RslMatrix *matrix;
+	CObject *obj;
+
+	if (m_aHeliNodes[component]) {
+		element = nil;
+		RslElement **pElement = &element;
+		RslNodeForAllObjects(m_aHeliNodes[component], GetHeliElementObjectCB, pElement);
+		if (element == nil)
+			return nil;
+
+		obj = new CObject;
+		if (obj == nil)
+			return nil;
+
+		obj->SetModelIndexNoCreate(MI_CAR_WHEEL);
+		// object needs base model
+		obj->RefModelInfo(GetModelIndex());
+
+		// create new atomic
+		matrix = RslNodeGetLTM(m_aHeliNodes[component]);
+		frame = RslNodeCreate();
+		element = RslElementDuplicate(element);
+		*RslNodeGetMatrix(frame) = *matrix;
+		RslElementSetNode(element, frame);
+		CVisibilityComponents::SetElementRenderCallback(element, nil);
+		CStreaming::RegisterInstance(element, nil);
+		obj->AttachToRslObject((RslObject *)element);
+		obj->bDontStream = true;
+
+		// init object
+		obj->m_fMass = 10.0f;
+		obj->m_fTurnMass = 25.0f;
+		obj->m_fAirResistance = 0.99f;
+		obj->m_fElasticity = 0.1f;
+		obj->m_fBuoyancy = obj->m_fMass * GRAVITY / 0.75f;
+		obj->ObjectCreatedBy = TEMP_OBJECT;
+		obj->SetIsStatic(false);
+		obj->bIsPickup = false;
+
+		// life time
+		CObject::nNoTempObjects++;
+		if (component == HELI_TOPROTOR)
+			obj->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 1000;
+		else
+			obj->m_nEndOfLifeTime = CTimer::GetTimeInMilliseconds() + 3000;
+
+		obj->m_vecMoveSpeed = m_vecMoveSpeed;
+		if (GetUp().z > 0.0f)
+			obj->m_vecMoveSpeed.z = 0.3f;
+		else
+			obj->m_vecMoveSpeed.z = 0.0f;
+
+		obj->m_vecTurnSpeed = m_vecTurnSpeed * 2.0f;
+
+		if (component == HELI_BACKROTOR)
+			obj->m_vecTurnSpeed.x = 0.5f;
+		else if (component == HELI_TOPKNOT || component == HELI_TOPROTOR)
+			obj->m_vecTurnSpeed.z = 0.5f;
+		else
+			obj->m_vecTurnSpeed.y = 0.5f;
+
+		obj->bRenderScorched = true;
+
+		CWorld::Add(obj);
+
+		element = nil;
+		RslNodeForAllObjects(m_aHeliNodes[component], GetHeliElementObjectCB, pElement);
+		if (element)
+			RslElementSetFlags(element, 0);
+
+		return obj;
+	}
+	return nil;
+}
+
+bool
+CHeli::SendDownSwat()
+{
+	if (m_numSwat == 0)
+		return false;
+	if (!CStreaming::HasModelLoaded(MI_SWAT))
+		return false;
+	if (CGeneral::GetRandomNumber() & 0x7F)
+		return false;
+	if ((GetPosition() - FindPlayerCoors()).Magnitude() > 50.0f)
+		return false;
+	if (m_vecMoveSpeed.Magnitude() > 0.1f)
+		return false;
+
+	CVector pos;
+
+	CMatrix mat(GetMatrix());
+	pos = Multiply3x3(mat, FindSwatPositionRelativeToHeli(m_numSwat - 1));
+	pos += GetPosition();
+
+	float waterLevel;
+
+	float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, pos.z, nil);
+	if (Abs(FindPlayerCoors().z - groundZ) < 2.5f) {
+		if (CRopes::RegisterRope((uintptr)this + m_numSwat - 1, pos, false)) {
+			CCopPed *swat = (CCopPed *)CPopulation::AddPed(PEDTYPE_COP, 3, pos, 0, true);
+			swat->SetUsesCollision(false);
+			swat->SetUsesCollision(true);
+			swat->m_pRopeEntity = this;
+			RegisterReference(&swat->m_pRopeEntity);
+			swat->m_nRopeID = (uintptr)this + m_numSwat - 1;
+			m_numSwat--;
+			m_aSwatState[m_numSwat] = 255;
+			CAnimManager::BlendAnimation((RslElementGroup *)swat->m_rslObject, ASSOCGRP_STD, ANIM_STD_ABSEIL, 4.0f);
+			return true;
+		}
+	}
+	return false;
+}
+
+CVector
+CHeli::FindSwatPositionRelativeToHeli(int32 n)
+{
+	switch (n) {
+	case 3: return CVector(1.2f, 1.0f, -0.5f);
+	case 2: return CVector(-1.2f, 1.0f, -0.5f);
+	case 1: return CVector(1.2f, -1.0f, -0.5f);
+	case 0: return CVector(-1.2f, -1.0f, -0.5f);
+	default: return CVector(0.0f, 0.0f, 0.0f);
+	}
 }
 
 void

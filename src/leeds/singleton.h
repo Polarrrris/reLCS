@@ -46,3 +46,12 @@ public: // 0x10 bytes
 	static cResidentList *Instance(); // 330030
 	void Add(base::cResident *p); // 330070, the tables call it OS_HasVibrator
 };
+namespace base {
+template<class T> void
+cSingleton<T>::CreateInstance()
+{
+	mspInstance = new T;
+	cResidentList::Instance()->Add(mspInstance);
+}
+template<class T> T *cSingleton<T>::mspInstance = nil;
+}

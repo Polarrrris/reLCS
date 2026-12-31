@@ -9,17 +9,12 @@
 #include "coronas.h"
 #include "render.h"
 #include "display.h"
+#include "picture.h"
 
 extern int32 gbLighting;
 
 void ClearDepthBuffer(int32 contexts, uint32 mask,
 	bool zwrite); // 263fd8, name ours: sets the frame buffer (inverted mask) and depth buffer registers of the contexts
-void DrawFullScreenAlpha(uint32 colour); // 2640e8, name ours: draws a rectangle over the screen
-void SoftenPicture(); // draws in white if 3d7498 is set
-
-namespace base {
-template<> void cSingleton<CMattRenderer>::CreateInstance();
-}
 
 void
 MattRenderScene()
@@ -103,15 +98,3 @@ CMattRenderer::Render()
 
 //! GUESS: some object whose constructor stores nothing stood here, of which kind is not known
 CVector2D gUnkMattRenderer;
-
-namespace base {
-template<> CMattRenderer *cSingleton<CMattRenderer>::mspInstance =
-	nil; // behind its first use; perhaps a template of the header in the original
-
-template<> void
-cSingleton<CMattRenderer>::CreateInstance()
-{
-	mspInstance = new CMattRenderer;
-	cResidentList::Instance()->Add(mspInstance);
-}
-}

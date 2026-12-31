@@ -447,6 +447,15 @@ CCivilianPed::EnterVacantNearbyCars()
 	}
 }
 
+bool
+CCivilianPed::IsOnStealWishList(int32 model) // 0x266198
+{
+	for (int32 i = 0; i < 16; i++)
+		if ((uint32)model == m_nStealWishList[i])
+			return true;
+	return false;
+}
+
 void
 CCivilianPed::CivilianAI()
 {

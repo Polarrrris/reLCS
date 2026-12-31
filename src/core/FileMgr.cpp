@@ -2,6 +2,11 @@
 #include "types.h"
 #include "filemgr.h"
 
+// loads the first modules of the second processor (0x112E60, SDK level: left out). mode 2: from the DVD
+extern "C" void InitIOPModules(int32 mode, int32 reset, const char *directory, int32 unk);
+extern int32 gModulesFromHost; // 0x3D91FC, name ours
+int32 FindCdFile(const char *name, const char **entryName, uint32 *sector, uint32 *size); // 0x2E60F8
+
 extern "C" {
 void SkySetDirectory(const char *dir);
 char *strcat(char *, const char *);
@@ -74,3 +79,23 @@ CFileMgr::CloseFile(uintptr fd)
 {
 	return RslfClose((void *)fd);
 }
+
+// Data that is declared elsewhere; values from the original executable (pc/data.py)
+int32 gModulesFromHost; // 0x3D91FC
+
+void
+unk_146F10()
+{
+	InitIOPModules(2, gModulesFromHost ^ 1, "MODULES", 0);
+}
+void
+unk_146F48()
+{
+	DebugPrintf("****PS2 PLACEHOLDER : %s****\n", "CFileMgr::InitCd()");
+}
+
+bool
+FindCdImage(const char *name, uint32 *offset, uint32 *size)
+{
+	return FindCdFile(name, nil, offset, size) != 0;
+} // 0x146F80

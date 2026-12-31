@@ -26,22 +26,6 @@ uint16 CObject::nNoTempObjects = 0;
 static int16 nBodyCastHealth = 1000; // not used any more
 float CObject::fDistToNearestTree = 999999.9f;
 
-void *
-CObject::operator new(size_t size)
-{
-	return CPools::GetObjectPool()->New();
-}
-void *
-CObject::operator new(size_t size, int32 handle)
-{
-	return CPools::GetObjectPool()->New(handle);
-}
-void
-CObject::operator delete(void *p)
-{
-	CPools::GetObjectPool()->Delete((CObject *)p);
-}
-
 CObject::CObject()
 {
 	m_type = ENTITY_TYPE_OBJECT;
@@ -113,6 +97,22 @@ CObject::~CObject()
 		CModelInfo::GetModelInfo(m_nRefModelIndex)->RemoveRef();
 	if (ObjectCreatedBy == TEMP_OBJECT && nNoTempObjects != 0)
 		nNoTempObjects--;
+}
+
+void *
+CObject::operator new(size_t size)
+{
+	return CPools::GetObjectPool()->New();
+}
+void *
+CObject::operator new(size_t size, int32 handle)
+{
+	return CPools::GetObjectPool()->New(handle);
+}
+void
+CObject::operator delete(void *p)
+{
+	CPools::GetObjectPool()->Delete((CObject *)p);
 }
 
 // like IsLightObject, but tested directly

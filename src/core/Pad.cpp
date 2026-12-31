@@ -827,19 +827,7 @@ CPad::AddToCheatString(char c)
 		CCredits::Start(0);
 	}
 }
-void
-CPad::UpdatePads()
-{
-	GetPad(0)->Update(0);
-	GetPad(1)->NewState.Clear();
-	GetPad(1)->OldState.Clear();
-}
-// 16f870, "OS_GamepadButton" in the table: pressure of a button, four times as sensitive
-void
-unk_16f870(int16 *button)
-{
-	*button = Min(255, *button * 4);
-}
+
 float gStickExponent = 1.0f; // 3d0950, name ours
 static unsigned char act_direct[6];
 static unsigned char act_align[6];
@@ -853,6 +841,22 @@ unk_16f7e8(int16 *axis)
 	else
 		*axis = v > 0 ? Max(0, v - 42) * 127 / 85 : Min(0, v + 42) * 127 / 85;
 }
+
+// 16f870, "OS_GamepadButton" in the table: pressure of a button, four times as sensitive
+void
+unk_16f870(int16 *button)
+{
+	*button = Min(255, *button * 4);
+}
+
+void
+CPad::UpdatePads()
+{
+	GetPad(0)->Update(0);
+	GetPad(1)->NewState.Clear();
+	GetPad(1)->OldState.Clear();
+}
+
 #define BUTTON(b) (DeviceManager.m_controllers[pad]->Get_##b() ? 255 : 0)
 #define ANY_BUTTON_PRESSED(s) \
 	(s.RightStickX || s.RightStickY || s.LeftStickX || s.LeftStickY || s.DPadUp || s.DPadDown || s.DPadLeft || \
@@ -2077,12 +2081,6 @@ CPad::GetLeftStickY()
 		return (NewState.DPadDown - NewState.DPadUp) / 2;
 	return NewState.LeftStickY;
 }
-
-bool
-CPad::GetSwapNippleAndDPad()
-{
-	return m_bSwapNippleAndDPad;
-} // 0x3300D0
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
 bool CPad::bOldDisplayNoControllerMessage;

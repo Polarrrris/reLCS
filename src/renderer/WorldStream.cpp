@@ -17,10 +17,6 @@
 #include "timecycle.h"
 #include "volatileram.h"
 
-namespace base {
-template<> void cSingleton<cWorldStream>::CreateInstance();
-}
-
 //! MAYBE: a helper of ours, whether the original had one is not known
 inline TexListDef *
 GetTexList(int32 slot)
@@ -88,7 +84,6 @@ SetDiffuse(uint8 r, uint8 g, uint8 b)
 	GetDisplayState()->material->SetDiffuse(r, g, b);
 }
 enum { GU_NEVER, GU_ALWAYS, GU_EQUAL, GU_NOTEQUAL, GU_LESS, GU_LEQUAL, GU_GREATER, GU_GEQUAL };
-
 extern int32 gRadarTexListIds[];
 extern int32 gRadarSectionNeeded[]; // 0x3F7BD0, name ours
 extern CVector gCurrentViewOffs;
@@ -153,28 +148,6 @@ FreeModel(void *model) // 0x205560, name ours
 		stream->m_memoryUsed -= cMainMemoryManager::Instance()->GetBlockSize(model);
 		cMainMemoryManager::Instance()->Free(model);
 	}
-}
-
-void
-MakePs2DynamicMatrix(float *out, const CMatrix &matrix, const RslV3 &scale, const RslV3 &centre)
-{
-	CVector offset = Multiply3x3(matrix, centre) + gCurrentViewOffs;
-	*out++ = matrix.rx * scale.x;
-	*out++ = matrix.ry * scale.x;
-	*out++ = matrix.rz * scale.x;
-	*out++ = 0.0f;
-	*out++ = matrix.fx * scale.y;
-	*out++ = matrix.fy * scale.y;
-	*out++ = matrix.fz * scale.y;
-	*out++ = 0.0f;
-	*out++ = matrix.ux * scale.z;
-	*out++ = matrix.uy * scale.z;
-	*out++ = matrix.uz * scale.z;
-	*out++ = 0.0f;
-	*out++ = matrix.px + offset.x;
-	*out++ = matrix.py + offset.y;
-	*out++ = matrix.pz + offset.z;
-	*out++ = 1.0f;
 }
 
 cWorldStream::cWorldStream()
@@ -1022,6 +995,17 @@ PS2SetDepthOffset(float offset) // name ours
 		SetDepthRange(0.01f - offset * 0.000001f, 0.99f - offset * 0.000001f);
 	}
 }
+
+void
+EnableAlphaBlending(int32 on)
+{
+	SetPrimitiveBits(0, 0x40, on);
+} // 0x200760
+void
+EnableTextureMapping(int32 on)
+{
+	SetPrimitiveBits(0, 0x10, on);
+} // 0x200788
 
 inline void
 cWorldStream::SetDepthOffset(float offset)
@@ -1887,6 +1871,25 @@ cWorldStream::HasInstanceOfModel(int32 id, int32 damaged)
 	return first->model == id && first->damaged == damaged ? first : nil;
 }
 
+REPLAY(static struct {
+	const CMatrix *thing;
+	const sDynamic *dynamic;
+} gDynamicThings[WORLDSTREAM_NUM_DYNAMICS];) // whose matrix it is
+
+void
+cWorldStream::RenderDynamic(sDynamicItem *item)
+{
+	if (m_level->GetResource(item->resource)->data) {
+		sInstance instance;
+		instance.resource = item->resource;
+		instance.matrix = (RslMatrix *)item->matrix;
+		REPLAY(ReplayMover(gDynamicThings[item - m_dynamics].thing, item->matrix,
+			&gDynamicThings[item - m_dynamics].dynamic->centre.x, &gDynamicThings[item - m_dynamics].dynamic->scale.x);)
+		RenderInstance(&instance, item->visible == 2);
+		REPLAY(ReplayMover(nil, nil, nil, nil);)
+	}
+}
+
 void
 cWorldStream::ClearDynamics()
 {
@@ -1894,10 +1897,27 @@ cWorldStream::ClearDynamics()
 	m_numDynamics = 0;
 }
 
-REPLAY(static struct {
-	const CMatrix *thing;
-	const sDynamic *dynamic;
-} gDynamicThings[WORLDSTREAM_NUM_DYNAMICS];) // whose matrix it is
+void
+MakePs2DynamicMatrix(float *out, const CMatrix &matrix, const RslV3 &scale, const RslV3 &centre)
+{
+	CVector offset = Multiply3x3(matrix, centre) + gCurrentViewOffs;
+	*out++ = matrix.rx * scale.x;
+	*out++ = matrix.ry * scale.x;
+	*out++ = matrix.rz * scale.x;
+	*out++ = 0.0f;
+	*out++ = matrix.fx * scale.y;
+	*out++ = matrix.fy * scale.y;
+	*out++ = matrix.fz * scale.y;
+	*out++ = 0.0f;
+	*out++ = matrix.ux * scale.z;
+	*out++ = matrix.uy * scale.z;
+	*out++ = matrix.uz * scale.z;
+	*out++ = 0.0f;
+	*out++ = matrix.px + offset.x;
+	*out++ = matrix.py + offset.y;
+	*out++ = matrix.pz + offset.z;
+	*out++ = 1.0f;
+}
 
 void
 cWorldStream::AddDynamic(const sDynamic *dynamic, const CMatrix *matrix)
@@ -1933,40 +1953,11 @@ cWorldStream::AddDynamic(const sDynamic *dynamic, const CMatrix *matrix)
 	}
 }
 
-void
-cWorldStream::RenderDynamic(sDynamicItem *item)
+int32
+cVolatileRam::IsLocked()
 {
-	if (m_level->GetResource(item->resource)->data) {
-		sInstance instance;
-		instance.resource = item->resource;
-		instance.matrix = (RslMatrix *)item->matrix;
-		REPLAY(ReplayMover(gDynamicThings[item - m_dynamics].thing, item->matrix,
-			&gDynamicThings[item - m_dynamics].dynamic->centre.x, &gDynamicThings[item - m_dynamics].dynamic->scale.x);)
-		RenderInstance(&instance, item->visible == 2);
-		REPLAY(ReplayMover(nil, nil, nil, nil);)
-	}
-}
-
-namespace base {
-template<> cWorldStream *cSingleton<cWorldStream>::mspInstance = nil; // behind its first use, as in MattRenderer.cpp
-
-template<> void
-cSingleton<cWorldStream>::CreateInstance() // 0x100AB0, far from the class: a template of the header in the original,
-															// kept from the first file that uses it
-{
-	mspInstance = new cWorldStream;
-	cResidentList::Instance()->Add(mspInstance);
-}
-}
-
-cGuList::cGuList()
-{
-	unk_0[0] = 0;
-	unk_0[5] = 0xFF;
-	unk_0[1] = 0;
-	unk_0[2] = 0;
-	unk_0[3] = 0;
-}
+	return m_locked;
+} // 0x205558
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)
 uint32 gLvzOffsets[5]; // 0x42AFD8

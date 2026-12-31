@@ -50,3 +50,13 @@ enum { GS_PRIM = 0, GS_RGBAQ = 1, GS_UV = 3, GS_XYZ2 = 5, GS_XYOFFSET_1 = 0x18, 
 sGsList *CreateRectangleList(uint32 width, uint32 height, uint32 a, uint32 b, uint32 g, uint32 r, uint32 x, uint32 y);
 sGsList *CreateTexturedRectangleList(
 	const sDisplayRect *source, const sDisplayRect *dest, uint32 x, uint32 y, uint64 primitive, CRGBA colour);
+void DrawGlow(int32 alpha, int32 logSize, int32 format, CRGBA colour, float shiftX, float shiftY);
+void ClearRectangle(uint32 width, uint32 height, uint32 a, uint32 b, uint32 g, uint32 r, uint32 x, uint32 y);
+void ClearDepthBuffer(int32 contexts, uint32 mask, bool noDepth);
+void DrawFullScreenAlpha(uint32 colour);
+void DrawLastPicture(CRGBA colour);
+void SoftenPicture();
+void SoftenPicture(CRGBA colour);
+void ClearDepth();
+void DrawRectangle(
+	const sDisplayRect *source, const sDisplayRect *dest, uint32 x, uint32 y, uint64 primitive, CRGBA colour);

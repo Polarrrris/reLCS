@@ -132,7 +132,6 @@ extern uint16 nPlayerInComboMove;
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 448
 enum { AREA_MALL = 4 };
-void Error(const char *format, ...);
 extern int32 gFrequencyOfAttractorAttempt; // 0x3D8AEC
 extern float gDistanceToSeekAttractors, gMaxDistanceToAttract; // 0x3D8ADC, 0x3D8AE0
 extern float fReloadAnimSampleFraction[5]; // 0x3939F8

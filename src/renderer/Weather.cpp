@@ -407,6 +407,12 @@ CWeather::AddSplashesDuringHurricane()
 }
 
 void
+unk_325C98()
+{
+	uint8 unused[0x20];
+}
+
+void
 CWeather::AddRain()
 {
 	if (CCullZones::CamNoRain() || CCullZones::PlayerNoRain())

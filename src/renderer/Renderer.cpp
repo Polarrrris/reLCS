@@ -16,6 +16,12 @@
 #include "render.h"
 #include "pointlights.h"
 #include "shadows.h"
+#include "picture.h"
+#include "coronas.h"
+#include "lights.h"
+
+bool DrawVertices2D(
+	uint32 type, uint32 flags, uint32 num, uint16 *indices, cVertex2D *vertices, int32 context, int32 inPixels);
 
 class CHeli {
 public:
@@ -46,7 +52,6 @@ void SetAmbientAndDirectionalColours(float mult);
 void ReSetAmbientAndDirectionalColours();
 void WorldReplaceNormalLightsWithScorched(float level);
 void PS2VehicleAlphaFunc(); // 0x2C9700, name from the table; draws the environment map of the vehicles
-
 extern bool4 gbLighting;
 extern bool gbForceEnvOff;
 extern void *gpGlobalEnvironmentMap;
@@ -183,6 +188,108 @@ CRenderer::RenderEverythingBarRoads()
 	}
 }
 
+//! MAYBE: a helper of ours, whether the original had one is not known
+inline void
+SetVertexColour(cVertex2D *v, uint32 rgba)
+{
+	v->r = rgba >> 24;
+	v->g = rgba >> 16;
+	v->b = rgba >> 8;
+	v->a = rgba;
+}
+
+static void
+DrawTexturedRectangle(int32 left, int32 top, int32 u1, int32 v1, int32 right, int32 bottom, int32 u2,
+	int32 v2) // 0x2C9288: does not use the texture coordinates, always the whole texture
+{
+	cVertex2D vertices[4];
+	left += 0x800;
+	top += 0x800;
+	right += 0x800;
+	bottom += 0x800;
+	int16 x1 = left;
+	int16 x2 = right;
+	int16 y1 = top;
+	int16 y2 = bottom;
+	vertices[2].x = vertices[0].x = x1;
+	vertices[3].x = vertices[1].x = x2;
+	vertices[1].y = vertices[0].y = y1;
+	vertices[3].y = vertices[2].y = y2;
+	vertices[0].u = 0;
+	vertices[0].v = 0;
+	vertices[1].u = 0x8000;
+	vertices[1].v = 0;
+	vertices[2].u = 0;
+	vertices[2].v = 0x8000;
+	vertices[3].u = 0x8000;
+	vertices[3].v = 0x8000;
+	for (int32 i = 0; i != 4; i++) {
+		cVertex2D *v = &vertices[i];
+		SetVertexColour(v, 0xFFFFFFFF);
+		v->z = 0;
+	}
+	DrawVertices2D(4, 0, 4, 0, vertices, 1, 1);
+}
+
+#ifndef LCS_LIBRW // else in fakersl/PictureEffects.cpp
+static float gReflectionLight1X =
+	0.20000002f; // 3D757C, position and size of the two lights, 1.0 is the width of the texture
+static float gReflectionLight1Y = 0.0f; // 3D7580
+static float gReflectionLight1Size = 0.7f; // 3D7584
+static float gReflectionLight2X = 0.9f; // 3D7588
+static float gReflectionLight2Y = 0.1f; // 3D758C
+static float gReflectionLight2Size = 0.3f; // 3D7590
+
+// Makes the texture that the cars reflect: a small copy of the last picture (128 x 128) and two coronas, which move
+// with the direction of the camera
+void
+MakeEnvironmentTexture() // 0x2C9378
+{
+	int32 picture = GetDrawnPictureAddress();
+	int32 width = GetScreenWidth();
+	int32 height = GetScreenHeight();
+	uint32 format = GetPictureFormat();
+	int32 depth = GetScreenX();
+	uint32 depthFormat = GetDepthFormat();
+	GetDisplayState()->environment->MakeTexture(
+		picture << 11, format, width, height, depth, depthFormat, gVideoMemoryStart, 7, 7, 2);
+
+	float angle = Atan2(-TheCamera.GetForward().x, TheCamera.GetForward().y);
+	int32 shift = (int32)((angle * (1.0f / TWOPI) + 0.5f) * 128.0f);
+	int32 x = gReflectionLight1X * 128.0f;
+	int32 y = gReflectionLight1Y * 128.0f;
+	int32 size = gReflectionLight1Size * 128.0f;
+	int32 shift2 = shift - 128;
+	C_Texture *texture = *(C_Texture **)gpCoronaTexture[0];
+	gGSDevice.SetTextureStage(texture, 1, 0);
+	SetGSRegister(&gDisplayList, GS_ALPHA_2, (uint64)0xFF << 32 | 0x68); // add
+	DrawTexturedRectangle(
+		shift + x, y, 0, 0, shift + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+	DrawTexturedRectangle(
+		shift2 + x, y, 0, 0, shift2 + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+	x = gReflectionLight2X * 128.0f;
+	y = gReflectionLight2Y * 128.0f;
+	size = gReflectionLight2Size * 128.0f;
+	DrawTexturedRectangle(
+		shift + x, y, 0, 0, shift + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+	DrawTexturedRectangle(
+		shift2 + x, y, 0, 0, shift2 + x + size, y + size, 1 << texture->logWidth, 1 << texture->logHeight);
+
+	SetFrameBuffer(1, picture << 11, width, height, format, 0);
+	SetZBuffer(1, depth << 11, depthFormat, 0);
+	SetGSRegister(GS_XYOFFSET_2,
+		(uint64)(uint32)((0x800 - (height >> 1)) << 4) << 32 | (uint64)(uint32)((0x800 - (width >> 1)) << 4));
+	SetGSRegister(GS_TEST_2, 0x50002);
+	gGSDevice.FlushTextures();
+}
+
+void
+unk_2C9700()
+{
+	MakeEnvironmentTexture();
+} // 0x2C9700, does nothing else
+#endif
+
 void
 CRenderer::RenderVehicles()
 {
@@ -297,6 +404,16 @@ CRenderer::RenderOneNonRoad(CEntity *ent)
 	if (isVehicle)
 		CVisibilityComponents::RenderAlphaElements();
 	ent->RemoveLighting(resetLights);
+}
+
+bool
+CEntity::SetupLighting()
+{
+	return false;
+}
+void
+CEntity::RemoveLighting(bool reset)
+{
 }
 
 bool

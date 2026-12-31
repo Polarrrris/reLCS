@@ -48,6 +48,7 @@
 #include "clock.h"
 #include "zones.h"
 #include "garages.h"
+
 // variables of this file (read through $gp); the names of the fight constants are ours
 float gfFightGroundRange = 1.2f; // 0x3D4B08
 float gfFightRange = 2.0f; // 0x3D4B0C
@@ -58,6 +59,14 @@ float particleRightLen = 0.05f; // 0x3D4B20, static of FightHitPed in the origin
 float particleUpLen = 0.05f; // 0x3D4B24
 extern const CVector aFightStrikeOffset[]; // 0x410110, by hit level, name ours
 PedOnGroundState CheckForPedsOnGroundToAttack(CPed *attacker, CPhysical **pedOnGround);
+
+int32
+GetPedState(CPhysical *ped) // 0x1BA200
+{
+	if (ped->IsPed())
+		return ((CPed *)ped)->m_nPedState;
+	PC_ONLY(return 0;) //! @bug no value for others
+}
 
 PedOnGroundState
 CheckForPedsOnGroundToAttack(CPed *attacker, CPhysical **pedOnGround)
@@ -2062,6 +2071,12 @@ CPed::FinishFightMoveCB(CAnimBlendAssociation *animAssoc, void *arg)
 		ped->SetPointGunAt(((CPlayerPed *)ped)->m_pFreeAimTarget);
 	}
 }
+
+void
+SetFightMoves(FightMove *moves)
+{
+	tFightMoves = moves;
+} // 0x1C1560
 
 void
 CPed::SetInvestigateEvent(eEventType event, CVector2D pos, float distanceToCountDone, uint16 time, float angle)

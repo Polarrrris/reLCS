@@ -20,6 +20,7 @@
 #include "waterlevel.h"
 #include "timecycle.h"
 #include "radiostations.h"
+
 #define GAME_SPEED_TO_CARAI_SPEED 60.0f
 #define DAMAGE_FLEE_IN_CAR_PROBABILITY_VALUE 35000
 #define DAMAGE_HEALTH_TO_CATCH_FIRE 250.0f
@@ -44,18 +45,6 @@ static inline CPlayerInfo *
 CurrentPlayerInfo()
 {
 	return &CWorld::Players[CWorld::PlayerInFocus];
-}
-
-void *
-CVehicle::operator new(size_t size)
-{
-	return CPools::GetVehiclePool()->New();
-}
-
-void
-CVehicle::operator delete(void *p)
-{
-	CPools::GetVehiclePool()->Delete((CVehicle *)p);
 }
 
 CVehicle::CVehicle(uint8 CreatedBy)
@@ -194,6 +183,18 @@ CVehicle::~CVehicle()
 		CCarCtrl::NumFiretrucksOnDuty--;
 		bIsFireTruckOnDuty = false;
 	}
+}
+
+void *
+CVehicle::operator new(size_t size)
+{
+	return CPools::GetVehiclePool()->New();
+}
+
+void
+CVehicle::operator delete(void *p)
+{
+	CPools::GetVehiclePool()->Delete((CVehicle *)p);
 }
 
 int32
@@ -920,6 +921,15 @@ CVehicle::IsPassenger(CPed *ped)
 		return false;
 	for (int i = 0; i < 8; i++)
 		if (pPassengers[i] == ped)
+			return true;
+	return false;
+}
+
+bool
+CVehicle::IsPassenger(int32 model) // 0x32A160
+{
+	for (int32 i = 0; i < 8; i++)
+		if (pPassengers[i] && pPassengers[i]->GetModelIndex() == model)
 			return true;
 	return false;
 }
@@ -1900,11 +1910,6 @@ CVehicle::UpdatePassengerList()
 }
 
 void
-CVehicle::PreRender()
-{
-}
-
-void
 CVehicle::HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd)
 {
 	CColPoint point;
@@ -2039,6 +2044,11 @@ CVehicle::HeliDustGenerate(CEntity *heli, float radius, float ground, int32 rnd)
 			n--;
 		}
 	}
+}
+
+void
+CVehicle::PreRender()
+{
 }
 
 void

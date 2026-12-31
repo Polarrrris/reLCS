@@ -87,10 +87,3 @@ sDisplayList::EndFrame()
 	m_current = nil;
 	m_inFrame = 0;
 }
-
-uint32
-sDisplayList::GetUsed()
-{
-	uint8 *buffer = m_buffers[m_building];
-	return m_current - buffer + 16 + (buffer + BUFFERSIZE - m_end);
-}

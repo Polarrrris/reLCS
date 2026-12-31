@@ -216,3 +216,9 @@ RslObjectInitialize(RslObject *object, int32 type)
 	object->privateFlags = 0;
 	object->flags = 0;
 }
+
+void
+RsSetScreenOffset(int32 x, int32 y)
+{
+	SetPictureOffset(x, y);
+}

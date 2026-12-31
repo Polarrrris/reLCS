@@ -1,4 +1,4 @@
-// COcclusion, COccluder, CActiveOccluder (0x275580-0x277490). CEntity::IsEntityOccluded is in EntityEffects.cpp
+// COcclusion, COccluder, CActiveOccluder (0x275580-0x277490)
 #include "types.h"
 #include "occlusion.h"
 #include "camera.h"
@@ -300,6 +300,66 @@ CActiveOccluder::IsPointWithinOcclusionArea(float pX, float pY, float area)
 	}
 
 	return true;
+}
+
+bool
+CEntity::IsEntityOccluded()
+{
+	CVector coors;
+	float width, height;
+
+	if (COcclusion::NumActiveOccluders == 0)
+		return false;
+
+	CVector centre;
+	GetBoundCentre(centre);
+	if (CalcScreenCoors(centre, &coors, &width, &height)) {
+		float area = Max(width, height) * GetBoundRadius() * 0.9f;
+
+		for (int i = 0; i < COcclusion::NumActiveOccluders; i++) {
+			if (coors.z - GetBoundRadius() * 0.85f > COcclusion::aActiveOccluders[i].radius) {
+				if (COcclusion::aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, area))
+					return true;
+				if (COcclusion::aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, 0.0f)) {
+					CVector min = *this * CModelInfo::GetColModel(m_modelIndex)->boundingBox.min;
+					CVector max = *this * CModelInfo::GetColModel(m_modelIndex)->boundingBox.max;
+					bool visible = false;
+					// one corner outside the occluder is enough to see the entity
+					if (CalcScreenCoors(min, &coors)) {
+						visible = false;
+						if (!COcclusion::aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, 0.0f))
+							visible = true;
+					}
+					if (visible)
+						continue;
+					if (CalcScreenCoors(CVector(max.x, max.y, min.z), &coors)) {
+						visible = false;
+						if (!COcclusion::aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, 0.0f))
+							visible = true;
+					}
+					if (visible)
+						continue;
+					if (CalcScreenCoors(CVector(max.x, min.y, max.z), &coors)) {
+						visible = false;
+						if (!COcclusion::aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, 0.0f))
+							visible = true;
+					}
+					if (visible)
+						continue;
+					if (CalcScreenCoors(CVector(min.x, max.y, max.z), &coors)) {
+						visible = false;
+						if (!COcclusion::aActiveOccluders[i].IsPointWithinOcclusionArea(coors.x, coors.y, 0.0f))
+							visible = true;
+					}
+					if (visible)
+						continue;
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+	return false;
 }
 
 bool

@@ -139,3 +139,10 @@ RslTAnimTreeUpdateMatrices(RslTAnimTree *tree)
 	}
 	return 1;
 }
+
+RslElement *
+RslSkinElementSetTAnimTree(RslElement *element, RslTAnimTree *tree)
+{
+	RslElementSetTAnimTree(element, tree);
+	return element;
+}

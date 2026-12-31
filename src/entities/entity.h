@@ -166,7 +166,7 @@ public:
 		py = y;
 		pz = z;
 	} // ok: CCrane::SetHookMatrix
-	void SetPosition(const CVector &v) { SetTranslateOnly(v.x, v.y, v.z); }
+	void SetPosition(const CVector &v) { SetTranslateOnly(v); }
 	int32 GetModelIndex() const { return m_modelIndex; }
 	CColModel *GetColModel();
 	void GetBoundCentre(CVector &out);

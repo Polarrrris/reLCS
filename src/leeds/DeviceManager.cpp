@@ -33,12 +33,5 @@ cDeviceManager::Refresh()
 }
 
 namespace base {
-template<> cDeviceManager *cSingleton<cDeviceManager>::mspInstance = nil;
-
-template<> void
-cSingleton<cDeviceManager>::CreateInstance()
-{
-	mspInstance = new cDeviceManager;
-	cResidentList::Instance()->Add(mspInstance);
-}
+template void cSingleton<cDeviceManager>::CreateInstance();
 }

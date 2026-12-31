@@ -1151,6 +1151,15 @@ CPacManPickups::Init()
 }
 
 void
+unk_1CAF28()
+{
+}
+void
+unk_1CAF30()
+{
+}
+
+void
 CPed::CreateDeadPedMoney()
 {
 	CVector pos; //! GUESS: unused, inferred from the size of the frame

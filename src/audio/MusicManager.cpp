@@ -1535,10 +1535,6 @@ cMusicManager::DisplayRadioStationName()
 	return;
 }
 
-void
-cMusicStreamer::Init()
-{
-}
 bool
 cMusicStreamer::IsFilePlaying()
 {
@@ -1566,6 +1562,11 @@ void
 cMusicStreamer::PlayPreLoadedFile()
 {
 	SampleManager.StartPreloadedStreamedFile();
+}
+
+void
+cMusicStreamer::Init()
+{
 }
 
 // Data that is declared elsewhere; values from the original executable (pc/data.py)

@@ -5,6 +5,7 @@
 #include "text.h"
 #include "timer.h"
 
+int32 CdStreamGetError();
 enum { CDSTREAM_RPC_ID = 0x65686577 };
 enum {
 	CDSTREAM_INIT,
@@ -43,7 +44,6 @@ int sceSifCallRpc(sceSifClientData *client, uint32 function, uint32 mode, void *
 void sceSifWriteBackDCache(void *start, void *end); // as the table's AddToQueue
 }
 void SetDiscError(int32 error);
-
 extern int32 gDiscError; // in CdFile.cpp
 uint16 *gDiscErrorText = nil; // 3d7bf0, name ours
 
@@ -103,13 +103,6 @@ SetDiscError(int32 error)
 		CTimer::m_CodePause = pause;
 }
 
-int32
-CdStreamGetError()
-{
-	sceSifCallRpc(&gCdStreamClient, CDSTREAM_GETERROR, 0, nil, 0, &gCdStreamResult, 16, nil, nil);
-	return gCdStreamResult.value;
-}
-
 void
 CdStreamUpdateError() // 0x1F6C78
 {
@@ -149,6 +142,13 @@ CdStreamGetLastPosn()
 {
 	sceSifCallRpc(&gCdStreamClient, CDSTREAM_GETLASTPOSN, 0, nil, 0, &gCdStreamResult, 16, nil, nil);
 	SetDiscError(gCdStreamResult.error);
+	return gCdStreamResult.value;
+}
+
+int32
+CdStreamGetError()
+{
+	sceSifCallRpc(&gCdStreamClient, CDSTREAM_GETERROR, 0, nil, 0, &gCdStreamResult, 16, nil, nil);
 	return gCdStreamResult.value;
 }
 

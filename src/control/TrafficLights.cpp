@@ -19,12 +19,6 @@
 
 bool CTrafficLights::bGreenLightsCheat = 0;
 
-static inline C2dEffect *
-Get2dEffect(CBaseModelInfo *mi, int32 n)
-{
-	return mi->m_2dEffectsID < 0 ? nil : &Get2dEffects()[mi->m_2dEffectsID + n];
-}
-
 bool
 CTrafficLights::ShouldCarStopForLight(CVehicle *vehicle, bool alwaysStop)
 {
@@ -200,15 +194,15 @@ CTrafficLights::DisplayActualLight(CEntity *ent)
 	CBaseModelInfo *mi = CModelInfo::GetModelInfo(ent->GetModelIndex());
 
 	if (ent->GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS) {
-		float x = Get2dEffect(mi, 0)->pos.x;
+		float x = mi->Get2dEffect(0)->pos.x;
 		float yMin, yMax, zMin, zMax;
-		yMin = yMax = Get2dEffect(mi, 0)->pos.y;
-		zMin = zMax = Get2dEffect(mi, 0)->pos.z;
+		yMin = yMax = mi->Get2dEffect(0)->pos.y;
+		zMin = zMax = mi->Get2dEffect(0)->pos.z;
 		for (int32 i = 1; i < 6; i++) {
-			yMin = Min(yMin, Get2dEffect(mi, i)->pos.y);
-			yMax = Max(yMax, Get2dEffect(mi, i)->pos.y);
-			zMin = Min(zMin, Get2dEffect(mi, i)->pos.z);
-			zMax = Max(zMax, Get2dEffect(mi, i)->pos.z);
+			yMin = Min(yMin, mi->Get2dEffect(i)->pos.y);
+			yMax = Max(yMax, mi->Get2dEffect(i)->pos.y);
+			zMin = Min(zMin, mi->Get2dEffect(i)->pos.z);
+			zMax = Max(zMax, mi->Get2dEffect(i)->pos.z);
 		}
 
 		switch (phase) {
@@ -289,23 +283,23 @@ CTrafficLights::DisplayActualLight(CEntity *ent)
 			g = 255;
 			b = 0;
 			id = 0;
-			pos1 = *ent * Get2dEffect(mi, 2)->pos;
+			pos1 = *ent * mi->Get2dEffect(2)->pos;
 			break;
 		case CAR_LIGHTS_YELLOW:
 			r = 255;
 			g = 128;
 			b = 0;
 			id = 1;
-			pos1 = *ent * Get2dEffect(mi, 1)->pos;
+			pos1 = *ent * mi->Get2dEffect(1)->pos;
 			break;
 		case CAR_LIGHTS_RED:
 			r = 255;
 			g = 0;
 			b = 0;
 			id = 2;
-			pos1 = *ent * Get2dEffect(mi, 0)->pos;
+			pos1 = *ent * mi->Get2dEffect(0)->pos;
 			break;
-		default: pos1 = *ent * Get2dEffect(mi, 1)->pos; return;
+		default: pos1 = *ent * mi->Get2dEffect(1)->pos; return;
 		}
 
 		CBrightLights::RegisterOne(
@@ -337,28 +331,28 @@ CTrafficLights::DisplayActualLight(CEntity *ent)
 				g = 255;
 				b = 0;
 				id = 0;
-				pos1 = *ent * Get2dEffect(mi, 4)->pos;
-				pos2 = *ent * Get2dEffect(mi, 5)->pos;
+				pos1 = *ent * mi->Get2dEffect(4)->pos;
+				pos2 = *ent * mi->Get2dEffect(5)->pos;
 				break;
 			case CAR_LIGHTS_YELLOW:
 				r = 255;
 				g = 128;
 				b = 0;
 				id = 1;
-				pos1 = *ent * Get2dEffect(mi, 2)->pos;
-				pos2 = *ent * Get2dEffect(mi, 3)->pos;
+				pos1 = *ent * mi->Get2dEffect(2)->pos;
+				pos2 = *ent * mi->Get2dEffect(3)->pos;
 				break;
 			case CAR_LIGHTS_RED:
 				r = 255;
 				g = 0;
 				b = 0;
 				id = 2;
-				pos1 = *ent * Get2dEffect(mi, 0)->pos;
-				pos2 = *ent * Get2dEffect(mi, 1)->pos;
+				pos1 = *ent * mi->Get2dEffect(0)->pos;
+				pos2 = *ent * mi->Get2dEffect(1)->pos;
 				break;
 			default:
-				pos1 = *ent * Get2dEffect(mi, 2)->pos;
-				pos2 = *ent * Get2dEffect(mi, 3)->pos;
+				pos1 = *ent * mi->Get2dEffect(2)->pos;
+				pos2 = *ent * mi->Get2dEffect(3)->pos;
 				return;
 			}
 		} else {
@@ -368,28 +362,28 @@ CTrafficLights::DisplayActualLight(CEntity *ent)
 				g = 255;
 				b = 0;
 				id = 0;
-				pos1 = *ent * Get2dEffect(mi, 2)->pos;
-				pos2 = *ent * Get2dEffect(mi, 5)->pos;
+				pos1 = *ent * mi->Get2dEffect(2)->pos;
+				pos2 = *ent * mi->Get2dEffect(5)->pos;
 				break;
 			case CAR_LIGHTS_YELLOW:
 				r = 255;
 				g = 128;
 				b = 0;
 				id = 1;
-				pos1 = *ent * Get2dEffect(mi, 1)->pos;
-				pos2 = *ent * Get2dEffect(mi, 4)->pos;
+				pos1 = *ent * mi->Get2dEffect(1)->pos;
+				pos2 = *ent * mi->Get2dEffect(4)->pos;
 				break;
 			case CAR_LIGHTS_RED:
 				r = 255;
 				g = 0;
 				b = 0;
 				id = 2;
-				pos1 = *ent * Get2dEffect(mi, 0)->pos;
-				pos2 = *ent * Get2dEffect(mi, 3)->pos;
+				pos1 = *ent * mi->Get2dEffect(0)->pos;
+				pos2 = *ent * mi->Get2dEffect(3)->pos;
 				break;
 			default:
-				pos1 = *ent * Get2dEffect(mi, 1)->pos;
-				pos2 = *ent * Get2dEffect(mi, 4)->pos;
+				pos1 = *ent * mi->Get2dEffect(1)->pos;
+				pos2 = *ent * mi->Get2dEffect(4)->pos;
 				return;
 			}
 		}

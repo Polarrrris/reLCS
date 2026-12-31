@@ -251,6 +251,3 @@ COnscreenTimer::ChangeCounterPrefix(uint32 offset, bool prefix)
 			return;
 		}
 }
-
-CRGBA COnscreenTimer::ms_nextColour(255, 255, 255, 255); // 0x356220, no colour set
-CRGBA COnscreenTimer::ms_nextColour2(255, 255, 255, 255);

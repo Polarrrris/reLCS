@@ -458,6 +458,12 @@ CVisibilityComponents::GetNodeTreeId(RslNode *node)
 	return RslNodeGetTreeId(node);
 }
 
+bool
+DefaultElementGroupVisibilityCB(RslElementGroup *group)
+{
+	return true;
+} // 0x2D7A10
+
 void
 CVisibilityComponents::SetElementGroupAlpha(RslElementGroup *group, int32 alpha)
 {

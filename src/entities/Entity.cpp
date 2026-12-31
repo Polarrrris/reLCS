@@ -3,6 +3,7 @@
 #include "heap.h"
 #include "modelindices.h"
 #include "entityext.h"
+#include "effects.h"
 
 int32 gBuildings = 0; // number of buildings with an RSL object
 
@@ -259,6 +260,100 @@ CEntity::HasPreRenderEffects()
 }
 
 void
+CEntity::PreRender()
+{
+	if (CModelInfo::GetModelInfo(GetModelIndex())->m_num2dEffects != 0)
+		ProcessLightsForEntity();
+
+	if (bHasPreRenderEffects == false)
+		return;
+
+	switch (m_type) {
+	case ENTITY_TYPE_BUILDING:
+		if (bIsTreeModel == true) {
+			float dx = TheCamera.px - px;
+			float dy = TheCamera.py - py;
+			float dist = sqrtf(dx * dx + dy * dy);
+			CObject::fDistToNearestTree = Min(CObject::fDistToNearestTree, dist);
+			ModifyMatrixForTreeInWind();
+		}
+		break;
+	case ENTITY_TYPE_OBJECT:
+		if (GetModelIndex() == gpModelIndices->MI_COLLECTABLE1) {
+			CPickups::DoCollectableEffects(this);
+			UpdateRW();
+			UpdateRslNode();
+		} else if (GetModelIndex() == gpModelIndices->MI_MONEY) {
+			CPickups::DoMoneyEffects(this);
+			UpdateRW();
+			UpdateRslNode();
+		} else if (GetModelIndex() == gpModelIndices->MI_CARMINE ||
+			GetModelIndex() == gpModelIndices->MI_NAUTICALMINE || GetModelIndex() == gpModelIndices->MI_BRIEFCASE) {
+			if (((CObject *)this)->bIsPickup == true) {
+				CPickups::DoMineEffects(this);
+				UpdateRW();
+				UpdateRslNode();
+			}
+		} else if (GetModelIndex() == MI_MISSILE) {
+			CVector pos = GetPosition();
+			float flicker = (base::Random() & 0xF) / (float)0x10;
+			CShadows::StoreShadowToBeRendered(CShadows::SHADOWTYPE_ADDITIVE, gpShadowExplosionTex, &pos, 8.0f, 0.0f,
+				0.0f, -8.0f, 255, 200.0f * flicker, 160.0f * flicker, 120.0f * flicker, 20.0f, false, 1.0f);
+			CPointLights::AddLight(CPointLights::LIGHT_POINT, pos, CVector(0.0f, 0.0f, 0.0f), 8.0f, 1.0f * flicker,
+				0.8f * flicker, 0.6f * flicker, CPointLights::FOG_NONE, true);
+			CCoronas::RegisterCorona((uintptr)this, 255.0f * flicker, 220.0f * flicker, 190.0f * flicker, 255, pos,
+				6.0f * flicker, 80.0f, gpCoronaTexture[CCoronas::TYPE_STAR], CCoronas::FLARE_NONE,
+				CCoronas::REFLECTION_ON, CCoronas::LOSCHECK_OFF, CCoronas::STREAK_OFF, 0.0f);
+		} else if (IsGlass(GetModelIndex())) {
+			PreRenderForGlassWindow();
+		} else if (((CObject *)this)->bIsPickup == true) {
+			CPickups::DoPickUpEffects(this);
+			UpdateRW();
+			UpdateRslNode();
+		} else if (GetModelIndex() == MI_GRENADE) {
+			CVector left, right;
+			left = GetPosition() - 0.07f * TheCamera.GetRight();
+			right = GetPosition() + 0.07f * TheCamera.GetRight();
+			CMotionBlurStreaks::RegisterStreak((uintptr)this, 100, 100, 100, left, right);
+		} else if (GetModelIndex() == MI_MOLOTOV) {
+			CVector left, right;
+			left = GetPosition() - 0.07f * TheCamera.GetRight();
+			right = GetPosition() + 0.07f * TheCamera.GetRight();
+			CMotionBlurStreaks::RegisterStreak((uintptr)this, 0, 100, 0, left, right);
+		} else if (GetModelIndex() == gpModelIndices->MI_BEACHBALL) {
+			if ((TheCamera.GetPosition() - GetPosition()).Magnitude() < 50.0f) {
+				CVector pos = GetPosition();
+				CShadows::StoreShadowToBeRendered(CShadows::SHADOWTYPE_DARK, gpShadowPedTex, &pos, 0.4f, 0.0f, 0.0f,
+					0.4f, pTimeCycle->m_nCurrentShadowStrength, pTimeCycle->m_nCurrentShadowStrength,
+					pTimeCycle->m_nCurrentShadowStrength, pTimeCycle->m_nCurrentShadowStrength, 20.0f, false, 1.0f);
+			}
+		}
+		// fall through
+	case ENTITY_TYPE_DUMMY:
+		if (GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS) {
+			CTrafficLights::DisplayActualLight(this);
+			CShadows::StoreShadowForPole(this, 2.957f, 0.147f, 0.0f, 16.0f, 0.4f, 0);
+		} else if (GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS_VERTICAL) {
+			CTrafficLights::DisplayActualLight(this);
+		} else if (GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS_MIAMI) {
+			CTrafficLights::DisplayActualLight(this);
+			CShadows::StoreShadowForPole(this, 4.819f, 1.315f, 0.0f, 16.0f, 0.4f, 0);
+		} else if (GetModelIndex() == gpModelIndices->MI_TRAFFICLIGHTS_TWOVERTICAL) {
+			CTrafficLights::DisplayActualLight(this);
+			CShadows::StoreShadowForPole(this, 7.503f, 0.0f, 0.0f, 16.0f, 0.4f, 0);
+		} else if (GetModelIndex() == gpModelIndices->MI_SINGLESTREETLIGHTS1)
+			CShadows::StoreShadowForPole(this, 0.744f, 0.0f, 0.0f, 16.0f, 0.4f, 0);
+		else if (GetModelIndex() == gpModelIndices->MI_SINGLESTREETLIGHTS2)
+			CShadows::StoreShadowForPole(this, 0.043f, 0.0f, 0.0f, 16.0f, 0.4f, 0);
+		else if (GetModelIndex() == gpModelIndices->MI_SINGLESTREETLIGHTS3)
+			CShadows::StoreShadowForPole(this, 1.143f, 0.145f, 0.0f, 16.0f, 0.4f, 0);
+		else if (GetModelIndex() == gpModelIndices->MI_DOUBLESTREETLIGHTS)
+			CShadows::StoreShadowForPole(this, 0.0f, -0.048f, 0.0f, 16.0f, 0.4f, 0);
+		break;
+	}
+}
+
+void
 CEntity::Render()
 {
 	if (m_rslObject) {
@@ -481,14 +576,4 @@ CEntity::UpdateAnim()
 				(RslElementGroup *)m_rslObject, CTimer::GetTimeStepInSeconds(), update);
 		}
 	}
-}
-
-bool
-CEntity::SetupLighting()
-{
-	return false;
-}
-void
-CEntity::RemoveLighting(bool reset)
-{
 }

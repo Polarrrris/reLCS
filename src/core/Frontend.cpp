@@ -1,5 +1,6 @@
-// CMenuManager: the menus. The statistics page is in StatPage.cpp
+// CMenuManager: the menus
 #include "renderer.h"
+
 #ifdef LCS_LIBRW
 #include "../extras/menuentries.h"
 #endif
@@ -43,7 +44,6 @@
 #define TEXT_COLOR(alpha) CRGBA(118, 176, 220, FadeIn(alpha))
 #define SHADOW_COLOR(alpha) CRGBA(0, 0, 0, FadeIn(alpha))
 #define SCREEN_H 272.0f
-
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #define max(a, b) ((a) > (b) ? (a) : (b))
 inline int32
@@ -4376,18 +4376,4 @@ bool
 cVolatileRam::IsLockWanted()
 {
 	return m_lockWanted;
-}
-
-// from the size of the PSP's screen to ours
-void
-SetScissor(int32 x, int32 y, int32 w, int32 h) // 0x144DC0
-{
-	sDisplayRect rect;
-	rect.x = x * (640.0f / 480.0f);
-	rect.y = y * (448.0f / 272.0f);
-	rect.h = h * (448.0f / 272.0f);
-	rect.w = w * (640.0f / 480.0f);
-	SetScissor(0, &rect);
-	SetScissor(1, &rect);
-	FlushState();
 }

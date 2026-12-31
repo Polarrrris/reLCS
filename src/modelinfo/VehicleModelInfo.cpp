@@ -6,6 +6,7 @@
 #include "vehicle.h"
 #include "handling.h"
 #include "modelindices.h"
+
 #ifdef LCS_LIBRW
 #include "native.h"
 #endif
@@ -146,6 +147,12 @@ RslNode *FindNodeFromIdCB(RslNode *node, void *data);
 CVehicleModelInfo::Info *CVehicleModelInfo::mspInfo = nil;
 bool gbBlackCars = false; // 0x3D7430, name after Vice City
 bool gbPinkCars = false; // 0x3D7434
+
+RslObject *
+CVehicleModelInfo::CreateInstance(RslMatrix *matrix)
+{
+	return CElementGroupModelInfo::CreateInstance(matrix);
+}
 
 CVehicleModelInfo::CVehicleModelInfo() : CElementGroupModelInfo(MITYPE_VEHICLE)
 {
@@ -861,11 +868,12 @@ CVehicleModelInfo::RemoveWheels()
 	}
 }
 
-RslObject *
-CVehicleModelInfo::CreateInstance(RslMatrix *matrix)
+void
+SetVehicleModelInfoData(void *data)
 {
-	return CElementGroupModelInfo::CreateInstance(matrix);
-}
+	CVehicleModelInfo::mspInfo = (CVehicleModelInfo::Info *)data;
+} // 0x2B9B70
+
 int
 CVehicleModelInfo::GetAnimFileIndex()
 {

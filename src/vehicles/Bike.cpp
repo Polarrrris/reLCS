@@ -1914,6 +1914,168 @@ CBike::ProcessControl()
 }
 
 void
+CBike::Teleport(CVector pos)
+{
+	CWorld::Remove(this);
+
+	SetPosition(pos);
+	SetOrientation(0.0f, 0.0f, 0.0f);
+	SetMoveSpeed(0.0f, 0.0f, 0.0f);
+	SetTurnSpeed(0.0f, 0.0f, 0.0f);
+
+	ResetSuspension();
+
+	CWorld::Add(this);
+}
+
+void
+CBike::ResetSuspension()
+{
+	int i;
+	for (i = 0; i < 2; i++) {
+		m_aWheelRotation[i] = 0.0f;
+		m_aWheelState[i] = WHEEL_STATE_NORMAL;
+	}
+	for (i = 0; i < 4; i++) {
+		m_aSuspensionSpringRatio[i] = 1.0f;
+		m_aWheelTimer[i] = 0.0f;
+	}
+}
+
+void
+CBike::AddDamagedVehicleParticles()
+{
+	if (this == FindPlayerVehicle() && TheCamera.GetLookingForwardFirstPerson())
+		return;
+	if (this != FindPlayerVehicle() && (CTimer::GetFrameCounter() + m_randomSeed) & 1)
+		return;
+	if (m_fHealth < 650.0f) {
+		CVector direction = 0.5f * m_vecMoveSpeed;
+		CVector damagePos =
+			((CVehicleModelInfo *)CModelInfo::GetModelInfo(CEntity::GetModelIndex()))->GetFrontSeatPosn();
+
+		damagePos.z -= 0.4f;
+		damagePos = GetMatrix() * damagePos;
+
+		CalculateLeanMatrix();
+
+		if (m_fHealth < 250.0f) {
+			// fire, done in ProcessControl
+		} else if (m_fHealth < 320.0f) {
+			direction = direction * 0.2f;
+			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, damagePos, direction + 0.02f * m_leanMatrix.GetRight());
+		} else if (m_fHealth < 390.0f) {
+			if (((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 0 ||
+				((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 2)
+				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction + 0.05f * m_leanMatrix.GetRight());
+			direction = direction * 0.3f;
+			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction + 0.04f * m_leanMatrix.GetRight());
+		} else if (m_fHealth < 460.0f) {
+			if (((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 0 ||
+				((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 2)
+				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos + 0.06f * m_leanMatrix.GetRight(), direction);
+		} else {
+			int32 seed = m_randomSeed;
+			int32 rnd = (CTimer::GetFrameCounter() + seed) & 0xFF;
+			if (rnd < 10 || rnd < 70 && rnd > 25 || rnd < 160 && rnd > 100 || rnd < 200 && rnd > 175 || rnd > 235)
+				return;
+			direction.z += 0.05f;
+			if (TheCamera.GetLookDirection() != LOOKING_FORWARD) {
+				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction + 0.08f * m_leanMatrix.GetRight(),
+					nil, 0.1f, 0, 0, 0, 1000);
+			} else if (((CTimer::GetFrameCounter() + m_randomSeed) & 1) == 0) {
+				direction = 0.8f * m_vecMoveSpeed;
+				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction + 0.07f * m_leanMatrix.GetRight(),
+					nil, 0.1f, 0, 0, 0, 1000);
+			}
+		}
+	}
+}
+
+int32
+CBike::AddWheelDirtAndWater(CColPoint &colpoint, uint32 belowEffectSpeed)
+{
+	if (!belowEffectSpeed && colpoint.surfaceB.type != SURFACE_SAND && colpoint.surfaceB.type != SURFACE_SAND_BEACH)
+		return 0;
+
+	switch (colpoint.surfaceB.type) {
+	case SURFACE_GRASS: {
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = -0.05f * m_vecMoveSpeed.x;
+		dir.y = -0.05f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 8, 24, 8, 255 };
+		for (int32 i = 0; i < 4; i++) {
+			float minSize = fMinWheelDirtSize;
+			float maxSize = fMaxWheelDirtSize;
+			float size = CGeneral::GetRandomNumberInRange(minSize, maxSize);
+			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.04f);
+			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
+		}
+		return 0;
+	}
+	case SURFACE_GRAVEL: {
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = -0.05f * m_vecMoveSpeed.x;
+		dir.y = -0.05f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 64, 64, 64, 255 };
+		for (int32 i = 0; i < 4; i++) {
+			float minSize = fMinWheelDirtSize;
+			float maxSize = fMaxWheelDirtSize;
+			float size = CGeneral::GetRandomNumberInRange(minSize, maxSize);
+			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.04f);
+			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
+		}
+		return 1;
+	}
+	case SURFACE_MUD_DRY: {
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = -0.05f * m_vecMoveSpeed.x;
+		dir.y = -0.05f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 64, 32, 16, 255 };
+		for (int32 i = 0; i < 4; i++) {
+			float minSize = fMinWheelDirtSize;
+			float size = CGeneral::GetRandomNumberInRange(minSize, minSize);
+			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.04f);
+			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
+		}
+		return 0;
+	}
+	case SURFACE_SAND:
+	case SURFACE_SAND_BEACH: {
+		if (CTimer::GetFrameCounter() & 2)
+			return 0;
+		CVector pos = colpoint.point;
+		CVector dir;
+		dir.x = 0.75f * m_vecMoveSpeed.x;
+		dir.y = 0.75f * m_vecMoveSpeed.y;
+		RslRGBA colour = { 170, 165, 140, 255 };
+		for (int32 i = 0; i < 1; i++) {
+			float size = 0.8f * m_vecMoveSpeed.Magnitude();
+			dir.z = CGeneral::GetRandomNumberInRange(0.02f, 0.055f);
+			CParticle::AddParticle(PARTICLE_SAND, pos, dir, 0, size, colour);
+		}
+		return 0;
+	}
+	default:
+		if (CWeather::WetRoads > 0.01f) {
+			CVector pos = colpoint.point;
+			pos.z += 0.25f;
+			RslRGBA colour = { 48, 48, 64, 0 };
+			CVector sprayPos = pos;
+			sprayPos.z += 0.25f;
+			CVector dir(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(0.005f, 0.04f));
+			CParticle::AddParticle(
+				PARTICLE_WATERSPRAY, sprayPos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.5f), colour);
+			return 0;
+		}
+		return 1;
+	}
+}
+
+void
 CBike::PreRender()
 {
 	CVector sirenPos1, sirenPos2, sirenPos; // used in CAutomobile::PreRender only
@@ -2398,168 +2560,6 @@ CBike::PreRender()
 }
 
 void
-CBike::Teleport(CVector pos)
-{
-	CWorld::Remove(this);
-
-	SetPosition(pos);
-	SetOrientation(0.0f, 0.0f, 0.0f);
-	SetMoveSpeed(0.0f, 0.0f, 0.0f);
-	SetTurnSpeed(0.0f, 0.0f, 0.0f);
-
-	ResetSuspension();
-
-	CWorld::Add(this);
-}
-
-void
-CBike::ResetSuspension()
-{
-	int i;
-	for (i = 0; i < 2; i++) {
-		m_aWheelRotation[i] = 0.0f;
-		m_aWheelState[i] = WHEEL_STATE_NORMAL;
-	}
-	for (i = 0; i < 4; i++) {
-		m_aSuspensionSpringRatio[i] = 1.0f;
-		m_aWheelTimer[i] = 0.0f;
-	}
-}
-
-void
-CBike::AddDamagedVehicleParticles()
-{
-	if (this == FindPlayerVehicle() && TheCamera.GetLookingForwardFirstPerson())
-		return;
-	if (this != FindPlayerVehicle() && (CTimer::GetFrameCounter() + m_randomSeed) & 1)
-		return;
-	if (m_fHealth < 650.0f) {
-		CVector direction = 0.5f * m_vecMoveSpeed;
-		CVector damagePos =
-			((CVehicleModelInfo *)CModelInfo::GetModelInfo(CEntity::GetModelIndex()))->GetFrontSeatPosn();
-
-		damagePos.z -= 0.4f;
-		damagePos = GetMatrix() * damagePos;
-
-		CalculateLeanMatrix();
-
-		if (m_fHealth < 250.0f) {
-			// fire, done in ProcessControl
-		} else if (m_fHealth < 320.0f) {
-			direction = direction * 0.2f;
-			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE2, damagePos, direction + 0.02f * m_leanMatrix.GetRight());
-		} else if (m_fHealth < 390.0f) {
-			if (((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 0 ||
-				((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 2)
-				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction + 0.05f * m_leanMatrix.GetRight());
-			direction = direction * 0.3f;
-			CParticle::AddParticle(PARTICLE_ENGINE_SMOKE, damagePos, direction + 0.04f * m_leanMatrix.GetRight());
-		} else if (m_fHealth < 460.0f) {
-			if (((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 0 ||
-				((CTimer::GetFrameCounter() + m_randomSeed) & 3) == 2)
-				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos + 0.06f * m_leanMatrix.GetRight(), direction);
-		} else {
-			int32 seed = m_randomSeed;
-			int32 rnd = (CTimer::GetFrameCounter() + seed) & 0xFF;
-			if (rnd < 10 || rnd < 70 && rnd > 25 || rnd < 160 && rnd > 100 || rnd < 200 && rnd > 175 || rnd > 235)
-				return;
-			direction.z += 0.05f;
-			if (TheCamera.GetLookDirection() != LOOKING_FORWARD) {
-				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction + 0.08f * m_leanMatrix.GetRight(),
-					nil, 0.1f, 0, 0, 0, 1000);
-			} else if (((CTimer::GetFrameCounter() + m_randomSeed) & 1) == 0) {
-				direction = 0.8f * m_vecMoveSpeed;
-				CParticle::AddParticle(PARTICLE_ENGINE_STEAM, damagePos, direction + 0.07f * m_leanMatrix.GetRight(),
-					nil, 0.1f, 0, 0, 0, 1000);
-			}
-		}
-	}
-}
-
-int32
-CBike::AddWheelDirtAndWater(CColPoint &colpoint, uint32 belowEffectSpeed)
-{
-	if (!belowEffectSpeed && colpoint.surfaceB.type != SURFACE_SAND && colpoint.surfaceB.type != SURFACE_SAND_BEACH)
-		return 0;
-
-	switch (colpoint.surfaceB.type) {
-	case SURFACE_GRASS: {
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = -0.05f * m_vecMoveSpeed.x;
-		dir.y = -0.05f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 8, 24, 8, 255 };
-		for (int32 i = 0; i < 4; i++) {
-			float minSize = fMinWheelDirtSize;
-			float maxSize = fMaxWheelDirtSize;
-			float size = CGeneral::GetRandomNumberInRange(minSize, maxSize);
-			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.04f);
-			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
-		}
-		return 0;
-	}
-	case SURFACE_GRAVEL: {
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = -0.05f * m_vecMoveSpeed.x;
-		dir.y = -0.05f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 64, 64, 64, 255 };
-		for (int32 i = 0; i < 4; i++) {
-			float minSize = fMinWheelDirtSize;
-			float maxSize = fMaxWheelDirtSize;
-			float size = CGeneral::GetRandomNumberInRange(minSize, maxSize);
-			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.04f);
-			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
-		}
-		return 1;
-	}
-	case SURFACE_MUD_DRY: {
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = -0.05f * m_vecMoveSpeed.x;
-		dir.y = -0.05f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 64, 32, 16, 255 };
-		for (int32 i = 0; i < 4; i++) {
-			float minSize = fMinWheelDirtSize;
-			float size = CGeneral::GetRandomNumberInRange(minSize, minSize);
-			dir.z = CGeneral::GetRandomNumberInRange(0.03f, 0.04f);
-			CParticle::AddParticle(PARTICLE_WHEEL_DIRT, pos, dir, 0, size, colour);
-		}
-		return 0;
-	}
-	case SURFACE_SAND:
-	case SURFACE_SAND_BEACH: {
-		if (CTimer::GetFrameCounter() & 2)
-			return 0;
-		CVector pos = colpoint.point;
-		CVector dir;
-		dir.x = 0.75f * m_vecMoveSpeed.x;
-		dir.y = 0.75f * m_vecMoveSpeed.y;
-		RslRGBA colour = { 170, 165, 140, 255 };
-		for (int32 i = 0; i < 1; i++) {
-			float size = 0.8f * m_vecMoveSpeed.Magnitude();
-			dir.z = CGeneral::GetRandomNumberInRange(0.02f, 0.055f);
-			CParticle::AddParticle(PARTICLE_SAND, pos, dir, 0, size, colour);
-		}
-		return 0;
-	}
-	default:
-		if (CWeather::WetRoads > 0.01f) {
-			CVector pos = colpoint.point;
-			pos.z += 0.25f;
-			RslRGBA colour = { 48, 48, 64, 0 };
-			CVector sprayPos = pos;
-			sprayPos.z += 0.25f;
-			CVector dir(0.0f, 0.0f, CGeneral::GetRandomNumberInRange(0.005f, 0.04f));
-			CParticle::AddParticle(
-				PARTICLE_WATERSPRAY, sprayPos, dir, 0, CGeneral::GetRandomNumberInRange(0.1f, 0.5f), colour);
-			return 0;
-		}
-		return 1;
-	}
-}
-
-void
 CBike::Render()
 {
 	CVehicleModelInfo *mi = GetModelInfo();
@@ -2630,15 +2630,6 @@ CBike::ProcessEntityCollision(CEntity *ent, CColPoint *colpoints)
 		return numCollisions;
 	}
 	return 0;
-}
-
-void
-CBike::RemoveRefsToVehicle(CEntity *ent)
-{
-	int i;
-	for (i = 0; i < 4; i++)
-		if (m_aGroundPhysical[i] == ent)
-			m_aGroundPhysical[i] = nil;
 }
 
 void
@@ -2760,6 +2751,15 @@ CBike::BlowUpCar(CEntity *culprit)
 		offset.y = -offset.y;
 	CExplosion::AddExplosion(this, culprit, EXPLOSION_CAR, GetPosition() + offset, 0, true, true, false);
 	CDarkel::RegisterCarBlownUpByPlayer(this);
+}
+
+void
+CBike::RemoveRefsToVehicle(CEntity *ent)
+{
+	int i;
+	for (i = 0; i < 4; i++)
+		if (m_aGroundPhysical[i] == ent)
+			m_aGroundPhysical[i] = nil;
 }
 
 bool

@@ -2,6 +2,7 @@
 // display.h
 #include "display.h"
 #include "pixelformats.h"
+#include "picture.h"
 
 extern "C" void *memset(void *, int, unsigned int);
 extern "C" void FlushCache(int32 mode);
@@ -17,10 +18,6 @@ bool DmaWait(int32 channel, int32 timeout); // 1: finished
 void WaitForVBlank();
 void AddVBlankCallback(int32 (*function)(void *), void *data);
 void SwapPictures();
-int32 GetDrawnPictureAddress();
-int32 GetShownPictureAddress();
-int32 GetScreenWidth();
-int32 GetScreenHeight();
 extern "C" void sceGsResetGraph(int16 mode, int16 inter, int16 omode, int16 ffmode);
 extern "C" void sceGsResetPath();
 
@@ -305,17 +302,4 @@ cGSDevice::FlushTextures()
 {
 	SetDirty(DIRTY_TEX0);
 	ResetGSState();
-}
-
-struct sQuad {
-	uint64 a, b;
-};
-
-uint32
-sDisplayList::GetUsed() // 0x1D0318
-{
-	uint8 *buffer = m_buffers[m_building];
-	sQuad *beforeStart = (sQuad *)(buffer - sizeof(sQuad));
-	uint8 *end = buffer + BUFFERSIZE;
-	return ((sQuad *)m_current - beforeStart) * sizeof(sQuad) + (end - m_end);
 }
