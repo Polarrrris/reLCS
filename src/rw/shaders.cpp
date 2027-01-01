@@ -333,8 +333,15 @@ const char *gSimpleFragmentSource =
 	"#define Cut(c, steps) (c)\n"
 	"#endif\n"
 	"layout(location = 0) out mediump vec4 fragColor;\n"
-	"layout(location = 0) in highp vec3 v_stq;\n"
-	"layout(location = 1) in mediump vec4 v_colour;\n"
+	// With multisampling a pixel at the edge is drawn although its middle lies outside. A letter would show the edge of
+	// the next one in the texture there, so take the values from where the pixel is covered
+	"#ifdef SCREEN\n"
+	"#define INSIDE centroid\n"
+	"#else\n"
+	"#define INSIDE\n"
+	"#endif\n"
+	"layout(location = 0) INSIDE in highp vec3 v_stq;\n"
+	"layout(location = 1) INSIDE in mediump vec4 v_colour;\n"
 	"layout(location = 2) in mediump float v_fog;\n"
 	"#ifdef TEXTURED\n"
 	"uniform mediump sampler2D tex0;\n"
@@ -385,8 +392,8 @@ const char *gFlatFragmentSource =
 	"uniform highp vec4 u_simple[4];\n"
 	"uniform mediump sampler2D tex0;\n"
 	"layout(location = 0) out mediump vec4 fragColor;\n"
-	"layout(location = 0) in highp vec2 v_uv;\n"
-	"layout(location = 1) in mediump vec4 v_colour;\n"
+	"layout(location = 0) centroid in highp vec2 v_uv;\n" // see gSimpleFragmentSource
+	"layout(location = 1) centroid in mediump vec4 v_colour;\n"
 	"void main(void){\n"
 	"	mediump vec4 t = textureLod(tex0, v_uv, 0.0);\n"
 	"	fragColor = vec4(t.rgb * v_colour.rgb, (u_simple[1].x + u_simple[1].y * t.a) * v_colour.a);\n"

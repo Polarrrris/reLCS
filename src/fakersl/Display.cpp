@@ -663,18 +663,20 @@ struct sNamedSurface {
 	gfx::Surface *surface;
 }; // current: the size that was set last for the page
 static sNamedSurface gSurfaces[32];
-static uint32 gRasterWidth = FAKERSL_PICTURE_WIDTH,
-			  gRasterHeight = FAKERSL_PICTURE_HEIGHT; // pixels that the picture of the game really has
-static const uint32 LARGE_PICTURE =
-	512; // those of the whole screen, and the copy for the glow; not the texture of the reflections
+// pixels that the picture of the game really has
+static uint32 gRasterWidth = FAKERSL_PICTURE_WIDTH, gRasterHeight = FAKERSL_PICTURE_HEIGHT;
+static uint32 gSamples = 1; // for each pixel of the picture that is drawn
+// those of the whole screen, and the copy for the glow; not the texture of the reflections
+static const uint32 LARGE_PICTURE = 512;
 
 void
-SetPictureRaster(uint32 width, uint32 height)
+SetPictureRaster(uint32 width, uint32 height, uint32 samples)
 {
-	if (width == gRasterWidth && height == gRasterHeight)
+	if (width == gRasterWidth && height == gRasterHeight && samples == gSamples)
 		return;
 	gRasterWidth = width;
 	gRasterHeight = height;
+	gSamples = samples;
 	cVertex2D::fine = width != FAKERSL_PICTURE_WIDTH || height != FAKERSL_PICTURE_HEIGHT;
 	for (uint32 i = 0; i < ARRAY_SIZE(gSurfaces); i++)
 		if (gSurfaces[i].surface && gSurfaces[i].width >= LARGE_PICTURE) { // made again when it is needed
@@ -713,7 +715,8 @@ GetSurface(uint32 address, uint32 width, uint32 height, bool make)
 		s->surface = s->width < LARGE_PICTURE
 			? gfx::CreateSurface(s->width, s->height)
 			: gfx::CreateSurface(s->width, s->height, false, s->width * gRasterWidth / FAKERSL_PICTURE_WIDTH,
-				  s->height * gRasterHeight / FAKERSL_PICTURE_HEIGHT);
+				  s->height * gRasterHeight / FAKERSL_PICTURE_HEIGHT,
+				  page ? gSamples : 1); // the shown one is never drawn to
 	return s->surface;
 }
 

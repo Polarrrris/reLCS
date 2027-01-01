@@ -214,6 +214,28 @@ WindowToPicture(float *x, float *y)
 	*y = 0.5f + (*y - 0.5f) * height / shownHeight;
 }
 
+// Poles, railings and fences far away are thinner than a pixel, and come and go at every step without more samples.
+// By itself (ANTIALIASING_AUTO) as many as the card can surely do: a Steam Deck does 8 for each of its million pixels,
+// 90 times a second
+static uint32
+SamplesPerPixel(gfx::Word width, gfx::Word height)
+{
+	if (SettingPs2(SETTING_PS2RESOLUTION))
+		return 1;
+	switch (GetSetting(SETTING_ANTIALIASING)) {
+	case ANTIALIASING_4X: return 4;
+	case ANTIALIASING_8X: return 8;
+	case ANTIALIASING_AUTO: {
+		const uint32 most = gfx::HasOwnMemory() ? 34000000 : 10000000;
+		uint32 samples = 8;
+		while (samples > 1 && width * height * samples > most)
+			samples /= 2;
+		return samples;
+	}
+	}
+	return 1;
+}
+
 // Between two pictures: what the player wants
 static void
 FollowWindow()
@@ -221,14 +243,6 @@ FollowWindow()
 	gfx::Word w, h, shownWidth, shownHeight;
 	if (!PictureSize(GetSetting(SETTING_SCALE), &w, &h, &shownWidth, &shownHeight))
 		return;
-	const int32 antialiasing = SettingPs2(SETTING_PS2RESOLUTION) ? 0 : GetSetting(SETTING_ANTIALIASING);
-	if (antialiasing) { // the filter of the output takes four pixels for one
-		enum { LARGEST = 8192 };
-		float factor = antialiasing == 1 ? 1.41421356f : 2.0f;
-		factor = Min(factor, (float)LARGEST / Max(w, h));
-		w = (gfx::Word)(w * factor) & ~1;
-		h = (gfx::Word)(h * factor) & ~1;
-	}
 	gfx::Output o;
 	memset(&o, 0, sizeof(o));
 	if (IsWideWanted())
@@ -239,13 +253,13 @@ FollowWindow()
 	}
 	o.width = w;
 	o.height = h;
-	o.sharp = GetSetting(SETTING_SHARPSCALING) != 0 && !antialiasing;
+	o.sharp = GetSetting(SETTING_SHARPSCALING) != 0;
 	o.softening = SettingPs2(SETTING_TVSOFTENING);
 	o.columns = gScreen.width; // what the game sets the video output to
 	o.lines = gScreen.height;
 	o.colours16 = SettingPs2(SETTING_COLOURS16BIT);
 	gfx::SetOutput(o);
-	SetPictureRaster(w, h);
+	SetPictureRaster(w, h, SamplesPerPixel(w, h));
 }
 
 // Shows the picture that was drawn: once for a tick, or several times (Replay.cpp)

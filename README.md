@@ -89,7 +89,7 @@ The pause menu has two pages for the picture, both in Display. GRAPHICS: the sha
 | `framerate` | `LCS_FRAMERATE` | 30, 40, 60, 90 or 120; 0: that of the screen. The game itself always runs at 30 |
 | `fullscreen` | `LCS_FULLSCREEN` | |
 | `scale` | `LCS_SCALE` | the size at which the picture is drawn: 0: half, 1: three quarters, 2: all pixels that are shown |
-| `antialiasing` | `LCS_ANTIALIASING` | smooth edges: the picture is drawn with more pixels than are shown. 0: off, 1: twice as many, 2: four times |
+| `smoothedges` | `LCS_ANTIALIASING` | anti-aliasing: smooth edges; without it distant poles, cables and fences flicker. 0: off (the default on handhelds with ARM processors), 1: 4 samples for each pixel, 2: 8 samples, 3: as many as the graphics card can do at this size. `antialiasing` of older versions is taken over |
 | `wholecity` | `LCS_WHOLECITY` | on: houses and cars keep their full models at every distance, and nothing changes while one drives past. Off: simple models in the distance, as on the PS2; the default on handhelds |
 | `drawdistance` | `LCS_DRAWDISTANCE` | percent, 50 to 200: up to where objects, people and cars are drawn |
 | `pedestrians` | `LCS_PEDESTRIANS` | percent, 50 to 200: how many people are in the streets |

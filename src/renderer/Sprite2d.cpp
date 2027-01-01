@@ -78,8 +78,8 @@ CSprite2d::AddToBuffer(
 {
 #ifdef LCS_LIBRW
 	if (cVertex2D::fine && u1 > u0) { // letters: with more pixels the filter shows the first column of the next letter
-									  // in the texture (512 wide). A little less of both sides
-		const float part = 0.6f / 512.0f / (u1 - u0), width = rect.right - rect.left, du = 0.6f / 512.0f;
+									  // in the texture (256 wide). A little less of both sides
+		const float du = 0.6f / 256.0f, part = du / (u1 - u0), width = rect.right - rect.left;
 		SetVertices(&SPRITE2DVERTS[nextBufferVertex],
 			CRect(rect.left + width * part, rect.top, rect.right - width * part, rect.bottom), col, col, col, col,
 			u0 + du, v0, u1 - du, v1, u3 + du, v3, u2 - du, v2);

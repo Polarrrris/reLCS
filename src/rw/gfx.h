@@ -55,7 +55,8 @@ TextureInfo *GetTextureInfo(Texture *texture);
 // half: the game has it with 16 bits a pixel; it is kept with 32, but read as 5551.
 // rasterWidth, rasterHeight: pixels that it really has, 0: as many as the game thinks. Coordinates, scissor and texture
 // coordinates stay those of the game
-Surface *CreateSurface(Word width, Word height, bool half = false, Word rasterWidth = 0, Word rasterHeight = 0);
+Surface *CreateSurface(
+	Word width, Word height, bool half = false, Word rasterWidth = 0, Word rasterHeight = 0, Word samples = 1);
 void DestroySurface(Surface *surface);
 void GetSurfaceSize(const Surface *surface, Word *width, Word *height);
 void GetRasterSize(const Surface *surface, Word *width, Word *height);
@@ -231,5 +232,6 @@ struct Counters {
 }; // copies: whole pictures; marks: MarkAlpha; targets: changes of the target; complete: draws that the short shaders
    // could not do
 float PipelineTime(); // ms since Init
+bool HasOwnMemory(); // the graphics card: a real card, not a part of the processor
 extern Counters gCounters; // since Init
 }

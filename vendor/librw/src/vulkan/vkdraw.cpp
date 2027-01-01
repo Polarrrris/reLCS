@@ -170,6 +170,12 @@ setFilterMode(uint32 stage, int32 filter, int32 maxAniso = 1)
 	}
 }
 
+void
+setAnisotropy(int32 most)	// LCS: see rwgl3.h
+{
+	setFilterMode(0, rwStateCache.texstage[0].filter, most);
+}
+
 static void
 setAddressU(uint32 stage, int32 addressing)
 {
@@ -1034,6 +1040,7 @@ struct PipeKey
 	uint32 spass : 4;
 	uint32 noColor : 1;	// only writes depth
 	uint32 alphaReplace : 1;	// LCS
+	uint32 multi : 2;	// LCS: with rt: log2 of the samples
 };
 
 static uint64
@@ -1061,8 +1068,8 @@ describePipeline(const PipeKey &k)
 {
 	VkShaderData *sh = vkGetShaderData(k.shader);
 	return PipeDesc{ k, sh->vs, sh->fs, sh->inputMask, sh->intIndices, sh->unusedIndices, vertexLayouts[k.layout],
-		k.rt ? vkGlobals.targetPass : vkGlobals.renderPass,
-		k.rt ? VK_SAMPLE_COUNT_1_BIT : vkGlobals.samples };
+		k.rt ? k.multi ? vkGlobals.multiPass[k.multi] : vkGlobals.targetPass : vkGlobals.renderPass,
+		k.rt ? (VkSampleCountFlagBits)(1<<k.multi) : vkGlobals.samples };
 }
 
 static VkPipeline
@@ -1287,6 +1294,7 @@ makeRecord(const PipeKey &k)
 	PipeKey kk = k;
 	kk.shader = 0;
 	kk.layout = 0;
+	kk.multi = 0;	// made for the number that is in use then
 	r.keyBits = keyToInt(kk);
 	return r;
 }
@@ -1381,16 +1389,22 @@ vkPrewarmPipelines(VkShaderData *sd)
 		memcpy(&k, &r.keyBits, sizeof(k) < 8 ? sizeof(k) : 8);
 		k.shader = id;
 		k.layout = vkRegisterVertexLayout(r.attribs, r.numAttribs);
-		uint64 key = keyToInt(k);
-		if(pipelines.count(key))
-			continue;
-		n++;
-		if(!warmEnabled()){
-			pipelines[key] = createPipeline(describePipeline(k));
-			continue;
+		// into a texture: without multisampling and as it is used now
+		const int32 multi = k.rt ? vkGlobals.multi : 0;
+		for(int32 i = 0; i < (multi ? 2 : 1); i++){
+			PipeKey kk = k;
+			kk.multi = i ? multi : 0;
+			uint64 key = keyToInt(kk);
+			if(pipelines.count(key))
+				continue;
+			n++;
+			if(!warmEnabled()){
+				pipelines[key] = createPipeline(describePipeline(kk));
+				continue;
+			}
+			PipeDesc desc = describePipeline(kk);
+			jobs.push_back(Warmer::Job(warmKey(key), [desc]{ return createPipeline(desc); }));
 		}
-		PipeDesc desc = describePipeline(k);
-		jobs.push_back(Warmer::Job(warmKey(key), [desc]{ return createPipeline(desc); }));
 	}
 	warmer.queue(jobs, false);
 	if(n && getenv("RW_VK_VERBOSE"))
@@ -1657,6 +1671,9 @@ flushTextures(VkCommandBuffer cmd, int numStages)
 
 static int32 lastDrawLayout = -1;
 float32 pipelineTime;	// LCS: see rwgl3.h
+bool32 hasOwnMemory;	// LCS: see rwgl3.h
+
+int32 vkTargetMulti(void);	// vkdevice.cpp
 
 static void
 drawPass(VkPrimitiveTopology topo, int32 layout, uint32 count, uint32 first, bool indexed)
@@ -1668,6 +1685,7 @@ drawPass(VkPrimitiveTopology topo, int32 layout, uint32 count, uint32 first, boo
 	memset(&k, 0, sizeof(k));
 	k.shader = sh->id;
 	k.rt = vkRenderingToTarget() ? 1 : 0;
+	k.multi = vkTargetMulti();
 	k.topology = topo;
 	k.layout = layout;
 	k.blend = rwStateCache.blendEnable ? 1 : 0;

@@ -201,7 +201,14 @@ void updateInstanceIndices(InstanceDataHeader *header, uint32 offset, uint32 siz
 void drawInstIndexedBy(InstanceDataHeader *header, InstanceDataHeader *indices, uint32 first, uint32 num);
 // LCS: blending changes only the color, the alpha of the source is written as it is
 void setAlphaReplace(bool32 enable);
+// LCS: for the texture that is set, until the next TEXTUREFILTER
+void setAnisotropy(int32 most);
 const char *vkCacheDir(void);
+// LCS: all that is drawn with this ZBUFFER raster into a texture has so many samples (1, 2, 4, 8; the card may have
+// fewer), and the texture gets their average at the end of each pass. What it held before is lost: clear it first.
+// Call it when nothing is drawn to it
+void setMultisampling(Raster *zBuffer, int32 samples);
+extern bool32 hasOwnMemory;	// LCS: a graphics card of its own, not a part of the processor
 extern float32 pipelineTime;	// LCS: ms spent on making pipelines since the start
 // Pipelines this game draws with, as tools/mkpipelist.py writes them from recorded runs: a thread
 // makes them before they are needed. Call it before Engine::start; the strings aren't copied.

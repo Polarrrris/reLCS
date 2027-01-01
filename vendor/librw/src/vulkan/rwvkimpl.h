@@ -115,6 +115,10 @@ struct VkRasterData
 	VkFramebuffer fb;
 	VkImageView fbDepth;	// depth view fb was made with
 	VkRasterData *ownDepth;	// depth when the camera has no z raster of the right size
+	int32 samples;		// LCS: a depth target with more than one: also the multisample colour that is drawn with it
+	VkImage msImage;
+	VkImageView msView;
+	VmaAllocation msAlloc;
 	VkImageLayout layout;	// layout after all recorded commands
 	bool pending;		// on the list to go to SHADER_READ_ONLY at submit
 	// descriptor sets (set 1/2: one combined image sampler) per sampler key
@@ -195,6 +199,8 @@ struct VkGlobals
 	rwvk::PipelineCache pipeCacheFile;
 	VkRenderPass renderPass;	// swapchain passes
 	VkRenderPass targetPass;	// render to texture
+	VkRenderPass multiPass[4];	// LCS: the same with 2, 4, 8 samples; 0 not used
+	int32 multi;	// LCS: the one in use, 0: none
 	VkSampleCountFlagBits samples;	// of the swapchain passes
 	VkPhysicalDeviceFeatures features;	// enabled
 

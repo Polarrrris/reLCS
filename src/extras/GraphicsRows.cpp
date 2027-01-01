@@ -11,7 +11,7 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 		{
 			{ OWN_SHAPE, "OWN_SHP", { "OWN_SCR", "OWN_43" }, NUM_SETTINGS, false },
 			{ OWN_RESOLUTION, "OWN_RES", { "OWN_R0", "OWN_R1", "OWN_R2" }, SETTING_SCALE, false },
-			{ OWN_ANTIALIASING, "OWN_AAL", { "FEM_OFF", "OWN_2X", "OWN_4X" }, SETTING_ANTIALIASING, false },
+			{ OWN_ANTIALIASING, "OWN_AAL", { "FEM_OFF", "OWN_4X", "OWN_8X", "OWN_AUT" }, SETTING_ANTIALIASING, false },
 			{ OWN_FRAMERATE, "OWN_FPS", { "OWN_30", "OWN_40", "OWN_60", "OWN_90", "OWN_120", "OWN_SCR" }, NUM_SETTINGS,
 				false },
 			{ OWN_SCALING, "OWN_SCL", { "OWN_SMO", "OWN_SHA" }, SETTING_SHARPSCALING, false },
@@ -74,9 +74,7 @@ IsRowDark(const sGraphicsRow &row)
 	switch (row.option) {
 	case OWN_RESOLUTION:
 	case OWN_ANTIALIASING: return SettingPs2(SETTING_PS2RESOLUTION);
-	case OWN_SCALING:
-		return GetSetting(SETTING_ANTIALIASING) && !SettingPs2(SETTING_PS2RESOLUTION) ||
-			SettingPs2(SETTING_TVSOFTENING) == SOFTENING_TELEVISION;
+	case OWN_SCALING: return SettingPs2(SETTING_TVSOFTENING) == SOFTENING_TELEVISION;
 	}
 	return row.needsPs2 && !GetSetting(SETTING_PS2GRAPHICS);
 }
@@ -219,8 +217,9 @@ FindOwnText(const char *key)
 		{ "OWN_M5", "200 %" },
 		{ "OWN_M6", "300 %" },
 		{ "OWN_AAL", "ANTI-ALIASING", "ANTICRENELAGE", "KANTENGL\304TTUNG", "ANTI-ALIASING", "SUAVIZADO DE BORDES" },
-		{ "OWN_2X", "2X" },
 		{ "OWN_4X", "4X" },
+		{ "OWN_8X", "8X" },
+		{ "OWN_AUT", "AUTO" },
 		{ "OWN_RTR", "MISSION RETRY", "REESSAYER MISSIONS", "MISSION WIEDERHOLEN", "RIPROVA MISSIONI",
 			"REINTENTAR MISIONES" },
 		{ "OWN_TFL", "Mission failed", "Mission \351chou\351e", "Mission gescheitert", "Missione fallita",

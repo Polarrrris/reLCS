@@ -20,6 +20,7 @@ struct Surface {
 	Word width, height;  // for the game
 	Word rasterWidth, rasterHeight;
 	float scaleX, scaleY;  // raster / game
+	Word samples; // for each pixel: multisampling
 	bool half;
 	Raster *raster, *depth;
 	Raster *spare;   // the picture before the effects, see DrawEffect
@@ -62,12 +63,21 @@ NotSupported(const char *what, Word value)
 }
 
 // ----- textures
+// Many textures of the game have one size only, railings and fences most of all: far away whole bars fall between the
+// pixels, and others do at the next step. With multisampling they get smaller levels too. Handhelds
+// are too slow for it
+#ifdef __aarch64__
+enum { ALL_LEVELS = 0 };
+#else
+enum { ALL_LEVELS = 1 };
+#endif
+
 Texture *
 CreateTexture(Word width, Word height, Word numLevels, const Word *const *levels)
 {
 	std::vector<Word> small; // the level that was made last
-	Raster *r =
-		Raster::create(width, height, 32, Raster::TEXTURE | Raster::C8888 | (numLevels > 1 ? Raster::MIPMAP : 0));
+	Raster *r = Raster::create(
+		width, height, 32, Raster::TEXTURE | Raster::C8888 | (numLevels > 1 || ALL_LEVELS ? Raster::MIPMAP : 0));
 	TextureInfo *info = GetTextureInfo(r);
 	memset(info, 0, sizeof(*info));
 	while (1u << info->logWidth < width)
@@ -76,9 +86,9 @@ CreateTexture(Word width, Word height, Word numLevels, const Word *const *levels
 		info->logHeight++;
 	info->numLevels = numLevels;
 	info->minAlpha = 255;
-	Word full = numLevels > 1 ? r->getNumLevels() : 1;
-	for (Word i = 0; i < full;
-		i++) {  // librw always has all levels down to 1 x 1; those that the game does not have are never used
+	Word full = numLevels > 1 || ALL_LEVELS ? r->getNumLevels() : 1;
+	// librw always has all levels down to 1 x 1; those that the game does not have are never used
+	for (Word i = 0; i < full; i++) {
 		Word w = width >> i ? width >> i : 1, h = height >> i ? height >> i : 1;
 		uint8 *to = r->lock(i, Raster::LOCKWRITE | Raster::LOCKNOFETCH);
 		if (i < numLevels) {
@@ -181,18 +191,21 @@ DestroyCamera(Camera *c)
 }
 
 Surface *
-CreateSurface(Word width, Word height, bool half, Word rasterWidth, Word rasterHeight)
+CreateSurface(Word width, Word height, bool half, Word rasterWidth, Word rasterHeight, Word samples)
 {
 	Surface *s = new Surface;
 	s->half = half;
 	s->width = width;
 	s->height = height;
+	s->samples = samples;
 	s->rasterWidth = rasterWidth ? rasterWidth : width;
 	s->rasterHeight = rasterHeight ? rasterHeight : height;
 	s->scaleX = (float)s->rasterWidth / width;
 	s->scaleY = (float)s->rasterHeight / height;
 	s->raster = Raster::create(s->rasterWidth, s->rasterHeight, 32, Raster::CAMERATEXTURE | Raster::C8888);
 	s->depth = Raster::create(s->rasterWidth, s->rasterHeight, 0, Raster::ZBUFFER);
+	if (samples > 1)
+		gl3::setMultisampling(s->depth, samples);
 	s->camera = CreateCamera(s->raster, s->depth);
 	s->copy = nil;
 	s->spare = nil;
@@ -320,6 +333,17 @@ ReadSurface(Surface *s, Word *pixels)
 }
 
 // ----- state
+// The smaller levels that only ALL_LEVELS has; and then a floor that runs into the distance stays sharp
+static void
+SetModelFilter(const State &st)
+{
+	const bool many = st.target->samples > 1;
+	SetRenderState(TEXTUREFILTER,
+		st.texture && GetTextureInfo(st.texture)->numLevels == 1 && !many ? rw::Texture::LINEAR
+																		  : rw::Texture::LINEARMIPLINEAR);
+	if (many)
+		gl3::setAnisotropy(8);
+}
 static int gLastLook = -1;  // what DrawLook has set and nobody changed since
 
 static void
@@ -730,7 +754,7 @@ Prepare(const State &st, bool cut, float nearZ, float farZ, Prepared *p, bool ex
 		p->wrapV = f[1][3] == 0 ? rw::Texture::WRAP : rw::Texture::CLAMP;
 	}
 	if (p->linear && !dry) {
-		SetRenderState(TEXTUREFILTER, rw::Texture::LINEARMIPLINEAR);
+		SetModelFilter(st);
 		SetRenderState(rw::TEXTUREADDRESSU, p->wrapU);
 		SetRenderState(rw::TEXTUREADDRESSV, p->wrapV);
 	}
@@ -2301,12 +2325,12 @@ MakeLook(const State &given, Word stages, const Constants &c, const Mesh *mesh, 
 	}
 	// Leaves, fences: the game draws them twice, the solid pixels with depth and the edges without. If the texture has
 	// hardly anything but solid and empty pixels they are drawn once: from half of the alpha on solid (mixed edges with
-	// depth would show the sky around the leaves). Glass stays as it is
-	static const bool softEdges =
-		getenv(GAME_ENV "SOFTEDGES") && atoi(getenv(GAME_ENV "SOFTEDGES")); // 1: twice, as the game
-	if (!softEdges && l.numPasses == 2 && full && st.texture && GetTextureInfo(st.texture)->soft <= 25 &&
-		((Word)st.alpha & 0xFF) == 0x44 && l.passes[0].depth && !l.passes[1].depth && p.passes[0].test == 1.0f &&
-		p.passes[1].test == 2.0f) {
+	// depth would show the sky around the leaves). Glass stays as it is. With multisampling all of
+	// them are drawn twice: hard edges would flicker. SOFTEDGES 1: always twice, as the game
+	static const bool softEdges = getenv(GAME_ENV "SOFTEDGES") && atoi(getenv(GAME_ENV "SOFTEDGES"));
+	if (!softEdges && st.target->samples == 1 && l.numPasses == 2 && full && st.texture &&
+		GetTextureInfo(st.texture)->soft <= 25 && ((Word)st.alpha & 0xFF) == 0x44 && l.passes[0].depth &&
+		!l.passes[1].depth && p.passes[0].test == 1.0f && p.passes[1].test == 2.0f) {
 		l.numPasses = 1;
 		l.passes[0].simple[1][3] = 63.75f / 128.0f;
 		l.blend = false;
@@ -2370,7 +2394,7 @@ DrawLook(
 		const Look *last = gLastLook < 0 ? nil : &gLooks[gLastLook];
 		SetRenderStatePtr(TEXTURERASTER, l.raster);
 		if (l.raster) {
-			SetRenderState(TEXTUREFILTER, rw::Texture::LINEARMIPLINEAR);
+			SetModelFilter(l.state);
 			SetRenderState(rw::TEXTUREADDRESSU, l.wrapU);
 			SetRenderState(rw::TEXTUREADDRESSV, l.wrapV);
 		}
@@ -2519,6 +2543,11 @@ float
 PipelineTime()
 {
 	return gl3::pipelineTime;
+}
+bool
+HasOwnMemory()
+{
+	return gl3::hasOwnMemory != 0;
 }
 
 static bool gWholeScreen; // handhelds: no desktop, the program has the screen for itself, and only in a size that the

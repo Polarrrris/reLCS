@@ -27,12 +27,14 @@ enum eSetting {
 	SETTING_MOUSEINVERT, // forward looks down
 	// 1: with the mouse the player aims where he looks; 0: at the next enemy, as with a controller
 	SETTING_MOUSEAIM,
-	SETTING_ANTIALIASING, // drawn larger and made smaller: 1: twice as many pixels, 2: four times as many
+	SETTING_ANTIALIASING, // ANTIALIASING_...: samples for each pixel
 	SETTING_MISSIONRETRY, // after a mission has failed the player can try again (MissionRetry.cpp)
 	NUM_SETTINGS
 };
 // PS2: neighbouring lines are blended, as its video output does; television: and shown as soft as on one
 enum { SOFTENING_NONE, SOFTENING_PS2, SOFTENING_TELEVISION };
+// auto: what the graphics card can do at this size (PictureManager.cpp)
+enum { ANTIALIASING_NONE, ANTIALIASING_4X, ANTIALIASING_8X, ANTIALIASING_AUTO };
 enum { SCALE_HALF, SCALE_THREE_QUARTERS, SCALE_FULL, NUM_SCALES }; // full: as many pixels as are shown
 void SettingsInit(const char *directory,
 	bool realTime); // with the virtual clock (tests) everything is as on the PS2 unless the environment says otherwise

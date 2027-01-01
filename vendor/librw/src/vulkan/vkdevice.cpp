@@ -157,6 +157,8 @@ static bool wantVsync = true, haveVsync = true;
 // depth is only stored when the previous frame needed a break, to save bandwidth on Mali.
 static VkRenderPass rpClearStore, rpLoad;
 static VkRenderPass rpTarget;	// render to texture (RGBA8 + depth, load/store)
+static VkRenderPass rpMultiClear[4][8];	// LCS: with 2, 4, 8 samples; [..][0]: load
+static int32 passMulti;	// log2 of the samples of the open pass
 static VkRenderPass rpTargetClear[8];	// the same, but starts with a clear of 1 colour, 2 depth, 4 stencil: nothing is read into the tiles for that. 0 not used
 static uint32 clearAtStart;		// for the target pass that begins next
 static VkClearValue startValues[2];
@@ -813,9 +815,9 @@ makeOutputPass(void)
 // into it), depth. Target passes render to an RGBA8 texture and its depth.
 // All variants of one kind are compatible, so pipelines only depend on the kind.
 static VkRenderPass
-makeRenderPass(bool target, bool load, bool store, uint32 clear = 0)
+makeRenderPass(bool target, bool load, bool store, uint32 clear = 0, int32 multi = 0)
 {
-	VkSampleCountFlagBits samples = target ? VK_SAMPLE_COUNT_1_BIT : msaaSamples;
+	VkSampleCountFlagBits samples = target ? (VkSampleCountFlagBits)(1<<multi) : msaaSamples;
 	bool msaa = samples != VK_SAMPLE_COUNT_1_BIT;
 	VkAttachmentDescription att[3] = {};
 	att[0].format = target ? VK_FORMAT_R8G8B8A8_UNORM : swapFormat;
@@ -843,7 +845,7 @@ makeRenderPass(bool target, bool load, bool store, uint32 clear = 0)
 	att[1].initialLayout = load ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
 	att[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 	// resolve target, completely overwritten
-	att[2].format = swapFormat;
+	att[2].format = att[0].format;
 	att[2].samples = VK_SAMPLE_COUNT_1_BIT;
 	att[2].loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 	att[2].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -851,6 +853,8 @@ makeRenderPass(bool target, bool load, bool store, uint32 clear = 0)
 	att[2].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 	att[2].initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 	att[2].finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	if(target)
+		att[2].initialLayout = att[2].finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
 	VkAttachmentReference cref = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
 	VkAttachmentReference dref = { 1, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
@@ -888,6 +892,13 @@ makeRenderPass(bool target, bool load, bool store, uint32 clear = 0)
 	return rp;
 }
 
+static VkSampleCountFlags
+multiCounts(void)
+{
+	return vkGlobals.props.limits.framebufferColorSampleCounts & vkGlobals.props.limits.framebufferDepthSampleCounts &
+		vkGlobals.props.limits.framebufferStencilSampleCounts;
+}
+
 static void
 createRenderPass(void)
 {
@@ -898,6 +909,12 @@ createRenderPass(void)
 	for(uint32 i = 1; i < 8; i++)
 		rpTargetClear[i] = makeRenderPass(true, true, true, i);
 	vkGlobals.targetPass = rpTarget;
+	for(int32 m = 1; m < 4; m++){
+		if(!(multiCounts() & 1<<m)) continue;
+		for(uint32 i = 0; i < 8; i++)
+			rpMultiClear[m][i] = makeRenderPass(true, true, true, i, m);
+		vkGlobals.multiPass[m] = rpMultiClear[m][0];
+	}
 	vkGlobals.samples = msaaSamples;
 	if(sceneMode)
 		rpOutput = makeOutputPass();
@@ -912,6 +929,11 @@ destroyRenderPasses(void)
 	vkDestroyRenderPass(vkGlobals.device, rpTarget, nil);
 	for(uint32 i = 1; i < 8; i++)
 		vkDestroyRenderPass(vkGlobals.device, rpTargetClear[i], nil);
+	for(int32 m = 1; m < 4; m++)
+		for(uint32 i = 0; i < 8; i++){
+			if(rpMultiClear[m][i]) vkDestroyRenderPass(vkGlobals.device, rpMultiClear[m][i], nil);
+			rpMultiClear[m][i] = VK_NULL_HANDLE;
+		}
 	if(rpOutput) vkDestroyRenderPass(vkGlobals.device, rpOutput, nil);
 	rpOutput = VK_NULL_HANDLE;
 }
@@ -1021,6 +1043,7 @@ void vkResetDrawState(void);	// vkdraw.cpp
 void vkSetViewportRect(int x, int y, int w, int h);	// vkdraw.cpp
 
 bool vkRenderingToTarget(void) { return passTarget != nil; }
+int32 vkTargetMulti(void) { return passTarget ? passMulti : 0; }
 bool vkPs2Mode(void) { return sceneMode; }
 bool vkGsMode(void) { return sceneGs; }
 
@@ -1066,7 +1089,7 @@ acquireImage(void)
  */
 
 static VkRasterData*
-createDepthTarget(int32 width, int32 height)
+createDepthTarget(int32 width, int32 height, int32 samples = 1)
 {
 	VkRasterData *vr = rwNewT(VkRasterData, 1, MEMDUR_EVENT | ID_DRIVER);
 	memset(vr, 0, sizeof(*vr));
@@ -1082,7 +1105,7 @@ createDepthTarget(int32 width, int32 height)
 	ici.extent = { (uint32)width, (uint32)height, 1 };
 	ici.mipLevels = 1;
 	ici.arrayLayers = 1;
-	ici.samples = VK_SAMPLE_COUNT_1_BIT;
+	ici.samples = (VkSampleCountFlagBits)samples;
 	ici.tiling = VK_IMAGE_TILING_OPTIMAL;
 	ici.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 	VmaAllocationCreateInfo aci = {};
@@ -1095,7 +1118,37 @@ createDepthTarget(int32 width, int32 height)
 	vci.format = depthFormat;
 	vci.subresourceRange = { depthAspect(), 0, 1, 0, 1 };
 	VKCHECK(vkCreateImageView(vkGlobals.device, &vci, nil, &vr->view));
+	vr->samples = samples;
+	if(samples > 1){
+		ici.format = vci.format = VK_FORMAT_R8G8B8A8_UNORM;
+		ici.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+		VKCHECK(vmaCreateImage(vkGlobals.allocator, &ici, &aci, &vr->msImage, &vr->msAlloc, nil));
+		vci.image = vr->msImage;
+		vci.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+		VKCHECK(vkCreateImageView(vkGlobals.device, &vci, nil, &vr->msView));
+	}
 	return vr;
+}
+
+void
+setMultisampling(Raster *zBuffer, int32 samples)
+{
+	Gl3Raster *ras = GETGL3RASTEREXT(zBuffer);
+	while(samples > 1 && !(multiCounts() & samples))
+		samples /= 2;
+	if(samples < 1)
+		samples = 1;
+	if(ras->vk && std::max(ras->vk->samples, 1) != samples){
+		vkDestroyRasterData(zBuffer);
+		ras->vk = nil;
+	}
+	if(ras->vk == nil)
+		ras->vk = createDepthTarget(zBuffer->width, zBuffer->height, samples);
+	int32 multi = samples == 8 ? 3 : samples/2;
+	if(multi && multi != vkGlobals.multi){
+		vkGlobals.multi = multi;
+		vkPrewarmAllPipelines();	// those that are known, for this number of samples
+	}
 }
 
 VkRasterData*
@@ -1114,6 +1167,8 @@ vkForgetTarget(VkRasterData *vr)
 		wantDepth = nil;
 	}
 	if(vr->fb) vkDeferDestroyFramebuffer(vr->fb);
+	if(vr->msImage) vkDeferDestroyImage(vr->msImage, vr->msView, vr->msAlloc);
+	vr->msImage = VK_NULL_HANDLE;
 	if(vr->rtView) vkDeferDestroyView(vr->rtView);
 	vr->fb = VK_NULL_HANDLE;
 	vr->rtView = VK_NULL_HANDLE;
@@ -1133,6 +1188,7 @@ beginTarget(VkCommandBuffer cmd, VkRasterData *vr, VkRasterData *depth, VkRender
 			vr->ownDepth = createDepthTarget(vr->width, vr->height);
 		depth = vr->ownDepth;
 	}
+	const int32 multi = depth->samples > 1 ? depth->samples == 8 ? 3 : depth->samples/2 : 0;
 	if(vr->rtView == VK_NULL_HANDLE){
 		// attachments need an identity swizzle
 		VkImageViewCreateInfo vci = {};
@@ -1145,11 +1201,12 @@ beginTarget(VkCommandBuffer cmd, VkRasterData *vr, VkRasterData *depth, VkRender
 	}
 	if(vr->fb == VK_NULL_HANDLE || vr->fbDepth != depth->view){
 		if(vr->fb) vkDeferDestroyFramebuffer(vr->fb);
-		VkImageView atts[2] = { vr->rtView, depth->view };
+		VkImageView atts[3] = { vr->rtView, depth->view, vr->rtView };
+		if(multi) atts[0] = depth->msView;
 		VkFramebufferCreateInfo fci = {};
 		fci.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-		fci.renderPass = rpTarget;
-		fci.attachmentCount = 2;
+		fci.renderPass = multi ? vkGlobals.multiPass[multi] : rpTarget;
+		fci.attachmentCount = multi ? 3 : 2;
 		fci.pAttachments = atts;
 		fci.width = vr->width;
 		fci.height = vr->height;
@@ -1158,7 +1215,7 @@ beginTarget(VkCommandBuffer cmd, VkRasterData *vr, VkRasterData *depth, VkRender
 		vr->fbDepth = depth->view;
 	}
 
-	VkImageMemoryBarrier b[2] = {};
+	VkImageMemoryBarrier b[3] = {};
 	uint32 nb = 0;
 	b[nb].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 	b[nb].srcAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT;
@@ -1180,6 +1237,14 @@ beginTarget(VkCommandBuffer cmd, VkRasterData *vr, VkRasterData *depth, VkRender
 		b[nb].image = depth->image;
 		b[nb].subresourceRange = { depthAspect(), 0, 1, 0, 1 };
 		nb++;
+		if(multi){
+			b[nb] = b[0];
+			b[nb].srcAccessMask = 0;
+			b[nb].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+			b[nb].image = depth->msImage;
+			b[nb].subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+			nb++;
+		}
 		depth->layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 	}
 	vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT |
@@ -1189,7 +1254,8 @@ beginTarget(VkCommandBuffer cmd, VkRasterData *vr, VkRasterData *depth, VkRender
 	if(!vr->pending)
 		vr->layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
-	rbi->renderPass = clearAtStart ? rpTargetClear[clearAtStart] : rpTarget;
+	rbi->renderPass = multi ? rpMultiClear[multi][clearAtStart] : clearAtStart ? rpTargetClear[clearAtStart] : rpTarget;
+	passMulti = multi;
 	rbi->framebuffer = vr->fb;
 	rbi->renderArea.extent = { (uint32)vr->width, (uint32)vr->height };
 	rbi->clearValueCount = clearAtStart ? 2 : 0;
@@ -1922,6 +1988,7 @@ startVulkan(void)
 		return 0;
 	}
 	vkGetPhysicalDeviceProperties(vkGlobals.physDevice, &vkGlobals.props);
+	hasOwnMemory = vkGlobals.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
 	printf("Vulkan device: %s (API %d.%d.%d, driver %x)\n", vkGlobals.props.deviceName,
 		VK_VERSION_MAJOR(vkGlobals.props.apiVersion), VK_VERSION_MINOR(vkGlobals.props.apiVersion),
 		VK_VERSION_PATCH(vkGlobals.props.apiVersion), vkGlobals.props.driverVersion);

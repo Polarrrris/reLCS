@@ -40,7 +40,8 @@ static struct sSetting {
 	{ "mousesensitivity", GAME_ENV "MOUSESENSITIVITY", 100, 100, 1000 },
 	{ "mouseinvert", GAME_ENV "MOUSEINVERT", 0, 0, 1 },
 	{ "mouseaim", GAME_ENV "MOUSEAIM", 1, 1, 1 },
-	{ "antialiasing", GAME_ENV "ANTIALIASING", 0, 0, 2 },
+	{ "smoothedges", GAME_ENV "ANTIALIASING", HANDHELD ? ANTIALIASING_NONE : ANTIALIASING_AUTO, ANTIALIASING_NONE,
+		ANTIALIASING_AUTO },
 	{ "missionretry", GAME_ENV "MISSIONRETRY", 1, 0, 1 },
 };
 static char gPath[600];
@@ -103,6 +104,9 @@ SettingsInit(const char *directory, bool realTime)
 					if (strcmp(name, "resolution") ==
 						0) // up to version 1.1: 0: 640 x 448, 1: 1280 x 896, 2: that of the screen
 						gSettings[SETTING_PS2RESOLUTION].value = value == 0;
+					// version 1.0: it was off unless the player had chosen it
+					if (strcmp(name, "antialiasing") == 0 && (value == ANTIALIASING_4X || value == ANTIALIASING_8X))
+						gSettings[SETTING_ANTIALIASING].value = value;
 					for (sSetting &s : gSettings)
 						if (strcmp(s.name, name) == 0 && IsAllowed(s, value))
 							s.value = value;
