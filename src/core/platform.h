@@ -193,6 +193,7 @@ void ReplayFlare(float factor); // the next sprite lies on the line from the cen
 void ReplayRadar(const float *origin, float angle, float range); // CRadar: this is shown; its mask is drawn next
 void ReplayRadarTile(const float *world, const float *uv); // the next draw is a piece of this tile of the map: its four
 														   // corners (x, y) and their places on the picture
+void ReplayMap(); // the map of the menu is drawn: pictures between the ticks for it too
 void ReplayBlip(int32 blip, uint32 version); // as ReplayKey, for what lies on the map
 void ReplayFlat(uintptr key); // the next sprite moves on the screen and not in the world (rain). key: as for ReplayKey
 void ReplayFixed(); // the next sprite belongs to the screen (HUD) and to no point of the world

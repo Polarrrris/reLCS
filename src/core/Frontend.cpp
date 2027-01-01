@@ -1719,10 +1719,12 @@ CMenuManager::PrintMap()
 		scale = 0.75f;
 	int32 wide = m_PrefsUseWideScreen;
 	CSprite2d::SetScaleValues();
+	REPLAY(ReplayMap(); cVertex2D::finePos = gReplaying; ReplayKey(0x5D0);)
 	m_aFrontEndSprites[MENUSPRITE_MAP].Draw(CRect(m_fMapCenterX - m_fMapSize, m_fMapCenterY - m_fMapSize * scale,
 												m_fMapCenterX + m_fMapSize, m_fMapCenterY + m_fMapSize * scale),
 		CRGBA(255, 255, 255, m_nMenuFadeAlpha));
 	// the islands that cannot be reached yet are dark
+	REPLAY(ReplayKey(0x5D1);)
 	if (!CStats::CommercialPassed) {
 		if (CStats::IndustrialPassed) {
 			CVector2D world, radar[4], screen[4];
@@ -1775,16 +1777,19 @@ CMenuManager::PrintMap()
 			CSprite2d::DrawRect(CRect(screen1.x, screen1.y, screen2.x, screen2.y), CRGBA(0, 0, 0, 220), true);
 		}
 	}
+	REPLAY(ReplayKey(0x5D2);)
 	if (m_nCurrScreen == MENUPAGE_MAP && m_bPageActive) {
 		float y = m_fMapCursorY + 112.0f;
 		CSprite2d::DrawRect(CRect(0.0f, y - 1.0f, SCREEN_W, y + 1.0f), CRGBA(252, 178, 54, 150), true);
 		float x = m_fMapCursorX + SCREEN_W / 2.0f;
 		CSprite2d::DrawRect(CRect(x - 1.0f, 0.0f, x + 1.0f, 225.0f), CRGBA(252, 178, 54, 150), true);
 	}
+	REPLAY(ReplayKey(0);)
 	m_PrefsUseWideScreen = wide;
 	CSprite2d::SetScaleValues();
 	if (CWorld::Players[CWorld::PlayerInFocus].m_pPed) {
 		CRadar::DrawBlips();
+		REPLAY(cVertex2D::finePos = false;)
 		if (m_PrefsShowLegends) {
 			CFont::SetCentreOff();
 			CFont::SetRightJustifyOff();
@@ -1824,6 +1829,8 @@ CMenuManager::PrintMap()
 			memset(abLegendShown, 0, sizeof(abLegendShown));
 		}
 	}
+	REPLAY(cVertex2D::finePos = false;)
+
 	m_bMenuMapActive = false;
 	CFont::SetWrapx(630.0f);
 	CFont::SetRightJustifyWrap(10.0f);

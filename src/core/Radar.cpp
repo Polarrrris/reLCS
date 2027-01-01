@@ -794,6 +794,7 @@ CRadar::DrawBlips()
 			TransformRealWorldPointToRadarSpace(pos, CVector2D(FindPlayerCentreOfWorld_NoSniperShift()));
 		LimitRadarPoint(pos);
 		TransformRadarPointToScreenSpace(out, pos, true);
+		REPLAY(ReplayKey(0x5D3);)
 		if (FindPlayerPed() && m_FadeDownRadar) {
 			if (FindPlayerVehicle() && CWorld::Players[CWorld::PlayerInFocus].m_pRemoteVehicle)
 				DrawYouAreHereSprite(
@@ -801,6 +802,7 @@ CRadar::DrawBlips()
 			else
 				DrawYouAreHereSprite(out.x, out.y, FindPlayerPed()->GetForward().Heading());
 		}
+		REPLAY(ReplayKey(0);)
 	}
 }
 

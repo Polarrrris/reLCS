@@ -149,6 +149,7 @@ struct sTick {
 	sRadar radar;
 	std::vector<sEntry> meshKeys, screenKeys, worldKeys, spriteKeys; // sorted, for the next tick
 	int32 camera; // view of the world, -1: none was drawn
+	bool map; // the map of the menu was drawn, see ReplayMap
 	void Clear()
 	{
 		commands.clear();
@@ -176,6 +177,7 @@ struct sTick {
 		worldKeys.clear();
 		spriteKeys.clear();
 		camera = -1;
+		map = false;
 	}
 };
 static sTick gTicks[2], *gNew = &gTicks[0], *gOld = &gTicks[1];
@@ -284,7 +286,7 @@ ReplayFixed()
 // The radar turns with the camera. Its map is drawn again for each picture, from the whole tiles; what lies on it goes
 // from its old place to the new one (ReplayKey)
 const uintptr KEY_BLIPS = 0x700, NUM_BLIP_KEYS = 0x80; // and the number of the blip, see ReplayBlip
-static bool gRadarNext, gTileNext, gRadarMoves;
+static bool gRadarNext, gTileNext, gRadarMoves, gMapMoves;
 void
 ReplayRadar(const float *origin, float angle, float range)
 {
@@ -308,6 +310,13 @@ ReplayRadarTile(const float *world, const float *uv)
 	gNew->tiles.push_back(t);
 	gTileNext = true;
 }
+void
+ReplayMap() // without a camera: only what has a key moves
+{
+	if (gReplaying)
+		gNew->map = true;
+}
+
 void
 ReplayBlip(int32 blip, uint32 version)
 {
@@ -1108,6 +1117,10 @@ Link()
 	SortKeys(&gNew->spriteKeys, gNew->sprites, [](const sSprite &s) { return s.w != 0.0f ? s.key : (uintptr)0; });
 	gRadarMoves = false;
 	gCut = gNew->camera < 0 || gOld->camera < 0 || IsCut(gOld->views[gOld->camera], gNew->views[gNew->camera]);
+	gMapMoves = gNew->map && gOld->map && gNew->camera < 0 && gOld->camera < 0;
+	if (gMapMoves)
+		LinkKeys(&gScreenLinks, gNew->screens.size(), gNew->screenKeys, gOld->screenKeys, false,
+			[](int32, int32) { return 1e30f; });
 	if (gCut)
 		return;
 	const sRadar &from = gOld->radar, &to = gNew->radar;
@@ -1649,13 +1662,14 @@ ReplayScreen(const sScreenDraw &d, int32 link, float a, const cVuMatrix &toScree
 	if (link >= 0 && (d.key & 0xFFFF) >= KEY_BLIPS && (d.key & 0xFFFF) < KEY_BLIPS + NUM_BLIP_KEYS) {
 		const sScreenDraw &old = gOld->screens[link];
 		const float *half = gNew->radar.half;
-		if (!gRadarMoves || fabsf(gOld->vertices[old.first].x - vertices->x) > 0.5f * half[0] ||
-			fabsf(gOld->vertices[old.first].y - vertices->y) > 0.5f * half[1]) // has got another target
+		if (!gMapMoves &&
+			(!gRadarMoves || fabsf(gOld->vertices[old.first].x - vertices->x) > 0.5f * half[0] ||
+				fabsf(gOld->vertices[old.first].y - vertices->y) > 0.5f * half[1])) // has got another target
 			link = -1;
 	}
 	const bool clouds =
 		d.sprites >= 0 && gNew->sprites[d.sprites].key >= KEY_CLOUDS && gNew->sprites[d.sprites].key < KEY_CLOUDS_END;
-	const bool moves = !gCut && a < 1.0f && (d.sprites >= 0 || link >= 0);
+	const bool moves = a < 1.0f && (gCut ? gMapMoves && link >= 0 : d.sprites >= 0 || link >= 0);
 	if (moves || clouds)
 		moved.assign(vertices, vertices + d.num);
 	if (moves) {
@@ -2023,7 +2037,8 @@ Replay(float a)
 				ReplayTile(gNew->screens[n], a);
 				break;
 			}
-			ReplayScreen(gNew->screens[n], linked ? gScreenLinks[n] : -1, a, toScreen, limit, factor);
+			ReplayScreen(
+				gNew->screens[n], linked || (gMapMoves && a < 1.0f) ? gScreenLinks[n] : -1, a, toScreen, limit, factor);
 			break;
 		case CLEAR: Clear(gNew->clears[n]); break;
 		}
@@ -2203,7 +2218,7 @@ ReplayTick()
 {
 	extern double gCityMark[3];
 	gCityMark[0] = ThreadTime();
-	if (!gRecording || gNew->camera < 0) {
+	if (!gRecording || (gNew->camera < 0 && !gNew->map)) {
 		gRunning = gHaveLength = false;
 		return false;
 	}
