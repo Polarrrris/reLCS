@@ -7,8 +7,10 @@ This is a decompilation of the original executable, not a modification of reVC o
 - **Vulkan** through [librw](https://github.com/aap/librw), with the Vulkan backend of [librw-vulkan](https://github.com/Polarrrris/librw-vulkan)
 - **The game at its original 30 Hz, the picture at the rate of the screen**: camera, people, vehicles and moving parts are interpolated
 - **Wide screen**, or the original 4:3
-- **A menu page for the picture** ("PS2 Graphics"): glow, colour filter, frame rate, resolution, screen shape, shaders
-- Two ways of drawing: one that follows the PS2's graphics chip closely, and a short one for handhelds
+- **Mouse and keyboard as in a PC game**: the mouse looks around and aims directly, all keys can be changed, and the menu and the map work with the mouse
+- **Houses and cars keep their full models at every distance**, and the draw distance, the number of people and the number of cars can be set
+- **Try again after a failed mission**, without driving back to where it began
+- **Menu pages for the picture**: screen shape, frame rate, anti-aliasing, and each effect of the PS2
 - Sound, radio and saving as in the PS2 version
 - The files of the PS2 disc are used as they are, without converting them
 
@@ -59,24 +61,50 @@ mkdir -p ~/reLCS/saves
 LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves RW_VK_CACHE_DIR=~/reLCS/cache build/reLCS
 ```
 
-Controllers work through SDL2; keyboard and mouse are laid out as in the PC version of Vice City. Alt + Enter switches to full screen.
+Controllers work through SDL2. Alt + Enter switches to full screen.
 
-The menu has two pages for the picture, both in Display. "Graphics": the shape of the screen, the resolution, the frame rate, the scaling and the shaders. "PS2 Graphics": what the picture of the PS2 has. The same and more is in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
+Keyboard and mouse are laid out as in the PC version of Vice City. The mouse turns the view and aims by itself, not as a copy of the right stick, and it works in the menu: click, wheel, right button to go back; on the map it moves and enlarges, and a click sets the marker. The texts of the game and the bar below the menu name your keys and not the buttons of the PS2 as soon as you use the keyboard. Controls, KEYBOARD AND MOUSE in the pause menu has the sensitivity, the direction, the way of aiming and all keys. The keys are kept in `keys.txt` beside the saves, which can be edited too: up to three for each action.
+
+When a mission has failed, the game asks whether you want to try again. As in reVC, it is saved by itself when the mission begins, and this save is loaded: place, weapons, armour, money and clock are as they were. It is a file of its own, `mission.retry`, and never replaces one of your saves. The first mission and those that begin in a vehicle (taxi, ambulance ...) do not have this. MISSION RETRY in Display turns it off.
+
+The cheats of the PC version of Vice City can be typed while playing, and a few that only this game has:
+
+| | |
+|---|---|
+| `THUGSTOOLS` `PROFESSIONALTOOLS` `NUTTERTOOLS` | weapons |
+| `PRECIOUSPROTECTION` `ASPIRINE` `IFIWEREARICHMAN` | armour, health, money |
+| `YOUWONTTAKEMEALIVE` `LEAVEMEALONE` `CHASESTAT` | the police: more, none, show how the chase goes |
+| `APLEASANTDAY` `ALOVELYDAY` `ABITDRIEG` `CATSANDDOGS` `CANTSEEATHING` | weather |
+| `LIFEISPASSINGMEBY` `ONSPEED` `BOOOOOORING` | faster clock, faster and slower game |
+| `PANZER` `RUBBISHCAR` | a Rhino, a Trashmaster |
+| `BIGBANG` `GREENLIGHT` `MIAMITRAFFIC` `IWANTITPAINTEDBLACK` `AHAIRDRESSERSCAR` `GRIPISEVERYTHING` `SEAWAYS` `GLASSCARS` `BIKEWHEELS` | cars |
+| `FIGHTFIGHTFIGHT` `NOBODYLIKESME` `OURGODGIVENRIGHTTOBEARARMS` `HOPINGIRL` `FANNYMAGNET` `STILLLIKEDRESSINGUP` `BIGHEADS` `ICANTTAKEITANYMORE` | people |
+| `UPSIDEDOWN` `SHOWCREDITS` | the picture upside down, the credits |
+
+The pause menu has two pages for the picture, both in Display. GRAPHICS: the shape of the screen, the resolution, anti-aliasing, the frame rate, the scaling, how far and how fully the city is drawn, and how many people and cars there are. PS2 GRAPHICS: what the picture of the PS2 has. Changes work at once and are kept in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
 
 | Entry | Variable | |
 |---|---|---|
 | `widescreen` | `LCS_WIDE` | the picture fills the window; off: 4:3 |
 | `framerate` | `LCS_FRAMERATE` | 30, 40, 60, 90 or 120; 0: that of the screen. The game itself always runs at 30 |
 | `fullscreen` | `LCS_FULLSCREEN` | |
-| `simpleshaders` | `LCS_SIMPLE` | the short way of drawing, for handhelds; from the next start. What was chosen in the menu has priority over the variable |
+| `scale` | `LCS_SCALE` | the size at which the picture is drawn: 0: half, 1: three quarters, 2: all pixels that are shown |
+| `antialiasing` | `LCS_ANTIALIASING` | smooth edges: the picture is drawn with more pixels than are shown. 0: off, 1: twice as many, 2: four times |
+| `wholecity` | `LCS_WHOLECITY` | on: houses and cars keep their full models at every distance, and nothing changes while one drives past. Off: simple models in the distance, as on the PS2; the default on handhelds |
+| `drawdistance` | `LCS_DRAWDISTANCE` | percent, 50 to 200: up to where objects, people and cars are drawn |
+| `pedestrians` | `LCS_PEDESTRIANS` | percent, 50 to 200: how many people are in the streets |
+| `traffic` | `LCS_TRAFFIC` | percent, 50 to 200: how many cars are on the roads |
 | `ps2graphics` | `LCS_PS2GRAPHICS` | what the PS2 does to the whole picture; off: none of the next five, and no trails |
 | `ps2resolution` | `LCS_PS2RESOLUTION` | drawn with 640 x 448 pixels |
 | `glow` | `LCS_GLOW` | bright parts shine |
 | `colourfilter` | `LCS_COLOURFILTER` | softer, in the colour of the hour |
-| `tvsoftening` | `LCS_TVSOFTENING` | neighbouring lines are blended |
+| `tvsoftening` | `LCS_TVSOFTENING` | 1: neighbouring lines blended, as the PS2's video output did; 2: as soft as on a television as well |
 | `colours16bit` | `LCS_COLOURS16BIT` | 16 bit colours, dithered |
-| `scale` | `LCS_SCALE` | the size at which the picture is drawn: 0: half, 1: three quarters, 2: all pixels that are shown |
 | `sharpscaling` | `LCS_SHARPSCALING` | pixels with hard edges |
+| `mousesensitivity` | `LCS_MOUSESENSITIVITY` | percent |
+| `mouseinvert` | `LCS_MOUSEINVERT` | on: the mouse forward looks down |
+| `mouseaim` | `LCS_MOUSEAIM` | on: the mouse aims freely with every weapon that can be aimed. Off: the sight locks on to a person, as with a controller |
+| `missionretry` | `LCS_MISSIONRETRY` | on: after a mission has failed, the game asks whether to try again |
 
 ## Folders
 
@@ -89,7 +117,7 @@ The menu has two pages for the picture, both in Display. "Graphics": the shape o
 | `src/rsl/vu`, `src/math/VuCollision.dsm` | programs of the vector units in assembly language, as in the original, only for the comparison |
 | `src/zlib` | zlib 1.2.2 as in the original, only for the comparison |
 | `src/skel` | window, input, sound, files and memory card for the PC |
-| `src/extras` | settings of the PC version |
+| `src/extras` | settings, menu pages, mouse, typed cheats and mission retry of the PC version |
 | `pc/` | small helpers for the build: floating point as on the PS2 |
 | `vendor/` | librw and glslang |
 
