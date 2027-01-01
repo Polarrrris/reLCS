@@ -25,12 +25,15 @@ enum {
 	OWN_ANTIALIASING,
 	OWN_MISSIONRETRY, // not in one of our pages but in that for the display
 	OWN_TRYAGAIN, // the two answers after a mission
-	OWN_GOON
+	OWN_GOON,
+	OWN_SCREENMODE,
+	OWN_VSYNC,
+	OWN_RENDERSCALE
 };
 struct sGraphicsRow {
 	int32 option;
 	const char *label; // keys of texts, see FindOwnText. nil: one word in the middle that is pressed
-	const char *choices[7];
+	const char *choices[14];
 	eSetting setting; // NUM_SETTINGS: not simply the value of one
 	bool needsPs2;  // dark and without effect while PS2 graphics are off
 };

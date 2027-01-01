@@ -2745,6 +2745,33 @@ SetFullscreen(bool on)
 		SDL_SetWindowFullscreen(gWindow, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
 }
 bool
+HasDesktop()
+{
+	return gWindow && !gWholeScreen;
+}
+void
+GetDesktopSize(Word *width, Word *height)
+{
+	SDL_Rect r = {};
+	const int display = gWindow ? SDL_GetWindowDisplayIndex(gWindow) : -1;
+	if (display >= 0)
+		SDL_GetDisplayBounds(display, &r);
+	*width = r.w;
+	*height = r.h;
+}
+void
+SetWindowSize(Word width, Word height)
+{
+	if (!HasDesktop() || IsFullscreen())
+		return;
+	const int display = SDL_GetWindowDisplayIndex(gWindow);
+	SDL_RestoreWindow(gWindow);
+	SDL_SetWindowSize(gWindow, width, height);
+	if (display >= 0)
+		SDL_SetWindowPosition(
+			gWindow, SDL_WINDOWPOS_CENTERED_DISPLAY(display), SDL_WINDOWPOS_CENTERED_DISPLAY(display));
+}
+bool
 IsFullscreen()
 {
 	return gWindow && (SDL_GetWindowFlags(gWindow) & SDL_WINDOW_FULLSCREEN) != 0;

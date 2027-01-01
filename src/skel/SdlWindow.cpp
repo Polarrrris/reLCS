@@ -35,6 +35,19 @@ WindowInit()
 	SkelInputInit(InputLog);
 }
 
+// For the next time. SettingsInit has what was chosen before
+#ifndef LCS_EMPTY_DEVICE
+static void
+KeepWindowSize(const SDL_WindowEvent &event)
+{
+	SDL_Window *window = SDL_GetWindowFromID(event.windowID);
+	if (window == nullptr || gfx::IsFullscreen() || (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED))
+		return;
+	ChangeSetting(SETTING_WINDOWWIDTH, event.data1);
+	ChangeSetting(SETTING_WINDOWHEIGHT, event.data2);
+}
+#endif
+
 static void
 HandleEvent(const SDL_Event &event)
 {
@@ -53,6 +66,9 @@ HandleEvent(const SDL_Event &event)
 		gQuit = true;
 	else if (event.type == SDL_WINDOWEVENT)
 		switch (event.window.event) {
+#ifndef LCS_EMPTY_DEVICE
+		case SDL_WINDOWEVENT_SIZE_CHANGED: KeepWindowSize(event.window); break;
+#endif
 		case SDL_WINDOWEVENT_FOCUS_LOST: gFocusLost = true; break;
 		case SDL_WINDOWEVENT_FOCUS_GAINED: gFocusLost = false; break;
 		case SDL_WINDOWEVENT_MINIMIZED: gMinimised = true; break;
@@ -123,6 +139,7 @@ WindowExit()
 		return;
 	gOpen = false;
 	sNormalFloats normal;
+	WriteSettings();
 	SkelInputShutdown();
 	gfx::Shutdown();
 }

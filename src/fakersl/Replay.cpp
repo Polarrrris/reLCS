@@ -2252,10 +2252,17 @@ static void
 WaitForWantedRate(double *now)
 {
 	static double due;
-	const int rate = GetSetting(SETTING_FRAMERATE);
+	float rate = GetSetting(SETTING_FRAMERATE);
 	const float screen = gfx::GetScreenRate();
-	if (rate <= 0 || (screen > 0.0f && rate >= screen - 1.0f))
+	const bool waits = GetSetting(SETTING_VSYNC) != 0; // ShowPicture has waited
+	if (rate == 0.0f && !waits)
+		rate = screen;
+	if (rate <= 0.0f)
 		return;
+	// The screen sets the pace then. Not every desktop holds us up, so the limit stays, a little higher: it must not
+	// get in the way of a screen that does
+	if (waits && screen > 0.0f && rate >= screen - 1.0f)
+		rate *= 1.05f;
 	const double period = 1000.0 * (double)CYCLES_PER_MS / rate;
 	due += period;
 	if (due < *now - period || due > *now + 2.0 * period) // a stop, or another rate before
@@ -2314,7 +2321,8 @@ ReplayTick()
 		draw += drawn - from;
 		show += now - drawn;
 		pictures++;
-		const double least = 4.0 * CYCLES_PER_MS; // a screen that does not hold us up
+		// a screen that does not hold us up
+		const double least = GetSetting(SETTING_FRAMERATE) < 0 ? CYCLES_PER_MS : 4.0 * CYCLES_PER_MS;
 		if (now - gLastTime < least && gNumTimes > NUM_TIMES && gPeriod < least) {
 			WindowSleep((uint64)(gLastTime + least - now) + CYCLES_PER_MS);
 			now = (double)WindowClock();

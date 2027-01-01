@@ -3,17 +3,20 @@
 // "GRAPHICS" and "PS2 GRAPHICS" of the menu (GraphicsRows.cpp) have most of them
 #pragma once
 enum eSetting {
-	SETTING_WIDE, // the picture fills the window, whatever its shape; otherwise 4:3 in the middle. Instead of the entry
-				  // "wide screen" of the game's menu
-	SETTING_FRAMERATE, // pictures a second: 30 as on the PS2; others are made between the ticks of the game
-					   // (fakersl/Replay.cpp); 0: that of the screen
-	SETTING_FULLSCREEN, // changed with Alt + Enter
+	// the picture fills the window, whatever its shape; otherwise 4:3 in the middle. Instead of the entry "wide screen"
+	// of the game's menu
+	SETTING_WIDE,
+	// pictures a second: 30 as on the PS2; others are made between the ticks of the game (fakersl/Replay.cpp); 0: that
+	// of the screen; -1: as many as the computer can do
+	SETTING_FRAMERATE,
+	SETTING_FULLSCREEN, // also changed with Alt + Enter
 	// what the PS2 does to the whole picture, all of it drawn by librw. Off: none of the ones below that say (PS2), and
 	// no trails
 	SETTING_PS2GRAPHICS,
 	SETTING_GLOW, // (PS2) bright parts shine
 	SETTING_COLOURFILTER, // (PS2) the picture over itself, softer and in the colour of the hour
-	SETTING_SCALE, // the size at which the picture is drawn, as a part of the one that is shown: PictureSize
+	// the size at which the picture is drawn, in percent of the chosen resolution. More than 100: smoother
+	SETTING_SCALE,
 	SETTING_SHARPSCALING, // 1: pixels with hard edges
 	SETTING_TVSOFTENING, // (PS2) SOFTENING_...
 	SETTING_COLOURS16BIT, // (PS2) dithered
@@ -29,19 +32,30 @@ enum eSetting {
 	SETTING_MOUSEAIM,
 	SETTING_ANTIALIASING, // ANTIALIASING_...: samples for each pixel
 	SETTING_MISSIONRETRY, // after a mission has failed the player can try again (MissionRetry.cpp)
+	SETTING_SHAPE, // of the picture while SETTING_WIDE is on: SHAPE_...
+	SETTING_VSYNC, // every picture waits for the screen: none is torn, and there are never more than it can show
+	SETTING_WINDOWWIDTH, // not full screen; 0: not chosen yet
+	SETTING_WINDOWHEIGHT,
+	SETTING_SCREENWIDTH, // full screen: the resolution; 0: that of the screen
+	SETTING_SCREENHEIGHT,
 	NUM_SETTINGS
 };
 // PS2: neighbouring lines are blended, as its video output does; television: and shown as soft as on one
 enum { SOFTENING_NONE, SOFTENING_PS2, SOFTENING_TELEVISION };
 // auto: what the graphics card can do at this size (PictureManager.cpp)
 enum { ANTIALIASING_NONE, ANTIALIASING_4X, ANTIALIASING_8X, ANTIALIASING_AUTO };
-enum { SCALE_HALF, SCALE_THREE_QUARTERS, SCALE_FULL, NUM_SCALES }; // full: as many pixels as are shown
-void SettingsInit(const char *directory,
-	bool realTime); // with the virtual clock (tests) everything is as on the PS2 unless the environment says otherwise
+enum { NUM_SCALES = 7 };
+enum { SHAPE_WINDOW, SHAPE_4_3, SHAPE_5_4, SHAPE_16_10, SHAPE_16_9, SHAPE_21_9, NUM_SHAPES };
+// with the virtual clock (tests) everything is as on the PS2 unless the environment says otherwise
+void SettingsInit(const char *directory, bool realTime);
 int GetSetting(eSetting which);
 void SetSetting(eSetting which, int value); // writes the file
-int FrameRateIndex(); // for the menu: 30, 40, 60, 90, 120, screen
+void ChangeSetting(eSetting which, int value); // without the file, for what changes often
+void WriteSettings();
+int FrameRateIndex(); // for the menu: 30 to 240, screen, unlimited
 void SetFrameRateIndex(int index);
+int ScaleIndex(); // for the menu: 50 to 200 percent
+int ScalePercent(int index);
 int PercentIndex(eSetting which); // for the menu: 50, 100, 150, 200
 void SetPercentIndex(eSetting which, int index);
 inline bool
@@ -59,6 +73,6 @@ SettingPs2(eSetting which)
 {
 	return GetSetting(SETTING_PS2GRAPHICS) ? GetSetting(which) : 0;
 }
-bool
-SettingAdapt(); // the picture has the pixels of the window. LCS_SIZE=1280x800: this size, for tests without a window
+// the picture has the pixels of the window. LCS_SIZE=1280x800: this size, for tests without a window
+bool SettingAdapt();
 bool SettingSize(unsigned int *width, unsigned int *height); // LCS_SIZE

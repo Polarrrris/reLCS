@@ -2,25 +2,34 @@
 // pages "GRAPHICS" and "PS2 GRAPHICS" for both games
 #include "graphicsrows.h"
 #include "keyrows.h"
+#include "windowrows.h"
 #include "../fakersl/gameside.h"
-
-void GetPictureSize(int32 scale, uint32 *width, uint32 *height); // PictureManager.cpp
 
 const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 	{ "OWN_TIG", "OWN_GFX",
 		{
-			{ OWN_SHAPE, "OWN_SHP", { "OWN_SCR", "OWN_43" }, NUM_SETTINGS, false },
-			{ OWN_RESOLUTION, "OWN_RES", { "OWN_R0", "OWN_R1", "OWN_R2" }, SETTING_SCALE, false },
-			{ OWN_ANTIALIASING, "OWN_AAL", { "FEM_OFF", "OWN_4X", "OWN_8X", "OWN_AUT" }, SETTING_ANTIALIASING, false },
-			{ OWN_FRAMERATE, "OWN_FPS", { "OWN_30", "OWN_40", "OWN_60", "OWN_90", "OWN_120", "OWN_SCR" }, NUM_SETTINGS,
+			{ OWN_SCREENMODE, "OWN_SMD", { "OWN_WIN", "OWN_FUL" }, NUM_SETTINGS, false },
+			{ OWN_SHAPE, "OWN_SHP", { "OWN_SCR", "OWN_43", "OWN_54", "OWN_160", "OWN_169", "OWN_219" }, NUM_SETTINGS,
 				false },
+			{ OWN_RESOLUTION, "OWN_RES",
+				{ "OWN_R0", "OWN_R1", "OWN_R2", "OWN_R3", "OWN_R4", "OWN_R5", "OWN_R6", "OWN_R7", "OWN_R8", "OWN_R9",
+					"OWN_R10", "OWN_R11", "OWN_R12", "OWN_R13" },
+				NUM_SETTINGS, false },
+			{ OWN_RENDERSCALE, "OWN_RSC", { "OWN_S0", "OWN_S1", "OWN_S2", "OWN_S3", "OWN_S4", "OWN_S5", "OWN_S6" },
+				NUM_SETTINGS, false },
 			{ OWN_SCALING, "OWN_SCL", { "OWN_SMO", "OWN_SHA" }, SETTING_SHARPSCALING, false },
+			{ OWN_ANTIALIASING, "OWN_AAL", { "FEM_OFF", "OWN_4X", "OWN_8X", "OWN_AUT" }, SETTING_ANTIALIASING, false },
+			{ OWN_FRAMERATE, "OWN_FPS",
+				{ "OWN_30", "OWN_40", "OWN_50", "OWN_60", "OWN_75", "OWN_90", "OWN_100", "OWN_120", "OWN_144",
+					"OWN_165", "OWN_240", "OWN_SCR", "OWN_UNL" },
+				NUM_SETTINGS, false },
+			{ OWN_VSYNC, "OWN_VSY", { "FEM_OFF", "FEM_ON" }, SETTING_VSYNC, false },
 			{ OWN_WHOLECITY, "OWN_CTY", { "OWN_SIM", "OWN_CPL" }, SETTING_WHOLECITY, false },
 			{ OWN_DRAWDISTANCE, "OWN_DST", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
 			{ OWN_PEDESTRIANS, "OWN_PED", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
 			{ OWN_TRAFFIC, "OWN_CAR", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
 		},
-		9 },
+		12 },
 	{ "OWN_TIT", "OWN_PS2",
 		{
 			{ OWN_PS2GRAPHICS, "OWN_PS2", { "FEM_OFF", "FEM_ON" }, SETTING_PS2GRAPHICS, false },
@@ -72,7 +81,9 @@ bool
 IsRowDark(const sGraphicsRow &row)
 {
 	switch (row.option) {
-	case OWN_RESOLUTION:
+	case OWN_SCREENMODE: return IsWindowFixed();
+	case OWN_RESOLUTION: return IsFullScreen() && SettingPs2(SETTING_PS2RESOLUTION);
+	case OWN_RENDERSCALE:
 	case OWN_ANTIALIASING: return SettingPs2(SETTING_PS2RESOLUTION);
 	case OWN_SCALING: return SettingPs2(SETTING_TVSOFTENING) == SOFTENING_TELEVISION;
 	}
@@ -87,7 +98,10 @@ GetOwnPreference(int32 id)
 		return value;
 	switch (id) {
 	case OWN_FRAMERATE: return FrameRateIndex();
-	case OWN_SHAPE: return !IsWideWanted();
+	case OWN_SCREENMODE: return IsFullScreen();
+	case OWN_SHAPE: return IsWideWanted() ? GetSetting(SETTING_SHAPE) : SHAPE_4_3;
+	case OWN_RESOLUTION: return ResolutionIndex();
+	case OWN_RENDERSCALE: return ScaleIndex();
 	case OWN_DRAWDISTANCE: return PercentIndex(SETTING_DRAWDISTANCE);
 	case OWN_PEDESTRIANS: return PercentIndex(SETTING_PEDESTRIANS);
 	case OWN_TRAFFIC: return PercentIndex(SETTING_TRAFFIC);
@@ -106,7 +120,10 @@ SetOwnPreference(int32 id, int32 value)
 		return;
 	switch (id) {
 	case OWN_FRAMERATE: SetFrameRateIndex(value); return;
-	case OWN_SHAPE: SetWideWanted(!value); return;
+	case OWN_SCREENMODE: SetFullScreen(value != 0); return;
+	case OWN_SHAPE: SetShape(value); return;
+	case OWN_RESOLUTION: SetResolutionIndex(value); return;
+	case OWN_RENDERSCALE: SetSetting(SETTING_SCALE, ScalePercent(value)); return;
 	case OWN_DRAWDISTANCE:
 	case OWN_PEDESTRIANS:
 	case OWN_TRAFFIC:
@@ -166,8 +183,16 @@ FindOwnText(const char *key)
 			"COME LA PS2 ORIGINALE", "COMO LA PS2 ORIGINAL" },
 		{ "OWN_FPS", "FRAME RATE", "IMAGES PAR SECONDE", "BILDRATE", "IMMAGINI AL SECONDO", "IM\301GENES POR SEGUNDO" },
 		{ "OWN_RES", "RESOLUTION", "RESOLUTION", "AUFL\326SUNG", "RISOLUZIONE", "RESOLUCI\323N" },
-		{ "OWN_SHP", "SCREEN SHAPE", "FORMAT D'IMAGE", "BILDFORMAT", "FORMATO SCHERMO", "FORMATO DE PANTALLA" },
-		{ "OWN_SCL", "SCALING", "MISE A L'ECHELLE", "SKALIERUNG", "SCALATURA", "ESCALADO" },
+		{ "OWN_SHP", "ASPECT RATIO", "FORMAT D'IMAGE", "BILDFORMAT", "FORMATO SCHERMO", "FORMATO DE PANTALLA" },
+		{ "OWN_SMD", "DISPLAY MODE", "MODE D'AFFICHAGE", "ANZEIGE", "VISUALIZZAZIONE", "MODO DE PANTALLA" },
+		{ "OWN_WIN", "WINDOW", "FENETRE", "FENSTER", "FINESTRA", "VENTANA" },
+		{ "OWN_FUL", "FULL SCREEN", "PLEIN ECRAN", "VOLLBILD", "SCHERMO INTERO", "PANTALLA COMPLETA" },
+		{ "OWN_VSY", "VSYNC", "SYNCHRO VERTICALE" },
+		{ "OWN_UNL", "UNLIMITED", "ILLIMITE", "UNBEGRENZT", "ILLIMITATA", "SIN L\315MITE" },
+		{ "OWN_SCL", "SCALING FILTER", "FILTRE D'ECHELLE", "SKALIERUNGSFILTER", "FILTRO DI SCALA",
+			"FILTRO DE ESCALADO" },
+		{ "OWN_RSC", "RENDER SCALE", "ECHELLE DE RENDU", "RENDERSKALIERUNG", "SCALA DI RENDERING",
+			"ESCALA DE RENDERIZADO" },
 		{ "OWN_CPL", "FULL", "COMPLETS", "VOLL", "COMPLETI", "COMPLETOS" },
 		{ "OWN_SIM", "SIMPLE", "SIMPLES", "EINFACH", "SEMPLICI", "SIMPLES" },
 		{ "OWN_CTY", "DISTANT MODELS", "MODELES LOINTAINS", "ENTFERNTE MODELLE", "MODELLI LONTANI", "MODELOS LEJANOS" },
@@ -186,14 +211,13 @@ FindOwnText(const char *key)
 		{ "OWN_TRL", "TRAILS", "TRAINEES", "NACHZIEHEN", "SCIE", "ESTELAS" },
 		{ "OWN_SMO", "SMOOTH", "LISSE", "WEICH", "MORBIDA", "SUAVE" },
 		{ "OWN_SHA", "SHARP", "NETTE", "SCHARF", "NITIDA", "N\315TIDO" },
-		// R0 to R2: worked out for this window
 		{ "OWN_KBM", "KEYBOARD AND MOUSE", "CLAVIER ET SOURIS", "TASTATUR UND MAUS", "TASTIERA E MOUSE",
 			"TECLADO Y RAT\323N" },
 		{ "OWN_TIM", "Keyboard and Mouse", "Clavier et souris", "Tastatur und Maus", "Tastiera e mouse",
 			"Teclado y rat\363n" },
 		{ "OWN_SEN", "MOUSE SENSITIVITY", "SENSIBILITE SOURIS", "MAUSEMPFINDLICHKEIT", "SENSIBILIT\300 MOUSE",
 			"SENSIBILIDAD DEL RAT\323N" },
-		{ "OWN_INV", "INVERT MOUSE UP/DOWN", "INVERSER HAUT/BAS", "MAUS HOCH/RUNTER UMKEHREN", "INVERTI SU/GI\331",
+		{ "OWN_INV", "INVERT MOUSE UP/DOWN", "INVERSER HAUT/BAS", "MAUS INVERTIEREN", "INVERTI SU/GI\331",
 			"INVERTIR ARRIBA/ABAJO" },
 		{ "OWN_AIM", "AIMING", "VISEE", "ZIELEN", "MIRA", "PUNTER\315A" },
 		{ "OWN_AI0", "LOCK ON", "AUTOMATIQUE", "AUTOMATISCH", "AUTOMATICA", "AUTOM\301TICA" },
@@ -232,21 +256,28 @@ FindOwnText(const char *key)
 		{ "OWN_TRY", "TRY AGAIN", "REESSAYER", "NOCH EINMAL", "RIPROVA", "REINTENTAR" },
 		{ "OWN_GOE", "CONTINUE", "CONTINUER", "WEITERSPIELEN", "CONTINUA", "CONTINUAR" },
 		{ "OWN_43", "4:3" },
+		{ "OWN_54", "5:4" },
+		{ "OWN_160", "16:10" },
+		{ "OWN_169", "16:9" },
+		{ "OWN_219", "21:9" },
 		{ "OWN_448", "640 X 448" },
-		{ "OWN_R0", "" },
-		{ "OWN_R1", "" },
-		{ "OWN_R2", "" }, // R0 to R2: worked out for this window
 		{ "OWN_P0", "50 %" },
 		{ "OWN_P1", "100 %" },
 		{ "OWN_P2", "150 %" },
 		{ "OWN_P3", "200 %" },
 		{ "OWN_30", "30" },
 		{ "OWN_40", "40" },
+		{ "OWN_50", "50" },
 		{ "OWN_60", "60" },
+		{ "OWN_75", "75" },
 		{ "OWN_90", "90" },
+		{ "OWN_100", "100" },
 		{ "OWN_120", "120" },
+		{ "OWN_144", "144" },
+		{ "OWN_165", "165" },
+		{ "OWN_240", "240" },
 	};
-	enum { LONGEST = 32 };
+	enum { LONGEST = 80 };
 	static uint16 text[ARRAY_SIZE(texts)][LONGEST]; // each has its place: a menu asks for several before it draws
 	const bool colon = strncmp(key, "own_", 4) ==
 		0; // the same with a colon behind it, as the menus have one after the name of each option
@@ -257,6 +288,23 @@ FindOwnText(const char *key)
 		static uint32 next;
 		next = (next + 1) % ARRAY_SIZE(rows);
 		return ToLetters(rows[next], ARRAY_SIZE(rows[0]), s, colon);
+	}
+	if (key[4] == 'S' && key[5] >= '0' && key[5] <= '9') {
+		static uint16 percents[NUM_SCALES][16];
+		const int32 i = atoi(key + 5) % NUM_SCALES;
+		char percent[16];
+		sprintf(percent, "%d %%", ScalePercent(i));
+		return ToLetters(percents[i], ARRAY_SIZE(percents[0]), percent, colon);
+	}
+	// worked out for this screen and this shape: the resolutions
+	if (key[4] == 'R' && key[5] >= '0' && key[5] <= '9') {
+		static uint16 sizes[MAX_RESOLUTIONS][24];
+		const int32 i = atoi(key + 5);
+		uint32 width = 0, height = 0;
+		char size[24];
+		GetResolution(i, &width, &height);
+		sprintf(size, "%u X %u", width, height);
+		return ToLetters(sizes[i % MAX_RESOLUTIONS], ARRAY_SIZE(sizes[0]), size, colon);
 	}
 	for (const auto &t : texts) {
 		if (strcmp(key + 4, t.key + 4) != 0)
@@ -271,13 +319,6 @@ FindOwnText(const char *key)
 		}
 		if (s == nil)
 			s = t.english;
-		char size[LONGEST];
-		if (strncmp(t.key, "OWN_R", 5) == 0 && t.key[5] >= '0' && t.key[5] < '0' + NUM_SCALES) {
-			uint32 width, height;
-			GetPictureSize(t.key[5] - '0', &width, &height);
-			sprintf(size, "%u X %u", width, height);
-			s = size;
-		}
 		return ToLetters(text[&t - texts], LONGEST, s, colon);
 	}
 	return nil;

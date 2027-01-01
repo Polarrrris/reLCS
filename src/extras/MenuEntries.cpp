@@ -12,6 +12,7 @@
 #include "keysigns.h"
 #include "sprite2d.h"
 #include "missionretry.h"
+#include "windowrows.h"
 #include "../skel/keys.h"
 
 // Empty pages that were left over from the multiplayer mode of the PSP. (8 is empty too, but means "back to the game")
@@ -201,6 +202,8 @@ ChangeOwnEntry(int32 action, int32 change)
 	int32 num = 0;
 	while (num < (int32)ARRAY_SIZE(r->choices) && r->choices[num])
 		num++;
+	if (action == OWN_RESOLUTION)
+		num = NumResolutions();
 	SetOwnPreference(action, (GetOwnPreference(action) + change + num) % num);
 }
 

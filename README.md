@@ -63,7 +63,7 @@ LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves RW_VK_CACHE_DIR=~/reLCS/cache build
 
 Controllers work through SDL2. Alt + Enter switches to full screen.
 
-Keyboard and mouse are laid out as in the PC version of Vice City. The mouse turns the view and aims by itself, not as a copy of the right stick, and it works in the menu: click, wheel, right button to go back; on the map it moves and enlarges, and a click sets the marker. The texts of the game and the bar below the menu name your keys and not the buttons of the PS2 as soon as you use the keyboard. Controls, KEYBOARD AND MOUSE in the pause menu has the sensitivity, the direction, the way of aiming and all keys. The keys are kept in `keys.txt` beside the saves, which can be edited too: up to three for each action.
+Keyboard and mouse are laid out as in the PC version of Vice City. The mouse turns the view and aims by itself, not as a copy of the right stick, and it works in the menu: click, wheel, right button to go back; on the map it moves and enlarges, and a click sets the marker. The texts of the game and the bar below the menu show pictures of your keys and not the buttons of the PS2 as soon as you use the keyboard; with a controller they show the buttons. Left Alt walks slowly. Controls, KEYBOARD AND MOUSE in the pause menu has the sensitivity, the direction, the way of aiming and all keys, up to three for each action: Enter changes one, Delete clears it, and the menu says which action has lost a key. They are kept in `keys.txt` beside the saves, which can be edited too.
 
 When a mission has failed, the game asks whether you want to try again. As in reVC, it is saved by itself when the mission begins, and this save is loaded: place, weapons, armour, money and clock are as they were. It is a file of its own, `mission.retry`, and never replaces one of your saves. The first mission and those that begin in a vehicle (taxi, ambulance ...) do not have this. MISSION RETRY in Display turns it off.
 
@@ -81,14 +81,18 @@ The cheats of the PC version of Vice City can be typed while playing, and a few 
 | `FIGHTFIGHTFIGHT` `NOBODYLIKESME` `OURGODGIVENRIGHTTOBEARARMS` `HOPINGIRL` `FANNYMAGNET` `STILLLIKEDRESSINGUP` `BIGHEADS` `ICANTTAKEITANYMORE` | people |
 | `UPSIDEDOWN` `SHOWCREDITS` | the picture upside down, the credits |
 
-The pause menu has two pages for the picture, both in Display. GRAPHICS: the shape of the screen, the resolution, anti-aliasing, the frame rate, the scaling, how far and how fully the city is drawn, and how many people and cars there are. PS2 GRAPHICS: what the picture of the PS2 has. Changes work at once and are kept in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
+The pause menu has two pages for the picture, both in Display. GRAPHICS: window or full screen, the aspect ratio, the resolutions of this aspect ratio (in a window: its size; on the full screen: up to that of the screen), the render scale (the picture is drawn larger or smaller than it is shown), anti-aliasing, the frame rate, vsync, the scaling, how far and how fully the city is drawn, and how many people and cars there are. PS2 GRAPHICS: what the picture of the PS2 has. Changes work at once and are kept in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
 
 | Entry | Variable | |
 |---|---|---|
 | `widescreen` | `LCS_WIDE` | the picture fills the window; off: 4:3 |
-| `framerate` | `LCS_FRAMERATE` | 30, 40, 60, 90 or 120; 0: that of the screen. The game itself always runs at 30 |
+| `shape` | `LCS_SHAPE` | the aspect ratio: 0: that of the screen or the window, 1: 4:3, 2: 5:4, 3: 16:10, 4: 16:9, 5: 21:9. What is left of the window stays black |
+| `framerate` | `LCS_FRAMERATE` | pictures a second: 30 (as on the PS2) up to 240, 0: as many as the screen shows, -1: without a limit. The game itself always runs at 30 steps a second, what is between them is worked out |
+| `vsync` | `LCS_VSYNC` | on: the picture waits for the screen. Off: it does not, and it can tear |
 | `fullscreen` | `LCS_FULLSCREEN` | |
-| `scale` | `LCS_SCALE` | the size at which the picture is drawn: 0: half, 1: three quarters, 2: all pixels that are shown |
+| `screenwidth` `screenheight` | `LCS_SCREENWIDTH` `LCS_SCREENHEIGHT` | full screen: the resolution; 0: that of the screen |
+| `windowwidth` `windowheight` | `LCS_WINDOWWIDTH` `LCS_WINDOWHEIGHT` | the size of the window; it is also kept when you pull the window |
+| `picturescale` | `LCS_SCALE` | render scale: the size at which the picture is drawn, in percent of the resolution, 33 to 200. More than 100 is smoother and slower. `scale` of older versions is taken over |
 | `smoothedges` | `LCS_ANTIALIASING` | anti-aliasing: smooth edges; without it distant poles, cables and fences flicker. 0: off (the default on handhelds with ARM processors), 1: 4 samples for each pixel, 2: 8 samples, 3: as many as the graphics card can do at this size. `antialiasing` of older versions is taken over |
 | `wholecity` | `LCS_WHOLECITY` | on: houses and cars keep their full models at every distance, and nothing changes while one drives past. Off: simple models in the distance, as on the PS2; the default on handhelds |
 | `drawdistance` | `LCS_DRAWDISTANCE` | percent, 50 to 200: up to where objects, people and cars are drawn |

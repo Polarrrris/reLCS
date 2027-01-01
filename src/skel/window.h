@@ -58,8 +58,9 @@ struct sPadState {
 	unsigned char leftX, leftY, rightX, rightY;
 }; // buttons as libpad gives them, 1 = pressed; sticks 0-255, 128 = middle
 void WindowInit();
-void WindowPicture(); // a picture is complete: show it (when the render layer has not done it), take the events. Ends
-					  // the program when the window was closed
+// a picture is complete: show it (when the render layer has not done it), take the events. Ends the program when the
+// window was closed
+void WindowPicture();
 void WindowExit(); // before the program ends
 // keyboard, mouse and game controllers as one pad. again: as the last time. false: nothing there
 bool WindowPad(int port, sPadState *state, bool again);

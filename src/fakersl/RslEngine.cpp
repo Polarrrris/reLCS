@@ -7,6 +7,7 @@
 #include "fakersl.h"
 #include "gameside.h"
 #include "../extras/settings.h"
+#include "../extras/windowrows.h"
 
 static int32 gSrcBlend = rslBLENDSRCALPHA, gDestBlend = rslBLENDINVSRCALPHA;
 extern uint32 gFogColour;
@@ -21,13 +22,17 @@ RslEngineInit(uint32)
 		WantedEffects() };
 	SettingSize(&params.width, &params.height); // tests without a window
 	if (SettingAdapt() && !SettingSize(&params.width, &params.height)) { // the picture follows the window
-		params.width = 1280;
-		params.height = 720;
+		const int32 width = GetSetting(SETTING_WINDOWWIDTH), height = GetSetting(SETTING_WINDOWHEIGHT);
+		const bool known = width >= 320 && height >= 200;
+		params.width = known ? width : 1280;
+		params.height = known ? height : 720;
 	}
 	if (!gfx::Init(params))
 		return false;
 	if (GetSetting(SETTING_FULLSCREEN))
 		gfx::SetFullscreen(true);
+	else
+		FirstWindowSize();
 	InitDrawVertBuffers();
 	return true;
 }
