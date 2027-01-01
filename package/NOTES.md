@@ -24,6 +24,7 @@ So far the Windows version only ran in Wine on my side. The program isn't signed
 - Map, health, weapon and the rest stay at their corners in every window, 4:3 or wide, and the picture of the weapon no longer flickers outdoors.
 - Loading pictures keep their shape instead of being stretched on wide screens.
 - There is only one kind of shaders now, the fast one. The setting is gone.
+- At high frame rates, more things move in every picture instead of 30 times a second: broken glass, the radar with everything on it, rain, the waves near the player, bullet trails and the reflection of the sun.
 - At high frame rates, wide rear wheels no longer shrink for a moment when the suspension is pressed together (thanks to ZLau92).
 
 *Playing*

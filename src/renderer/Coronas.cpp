@@ -488,10 +488,12 @@ CCoronas::RenderSunReflection()
 			RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)rslBLENDONE);
 			RslRenderStateSet(rslRENDERSTATEVERTEXALPHAENABLE, (void *)true);
 			RslRenderStateSet(rslRENDERSTATETEXTURERASTER, RslTextureGetRaster(gpCoronaTexture[TYPE_HEADLIGHT]));
+			REPLAY(ReplayKey((uintptr)aCoronas + 1);) // moves with the camera
 			if (Draw3DBegin(TempVertexBuffer, TempBufferVerticesStored, 0, 1)) {
 				Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, TempBufferRenderIndexList, TempBufferIndicesStored);
 				Draw3DEnd();
 			}
+			REPLAY(ReplayKey(0);)
 			RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)true);
 			RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void *)true);
 			RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)rslBLENDSRCALPHA);

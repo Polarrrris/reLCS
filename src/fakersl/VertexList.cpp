@@ -71,13 +71,23 @@ static gfx::Mesh *gMesh; // of the part that is set
 static const sPart *gJoinedPart;
 static std::vector<gfx::WaterVertex> gJoinedVertices;
 
+gfx::Mesh *
+MakeWaterMesh(const gfx::WaterVertex *vertices, uint32 num) // one strip
+{
+	static std::vector<gfx::Half> indices;
+	indices.clear();
+	for (uint32 i = 2; i < num; i++)
+		for (uint32 k = i - 2; k <= i; k++)
+			indices.push_back(k);
+	gfx::Part all = { 0, (gfx::Word)indices.size(), nil };
+	return gfx::CreateMesh(vertices, num, &indices[0], indices.size(), &all, 1);
+}
+
 static gfx::Mesh *
 MakeMesh(const sPart *part)
 {
 	static std::vector<gfx::WaterVertex> vertices;
-	static std::vector<gfx::Half> indices;
 	vertices.resize(part->numVertices);
-	indices.clear();
 	for (uint32 i = 0; i < part->numVertices; i++) {
 		gfx::WaterVertex &v = vertices[i];
 		v.position[0] = part->positions[i].x;
@@ -91,12 +101,10 @@ MakeMesh(const sPart *part)
 			v.normal[1] = part->normals[i].y;
 			v.normal[2] = part->normals[i].z;
 		}
-		if (i >= 2)
-			for (uint32 k = i - 2; k <= i; k++)
-				indices.push_back(k);
 	}
-	gfx::Part all = { 0, (gfx::Word)indices.size(), nil };
-	return gfx::CreateMesh(&vertices[0], part->numVertices, &indices[0], indices.size(), &all, 1);
+	gfx::Mesh *mesh = MakeWaterMesh(&vertices[0], part->numVertices);
+	KeepWater(mesh, &vertices[0], part->numVertices);
+	return mesh;
 }
 
 static void

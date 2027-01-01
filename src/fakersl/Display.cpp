@@ -61,7 +61,7 @@ static int32 gDepthOffset, gDepthBits = 24;
 static uint32 gCullingDirty = 7; // 1 projection, 2 view, 4 world
 static int32 gVisibility;
 static int32 gTextureSpace;
-bool cVertex2D::fine;
+bool cVertex2D::fine, cVertex2D::finePos;
 
 void
 InitDisplay()

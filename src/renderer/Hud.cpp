@@ -1128,6 +1128,7 @@ CHud::Draw()
 				uint8 saved = CMenuManager::m_PrefsFogLightEffects;
 				CMenuManager::unk_3d8b8e = saved;
 				CSprite2d::SetScaleValues();
+				REPLAY(cVertex2D::finePos = gReplaying;) // what turns would go from pixel to pixel
 				CRadar::DrawMap();
 				if (FrontEndMenuManager.unk_3462c0() != 1) {
 					Sprites[HUD_RADARDISC].Draw(
@@ -1139,6 +1140,7 @@ CHud::Draw()
 				CMenuManager::m_PrefsFogLightEffects = saved;
 				CSprite2d::SetScaleValues();
 				CRadar::DrawBlips();
+				REPLAY(cVertex2D::finePos = false;)
 			}
 			CRadar::unk_3d9c78 = 0;
 		}

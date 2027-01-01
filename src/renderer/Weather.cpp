@@ -607,6 +607,7 @@ CWeather::RenderRainStreaks()
 				pos.z = Streaks[i].position.z + Streaks[i].direction.z * secondsElapsed;
 				float distSqr = SQR(pos.x - TheCamera.GetPosition().x) + SQR(pos.y - TheCamera.GetPosition().y) +
 					SQR(pos.z - TheCamera.GetPosition().z);
+				REPLAY(ReplayPart((uintptr)&Streaks[i] ^ (uintptr)Streaks[i].timer << 16, TempBufferIndicesStored);)
 				RenderOneRainStreak(pos, dir, intensity, false, SqrtF(distSqr));
 				if (secondsElapsed > 1.0f && secondsElapsed < 3.0f) {
 					if (secondsElapsed < 1.5f)
@@ -653,6 +654,7 @@ CWeather::RenderRainStreaks()
 			Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, TempBufferRenderIndexList, TempBufferIndicesStored);
 			Draw3DEnd();
 		}
+		REPLAY(ReplayPart(0, 0);)
 		RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)true);
 		RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void *)true);
 		RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)rslBLENDSRCALPHA);

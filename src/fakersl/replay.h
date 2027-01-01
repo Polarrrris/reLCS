@@ -21,6 +21,10 @@ void LaterDestroyMesh(gfx::Mesh *mesh);
 void LaterDestroyTexture(gfx::Texture *texture);
 void LaterDestroySurface(gfx::Surface *surface);
 
+// Waves: the mesh is another one in each tick, with the same vertices at other heights
+gfx::Mesh *MakeWaterMesh(const gfx::WaterVertex *vertices, uint32 num); // VertexList.cpp
+void KeepWater(gfx::Mesh *mesh, const gfx::WaterVertex *vertices, uint32 num);
+
 void SetDrawnThing(const void *element, const float *position = nil,
 	const float *scale = nil); // the model that the next meshes belong to, nil: one that does not move. position,
 							   // scale: of the model in its frame

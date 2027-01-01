@@ -398,6 +398,7 @@ CBoat::RenderWaterOutPolys()
 	KeepWaterOutVertices[3].SetUV(1.0f, 1.0f);
 	RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpWaterPixelData);
 	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void *)FALSE);
+	REPLAY(ReplayKey((uintptr)this + 1);)
 	if (!CVehicle::bWheelsOnlyCheat && Draw3DBegin(KeepWaterOutVertices, 4, m_attachment, 1)) {
 		Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, KeepWaterOutIndices, 6);
 		Draw3DEnd();
@@ -421,6 +422,7 @@ CBoat::RenderWaterOutPolys()
 		}
 	}
 	RslRenderStateSet(rslRENDERSTATEFOGENABLE, (void *)TRUE);
+	REPLAY(ReplayKey(0);)
 }
 
 void

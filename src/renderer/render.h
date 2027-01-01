@@ -90,11 +90,20 @@ struct cVertex2D {
 #else // with more pixels than the PS2 has: 1/16 of a pixel in the upper bits of z, which has 24
 	uint32 z : 24, partX : 4, partY : 4;
 	static bool fine; // off: whole pixels as in the original
+	static bool finePos; // the same for SetPos: the radar, when there are pictures between the ticks
 	static int32 Sixteenths(float f) { return (int32)(f * 16.0f + 1048576.0f) - 1048576; }
-	void SetPos(int16 x_, int16 y_)
+	template<class X, class Y> void SetPos(X x_, Y y_)
 	{
-		x = x_;
-		y = y_;
+		if (finePos) {
+			const int32 i = Sixteenths(x_), k = Sixteenths(y_);
+			x = i >> 4;
+			partX = i & 15;
+			y = k >> 4;
+			partY = k & 15;
+			return;
+		}
+		x = (int16)x_;
+		y = (int16)y_;
 		partX = partY = 0;
 	}
 	void SetX(float x_)

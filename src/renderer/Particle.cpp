@@ -1132,6 +1132,7 @@ CParticle::Render()
 				}
 
 				if (canDraw) {
+					REPLAY(ReplayFlat((uintptr)particle);)
 					if (particle->m_nRotation != 0) {
 						CSprite::RenderBufferedOneXLUSprite2D_Rotate_Dimension(particle->m_vecPosition.x,
 							particle->m_vecPosition.y, particle->m_fSize * stretchTexW, particle->m_fSize * stretchTexH,

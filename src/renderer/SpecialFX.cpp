@@ -336,6 +336,7 @@ CBulletTraces::Render()
 		RslRenderStateSet(rslRENDERSTATETEXTURERASTER, nil);
 		EnableTextureMapping(0);
 
+		REPLAY(ReplayKey((uintptr)&aTraces[i] ^ aTraces[i].m_nCreationTime);)
 		uint32 timeAlive = CTimer::GetTimeInMilliseconds() - aTraces[i].m_nCreationTime;
 		float traceThickness = timeAlive * aTraces[i].m_fThickness / aTraces[i].m_nLifeTime;
 
@@ -420,6 +421,7 @@ CBulletTraces::Render()
 			}
 		}
 	}
+	REPLAY(ReplayKey(0);)
 	EnableTextureMapping(1);
 	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)true);
 	RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)rslBLENDSRCALPHA);

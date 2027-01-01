@@ -2,7 +2,8 @@
 // the PS2; it is not told about this. What it draws in a tick is kept as a list. At the end of the tick the list is
 // drawn several times, each time a little further on the way from the last tick to this one: the camera, the models
 // with their bones, shadows, lights, particles, the horizon. So the picture is one tick late, as in every game that
-// does this (the user's reVC: docs/fixed30.md there). The displays (HUD) are the same in all pictures of a tick.
+// does this (the user's reVC: docs/fixed30.md there). The displays (HUD) are the same in all pictures of a tick,
+// except for the radar.
 // How things of two ticks find each other: a model by its element and mesh; what the game draws from vertices by a key
 // that it gives (ReplayKey ..., platform.h); without one it only follows the camera. Whatever jumps is not moved in
 // between, and with a cut of the camera nothing is.
@@ -56,10 +57,17 @@ struct sScreenDraw {
 	gfx::State state;
 	gfx::Primitive primitive;
 	uint32 first, num, firstIndex, numIndices, key;
-	int32 sprites;
+	int32 sprites, tile;
 	uint32 perSprite;
 	bool indexed;
-};
+}; // tile: of the map on the radar, -1
+struct sRadar {
+	bool there;
+	float origin[2], angle, range, centre[2], half[2];
+}; // what the radar shows (ReplayRadar), and where its circle lies in the picture. half: y goes down
+struct sRadarTile {
+	float world[4][2], uv[4][2];
+}; // a whole piece of the map; the game draws what is left of it in the square around the circle
 struct sWorldDraw {
 	gfx::State state;
 	gfx::Constants constants;
@@ -76,8 +84,8 @@ struct sClearing {
 struct sSprite {
 	float world[3], x, y, w, flare, visible;
 	uintptr key;
-}; // a point of the world and where it lies on the screen; w 0: none. flare 1: the sprite goes with it. visible: see
-   // FadeCloud
+}; // a point of the world and where it lies on the screen; w 0: none, w -1: only x and y count (ReplayFlat). flare 1:
+   // the sprite goes with it. visible: see FadeCloud
 enum { DRAW_MESH, DRAW_CITY, DRAW_SCREEN, DRAW_WORLD, CLEAR, DRAW_JOINED, DRAW_KEPT };
 struct sJoined {
 	int32 look, place, constants, page;
@@ -105,6 +113,10 @@ struct sKeptUse {
 	const sKeptModel *model;
 	int32 place, constants;
 };
+struct sWater {
+	gfx::Mesh *mesh;
+	uint32 first, num;
+}; // of sTick::waterVertices
 struct sCommand {
 	uint32 kind, index;
 };
@@ -131,6 +143,10 @@ struct sTick {
 	std::vector<uint16> indices;
 	std::vector<cVertex3D> points;
 	std::vector<sSprite> sprites;
+	std::vector<sWater> water;
+	std::vector<gfx::WaterVertex> waterVertices;
+	std::vector<sRadarTile> tiles;
+	sRadar radar;
 	std::vector<sEntry> meshKeys, screenKeys, worldKeys, spriteKeys; // sorted, for the next tick
 	int32 camera; // view of the world, -1: none was drawn
 	void Clear()
@@ -151,6 +167,10 @@ struct sTick {
 		indices.clear();
 		points.clear();
 		sprites.clear();
+		water.clear();
+		waterVertices.clear();
+		tiles.clear();
+		radar.there = false;
 		meshKeys.clear();
 		screenKeys.clear();
 		worldKeys.clear();
@@ -218,6 +238,7 @@ static sSprite gProjected[2],
 static uint32 gNumWaiting, gFirstWaiting; // of gBuffered: belong to the next draws
 static float gFlare;
 static bool gFixed;
+static uintptr gFlat;
 
 static float gPivot[3], gScale[3];
 static int32 gFrom = -1; // the model that is drawn now, of gNew->movers
@@ -250,9 +271,47 @@ ReplayFlare(float factor)
 	gFlare = factor;
 }
 void
+ReplayFlat(uintptr key)
+{
+	gFlat = key;
+}
+void
 ReplayFixed()
 {
 	gFixed = true;
+}
+
+// The radar turns with the camera. Its map is drawn again for each picture, from the whole tiles; what lies on it goes
+// from its old place to the new one (ReplayKey)
+const uintptr KEY_BLIPS = 0x700, NUM_BLIP_KEYS = 0x80; // and the number of the blip, see ReplayBlip
+static bool gRadarNext, gTileNext, gRadarMoves;
+void
+ReplayRadar(const float *origin, float angle, float range)
+{
+	if (!gRecording)
+		return;
+	sRadar &r = gNew->radar;
+	r.origin[0] = origin[0];
+	r.origin[1] = origin[1];
+	r.angle = angle;
+	r.range = range;
+	gRadarNext = true;
+}
+void
+ReplayRadarTile(const float *world, const float *uv)
+{
+	if (!gRecording || !gNew->radar.there)
+		return;
+	sRadarTile t;
+	memcpy(t.world, world, sizeof(t.world));
+	memcpy(t.uv, uv, sizeof(t.uv));
+	gNew->tiles.push_back(t);
+	gTileNext = true;
+}
+void
+ReplayBlip(int32 blip, uint32 version)
+{
+	ReplayKey(version << 16 | (KEY_BLIPS + blip));
 }
 
 void
@@ -279,6 +338,18 @@ ReplaySprite(float x, float y,
 	int32 index) // CSprite: a sprite with this centre is the next one of the buffer; index -1: is drawn at once
 {
 	sSprite &s = gBuffered[index < 0 ? 0 : index];
+	if (gFlat) {
+		memset(&s, 0, sizeof(s));
+		s.x = x;
+		s.y = y;
+		s.w = -1.0f;
+		s.key = gFlat;
+		gFlat = 0;
+		gFlare = 0.0f;
+		if (index < 0)
+			ReplayFlush(1);
+		return;
+	}
 	if (gFixed) {
 		gFixed = false;
 		gFlare = 0.0f;
@@ -374,8 +445,20 @@ SubmitScreen(const gfx::State &state, gfx::Primitive primitive, const gfx::Scree
 	d.firstIndex = gNew->indices.size();
 	d.numIndices = numIndices;
 	d.indexed = indices != nil;
-	d.sprites = -1;
+	d.sprites = d.tile = -1;
 	d.perSprite = 0;
+	if (gRadarNext && numVertices == 8) { // the corner at the lower right: (1, -1), (1, 0) ... (0, -1)
+		sRadar &r = gNew->radar;
+		r.centre[0] = vertices[7].x;
+		r.centre[1] = vertices[1].y;
+		r.half[0] = vertices[0].x - r.centre[0];
+		r.half[1] = vertices[0].y - r.centre[1];
+		r.there = true;
+	}
+	gRadarNext = false;
+	if (gTileNext)
+		d.tile = gNew->tiles.size() - 1;
+	gTileNext = false;
 	gNew->vertices.insert(gNew->vertices.end(), vertices, vertices + numVertices);
 	if (indices)
 		gNew->indices.insert(gNew->indices.end(), indices, indices + numIndices);
@@ -727,44 +810,52 @@ SubmitMesh(const gfx::State &state, uint32 stages, const gfx::Constants &constan
 	AddCommand(DRAW_MESH, gNew->meshes.size() - 1);
 }
 
-// Many small things that move by themselves in one draw (paper in the wind). first: the corner in the list of the draw,
-// not the vertex: DrawVertices3D has already written out the indices when the draw comes here (a sheet: 4 vertices, 6
-// corners)
+// Many small things that move by themselves in one draw (paper in the wind, broken glass, rain). first: the corner in
+// the list of the draw, not the vertex: DrawVertices3D has already written out the indices when the draw comes here (a
+// sheet: 4 vertices, 6 corners). There are two lists because the game fills two draws at the same time for glass
+const uint32 MOST_CORNERS = 12;
 struct sPart {
 	uintptr key;
 	uint32 first;
 };
 struct sPartBefore {
 	uint32 tick, num;
-	cVertex3D now[6];
+	cVertex3D now[MOST_CORNERS];
 };
-static std::vector<sPart> gParts;
+static std::vector<sPart> gParts[2];
+static int32 gPartList;
 static std::unordered_map<uintptr, sPartBefore> gPartsBefore;
 
 void
-ReplayPart(uintptr key, int32 first)
+ReplayPart(uintptr key, int32 first, int32 list)
 {
 	if (first == 0)
-		gParts.clear();
+		gParts[list].clear();
 	if (key && gRecording) {
 		const sPart p = { key, (uint32)first };
-		gParts.push_back(p);
+		gParts[list].push_back(p);
 	}
+}
+void
+ReplayPartList(int32 list)
+{
+	gPartList = list;
 }
 
 // Where the vertices of the draw were in the last tick
 static void
-GetPartsBefore(std::vector<cVertex3D> *out, const cVertex3D *vertices, uint32 numVertices)
+GetPartsBefore(
+	std::vector<cVertex3D> *out, const std::vector<sPart> &parts, const cVertex3D *vertices, uint32 numVertices)
 {
 	const uint32 tick = CityTick();
 	out->assign(vertices, vertices + numVertices);
 	if (gPartsBefore.size() > 1024)
 		gPartsBefore.clear();
-	for (uint32 i = 0; i < gParts.size(); i++) {
-		const uint32 first = gParts[i].first, num = (i + 1 < gParts.size() ? gParts[i + 1].first : numVertices) - first;
-		if (first >= numVertices || num > 6)
+	for (uint32 i = 0; i < parts.size(); i++) {
+		const uint32 first = parts[i].first, num = (i + 1 < parts.size() ? parts[i + 1].first : numVertices) - first;
+		if (first >= numVertices || num > MOST_CORNERS)
 			continue;
-		sPartBefore &b = gPartsBefore[gParts[i].key];
+		sPartBefore &b = gPartsBefore[parts[i].key];
 		const bool known =
 			b.tick + 1 == tick && b.num == num && DistanceSqr(&b.now[0].x, &vertices[first].x) < JUMP * JUMP;
 		if (known)
@@ -799,15 +890,25 @@ SubmitWorld(const gfx::State &state, const gfx::Constants &constants, uint32 pri
 	for (uint32 i = 0; i < d.num; i++)
 		gNew->points.push_back(vertices[indices ? indices[i] : i]);
 	d.before = -1;
-	if (!gParts.empty() && indices == nil) {
+	if (!gParts[gPartList].empty() && indices == nil) {
 		static std::vector<cVertex3D> before;
-		GetPartsBefore(&before, vertices, numVertices);
+		GetPartsBefore(&before, gParts[gPartList], vertices, numVertices);
 		d.before = gNew->points.size();
 		for (uint32 i = 0; i < d.num; i++)
 			gNew->points.push_back(before[i]);
 	}
 	gNew->worlds.push_back(d);
 	AddCommand(DRAW_WORLD, gNew->worlds.size() - 1);
+}
+
+void
+KeepWater(gfx::Mesh *mesh, const gfx::WaterVertex *vertices, uint32 num)
+{
+	if (!gReplaying)
+		return;
+	const sWater w = { mesh, (uint32)gNew->waterVertices.size(), num };
+	gNew->water.push_back(w);
+	gNew->waterVertices.insert(gNew->waterVertices.end(), vertices, vertices + num);
 }
 
 static void
@@ -1004,10 +1105,15 @@ Link()
 	SortKeys(&gNew->meshKeys, gNew->meshes, [](const sMeshDraw &d) { return d.key; });
 	SortKeys(&gNew->screenKeys, gNew->screens, [](const sScreenDraw &d) { return d.key; });
 	SortKeys(&gNew->worldKeys, gNew->worlds, [](const sWorldDraw &d) { return d.key; });
-	SortKeys(&gNew->spriteKeys, gNew->sprites, [](const sSprite &s) { return s.w > 0.0f ? s.key : (uintptr)0; });
+	SortKeys(&gNew->spriteKeys, gNew->sprites, [](const sSprite &s) { return s.w != 0.0f ? s.key : (uintptr)0; });
+	gRadarMoves = false;
 	gCut = gNew->camera < 0 || gOld->camera < 0 || IsCut(gOld->views[gOld->camera], gNew->views[gNew->camera]);
 	if (gCut)
 		return;
+	const sRadar &from = gOld->radar, &to = gNew->radar;
+	gRadarMoves = from.there && to.there && memcmp(from.centre, to.centre, sizeof(to.centre)) == 0 &&
+		memcmp(from.half, to.half, sizeof(to.half)) == 0 && fabsf(from.origin[0] - to.origin[0]) < CAMERA_JUMP &&
+		fabsf(from.origin[1] - to.origin[1]) < CAMERA_JUMP && cosf(to.angle - from.angle) > CAMERA_TURN;
 	LinkKeys(&gMeshLinks, gNew->meshes.size(), gNew->meshKeys, gOld->meshKeys, false,
 		[](int32 a, int32 b) { return DistanceSqr(&MeshPosition(*gNew, a).x, &MeshPosition(*gOld, b).x); });
 	LinkOtherModels();
@@ -1275,6 +1381,41 @@ GetOldWorld(const sMeshDraw &old, const sMeshDraw &d)
 	return world;
 }
 
+// The waves between two ticks. mesh: of this tick; any other one is returned as it is
+static std::vector<gfx::Mesh *> gWaterNow; // those of the picture that is drawn, for each of gNew->water
+static gfx::Mesh *
+WaterBetween(gfx::Mesh *mesh, float a)
+{
+	uint32 n = 0;
+	while (n < gNew->water.size() && gNew->water[n].mesh != mesh)
+		n++;
+	if (n == gNew->water.size() || gOld->water.size() != gNew->water.size() || gOld->water[n].num != gNew->water[n].num)
+		return mesh;
+	if (gWaterNow[n])
+		return gWaterNow[n];
+	static std::vector<gfx::WaterVertex> vertices;
+	const uint32 num = gNew->water[n].num;
+	const gfx::WaterVertex *from = &gOld->waterVertices[gOld->water[n].first],
+						   *to = &gNew->waterVertices[gNew->water[n].first];
+	float shift[2];
+	for (int32 k = 0; k < 2; k++) { // the texture goes on by a little, and back by 1 from time to time
+		const float step = to->uv[k] - from->uv[k];
+		shift[k] = (step - roundf(step)) * (a - 1.0f);
+	}
+	vertices.assign(to, to + num);
+	for (uint32 i = 0; i < num; i++) {
+		for (int32 k = 0; k < 3; k++) {
+			vertices[i].position[k] = Mix(from[i].position[k], to[i].position[k], a);
+			vertices[i].normal[k] = Mix(from[i].normal[k], to[i].normal[k], a);
+		}
+		for (int32 k = 0; k < 2; k++)
+			vertices[i].uv[k] += shift[k];
+	}
+	gWaterNow[n] = MakeWaterMesh(&vertices[0], num);
+	LaterDestroyMesh(gWaterNow[n]); // after this tick
+	return gWaterNow[n];
+}
+
 static void
 ReplayMesh(sMeshDraw &d, int32 link, float a)
 {
@@ -1324,7 +1465,16 @@ ReplayMesh(sMeshDraw &d, int32 link, float a)
 		}
 		SetScreenMatrix(&c, d.view, world);
 	}
-	gfx::DrawMesh(d.state, d.stages, c, d.mesh, d.part);
+	gfx::DrawMesh(d.state, d.stages, c, !gCut && a < 1.0f && d.key == 0 ? WaterBetween(d.mesh, a) : d.mesh, d.part);
+}
+
+static void
+MixColour(cVertex3D *out, const cVertex3D &from, const cVertex3D &to, float a)
+{
+	out->r = (uint8)(Mix(from.r, to.r, a) + 0.5f);
+	out->g = (uint8)(Mix(from.g, to.g, a) + 0.5f);
+	out->b = (uint8)(Mix(from.b, to.b, a) + 0.5f);
+	out->a = (uint8)(Mix(from.a, to.a, a) + 0.5f);
 }
 
 static void
@@ -1342,6 +1492,7 @@ ReplayWorld(const sWorldDraw &d, int32 link, float a)
 				moved[i].x = Mix(from[i].x, points[i].x, a);
 				moved[i].y = Mix(from[i].y, points[i].y, a);
 				moved[i].z = Mix(from[i].z, points[i].z, a);
+				MixColour(&moved[i], from[i], points[i], a);
 			}
 			points = &moved[0];
 		} else if (link >= 0) {
@@ -1371,6 +1522,7 @@ ReplayWorld(const sWorldDraw &d, int32 link, float a)
 					moved[i].x = Mix(from[i].x, points[i].x, a);
 					moved[i].y = Mix(from[i].y, points[i].y, a);
 					moved[i].z = Mix(from[i].z, points[i].z, a);
+					MixColour(&moved[i], from[i], points[i], a);
 				}
 			}
 			points = &moved[0];
@@ -1385,8 +1537,19 @@ static void
 MoveSprite(gfx::ScreenVertex *v, uint32 num, const sSprite &s, int32 link, const cVuMatrix &toScreen, float limit,
 	float factor, float a)
 {
+	if (s.w < 0.0f) {
+		if (link < 0 || gOld->sprites[link].w >= 0.0f)
+			return;
+		const float x = gOld->sprites[link].x - s.x, y = gOld->sprites[link].y - s.y;
+		if (fabsf(x) < 100.0f && fabsf(y) < 100.0f) // else another drop in the same place of the memory
+			for (uint32 i = 0; i < num; i++) {
+				v[i].x += x * (1.0f - a);
+				v[i].y += y * (1.0f - a);
+			}
+		return;
+	}
 	float p[3] = { s.world[0], s.world[1], s.world[2] };
-	if (link >= 0) {
+	if (link >= 0 && gOld->sprites[link].w > 0.0f) {
 		const float *from = gOld->sprites[link].world;
 		if (DistanceSqr(from, p) < JUMP * JUMP)
 			for (int32 i = 0; i < 3; i++)
@@ -1411,6 +1574,70 @@ MoveSprite(gfx::ScreenVertex *v, uint32 num, const sSprite &s, int32 link, const
 	}
 }
 
+struct sRadarPoint {
+	float x, y, s, t;
+}; // in the circle with the radius 1; y goes up
+
+// What is left of a tile in the square that the game itself cuts it to (GetDistToPlane)
+static uint32
+CutTile(sRadarPoint *out, const sRadarPoint *tile) // room for 8
+{
+	const float EDGE = 0.99f;
+	sRadarPoint buffers[2][8];
+	memcpy(buffers[0], tile, 4 * sizeof(*tile));
+	uint32 num = 4;
+	for (int32 side = 0; side < 4; side++) {
+		const sRadarPoint *in = buffers[side & 1];
+		sRadarPoint *to = buffers[~side & 1];
+		uint32 n = 0;
+		for (uint32 i = 0; i < num; i++) {
+			const sRadarPoint &p = in[i], &q = in[(i + 1) % num];
+			const float sign = side & 1 ? -1.0f : 1.0f;
+			const float dp = EDGE - sign * (side < 2 ? p.x : p.y), dq = EDGE - sign * (side < 2 ? q.x : q.y);
+			if (dp >= 0.0f)
+				to[n++] = p;
+			if ((dp >= 0.0f) != (dq >= 0.0f)) {
+				const float t = dp / (dp - dq);
+				const sRadarPoint cut = { Mix(p.x, q.x, t), Mix(p.y, q.y, t), Mix(p.s, q.s, t), Mix(p.t, q.t, t) };
+				to[n++] = cut;
+			}
+		}
+		num = n;
+	}
+	memcpy(out, buffers[0], num * sizeof(*out));
+	return num;
+}
+
+static void
+ReplayTile(const sScreenDraw &d, float a)
+{
+	const sRadar &from = gOld->radar, &to = gNew->radar;
+	const sRadarTile &tile = gNew->tiles[d.tile];
+	const float turn = to.angle - from.angle, angle = to.angle - atan2f(sinf(turn), cosf(turn)) * (1.0f - a);
+	const float s = sinf(angle), c = cosf(angle), scale = 1.0f / Mix(from.range, to.range, a);
+	sRadarPoint corners[4], points[8];
+	for (int32 i = 0; i < 4; i++) { // as CRadar::TransformRealWorldPointToRadarSpace
+		const float x = (tile.world[i][0] - Mix(from.origin[0], to.origin[0], a)) * scale;
+		const float y = (tile.world[i][1] - Mix(from.origin[1], to.origin[1], a)) * scale;
+		corners[i].x = c * x + s * y;
+		corners[i].y = -s * x + c * y;
+		corners[i].s = tile.uv[i][0];
+		corners[i].t = tile.uv[i][1];
+	}
+	const uint32 num = CutTile(points, corners);
+	if (num < 3)
+		return;
+	gfx::ScreenVertex vertices[8];
+	for (uint32 i = 0; i < num; i++) {
+		vertices[i] = gNew->vertices[d.first];
+		vertices[i].x = to.centre[0] + points[i].x * to.half[0];
+		vertices[i].y = to.centre[1] - points[i].y * to.half[1];
+		vertices[i].s = points[i].s;
+		vertices[i].t = points[i].t;
+	}
+	gfx::DrawScreen(d.state, d.primitive, vertices, num, nil, 0);
+}
+
 static float
 	gSpriteLayers; // how often the sprites cover the whole picture, all pictures of the tick together, for Report
 
@@ -1419,6 +1646,13 @@ ReplayScreen(const sScreenDraw &d, int32 link, float a, const cVuMatrix &toScree
 {
 	static std::vector<gfx::ScreenVertex> moved;
 	const gfx::ScreenVertex *vertices = &gNew->vertices[d.first];
+	if (link >= 0 && (d.key & 0xFFFF) >= KEY_BLIPS && (d.key & 0xFFFF) < KEY_BLIPS + NUM_BLIP_KEYS) {
+		const sScreenDraw &old = gOld->screens[link];
+		const float *half = gNew->radar.half;
+		if (!gRadarMoves || fabsf(gOld->vertices[old.first].x - vertices->x) > 0.5f * half[0] ||
+			fabsf(gOld->vertices[old.first].y - vertices->y) > 0.5f * half[1]) // has got another target
+			link = -1;
+	}
 	const bool clouds =
 		d.sprites >= 0 && gNew->sprites[d.sprites].key >= KEY_CLOUDS && gNew->sprites[d.sprites].key < KEY_CLOUDS_END;
 	const bool moves = !gCut && a < 1.0f && (d.sprites >= 0 || link >= 0);
@@ -1428,7 +1662,7 @@ ReplayScreen(const sScreenDraw &d, int32 link, float a, const cVuMatrix &toScree
 		if (d.sprites >= 0) {
 			for (uint32 i = 0; i < d.num / d.perSprite; i++) {
 				const sSprite &s = gNew->sprites[d.sprites + i];
-				if (s.w > 0.0f)
+				if (s.w != 0.0f)
 					MoveSprite(&moved[i * d.perSprite], d.perSprite, s, gSpriteLinks[d.sprites + i], toScreen, limit,
 						factor, a);
 			}
@@ -1749,6 +1983,7 @@ Replay(float a)
 	if (gNew->camera >= 0)
 		GetPointMatrix(&toScreen, &limit, &factor, gViews[gNew->camera]);
 	const bool linked = !gCut && a < 1.0f;
+	gWaterNow.assign(gNew->water.size(), nil);
 	static std::vector<float> gPlaces; // 16 for each
 	gPlaces.resize(gNew->places.size() * 16);
 	for (uint32 i = 0; i < gNew->places.size(); i++)
@@ -1777,12 +2012,17 @@ Replay(float a)
 			const sCityDraw &d = gNew->city[n];
 			if (IsOutside(gEdges[d.place], d.centre, d.half))
 				break;
-			gfx::DrawLook(d.look, &gPlaces[d.place * 16], gNew->cityConstants[d.constants].rows, d.mesh, d.range);
+			gfx::DrawLook(d.look, &gPlaces[d.place * 16], gNew->cityConstants[d.constants].rows,
+				linked && d.at.page < 0 ? WaterBetween(d.mesh, a) : d.mesh, d.range);
 			break;
 		}
 		case DRAW_MESH: ReplayMesh(gNew->meshes[n], linked ? gMeshLinks[n] : -1, a); break;
 		case DRAW_WORLD: ReplayWorld(gNew->worlds[n], linked ? gWorldLinks[n] : -1, a); break;
 		case DRAW_SCREEN:
+			if (linked && gRadarMoves && gNew->screens[n].tile >= 0) {
+				ReplayTile(gNew->screens[n], a);
+				break;
+			}
 			ReplayScreen(gNew->screens[n], linked ? gScreenLinks[n] : -1, a, toScreen, limit, factor);
 			break;
 		case CLEAR: Clear(gNew->clears[n]); break;
@@ -1828,6 +2068,8 @@ BeginRecording()
 	gFrom = -1;
 	gMoves = false;
 	gNumWaiting = 0;
+	gRadarNext = gTileNext = false;
+	gFlat = 0;
 	gFlare = 0.0f;
 	memset(gProjected, 0, sizeof(gProjected));
 	gRecording = SettingHighRate() && (gRealTime || TestParts() > 0);

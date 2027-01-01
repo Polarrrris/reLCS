@@ -236,6 +236,7 @@ CFallingGlassPane::Render()
 	TempBufferRenderIndexList[TempBufferIndicesStoredHiLight + 5] =
 		TempBufferVerticesStoredHiLight - TEMPBUFFERVERTHILIGHTOFFSET + 1;
 
+	REPLAY(ReplayPart((uintptr)this ^ (uintptr)m_nTimer << 16, TempBufferIndicesStoredHiLight, 0);)
 	TempBufferIndicesStoredHiLight += 6;
 	TempBufferVerticesStoredHiLight += 3;
 
@@ -282,6 +283,8 @@ CFallingGlassPane::Render()
 		TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 5] =
 			TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 1;
 
+		REPLAY(ReplayPart(((uintptr)this ^ (uintptr)m_nTimer << 16) + 1,
+			TempBufferIndicesStoredShattered - TEMPBUFFERINDEXSHATTEREDOFFSET, 1);)
 		TempBufferIndicesStoredShattered += 6;
 		TempBufferVerticesStoredShattered += 3;
 	}
@@ -493,6 +496,7 @@ CGlass::RenderEntityInGlass(CEntity *entity)
 			TempBufferRenderIndexList[TempBufferIndicesStoredShattered + 11] =
 				TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET + 4;
 
+			REPLAY(ReplayPart((uintptr)object, TempBufferIndicesStoredShattered - TEMPBUFFERINDEXSHATTEREDOFFSET, 1);)
 			TempBufferIndicesStoredShattered += 12;
 			TempBufferVerticesStoredShattered += 6;
 		}
@@ -576,6 +580,7 @@ CGlass::RenderHiLightPolys()
 			Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, TempBufferRenderIndexList, TempBufferIndicesStoredHiLight);
 			Draw3DEnd();
 		}
+		REPLAY(ReplayPart(0, 0, 0);)
 		TempBufferIndicesStoredHiLight = TEMPBUFFERINDEXHILIGHTOFFSET;
 		TempBufferVerticesStoredHiLight = TEMPBUFFERVERTHILIGHTOFFSET;
 	}
@@ -588,12 +593,14 @@ CGlass::RenderShatteredPolys()
 		RslRenderStateSet(rslRENDERSTATETEXTURERASTER, gpCarSplashRaster[2]);
 		RslRenderStateSet(rslRENDERSTATESRCBLEND, (void *)rslBLENDSRCALPHA);
 		RslRenderStateSet(rslRENDERSTATEDESTBLEND, (void *)rslBLENDINVSRCALPHA);
+		REPLAY(ReplayPartList(1);)
 		if (Draw3DBegin(&TempVertexBuffer[TEMPBUFFERVERTSHATTEREDOFFSET],
 				TempBufferVerticesStoredShattered - TEMPBUFFERVERTSHATTEREDOFFSET, nil, 1)) {
 			Draw3DIndexedPrimitive(rslPRIMTYPETRILIST, &TempBufferRenderIndexList[TEMPBUFFERINDEXSHATTEREDOFFSET],
 				TempBufferIndicesStoredShattered - TEMPBUFFERINDEXSHATTEREDOFFSET);
 			Draw3DEnd();
 		}
+		REPLAY(ReplayPartList(0); ReplayPart(0, 0, 1);)
 		TempBufferIndicesStoredShattered = TEMPBUFFERINDEXSHATTEREDOFFSET;
 		TempBufferVerticesStoredShattered = TEMPBUFFERVERTSHATTEREDOFFSET;
 	}

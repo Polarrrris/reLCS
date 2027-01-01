@@ -398,6 +398,7 @@ CRadar::DrawCoordBlip(int32 blipId)
 		TransformRadarPointToScreenSpace(out, in, true);
 		if (ms_RadarTrace[blipId].m_bShortRange && dist > 1.0f && !FrontEndMenuManager.m_bMenuMapActive)
 			return;
+		REPLAY(ReplayBlip(blipId, ms_RadarTrace[blipId].m_BlipIndex);)
 		if (ms_RadarTrace[blipId].m_eRadarSprite == 0) {
 			float blipz = ms_RadarTrace[blipId].m_vecZ;
 			CVector centre = FindPlayerCentreOfWorld_NoSniperShift();
@@ -479,6 +480,7 @@ CRadar::DrawEntityBlip(int32 blipId)
 		TransformRadarPointToScreenSpace(out, in, true);
 		if (ms_RadarTrace[blipId].m_bShortRange && dist > 1.0f && !FrontEndMenuManager.m_bMenuMapActive)
 			return;
+		REPLAY(ReplayBlip(blipId, ms_RadarTrace[blipId].m_BlipIndex);)
 		if (ms_RadarTrace[blipId].m_eRadarSprite == 0) {
 			blipPos = blipPos; //! FAKE: the position is copied onto itself, as in DrawCoordBlip
 			CVector pos = blipPos;
@@ -675,6 +677,7 @@ CRadar::DrawBlips()
 	float angle = FindPlayerHeading();
 	if (!FrontEndMenuManager.m_bMenuMapActive) {
 		CRGBA col(255, 255, 255, m_RadarAlpha);
+		REPLAY(ReplayBlip(NUMRADARBLIPS, 0);)
 		if (TheCamera.Cams[TheCamera.ActiveCam].Mode == CCam::MODE_TOPDOWN)
 			DrawRotatingRadarSprite(&CentreSprite, out.x, out.y, angle + PI, m_RadarAlpha, col.r, col.g, col.b);
 		else
@@ -686,6 +689,7 @@ CRadar::DrawBlips()
 		TransformRealWorldPointToRadarSpace(pos, in);
 		LimitRadarPoint(pos);
 		TransformRadarPointToScreenSpace(out, pos, true);
+		REPLAY(ReplayBlip(NUMRADARBLIPS + 1, 0);)
 		DrawRadarSprite(3, out.x, out.y, m_RadarAlpha, 255, 255, 255);
 	}
 	int32 blipId;
@@ -776,6 +780,7 @@ CRadar::DrawBlips()
 		}
 		}
 	}
+	REPLAY(ReplayKey(0);)
 	CRect rect;
 	rect.left = vec2DRadarOrigin.x - m_radarRange * 1.4142135f;
 	rect.right = vec2DRadarOrigin.x + m_radarRange * 1.4142135f;
@@ -1556,6 +1561,13 @@ CRadar::DrawRadarSection(int32 x, int32 y)
 		CSprite2d::SetVertices(
 			numVertices, (float *)screenPoly, (float *)texCoords, CRGBA(255, 255, 255, m_RadarAlpha));
 	}
+#ifdef LCS_LIBRW
+	for (i = 0; i < 4; i++) {
+		TransformRadarPointToRealWorldSpace(worldPoly[i], radarCorners[i]);
+		TransformRealWorldToTexCoordSpace(texCoords[i], worldPoly[i], x, y);
+	}
+	ReplayRadarTile(&worldPoly[0].x, &texCoords[0].x);
+#endif
 	Draw2DPrimitive(rslPRIMTYPETRIFAN, CSprite2d::maVertices, numVertices);
 }
 void
@@ -1606,6 +1618,7 @@ CRadar::DrawRadarMap()
 	gGSDevice.SetWrap(1, 1);
 	CRect rect(CHud::GetRadarPosX(), CHud::GetRadarPosY(), CHud::GetRadarPosX() + CHud::GetRadarSizeX(),
 		CHud::GetRadarPosY() + CHud::GetRadarSizeY());
+	REPLAY(ReplayRadar(&vec2DRadarOrigin.x, cachedAngle, m_radarRange);)
 	DrawRadarMask();
 	CVector2D pos;
 	pos.x = vec2DRadarOrigin.x + 2000.0f;
