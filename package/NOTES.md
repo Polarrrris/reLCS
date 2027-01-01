@@ -17,7 +17,7 @@ So far the Windows version only ran in Wine on my side. The program isn't signed
 *Picture*
 
 - **Houses and cars no longer change their shape while you drive towards them** (Display, GRAPHICS, DISTANT MODELS).
-- **Road signs and other thin things in the distance no longer flicker.**
+- **Road signs in the distance no longer flicker**, nor do the wheels of distant cars. Cables, poles and fences far away still can, because they are thinner than a pixel there: with ANTI-ALIASING at 4X (Display, GRAPHICS) most of that is gone. The next version is planned to solve this with multisampling (MSAA), which costs less.
 - New settings for the draw distance, the number of people and the number of cars, 50 to 200 %, and for anti-aliasing.
 - The menu has two pages for the picture: GRAPHICS and PS2 GRAPHICS. Your old settings are taken over.
 - TV SOFTENING has three levels; PS2 is as soft as on the console now, in every window.
