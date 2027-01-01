@@ -32,8 +32,10 @@ struct sMeshDraw {
 	gfx::Mesh *mesh;
 	uint32 stages, part, key;
 	int32 view, bones, from;
-	float pivot[3];
-}; // from: of sTick::movers, -1. pivot: where the frame of the model lies in it, see SetDrawnThing
+	uintptr thing;
+	float pivot[3], scale[3];
+}; // from: of sTick::movers, -1. pivot: where the frame of the model lies in it, scale: of the model in the frame, see
+   // SetDrawnThing
 struct sCityDraw {
 	gfx::Mesh *mesh;
 	gfx::Range range;
@@ -217,15 +219,17 @@ static uint32 gNumWaiting, gFirstWaiting; // of gBuffered: belong to the next dr
 static float gFlare;
 static bool gFixed;
 
-static float gPivot[3];
+static float gPivot[3], gScale[3];
 static int32 gFrom = -1; // the model that is drawn now, of gNew->movers
 
 void
 SetDrawnThing(const void *element, const float *position, const float *scale)
 {
 	gThing = (uintptr)element;
-	for (int32 i = 0; i < 3; i++)
+	for (int32 i = 0; i < 3; i++) {
 		gPivot[i] = position && scale[i] != 0.0f ? -position[i] / scale[i] : 0.0f;
+		gScale[i] = position ? scale[i] : 0.0f;
+	}
 }
 void
 ReplayKey(uintptr key)
@@ -710,6 +714,8 @@ SubmitMesh(const gfx::State &state, uint32 stages, const gfx::Constants &constan
 	d.part = part;
 	d.world = GetWorldMatrix();
 	memcpy(d.pivot, gPivot, sizeof(d.pivot));
+	memcpy(d.scale, gScale, sizeof(d.scale));
+	d.thing = gThing;
 	d.view = CurrentView();
 	d.key = gThing && gFrom < 0 ? (gThing * 31 + (uintptr)mesh) * 31 + (part << 8 | stages) | 1 : 0;
 	d.bones = -1;
@@ -967,6 +973,31 @@ MeshPosition(const sTick &t, int32 i)
 	return d.bones >= 0 ? *(const CVuVector *)&t.bones[d.bones + 12] : d.world.pos;
 }
 
+// A thing that is drawn with another model than in the last tick (a wheel at 20 m) still goes on from its old place.
+// Without it the wheel stands for a tick where its car is only at the end of it
+static void
+LinkOtherModels()
+{
+	static std::vector<std::pair<uintptr, int32> > before;
+	before.clear();
+	for (uint32 i = 0; i < gNew->meshes.size(); i++) {
+		const sMeshDraw &d = gNew->meshes[i];
+		if (d.key == 0 || gMeshLinks[i] >= 0 || d.bones >= 0 || d.scale[0] * d.scale[1] * d.scale[2] == 0.0f)
+			continue;
+		if (before.empty()) {
+			for (uint32 k = 0; k < gOld->meshes.size(); k++) {
+				const sMeshDraw &old = gOld->meshes[k];
+				if (old.key && old.bones < 0 && old.scale[0] * old.scale[1] * old.scale[2] != 0.0f)
+					before.push_back(std::make_pair(old.thing, (int32)k));
+			}
+			std::sort(before.begin(), before.end());
+		}
+		const auto at = std::lower_bound(before.begin(), before.end(), std::make_pair(d.thing, (int32)0));
+		if (at != before.end() && at->first == d.thing)
+			gMeshLinks[i] = at->second;
+	}
+}
+
 static void
 Link()
 {
@@ -979,6 +1010,7 @@ Link()
 		return;
 	LinkKeys(&gMeshLinks, gNew->meshes.size(), gNew->meshKeys, gOld->meshKeys, false,
 		[](int32 a, int32 b) { return DistanceSqr(&MeshPosition(*gNew, a).x, &MeshPosition(*gOld, b).x); });
+	LinkOtherModels();
 	LinkKeys(&gScreenLinks, gNew->screens.size(), gNew->screenKeys, gOld->screenKeys, false,
 		[](int32, int32) { return 1e30f; });
 	LinkKeys(&gSpriteLinks, gNew->sprites.size(), gNew->spriteKeys, gOld->spriteKeys, false,
@@ -1220,6 +1252,29 @@ GetPivot(float *out, const cVuMatrix &world, const float *p)
 	out[2] = world.right.z * p[0] + world.up.z * p[1] + world.at.z * p[2] + world.pos.z;
 }
 
+// The place of the old draw for the model of the new one: models have their own scale and middle
+static cVuMatrix
+GetOldWorld(const sMeshDraw &old, const sMeshDraw &d)
+{
+	cVuMatrix world = old.world;
+	if (old.mesh == d.mesh || d.bones >= 0)
+		return world;
+	CVuVector *columns[3] = { &world.right, &world.up, &world.at };
+	for (int32 i = 0; i < 3; i++) {
+		const float factor = d.scale[i] / old.scale[i];
+		columns[i]->x *= factor;
+		columns[i]->y *= factor;
+		columns[i]->z *= factor;
+	}
+	float from[3], to[3];
+	GetPivot(from, old.world, old.pivot);
+	GetPivot(to, world, d.pivot);
+	world.pos.x += from[0] - to[0];
+	world.pos.y += from[1] - to[1];
+	world.pos.z += from[2] - to[2];
+	return world;
+}
+
 static void
 ReplayMesh(sMeshDraw &d, int32 link, float a)
 {
@@ -1234,7 +1289,7 @@ ReplayMesh(sMeshDraw &d, int32 link, float a)
 		cVuMatrix world = d.world;
 		if (link >= 0 || d.from >= 0) {
 			const sMeshDraw &old = d.from >= 0 ? d : gOld->meshes[link];
-			const cVuMatrix &oldWorld = d.from >= 0 ? gNew->movers[d.from] : old.world;
+			const cVuMatrix oldWorld = d.from >= 0 ? gNew->movers[d.from] : GetOldWorld(old, d);
 			const CVuVector &offset = d.from >= 0 ? view.offset : gOld->views[old.view].offset;
 			const float shift[3] = { view.offset.x - offset.x, view.offset.y - offset.y,
 				view.offset.z - offset.z }; // the origin of the coordinates may have changed

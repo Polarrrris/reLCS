@@ -134,9 +134,18 @@ CVisibilityComponents::RenderWheelElementCB(RslElement *element)
 {
 	CSimpleModelInfo *mi = (CSimpleModelInfo *)GetElementModelInfo(element);
 	RslElement *lodElement = mi->GetElementFromDistance(Sqrt(DistToCameraSq));
-#ifdef LCS_LIBRW // wheels end at 70 m, as the full models of cars once did: now as long as the car is drawn in full
-	if (lodElement == nil && DistToCameraSq < ms_vehicleLod0Dist)
-		lodElement = mi->m_elements[mi->m_numElements - 1];
+#ifdef LCS_LIBRW
+	if (DistToCameraSq < ms_vehicleLod0Dist) { // the car is drawn in full
+		if (GetSetting(SETTING_WHOLECITY))
+			lodElement = mi->GetElementFromDistance(0.0f);
+		else if (lodElement == nil)
+			lodElement = mi->m_elements[mi->m_numElements - 1];
+		else { // back to the nearer model only a little later: else a car that keeps its distance changes all the time
+			RslElement *farther = mi->GetElementFromDistance(Sqrt(DistToCameraSq) * 1.1f);
+			if (farther && RslElementGetGeometry(farther) == RslElementGetGeometry(element))
+				lodElement = farther;
+		}
+	}
 #endif
 	if (lodElement) {
 		if (RslElementGetGeometry(lodElement) != RslElementGetGeometry(element))
