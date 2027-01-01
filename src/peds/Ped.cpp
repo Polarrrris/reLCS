@@ -4985,7 +4985,9 @@ CPed::Seek()
 	CVector2D distance;
 	CVector seekPos = m_vecSeekPos;
 	float distanceToCountItDone = m_distanceToCountSeekDone;
+	//! @bug not set if the leader of the formation stands still; Vice City Stories starts with PEDMOVE_NONE, no change
 	eMoveState nextMove;
+	PC_ONLY(nextMove = PEDMOVE_NONE;)
 	if (m_objective != OBJECTIVE_ENTER_CAR_AS_DRIVER && m_nPedState != PED_EXIT_TRAIN &&
 		m_nPedState != PED_ENTER_TRAIN && m_nPedState != PED_SEEK_IN_BOAT &&
 		m_objective != OBJECTIVE_ENTER_CAR_AS_PASSENGER && m_objective != OBJECTIVE_SOLICIT_VEHICLE && !bDuckAndCover &&
