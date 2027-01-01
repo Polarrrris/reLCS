@@ -63,7 +63,9 @@ LCS_DATA=~/reLCS/disc LCS_SAVE=~/reLCS/saves RW_VK_CACHE_DIR=~/reLCS/cache build
 
 Controllers work through SDL2. Alt + Enter switches to full screen.
 
-Keyboard and mouse are laid out as in the PC version of Vice City. The mouse turns the view and aims by itself, not as a copy of the right stick, and it works in the menu: click, wheel, right button to go back; on the map it moves and enlarges, and a click sets the marker. The texts of the game and the bar below the menu show pictures of your keys and not the buttons of the PS2 as soon as you use the keyboard; with a controller they show the buttons. Left Alt walks slowly. Controls, KEYBOARD AND MOUSE in the pause menu has the sensitivity, the direction, the way of aiming and all keys, up to three for each action: Enter changes one, Delete clears it, and the menu says which action has lost a key. They are kept in `keys.txt` beside the saves, which can be edited too.
+Keyboard and mouse are laid out as in the PC version of Vice City. The mouse turns the view and aims by itself, not as a copy of the right stick, and it works in the menu. The texts of the game show pictures of your keys and not the buttons of the PS2 as soon as you use the keyboard; with a controller they show the buttons. Left Alt walks slowly. OPTIONS, KEYBOARD AND MOUSE in the pause menu has the sensitivity, the direction, the way of aiming and all keys, up to three for each action: Enter changes one, Delete clears it, and the menu says which action has lost a key. They are kept in `keys.txt` beside the saves, which can be edited too.
+
+The pause menu is laid out and used like that of the PC versions: a list with the names on the left and the values on the right. The arrow keys or the mouse choose, Enter or a click opens a page or goes to the next value, left and right change a value, and Escape or the right mouse button goes one page back. On the map the mouse moves and the wheel enlarges, a click sets the marker, and Enter shows the legend. A controller uses the cross and the circle or the triangle in the same way. MENU STYLE in DISPLAY brings back the menu of the PS2 with its bar of pages.
 
 When a mission has failed, the game asks whether you want to try again. As in reVC, it is saved by itself when the mission begins, and this save is loaded: place, weapons, armour, money and clock are as they were. It is a file of its own, `mission.retry`, and never replaces one of your saves. The first mission and those that begin in a vehicle (taxi, ambulance ...) do not have this. MISSION RETRY in Display turns it off.
 
@@ -81,7 +83,7 @@ The cheats of the PC version of Vice City can be typed while playing, and a few 
 | `FIGHTFIGHTFIGHT` `NOBODYLIKESME` `OURGODGIVENRIGHTTOBEARARMS` `HOPINGIRL` `FANNYMAGNET` `STILLLIKEDRESSINGUP` `BIGHEADS` `ICANTTAKEITANYMORE` | people |
 | `UPSIDEDOWN` `SHOWCREDITS` | the picture upside down, the credits |
 
-The pause menu has two pages for the picture, both in Display. GRAPHICS: window or full screen, the aspect ratio, the resolutions of this aspect ratio (in a window: its size; on the full screen: up to that of the screen), the render scale (the picture is drawn larger or smaller than it is shown), anti-aliasing, the frame rate, vsync, the scaling, how far and how fully the city is drawn, and how many people and cars there are. PS2 GRAPHICS: what the picture of the PS2 has. Changes work at once and are kept in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
+The pause menu has two pages for the picture, both in OPTIONS (in the menu of the PS2: in Display). GRAPHICS: window or full screen, the aspect ratio, the resolutions of this aspect ratio (in a window: its size; on the full screen: up to that of the screen), the render scale (the picture is drawn larger or smaller than it is shown), anti-aliasing, the frame rate, vsync, the scaling, how far and how fully the city is drawn, and how many people and cars there are. PS2 GRAPHICS: what the picture of the PS2 has. Changes work at once and are kept in `settings.txt` beside the saves (1 = on, 0 = off unless it says something else). A variable has priority over the file:
 
 | Entry | Variable | |
 |---|---|---|
@@ -109,6 +111,7 @@ The pause menu has two pages for the picture, both in Display. GRAPHICS: window 
 | `mouseinvert` | `LCS_MOUSEINVERT` | on: the mouse forward looks down |
 | `mouseaim` | `LCS_MOUSEAIM` | on: the mouse aims freely with every weapon that can be aimed. Off: the sight locks on to a person, as with a controller |
 | `missionretry` | `LCS_MISSIONRETRY` | on: after a mission has failed, the game asks whether to try again |
+| `menustyle` | `LCS_MENUSTYLE` | 0: the menu of the PC versions, 1: that of the PS2 |
 
 ## Folders
 

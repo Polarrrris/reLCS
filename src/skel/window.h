@@ -62,6 +62,7 @@ void WindowInit();
 // window was closed
 void WindowPicture();
 void WindowExit(); // before the program ends
+void WindowQuit(); // as if the player had closed the window
 // keyboard, mouse and game controllers as one pad. again: as the last time. false: nothing there
 bool WindowPad(int port, sPadState *state, bool again);
 unsigned short WindowControllers(); // buttons held on the game controllers alone

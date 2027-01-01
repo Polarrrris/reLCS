@@ -13,6 +13,7 @@
 #include "sprite2d.h"
 #include "missionretry.h"
 #include "windowrows.h"
+#include "pcmenu.h"
 #include "../skel/keys.h"
 
 // Empty pages that were left over from the multiplayer mode of the PSP. (8 is empty too, but means "back to the game")
@@ -35,11 +36,19 @@ IsOwnPage(int32 screen)
 	return PageOfScreen(screen) >= 0;
 }
 
+int32
+ScreenOfOwnPage(int32 page)
+{
+	return gScreens[page];
+}
+
 static const sGraphicsRow *
 FindRow(int32 action)
 {
 	if (action == gMissionRetryRow.option)
 		return &gMissionRetryRow;
+	if (action == gMenuStyleRow.option)
+		return &gMenuStyleRow;
 	for (int32 p = 0; p < NUM_OWN_PAGES; p++) {
 		const sGraphicsPage &g = GetOwnPage(p);
 		for (int32 i = 0; i < g.num; i++)
@@ -61,15 +70,34 @@ SetEntry(CMenuEntry *e, int32 action, const char *name, int32 target, int32 y, i
 	e->m_Align = align;
 }
 
-void
-AddOwnEntries()
+static void
+AddBackEntry(CMenuScreen *screen, int32 screenNumber)
 {
-	enum { TOP = 44, BOTTOM = 192, SPACING = 24, DISPLAY_HEIGHT = 120, CONTROLS_TOP = 28, CONTROLS_SPACING = 13 };
-	CMenuEntry *display = aScreens[MENUPAGE_DISPLAY].m_aEntries;
-	if (gOwnRow)
-		return;
+	int32 i = 0;
+	while (screen->m_aEntries[i].m_Action != MENUACTION_NOTHING)
+		i++;
+	SetEntry(&screen->m_aEntries[i], MENUACTION_OWN_BACK, "FEDS_TB", screenNumber, 0, MENUALIGN_CENTRE);
+}
+
+// The pages of the game with our rows. Those that lead to other pages are in the lists of the menu in the PC style,
+// which has a row for the way back instead (PcPages.cpp says where they are then)
+static void
+AddToGamePages(bool pc)
+{
+	enum { DISPLAY_HEIGHT = 120, CONTROLS_TOP = 28, CONTROLS_SPACING = 13 };
+	static const int8 changed[] = { MENUPAGE_DISPLAY, MENUPAGE_CONTROLLER, MENUPAGE_SOUND, MENUPAGE_NEW_GAME };
+	static CMenuScreen original[ARRAY_SIZE(changed)];
+	static bool kept;
+	for (uint32 i = 0; i < ARRAY_SIZE(changed); i++)
+		if (kept)
+			aScreens[changed[i]] = original[i];
+		else
+			original[i] = aScreens[changed[i]];
+	kept = true;
+
 	// the row of the game for the wide screen goes, the first of our page is that. Ours come before the last one, which
 	// stays where it is like the first one
+	CMenuEntry *display = aScreens[MENUPAGE_DISPLAY].m_aEntries;
 	int32 num = 0, last = 0;
 	while (display[last].m_Action != MENUACTION_SCREENPOSITION)
 		last++;
@@ -79,22 +107,40 @@ AddOwnEntries()
 	for (int32 i = 0; i < last; i++)
 		if (display[i].m_Action != MENUACTION_WIDESCREEN)
 			display[num++] = display[i];
-	SetEntry(&display[num++], gMissionRetryRow.option, gMissionRetryRow.label, MENUPAGE_DISPLAY, 0, MENUALIGN_RIGHT);
-	memcpy(display[num - 1].m_EntryName, "own_", 4);
+	static const sGraphicsRow *const own[] = { &gMissionRetryRow, &gMenuStyleRow };
+	for (const sGraphicsRow *row : own) {
+		SetEntry(&display[num], row->option, row->label, MENUPAGE_DISPLAY, 0, MENUALIGN_RIGHT);
+		memcpy(display[num++].m_EntryName, "own_", 4);
+	}
 	gOwnRow = num;
-	for (int32 i = 0; i < NUM_GRAPHICS_PAGES; i++)
+	for (int32 i = 0; i < NUM_GRAPHICS_PAGES && !pc; i++)
 		SetEntry(&display[num++], MENUACTION_OWN_PAGE, gGraphicsPages[i].entry, gScreens[i], 0, MENUALIGN_CENTRE);
 	display[num] = position;
 	for (int32 i = 1; i < num; i++)
 		display[i].m_Y = top + (DISPLAY_HEIGHT * i + num / 2) / num;
-
+	if (pc) {
+		for (int8 screen : changed)
+			AddBackEntry(&aScreens[screen], screen);
+		return;
+	}
 	// closer together, above the picture of the controller
 	CMenuEntry *controls = aScreens[MENUPAGE_CONTROLLER].m_aEntries;
 	SetEntry(&controls[MOUSE_ROW], MENUACTION_OWN_PAGE, GetOwnPage(PAGE_MOUSE).entry, gScreens[PAGE_MOUSE], 0,
 		MENUALIGN_CENTRE);
 	for (int32 i = 0; i <= MOUSE_ROW; i++)
 		controls[i].m_Y = CONTROLS_TOP + CONTROLS_SPACING * i;
+}
 
+void
+AddOwnEntries()
+{
+	enum { TOP = 44, BOTTOM = 192, SPACING = 24 };
+	static int32 done = -1;
+	const bool pc = IsPcMenu();
+	if (done == pc)
+		return;
+	done = pc;
+	AddToGamePages(pc);
 	for (int32 p = 0; p < NUM_OWN_PAGES; p++) {
 		const sGraphicsPage &g = GetOwnPage(p);
 		CMenuScreen &screen = aScreens[gScreens[p]];
@@ -109,6 +155,8 @@ AddOwnEntries()
 			if (r.label)
 				memcpy(e->m_EntryName, "own_", 4); // with a colon, see FindOwnText
 		}
+		if (pc && g.num > 2) // the others are questions
+			AddBackEntry(&screen, gScreens[p]);
 	}
 }
 
@@ -119,6 +167,8 @@ LeavePage(int32 page)
 	CMenuManager &m = FrontEndMenuManager;
 	if (page == PAGE_RETRY)
 		m.RequestFrontEndShutDown();
+	else if (IsPcMenu() && page < PAGE_KEYS)
+		ReturnToPcMenu();
 	else if (page < NUM_GRAPHICS_PAGES) {
 		m.ChangeScreen(MENUPAGE_DISPLAY);
 		m.m_nCurrOption = gOwnRow + page;
@@ -145,6 +195,14 @@ ProcessOwnEntries()
 	if (last != action && KeysWaiting() < 0)
 		KeysWait(-1); // another row: what was said about the last key goes
 	last = action;
+	if (action == MENUACTION_OWN_BACK && CPad::GetPad(0)->GetCrossJustDown_()) {
+		if (page < 0)
+			ReturnToPcMenu();
+		else
+			LeavePage(page);
+		DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
+		return true;
+	}
 	if (page < 0 && action != MENUACTION_OWN_PAGE)
 		return false;
 	if (page >= 0 && CPad::GetPad(0)->GetTriangleJustUp()) {
@@ -234,27 +292,40 @@ PrintFitting(uint16 *text, float x, float y, float width)
 void
 DrawOwnKeys(int32 entry, float x, float y, bool chosen)
 {
-	enum { FIRST_X = 12, HINT_X = 240, HINT_Y = 211, HINT_WIDTH = 440 };
+	enum { FIRST_X = 12, HINT_X = 240, HINT_Y = 211, HINT_Y_PC = 246, HINT_WIDTH = 440 };
 	if (entry < OWN_KEY)
 		return;
 	const int32 action = entry - OWN_KEY;
-	const float scaleX = CFont::Details.scaleX, scaleY = CFont::Details.scaleY;
+	const bool pc = IsPcMenu();
+	float width = KEY_PLACE, first = x + FIRST_X, scaleX = CFont::Details.scaleX, scaleY = CFont::Details.scaleY;
+	if (pc) {
+		sPcRow r;
+		GetPcRow(FrontEndMenuManager.m_nCurrScreen, 0, &r);
+		width = (r.right - x) / MAX_KEYS;
+		first = x + 4.0f;
+		CFont::SetFontStyle(FONT_STANDARD); // the bold letters do not have all signs
+		CFont::SetDropShadowPosition(0);
+		scaleX = WIDE_LAYOUT(CMenuManager::m_PrefsUseWideScreen) ? 0.345f : 0.383f; // as in the menu of the PS2
+		scaleY = 0.71f;
+		CFont::SetScale(scaleX, scaleY);
+	}
 	CFont::SetCentreOff();
 	CFont::SetRightJustifyOff();
 	for (int32 i = 0; i < MAX_KEYS; i++) {
-		const float left = x + FIRST_X + i * KEY_PLACE;
+		const float left = first + i * width;
 		const bool here = chosen && i == ChosenKey();
 		if (here) {
 			CFont::DrawFonts();
 			CSprite2d::DrawRect(
-				CRect(left - 4.0f, y + 1.0f, left + KEY_PLACE - 8.0f, y + 17.0f), CRGBA(118, 176, 220, 110), true);
+				CRect(left - 4.0f, y + (pc ? -0.5f : 1.0f), left + width - 8.0f, y + (pc ? 13.7f : 17.0f)),
+				CRGBA(118, 176, 220, 110), true);
 		}
 		uint16 text[2] = { '-', 0 };
 		if (here && KeysWaiting() == action)
 			text[0] = '?';
 		else if (const int32 key = KeysOf(action, i))
 			AddKeySign(text, key);
-		PrintFitting(text, left, y, KEY_PLACE - 12.0f);
+		PrintFitting(text, left, pc ? y - 1.0f : y, width - 12.0f);
 		CFont::SetScale(scaleX, scaleY);
 	}
 	if (!chosen)
@@ -263,7 +334,7 @@ DrawOwnKeys(int32 entry, float x, float y, bool chosen)
 	GetKeyHint(hint);
 	CFont::SetCentreOn();
 	CFont::SetScale(scaleX * 0.8f, scaleY * 0.8f);
-	PrintFitting(hint, HINT_X, HINT_Y, HINT_WIDTH);
+	PrintFitting(hint, HINT_X, pc ? HINT_Y_PC : HINT_Y, HINT_WIDTH);
 	CFont::SetScale(scaleX, scaleY);
 	CFont::SetCentreOff();
 }

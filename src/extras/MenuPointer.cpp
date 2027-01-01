@@ -6,19 +6,16 @@
 #include "menupointer.h"
 #include "menuentries.h"
 #include "keyrows.h"
+#include "pcmenu.h"
 #include "../skel/sdlinput.h"
 #include "../skel/keys.h"
 
 void WindowToPicture(float *x, float *y); // PictureManager.cpp
 
 enum { SCREEN_W = 480, SCREEN_H = 272, ROW_MIDDLE = 7, ROW_HALF = 9, BAR_TOP = 226 };
-struct sPointer {
-	float x, y; // as the rows of the menu have them
-	bool moved, down, clicked;
-};
 
-static bool
-GetPointer(sPointer *p)
+bool
+GetMenuPointer(sPointer *p)
 {
 	if (!SkelInputPointer(&p->x, &p->y, &p->moved, &p->down, &p->clicked))
 		return false;
@@ -61,18 +58,33 @@ FindWordAt(const sPointer &p) // 1 to 7; 0: none
 	return best;
 }
 
-static void
-ChooseWord(int32 id)
+static int32
+PageOfWord(int32 id)
 {
 	static const int8 pages[2][NUM_WORDS] = { { MENUPAGE_MAP, MENUPAGE_BRIEFS, MENUPAGE_NEW_GAME, MENUPAGE_STATS,
 												  MENUPAGE_CONTROLLER, MENUPAGE_SOUND, MENUPAGE_DISPLAY },
 		{ MENUPAGE_MAP, MENUPAGE_BRIEFS, MENUPAGE_NEW_GAME, MENUPAGE_STATS, MENUPAGE_SOUND, MENUPAGE_DISPLAY,
 			MENUPAGE_CONTROLLER } };
+	return pages[CMenuManager::m_PrefsLanguage == CMenuManager::LANGUAGE_SPANISH][id - 1];
+}
+
+int32
+WordOfPage(int32 screen)
+{
+	int32 id = NUM_WORDS;
+	while (id > 1 && PageOfWord(id) != screen)
+		id--;
+	return id;
+}
+
+static void
+ChooseWord(int32 id)
+{
 	CMenuManager &m = FrontEndMenuManager;
 	if (m.m_nMenuBar == id)
 		return;
 	m.m_nMenuBar = id;
-	m.m_nCurrScreen = pages[CMenuManager::m_PrefsLanguage == CMenuManager::LANGUAGE_SPANISH][id - 1];
+	m.m_nCurrScreen = PageOfWord(id);
 	m.unk_5B0 = 0;
 	m.ResetFades();
 	DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
@@ -94,7 +106,17 @@ static int32
 FindRowAt(const sPointer &p) // -1: none
 {
 	enum { LEFT = 40, RIGHT = 440, RIGHT_OF_CHOICES = SCREEN_W };
-	const CMenuEntry *e = aScreens[FrontEndMenuManager.m_nCurrScreen].m_aEntries;
+	const int32 screen = FrontEndMenuManager.m_nCurrScreen;
+	const CMenuEntry *e = aScreens[screen].m_aEntries;
+	if (IsPcMenu()) {
+		for (int32 i = 0; i < NUM_MENUROWS; i++) {
+			sPcRow r;
+			GetPcRow(screen, i, &r);
+			if (IsRow(i) && p.x >= r.left - 10.0f && p.x < r.right + 10.0f && Abs(p.y - RowMiddle(r)) <= r.half)
+				return i;
+		}
+		return -1;
+	}
 	int32 best = -1;
 	float nearest = ROW_HALF;
 	for (int32 i = 0; i < NUM_MENUROWS; i++) {
@@ -109,7 +131,7 @@ FindRowAt(const sPointer &p) // -1: none
 	return best;
 }
 
-static bool
+bool
 HasChoices(int32 action) // the cross does nothing there, left and right do
 {
 	switch (action) {
@@ -131,12 +153,12 @@ HasChoices(int32 action) // the cross does nothing there, left and right do
 
 // Eight boxes, each an eighth. true: it was one of these rows
 static bool
-ClickSlider(int32 action, float x)
+ClickSlider(int32 action, float x, float left)
 {
-	enum { BOXES_LEFT = 252, BOX = 10, NUM_BOXES = 8 };
+	enum { BOX = 10, NUM_BOXES = 8 };
 	if (action != MENUACTION_BRIGHTNESS && action != MENUACTION_MUSICVOLUME && action != MENUACTION_SFXVOLUME)
 		return false;
-	const float box = (x - BOXES_LEFT) / BOX;
+	const float box = (x - left) / BOX;
 	if (box <= -1.0f || box >= NUM_BOXES)
 		return true;
 	const int32 value = box < 0.0f ? 0 : (int32)box + 1;
@@ -167,9 +189,10 @@ ClickStation(const sPointer &p)
 		{ RADIO_DEL_MUNDO, RADIO_MSX_98, RADIO_FLASHBACK_FM, RADIO_LIBERTY_JAM, RADIO_LCFR } };
 	if (FrontEndMenuManager.m_nCurrScreen != MENUPAGE_SOUND)
 		return false;
+	const float top = IsPcMenu() ? TOP + PC_RADIO_DOWN : TOP;
 	for (int32 i = 0; i < 2; i++)
 		for (int32 k = 0; k < 5; k++) {
-			const float x = p.x - (LEFT + STEP_X * k), y = p.y - (TOP + STEP_Y * i);
+			const float x = p.x - (LEFT + STEP_X * k), y = p.y - (top + STEP_Y * i);
 			if (x < 0.0f || x >= SIZE || y < 0.0f || y >= SIZE)
 				continue;
 			cUserTracks::Instance()->SetActive(false);
@@ -189,8 +212,10 @@ RunTexts()
 	enum { TICKS = 8 };
 	static int32 left;
 	const int32 steps = SkelInputWheel();
-	if (steps != 0)
+	if (steps != 0) {
+		StopTexts();
 		left = steps * TICKS;
+	}
 	if (left == 0)
 		return;
 	Press(left > 0 ? &CControllerState::DPadUp : &CControllerState::DPadDown);
@@ -216,10 +241,10 @@ HandlePointer()
 	const bool map = m.m_nCurrScreen == MENUPAGE_MAP;
 	SkelInputTakeWheel(m.m_bPageActive && (texts || map));
 	sPointer p;
-	if (m.m_bNoController || m.m_nTextAlpha != 255 || !GetPointer(&p))
+	if (m.m_bNoController || m.m_nTextAlpha != 255 || !GetMenuPointer(&p))
 		return;
 	if (!m.m_bPageActive) {
-		if (!p.clicked || m.m_bSaveMenu)
+		if (!p.clicked || m.m_bSaveMenu || IsPcMenu())
 			return;
 		if (const int32 word = FindWordAt(p))
 			ChooseWord(word);
@@ -256,13 +281,26 @@ HandlePointer()
 	const CMenuEntry &entry = aScreens[m.m_nCurrScreen].m_aEntries[row];
 	const int32 action = entry.m_Action;
 	if (action >= OWN_KEY) {
-		if (p.x >= entry.m_X)
-			ChooseKey(Min((int32)((p.x - entry.m_X) / KEY_PLACE), MAX_KEYS - 1));
+		float left = entry.m_X, width = KEY_PLACE;
+		if (IsPcMenu()) {
+			sPcRow r;
+			GetPcRow(m.m_nCurrScreen, row, &r);
+			left = KeysLeft(r);
+			width = (r.right - left) / MAX_KEYS;
+		}
+		if (p.x >= left)
+			ChooseKey(Min((int32)((p.x - left) / width), MAX_KEYS - 1));
 		if (clicked)
 			Press(&CControllerState::Cross);
 		return;
 	}
-	if (!clicked || ClickSlider(action, p.x))
+	float boxes = 252.0f;
+	if (IsPcMenu()) {
+		sPcRow r;
+		GetPcRow(m.m_nCurrScreen, row, &r);
+		boxes = r.right - PC_SLIDER_WIDTH + 2.0f;
+	}
+	if (!clicked || ClickSlider(action, p.x, boxes))
 		return;
 	Press(HasChoices(action) ? &CControllerState::DPadRight : &CControllerState::Cross);
 }
@@ -276,11 +314,11 @@ MovePointerOnMap(bool free, CVector2D *place)
 	CMenuManager &m = FrontEndMenuManager;
 	sPointer p;
 	bool click = false;
-	if (!GetPointer(&p) || !free) {
+	if (!GetMenuPointer(&p) || !free) {
 		pulling = false;
 		return false;
 	}
-	if (p.clicked && p.y < BAR_TOP) {
+	if (p.clicked && (p.y < BAR_TOP || IsPcMenu())) {
 		pulling = true;
 		way = 0.0f;
 		last[0] = p.x;
@@ -313,9 +351,10 @@ MovePointerOnMap(bool free, CVector2D *place)
 		moved = true;
 	}
 	if (moved) {
-		const float mostX = m.m_fMapSize - VISIBLE, mostY = m.m_fMapSize * scaleY - VISIBLE;
+		const float mostX = m.m_fMapSize - VISIBLE, mostY = m.m_fMapSize * scaleY - VISIBLE - PcMapDown(),
+					middleY = MIDDLE_Y + PcMapDown();
 		m.m_fMapCenterX = Clamp(m.m_fMapCenterX, MIDDLE_X - mostX, MIDDLE_X + mostX);
-		m.m_fMapCenterY = Clamp(m.m_fMapCenterY, MIDDLE_Y - mostY, MIDDLE_Y + mostY);
+		m.m_fMapCenterY = Clamp(m.m_fMapCenterY, middleY - mostY, middleY + mostY);
 		m.m_fMapCursorX = m.m_fMapCursorY = 0.0f;
 	}
 	return click;

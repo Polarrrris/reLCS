@@ -5,6 +5,13 @@ class CVector2D;
 
 // Before the buttons of the pad are looked at, in every tick: what the mouse does becomes the chosen row and a button
 void HandlePointer();
+struct sPointer {
+	float x, y; // as the rows of the menu have them
+	bool moved, down, clicked;
+};
+bool GetMenuPointer(sPointer *p); // false: nobody uses it
+bool HasChoices(int32 action); // of a row: left and right do something
+int32 WordOfPage(int32 screen); // of the bar
 void SeeBarWord(int32 id, float x, float y); // where a word of the bar is drawn
 // The left button pulls the map, the wheel makes it larger or smaller. free: it does not move by itself. true: the
 // player clicked on a place, on the screen

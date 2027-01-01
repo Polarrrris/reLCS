@@ -28,7 +28,8 @@ enum {
 	OWN_GOON,
 	OWN_SCREENMODE,
 	OWN_VSYNC,
-	OWN_RENDERSCALE
+	OWN_RENDERSCALE,
+	OWN_MENUSTYLE // as OWN_MISSIONRETRY
 };
 struct sGraphicsRow {
 	int32 option;
@@ -54,7 +55,7 @@ struct sGraphicsPage {
 	int32 num;
 };
 extern const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES];
-extern const sGraphicsRow gMissionRetryRow;
+extern const sGraphicsRow gMissionRetryRow, gMenuStyleRow;
 const sGraphicsPage &GetOwnPage(int32 page); // of all
 const sGraphicsRow *FindGraphicsRow(int32 id); // nil: not one of ours
 void ApplyWorldSettings(); // World.cpp, after the draw distance or the number of people or cars was changed

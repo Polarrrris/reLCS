@@ -133,6 +133,12 @@ WindowPicture()
 }
 
 void
+WindowQuit()
+{
+	gQuit = true;
+}
+
+void
 WindowExit()
 {
 	if (!gOpen)

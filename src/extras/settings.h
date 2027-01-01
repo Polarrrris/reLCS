@@ -32,6 +32,7 @@ enum eSetting {
 	SETTING_MOUSEAIM,
 	SETTING_ANTIALIASING, // ANTIALIASING_...: samples for each pixel
 	SETTING_MISSIONRETRY, // after a mission has failed the player can try again (MissionRetry.cpp)
+	SETTING_MENUSTYLE, // MENUSTYLE_...
 	SETTING_SHAPE, // of the picture while SETTING_WIDE is on: SHAPE_...
 	SETTING_VSYNC, // every picture waits for the screen: none is torn, and there are never more than it can show
 	SETTING_WINDOWWIDTH, // not full screen; 0: not chosen yet
@@ -44,6 +45,7 @@ enum eSetting {
 enum { SOFTENING_NONE, SOFTENING_PS2, SOFTENING_TELEVISION };
 // auto: what the graphics card can do at this size (PictureManager.cpp)
 enum { ANTIALIASING_NONE, ANTIALIASING_4X, ANTIALIASING_8X, ANTIALIASING_AUTO };
+enum { MENUSTYLE_PC, MENUSTYLE_PS2 }; // PcMenu.cpp
 enum { NUM_SCALES = 7 };
 enum { SHAPE_WINDOW, SHAPE_4_3, SHAPE_5_4, SHAPE_16_10, SHAPE_16_9, SHAPE_21_9, NUM_SHAPES };
 // with the virtual clock (tests) everything is as on the PS2 unless the environment says otherwise

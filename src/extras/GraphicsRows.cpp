@@ -3,6 +3,7 @@
 #include "graphicsrows.h"
 #include "keyrows.h"
 #include "windowrows.h"
+#include "pcmenu.h"
 #include "../fakersl/gameside.h"
 
 const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
@@ -52,6 +53,7 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 
 const sGraphicsRow gMissionRetryRow = { OWN_MISSIONRETRY, "OWN_RTR", { "FEM_OFF", "FEM_ON" }, SETTING_MISSIONRETRY,
 	false };
+const sGraphicsRow gMenuStyleRow = { OWN_MENUSTYLE, "OWN_MST", { "OWN_PC", "OWN_PS" }, SETTING_MENUSTYLE, false };
 static const sGraphicsPage gRetryPage = { "OWN_TFL", nil,
 	{
 		{ OWN_TRYAGAIN, nil, { "OWN_TRY" }, NUM_SETTINGS, false },
@@ -74,7 +76,7 @@ FindGraphicsRow(int32 id)
 		for (int32 i = 0; i < p.num; i++)
 			if (p.rows[i].option == id)
 				return &p.rows[i];
-	return id == gMissionRetryRow.option ? &gMissionRetryRow : nil;
+	return id == gMissionRetryRow.option ? &gMissionRetryRow : id == gMenuStyleRow.option ? &gMenuStyleRow : nil;
 }
 
 bool
@@ -137,6 +139,8 @@ SetOwnPreference(int32 id, int32 value)
 	const sGraphicsRow *r = FindGraphicsRow(id);
 	if (r && r->setting != NUM_SETTINGS)
 		SetSetting(r->setting, value);
+	if (id == OWN_MENUSTYLE)
+		MenuStyleChanged();
 }
 
 // The picture of the PS2: all rows of its page. The other page stays as it is: how fast and in which shape the picture
@@ -251,6 +255,16 @@ FindOwnText(const char *key)
 		{ "OWN_AUT", "AUTO" },
 		{ "OWN_RTR", "MISSION RETRY", "REESSAYER MISSIONS", "MISSION WIEDERHOLEN", "RIPROVA MISSIONI",
 			"REINTENTAR MISIONES" },
+		{ "OWN_MST", "MENU STYLE", "STYLE DU MENU", "MEN\334STIL", "STILE MENU", "ESTILO DE MEN\332" },
+		{ "OWN_PC", "PC" },
+		{ "OWN_RSM", "Resume", "Reprendre", "Weiter", "Riprendi", "Reanudar" },
+		{ "OWN_OPT", "Options", "Options", "Optionen", "Opzioni", "Opciones" },
+		{ "OWN_QIT", "Quit game", "Quitter", "Beenden", "Esci", "Salir" },
+		{ "OWN_QIQ", "Do you want to quit? Everything since the last save will be lost.",
+			"Voulez-vous quitter ? Tout depuis la derni\350re sauvegarde sera perdu.",
+			"Willst du beenden? Alles seit dem letzten Speichern geht verloren.",
+			"Vuoi uscire? Tutto ci\362 che segue l'ultimo salvataggio andr\340 perso.",
+			"\277Quieres salir? Se perder\341 todo desde la \372ltima partida guardada." },
 		{ "OWN_TFL", "Mission failed", "Mission \351chou\351e", "Mission gescheitert", "Missione fallita",
 			"Misi\363n fallida" },
 		{ "OWN_TRY", "TRY AGAIN", "REESSAYER", "NOCH EINMAL", "RIPROVA", "REINTENTAR" },
