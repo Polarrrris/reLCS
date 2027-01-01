@@ -3486,9 +3486,9 @@ CMenuManager::CheckSliderMovement(int32 value)
 {
 	switch (aScreens[m_nCurrScreen].m_aEntries[m_nCurrOption].m_Action) {
 	case MENUACTION_BRIGHTNESS: // from 128 to 384, the ends are joined
-		if (m_PrefsBrightness == 128 && value < 0)
+		if (m_PrefsBrightness == 128 && value < 0 REPLAY(&&!IsPcMenu()))
 			m_PrefsBrightness = 384;
-		else if (m_PrefsBrightness == 384 && value > 0)
+		else if (m_PrefsBrightness == 384 && value > 0 REPLAY(&&!IsPcMenu()))
 			m_PrefsBrightness = 128;
 		else
 			m_PrefsBrightness += value * 32;
@@ -3496,9 +3496,9 @@ CMenuManager::CheckSliderMovement(int32 value)
 		SaveSettings();
 		break;
 	case MENUACTION_MUSICVOLUME:
-		if (m_PrefsMusicVolume == 0 && value < 0)
+		if (m_PrefsMusicVolume == 0 && value < 0 REPLAY(&&!IsPcMenu()))
 			m_PrefsMusicVolume = 127;
-		else if (m_PrefsMusicVolume == 127 && value > 0)
+		else if (m_PrefsMusicVolume == 127 && value > 0 REPLAY(&&!IsPcMenu()))
 			m_PrefsMusicVolume = 0;
 		else
 			m_PrefsMusicVolume += value * 16;
@@ -3507,9 +3507,9 @@ CMenuManager::CheckSliderMovement(int32 value)
 		SaveSettings();
 		break;
 	case MENUACTION_SFXVOLUME:
-		if (m_PrefsSfxVolume == 0 && value < 0)
+		if (m_PrefsSfxVolume == 0 && value < 0 REPLAY(&&!IsPcMenu()))
 			m_PrefsSfxVolume = 127;
-		else if (m_PrefsSfxVolume == 127 && value > 0)
+		else if (m_PrefsSfxVolume == 127 && value > 0 REPLAY(&&!IsPcMenu()))
 			m_PrefsSfxVolume = 0;
 		else
 			m_PrefsSfxVolume += value * 16;

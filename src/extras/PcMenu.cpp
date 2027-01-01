@@ -146,6 +146,13 @@ PcMenuOpened()
 	gBackDown = gBackUsed = true; // the button may be held since then
 }
 
+bool
+IsPcMapOpen()
+{
+	const CMenuManager &m = FrontEndMenuManager;
+	return IsPcMenu() && m.m_bPageActive && m.m_nCurrScreen == MENUPAGE_MAP;
+}
+
 static bool
 IsListShown()
 {

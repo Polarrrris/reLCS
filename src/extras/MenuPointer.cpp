@@ -17,7 +17,7 @@ enum { SCREEN_W = 480, SCREEN_H = 272, ROW_MIDDLE = 7, ROW_HALF = 9, BAR_TOP = 2
 bool
 GetMenuPointer(sPointer *p)
 {
-	if (!SkelInputPointer(&p->x, &p->y, &p->moved, &p->down, &p->clicked))
+	if (!SkelInputPointer(&p->x, &p->y, &p->moved, &p->down, &p->clicked, &p->clickedRight))
 		return false;
 	WindowToPicture(&p->x, &p->y);
 	p->x *= SCREEN_W;
@@ -151,17 +151,29 @@ HasChoices(int32 action) // the cross does nothing there, left and right do
 	return HasOwnChoices(action);
 }
 
-// Eight boxes, each an eighth. true: it was one of these rows
+// ----- the sliders: eight boxes, each an eighth
+enum { BOX = 10, NUM_BOXES = 8 };
+static int32 gPulled; // the action of the slider that the left button holds; 0: none
+
 static bool
-ClickSlider(int32 action, float x, float left)
+IsSlider(int32 action)
 {
-	enum { BOX = 10, NUM_BOXES = 8 };
-	if (action != MENUACTION_BRIGHTNESS && action != MENUACTION_MUSICVOLUME && action != MENUACTION_SFXVOLUME)
-		return false;
-	const float box = (x - left) / BOX;
-	if (box <= -1.0f || box >= NUM_BOXES)
-		return true;
-	const int32 value = box < 0.0f ? 0 : (int32)box + 1;
+	return action == MENUACTION_BRIGHTNESS || action == MENUACTION_MUSICVOLUME || action == MENUACTION_SFXVOLUME;
+}
+
+static int32
+SliderValue(int32 action)
+{
+	switch (action) {
+	case MENUACTION_BRIGHTNESS: return (CMenuManager::m_PrefsBrightness - 128) / 32;
+	case MENUACTION_MUSICVOLUME: return (CMenuManager::m_PrefsMusicVolume + 1) / 16;
+	}
+	return (CMenuManager::m_PrefsSfxVolume + 1) / 16;
+}
+
+static void
+SetSlider(int32 action, int32 value)
+{
 	switch (action) {
 	case MENUACTION_BRIGHTNESS:
 		CMenuManager::m_PrefsBrightness = 128 + 32 * value;
@@ -177,7 +189,57 @@ ClickSlider(int32 action, float x, float left)
 		DMAudio.PlayFrontEndSound(SOUND_FRONTEND_AUDIO_TEST, 0);
 		break;
 	}
+}
+
+static bool // it was one of these rows
+ClickSlider(int32 action, float x, float left)
+{
+	if (!IsSlider(action))
+		return false;
+	const float box = (x - left) / BOX;
+	if (box <= -1.0f || box >= NUM_BOXES)
+		return true;
+	SetSlider(action, box < 0.0f ? 0 : (int32)box + 1);
+	gPulled = IsPcMenu() ? action : 0;
 	return true;
+}
+
+static float
+BoxesLeft(int32 row)
+{
+	sPcRow r;
+	GetPcRow(FrontEndMenuManager.m_nCurrScreen, row, &r);
+	return r.right - PC_SLIDER_WIDTH + 2.0f;
+}
+
+static bool // the pointer does nothing else meanwhile
+PullSlider(const sPointer &p)
+{
+	const CMenuManager &m = FrontEndMenuManager;
+	if (!p.down || aScreens[m.m_nCurrScreen].m_aEntries[m.m_nCurrOption].m_Action != gPulled)
+		gPulled = 0;
+	if (gPulled == 0)
+		return false;
+	const int32 value = Clamp((int32)floorf((p.x - BoxesLeft(m.m_nCurrOption)) / BOX) + 1, 0, (int32)NUM_BOXES);
+	if (value != SliderValue(gPulled))
+		SetSlider(gPulled, value);
+	return true;
+}
+
+// As in the menus of the PC versions the wheel changes what is chosen
+static void
+ChangeValue(int32 steps)
+{
+	const CMenuManager &m = FrontEndMenuManager;
+	const int32 action = aScreens[m.m_nCurrScreen].m_aEntries[m.m_nCurrOption].m_Action;
+	if (steps == 0)
+		return;
+	if (IsSlider(action)) {
+		const int32 value = Clamp(SliderValue(action) + steps, 0, (int32)NUM_BOXES);
+		if (value != SliderValue(action))
+			SetSlider(action, value);
+	} else if (action < OWN_KEY && HasChoices(action))
+		Press(steps > 0 ? &CControllerState::DPadRight : &CControllerState::DPadLeft);
 }
 
 // The pictures of the radio stations, as CMenuManager::Draw puts them
@@ -265,6 +327,11 @@ HandlePointer()
 			Press(&CControllerState::Cross);
 		return;
 	}
+	if (IsPcMenu()) {
+		ChangeValue(SkelInputWheel());
+		if (PullSlider(p))
+			return;
+	}
 	const bool clicked = p.clicked || first;
 	if (clicked && ClickStation(p))
 		return;
@@ -294,13 +361,7 @@ HandlePointer()
 			Press(&CControllerState::Cross);
 		return;
 	}
-	float boxes = 252.0f;
-	if (IsPcMenu()) {
-		sPcRow r;
-		GetPcRow(m.m_nCurrScreen, row, &r);
-		boxes = r.right - PC_SLIDER_WIDTH + 2.0f;
-	}
-	if (!clicked || ClickSlider(action, p.x, boxes))
+	if (!clicked || ClickSlider(action, p.x, IsPcMenu() ? BoxesLeft(row) : 252.0f))
 		return;
 	Press(HasChoices(action) ? &CControllerState::DPadRight : &CControllerState::Cross);
 }
@@ -337,9 +398,13 @@ MovePointerOnMap(bool free, CVector2D *place)
 		last[1] = p.y;
 		if (!p.down) {
 			pulling = false;
-			click = way <= CLICK;
+			click = way <= CLICK && !IsPcMenu();
 			*place = CVector2D(p.x, p.y);
 		}
+	}
+	if (p.clickedRight && IsPcMenu()) {
+		click = true;
+		*place = CVector2D(p.x, p.y);
 	}
 	const float scaleY = m.GetMapScaleY();
 	if (const int32 steps = SkelInputWheel()) { // what is under the pointer stays there

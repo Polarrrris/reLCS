@@ -25,6 +25,9 @@ static const struct {
 static const float MOUSE_SCALE = 4.0f;
 static SDL_GameController *gPads[MAX_PADS];
 static uint16_t gPadTaps[MAX_PADS];
+static uint16_t gPadBlocked[MAX_PADS]; // as gBlocked, when the menu of the PC opens, closes or changes its keys
+static uint16_t gScripted; // SkelInputHold
+static bool gBack; // "back" was pressed in the tick before
 static bool gDown[NUM_KEYS]; // held now
 static bool gTapped[NUM_KEYS]; // went down since the last tick: a short press between two ticks must not get lost
 // held since before a menu opened or closed: does nothing until it is released. BY_SCRIPT: works again when the game
@@ -42,9 +45,9 @@ static bool gKeyboardOfTick; // stays false when a script has the pad: the tests
 static float gPointer[2] = { -1.0f, -1.0f }; // part of the window
 static bool gPointerMoved, gPointerDown;
 static uint32_t gPointerShown; // when the menu came and with it the pointer, or the window got another size
-static int32_t gClicks;
+static int32_t gClicks, gClicksRight;
 static struct {
-	bool moved, down, clicked;
+	bool moved, down, clicked, clickedRight;
 } gPointerOfTick;
 static bool gWheelTaken; // by a page of the menu
 static int32_t gWheelOfTick;
@@ -64,6 +67,17 @@ Log(const char *what, const char *why)
 		SDL_snprintf(text, sizeof(text), "input: %s: %s", what, why ? why : "?");
 		gLog(text);
 	}
+}
+
+static bool
+IsPcMenu(int32_t situation)
+{
+	return situation == SITUATION_PCMENU || situation == SITUATION_PCMAP;
+}
+static bool
+IsMenu(int32_t situation)
+{
+	return situation == SITUATION_MENU || IsPcMenu(situation);
 }
 
 static void
@@ -113,12 +127,14 @@ Press(int32_t input, bool down)
 	}
 	if (input == KEY_MOUSE_LEFT) {
 		gPointerDown = down;
-		gClicks += down && gSituation == SITUATION_MENU;
+		gClicks += down && IsMenu(gSituation);
 	}
+	if (input == KEY_MOUSE_RIGHT)
+		gClicksRight += down && IsMenu(gSituation);
 	if (down && !gDown[input]) {
 		gTapped[input] = true;
 		gPressedIn[input] = gSituation;
-		if (input < SDL_NUM_SCANCODES && gSituation != SITUATION_MENU && gNumLetters < (int32_t)sizeof(gLetters)) {
+		if (input < SDL_NUM_SCANCODES && !IsMenu(gSituation) && gNumLetters < (int32_t)sizeof(gLetters)) {
 			const SDL_Keycode letter = SDL_GetKeyFromScancode((SDL_Scancode)input);
 			if (letter >= 'a' && letter <= 'z')
 				gLetters[gNumLetters++] = letter - 'a' + 'A';
@@ -139,7 +155,7 @@ ReleaseAll()
 	memset(gWheel, 0, sizeof(gWheel));
 	gMouse[0] = gMouse[1] = 0.0f;
 	gPointerDown = false;
-	gClicks = 0;
+	gClicks = gClicksRight = 0;
 }
 
 bool
@@ -267,9 +283,9 @@ static uint16_t
 PadButtons(int32_t i)
 {
 	SDL_GameController *c = gPads[i];
-	uint16_t buttons = 0;
+	uint16_t buttons = i == 0 ? gScripted : 0;
 	if (c == NULL)
-		return 0;
+		return buttons;
 	for (uint32_t k = 0; k < SDL_arraysize(gPadButtons); k++)
 		if (SDL_GameControllerGetButton(c, (SDL_GameControllerButton)gPadButtons[k].button))
 			buttons |= gPadButtons[k].pad;
@@ -280,16 +296,35 @@ PadButtons(int32_t i)
 	return buttons;
 }
 
+// A and B as everywhere on the PC. On the PS2 triangle is "back", and in the map square sets the marker and cross has
+// the legend
+static uint16_t
+AsInPcMenu(uint16_t buttons)
+{
+	uint16_t result = buttons & ~SKELPAD_CIRCLE;
+	if (buttons & SKELPAD_CIRCLE)
+		result |= SKELPAD_TRIANGLE;
+	if (gSituation == SITUATION_PCMAP) {
+		result &= ~(SKELPAD_CROSS | SKELPAD_SQUARE);
+		result |= (buttons & SKELPAD_CROSS ? SKELPAD_SQUARE : 0) | (buttons & SKELPAD_SQUARE ? SKELPAD_CROSS : 0);
+	}
+	return result;
+}
+
 static void
 ReadPad(int32_t i)
 {
 	sPadState &pad = gState[i];
 	SDL_GameController *c = gPads[i];
 	Centre(pad);
+	const uint16_t held = PadButtons(i);
+	pad.buttons = (gPadTaps[i] | held) & ~gPadBlocked[i];
+	gPadBlocked[i] &= held;
+	gPadTaps[i] = 0;
+	if (IsPcMenu(gSituation))
+		pad.buttons = AsInPcMenu(pad.buttons);
 	if (c == NULL)
 		return;
-	pad.buttons = gPadTaps[i] | PadButtons(i);
-	gPadTaps[i] = 0;
 	pad.leftX = StickByte(SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX));
 	pad.leftY = StickByte(SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY));
 	pad.rightX = StickByte(SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTX));
@@ -340,7 +375,12 @@ MouseStick(uint8_t &axis, float &moved, float scale)
 static void
 ChangeSituation(eSkelSituation situation)
 {
-	const uint32_t outside = 1 << SITUATION_MENU | 1 << SITUATION_SCENE;
+	const uint32_t outside = 1 << SITUATION_MENU | 1 << SITUATION_SCENE | 1 << SITUATION_PCMENU | 1 << SITUATION_PCMAP;
+	if (IsPcMenu(situation) || IsPcMenu(gSituation))
+		for (int32_t i = 0; i < MAX_PADS; i++) { // "back" on the way out is the button that fires
+			gPadBlocked[i] = PadButtons(i);
+			gPadTaps[i] = 0;
+		}
 	// Enter chooses in the menu and gets out of the car: the same press must not do both
 	if (((1 << situation | 1 << gSituation) & outside) != 0)
 		for (int32_t i = 0; i < NUM_KEYS; i++) {
@@ -361,7 +401,7 @@ ChangeSituation(eSkelSituation situation)
 	gSituation = situation;
 	memset(gWheel, 0, sizeof(gWheel));
 	gMouse[0] = gMouse[1] = 0.0f;
-	gClicks = 0;
+	gClicks = gClicksRight = 0;
 	KeysWait(-1);
 }
 
@@ -369,8 +409,9 @@ void
 SkelInputPicture(eSkelSituation situation)
 {
 	if (situation != gSituation) {
+		const bool opened = IsMenu(situation) && !IsMenu(gSituation);
 		ChangeSituation(situation);
-		if (situation == SITUATION_MENU) {
+		if (opened) {
 			gPointerShown = SDL_GetTicks();
 			gPointerMoved = false;
 		}
@@ -384,16 +425,36 @@ void
 SkelInputRead()
 {
 	gWheelOfTick = 0;
-	if (gWheelTaken && gSituation == SITUATION_MENU) {
+	if (IsPcMenu(gSituation) || (gWheelTaken && gSituation == SITUATION_MENU)) {
 		gWheelOfTick = gWheel[0] - gWheel[1];
 		memset(gWheel, 0, sizeof(gWheel));
 	}
 	gPointerOfTick.moved = gPointerMoved;
 	gPointerOfTick.down = gPointerDown;
 	gPointerOfTick.clicked = gClicks > 0;
+	gPointerOfTick.clickedRight = gClicksRight > 0;
 	gPointerMoved = false;
-	gClicks = 0;
-	for (int32_t i = 0; i < 2; i++) { // the wheel turns into short presses with a gap
+	gClicks = gClicksRight = 0;
+	// In the menu of the PS2 each step of the wheel is a press of its own. Elsewhere it is as in Vice City on the PC:
+	// the key is down as long as the wheel turns. Steps that waited would go on changing weapons after it has stopped
+	if (gSituation != SITUATION_MENU) {
+		const int32_t turned = gWheel[0] - gWheel[1];
+		const bool zoom = gSituation == SITUATION_FIRSTPERSON || gSituation == SITUATION_AIM;
+		memset(gWheel, 0, sizeof(gWheel));
+		for (int32_t i = 0; i < 2; i++) {
+			const int32_t key = KEY_WHEEL_UP + i;
+			if (i == 0 ? turned > 0 : turned < 0) {
+				if (!gDown[key])
+					gPressedIn[key] = gSituation;
+				gDown[key] = true;
+				gWheelTicks[i] = zoom ? ZOOM_TICKS : 1;
+			} else if (gDown[key] && --gWheelTicks[i] <= 0) {
+				gDown[key] = false;
+				gBlocked[key] = 0;
+			}
+		}
+	}
+	for (int32_t i = 0; i < 2 && gSituation == SITUATION_MENU; i++) { // short presses with a gap
 		const int32_t key = KEY_WHEEL_UP + i;
 		if (gDown[key] && --gWheelTicks[i] <= 0) {
 			gDown[key] = false;
@@ -402,7 +463,7 @@ SkelInputRead()
 			gWheel[i]--;
 			gDown[key] = true;
 			gPressedIn[key] = gSituation;
-			gWheelTicks[i] = gSituation == SITUATION_FIRSTPERSON || gSituation == SITUATION_AIM ? ZOOM_TICKS : 1;
+			gWheelTicks[i] = 1;
 		}
 	}
 	for (int32_t i = 0; i < MAX_PADS; i++)
@@ -423,12 +484,17 @@ SkelInputRead()
 		keys |= gStickDownLooksUp ? up : down;
 	sPadState &pad = gState[0];
 	pad.buttons |= keys & 0xFFFF;
+	// The game goes back when the button is released. On the PC that happens when it is pressed: it is released at once
+	const bool back = IsPcMenu(gSituation) && (pad.buttons & SKELPAD_TRIANGLE);
+	if (back && gBack)
+		pad.buttons &= ~SKELPAD_TRIANGLE;
+	gBack = back;
 	gMouseOfTick[0] = gMouseOfTick[1] = 0.0f;
 	if (gSituation == SITUATION_SCRIPT) {
 		MouseStick(pad.rightX, gMouse[0], MOUSE_SCALE);
 		MouseStick(pad.rightY, gMouse[1], gInvertY != gStickDownLooksUp ? -MOUSE_SCALE : MOUSE_SCALE);
 	} else {
-		if (gSituation != SITUATION_SCENE && gSituation != SITUATION_MENU) {
+		if (gSituation != SITUATION_SCENE && !IsMenu(gSituation)) {
 			gMouseOfTick[0] = gMouse[0] * gSensitivity;
 			gMouseOfTick[1] = gMouse[1] * (gInvertY ? -gSensitivity : gSensitivity);
 		}
@@ -473,13 +539,14 @@ SkelInputPoint(float x, float y)
 }
 
 bool
-SkelInputPointer(float *x, float *y, bool *moved, bool *down, bool *clicked)
+SkelInputPointer(float *x, float *y, bool *moved, bool *down, bool *clicked, bool *clickedRight)
 {
 	*x = gPointer[0];
 	*y = gPointer[1];
 	*moved = gPointerOfTick.moved;
 	*down = gPointerOfTick.down;
 	*clicked = gPointerOfTick.clicked;
+	*clickedRight = gPointerOfTick.clickedRight;
 	return gKeyboardOfTick && gPointer[0] >= 0.0f;
 }
 
@@ -493,6 +560,14 @@ int32_t
 SkelInputWheel()
 {
 	return gWheelOfTick;
+}
+
+void
+SkelInputHold(uint16_t buttons)
+{
+	if (buttons & ~gScripted)
+		ControllerUsed();
+	gScripted = buttons;
 }
 
 const sPadState &

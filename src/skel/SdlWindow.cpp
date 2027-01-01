@@ -124,8 +124,9 @@ WindowPicture()
 	}
 	if (gQuit)
 		PlatformExit(0);
-	CatchMouse(situation != SITUATION_MENU);
-	if (situation == SITUATION_MENU) // no pointer for those who use a controller
+	const bool menu = situation == SITUATION_MENU || situation == SITUATION_PCMENU || situation == SITUATION_PCMAP;
+	CatchMouse(!menu);
+	if (menu) // no pointer for those who use a controller
 		SDL_ShowCursor(SkelInputKeyboard() ? SDL_ENABLE : SDL_DISABLE);
 	SkelInputSetMouse(GetSetting(SETTING_MOUSESENSITIVITY) / 100.0f, GetSetting(SETTING_MOUSEINVERT), stickDownLooksUp);
 	KeyScriptPicture();

@@ -12,6 +12,7 @@
 #include "weather.h"
 #include "situation.h"
 #include "mouselook.h"
+#include "pcmenu.h"
 
 // as in sdlinput.h
 enum {
@@ -22,15 +23,21 @@ enum {
 	SITUATION_SCENE,
 	SITUATION_MENU,
 	SITUATION_SCRIPT,
-	SITUATION_AIM
+	SITUATION_AIM,
+	SITUATION_PCMENU,
+	SITUATION_PCMAP
 };
 
 int
 GameSituation()
 {
 #ifndef GTA_VCS
+	if (FrontEndMenuManager.m_bMenuActive && IsPcMenu())
+		return IsPcMapOpen() ? SITUATION_PCMAP : SITUATION_PCMENU;
 	if (FrontEndMenuManager.m_bMenuActive)
 #else /* GTA_VCS */
+	if (cMenu::Instance()->IsActive() && IsPcMenu())
+		return IsPcMapOpen() ? SITUATION_PCMAP : SITUATION_PCMENU;
 	if (cMenu::Instance()->IsActive())
 #endif /* GTA_VCS */
 		return SITUATION_MENU;

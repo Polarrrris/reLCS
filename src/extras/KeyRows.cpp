@@ -1,5 +1,6 @@
 #include "graphicsrows.h"
 #include "keyrows.h"
+#include "pcmenu.h"
 #include "keysigns.h"
 #include "mouselook.h"
 #include "../fakersl/gameside.h"
@@ -276,7 +277,7 @@ GetKeyHint(uint16 *text)
 		text = AddText(text, " ");
 		text = AddText(text, words[l].change);
 		text = AddText(text, "     ");
-		text = AddButton(text, 'S', "Delete");
+		text = AddButton(text, 'S', IsPcMenu() ? "Backspace" : "Delete");
 		text = AddText(text, " ");
 		AddText(text, words[l].clear);
 	}

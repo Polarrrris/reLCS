@@ -1,6 +1,7 @@
 // For tests: the environment variable LCS_KEYS (VCS_KEYS) names a file with lines "PICTURE LENGTH WHAT", # for remarks.
 // PICTURE counts from the start of the program. WHAT: the name of a key as in keys.txt; "move X Y": so many points of
-// the mouse in each picture; "point X Y": the pointer is there, 0 to 1 of the window. Not together with LCS_PAD
+// the mouse in each picture; "point X Y": the pointer is there, 0 to 1 of the window; "pad N":
+// these buttons of a controller, SKELPAD_... Not together with LCS_PAD
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,6 +16,7 @@ struct sLine {
 	unsigned int from, to;
 	int key; // KEY_NONE: the mouse
 	bool point;
+	uint16_t pad;
 	float x, y;
 };
 static sLine gLines[1000];
@@ -35,7 +37,11 @@ Read()
 			continue;
 		l.to = l.from + length;
 		l.point = strncmp(what, "point ", 6) == 0;
-		if (sscanf(what, l.point ? "point %f %f" : "move %f %f", &l.x, &l.y) != 2 && (l.key = KeysNamed(what)) == 0) {
+		unsigned int buttons;
+		if (sscanf(what, "pad %i", (int *)&buttons) == 1)
+			l.pad = buttons;
+		else if (sscanf(what, l.point ? "point %f %f" : "move %f %f", &l.x, &l.y) != 2 &&
+			(l.key = KeysNamed(what)) == 0) {
 			fprintf(stderr, "%s: %s", name, text);
 			continue;
 		}
@@ -71,10 +77,13 @@ KeyScriptPicture()
 	static const bool on = Read();
 	if (!on)
 		return;
+	uint16_t pad = 0;
 	for (int i = 0; i < gNumLines; i++) {
 		const sLine &l = gLines[i];
 		const bool now = gNumPictures >= l.from && gNumPictures < l.to;
-		if (l.key != KEY_NONE) {
+		if (l.pad)
+			pad |= now ? l.pad : 0;
+		else if (l.key != KEY_NONE) {
 			if (gNumPictures == l.from)
 				Send(l.key, true);
 			else if (gNumPictures == l.to)
@@ -90,4 +99,5 @@ KeyScriptPicture()
 			SkelInputEvent(&e);
 		}
 	}
+	SkelInputHold(pad);
 }

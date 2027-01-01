@@ -9,7 +9,7 @@ enum { MAX_KEYS = 3 }; // for one action
 struct sKeyAction {
 	const char *name; // in keys.txt, with _ between the words
 	uint8_t page;
-	uint8_t situations; // bits, 1 << eSkelSituation
+	uint16_t situations; // bits, 1 << eSkelSituation
 	uint32_t pad; // what is pressed on the pad: SKELPAD_... or a direction of a stick
 	uint16_t standard[MAX_KEYS]; // 0: none
 };

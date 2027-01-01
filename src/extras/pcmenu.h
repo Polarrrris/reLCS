@@ -2,6 +2,7 @@
 #pragma once
 #include "types.h"
 bool IsPcMenu(); // chosen
+bool IsPcMapOpen(); // the page with the map is open, not the list that leads to it
 // PcMenu.cpp: the lists that lead to the pages, and what the buttons do
 void PcMenuOpened(); // the menu begins with its first list
 void HandlePcButtons(); // before anybody looks at them, in every tick

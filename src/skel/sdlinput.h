@@ -34,6 +34,8 @@ enum eSkelSituation {
 	SITUATION_MENU,
 	SITUATION_SCRIPT, // the player cannot move and a script reads the pad: shops and the like
 	SITUATION_AIM, // on foot with the free aim: walking with the keys, aiming with the mouse
+	SITUATION_PCMENU, // the menu as III and Vice City have it on the PC: other buttons than on the PS2
+	SITUATION_PCMAP, // the page with the map in it
 	NUM_SITUATIONS
 };
 
@@ -55,6 +57,8 @@ bool SkelInputKeyboard(); // the player uses keyboard and mouse, not a controlle
 void SkelInputMouse(float *right, float *down); // in this tick, times the sensitivity
 void SkelInputPoint(float x, float y); // the pointer is there, 0 to 1 of the window
 // in this tick. false: there is none
-bool SkelInputPointer(float *x, float *y, bool *moved, bool *down, bool *clicked);
-void SkelInputTakeWheel(bool on); // in the menu: SkelInputWheel has it, it is not up and down
+bool SkelInputPointer(float *x, float *y, bool *moved, bool *down, bool *clicked, bool *clickedRight);
+// in the menu of the PS2: SkelInputWheel has it, it is not up and down. In that of the PC it always has it
+void SkelInputTakeWheel(bool on);
 int32_t SkelInputWheel(); // steps in this tick, upwards
+void SkelInputHold(uint16_t buttons); // for tests: a controller that has them pressed
