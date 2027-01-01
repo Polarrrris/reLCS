@@ -193,15 +193,15 @@ NativeModel(const sModelData *model)
 			least = Min(least, (uint32)strips[i].vertices[j].colour[3]);
 		group[i] = strip[i].texture == 0xFFFF ? 0 : strip[i].texture * 2 + 1 + (least >= 128);
 	}
-	if (gfx::IsSimple()) // strips that look the same lie together, so they can be one draw (Replay.cpp)
-		std::stable_sort(order.begin(), order.end(), [&](int32 a, int32 b) { return group[a] < group[b]; });
+	// strips that look the same lie together, so they can be one draw (Replay.cpp)
+	std::stable_sort(order.begin(), order.end(), [&](int32 a, int32 b) { return group[a] < group[b]; });
 	for (int32 k = 0; k < num; k++) {
 		const int32 i = order[k];
 		gfx::Part &part = parts[i];
 		part.firstIndex = all.indices.size();
 		part.numIndices = 0;
 		part.material = nil;
-		part.group = gfx::IsSimple() ? group[i] : 0;
+		part.group = group[i];
 		uint32 first = firstVertex[i] = all.vertices.size();
 		if (first + strips[i].vertices.size() > 0xFFFF)
 			continue;
@@ -210,8 +210,9 @@ NativeModel(const sModelData *model)
 			all.indices.push_back(strips[i].indices[j] + first);
 		part.numIndices = strips[i].indices.size();
 	}
-	if (gfx::IsSimple() && !all.indices.empty()) { // each strip has its own scale of the texture coordinates:
-												   // multiplied here, so the strips with one texture are one draw
+	// each strip has its own scale of the texture coordinates: multiplied here, so the strips with one texture are one
+	// draw
+	if (!all.indices.empty()) {
 		std::vector<gfx::PlainVertex> plain(all.vertices.size());
 		for (int32 i = 0; i < model->numStrips; i++) {
 			cTextureMatrix m;
@@ -231,9 +232,7 @@ NativeModel(const sModelData *model)
 				gfx::CreateMesh(&plain[0], plain.size(), &all.indices[0], all.indices.size(), &parts[0], parts.size());
 			CityKeepModel((gfx::Mesh *)geometry->instData, plain, all.indices);
 		}
-	} else if (!all.indices.empty())
-		geometry->instData = gfx::CreateMesh(
-			&all.vertices[0], all.vertices.size(), &all.indices[0], all.indices.size(), &parts[0], parts.size());
+	}
 	return geometry;
 }
 
@@ -378,7 +377,7 @@ FindNextSector(bool *waits) // waits: the sector that was read last, not yet tak
 {
 	cWorldStream *stream = cWorldStream::Instance();
 	*waits = false;
-	if (!gfx::IsSimple() || stream->m_level == nil) {
+	if (stream->m_level == nil) {
 		gJobs.clear();
 		gPlaceJobs.clear();
 		gJobsFor.sector = nil;

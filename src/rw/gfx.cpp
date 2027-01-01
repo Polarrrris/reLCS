@@ -37,7 +37,6 @@ static SDL_Window *gWindow;
 static Camera *gWindowCamera;
 static Surface *gTarget;  // between beginUpdate and endUpdate
 static gl3::Shader *gScreenShader, *gExactShader, *gCopyShader, *gMeshShaders[256];
-static bool gSimple;   // InitParams::simple
 enum {
 	SIMPLE_TEXTURED = 1,
 	SIMPLE_TEST = 2,
@@ -288,7 +287,7 @@ ClearDepth(Surface *s)
 bool
 ShowSurface(Surface *drawn, Surface *shown)
 {
-	if (!gSimple || drawn->rasterWidth != shown->rasterWidth || drawn->rasterHeight != shown->rasterHeight ||
+	if (drawn->rasterWidth != shown->rasterWidth || drawn->rasterHeight != shown->rasterHeight ||
 		drawn->half != shown->half)
 		return false;
 	DrawWaiting();
@@ -686,8 +685,8 @@ Prepare(const State &st, bool cut, float nearZ, float farZ, Prepared *p, bool ex
 		return false;
 
 	// alpha of the picture: the stencil has to follow what is written to it
-	if (gSimple && BITS(st.test, 14, 1) && !writeAlpha &&
-		target->sameVersion == target->alphaVersion) { // the same for all pixels
+	// the same for all pixels
+	if (BITS(st.test, 14, 1) && !writeAlpha && target->sameVersion == target->alphaVersion) {
 		if (target->allOne != (BITS(st.test, 15, 1) != 0))
 			return false;
 	} else if (BITS(st.test, 14, 1)) {
@@ -724,8 +723,7 @@ Prepare(const State &st, bool cut, float nearZ, float farZ, Prepared *p, bool ex
 	// More pixels than the game knows: nobody compares them with those of the GS. The card filters by itself, one read
 	// in place of eight, and finer
 	Word mag = BITS(st.tex1, 5, 1), min = BITS(st.tex1, 6, 3);
-	if (textured && (gSimple || IsScaled(target)) && mag == 1 && (min == 1 || min >= 4) && f[1][2] < 2 && f[1][3] < 2 &&
-		f[4][2] != 0.0f) {
+	if (textured && mag == 1 && (min == 1 || min >= 4) && f[1][2] < 2 && f[1][3] < 2 && f[4][2] != 0.0f) {
 		f[7][1] = 1;
 		p->linear = true;
 		p->wrapU = f[1][2] == 0 ? rw::Texture::WRAP : rw::Texture::CLAMP;
@@ -759,8 +757,6 @@ SetPass(Prepared *p, int i)
 	Pass &pass = p->passes[i];
 	p->pixel[5][2] = pass.test;
 	p->pixel[5][3] = pass.split;
-	if (!gSimple)
-		gl3::setUniform(u_pixel, p->pixel);
 	SetRenderState(ZWRITEENABLE, pass.depth);
 	gl3::setAlphaReplace(pass.colour && p->replaceAlpha);
 	if (pass.colour)
@@ -783,7 +779,7 @@ SetPass(Prepared *p, int i)
 static float gSimplePlace[4]; // and u_place
 static float gSimpleNow[4][4]; // the constants that SimplePass made last
 
-// The usual cases with the short shader, when the program wants that: hardware filter, modulation, no part of the
+// The usual cases with the short shader: hardware filter, modulation, no part of the
 // target cut off, no test of the alpha of the picture. Gives which of the shaders (SIMPLE_...) after setting its
 // constants, or -1: the complete one has to do it
 static int
@@ -794,7 +790,7 @@ SimplePass(
 	const Surface *target = st.target;
 	const Pass &pass = p.passes[i];
 	int how = 0;
-	if (!gSimple || p.before || pass.split != 0.0f || f[7][0] == 3.0f)
+	if (p.before || pass.split != 0.0f || f[7][0] == 3.0f)
 		return -1;
 	if (f[8][0] > 0.0f || f[8][1] > 0.0f || f[8][2] < target->width - 1 || f[8][3] < target->height - 1)
 		return -1;
@@ -850,6 +846,7 @@ SimplePass(
 	s[3][0] = f[6][0] / 255.0f;
 	s[3][1] = f[6][1] / 255.0f;
 	s[3][2] = f[6][2] / 255.0f;
+	s[3][3] = f[0][3] == 0.0f ? 255.0f : 255.0f * 255.0f / 256.0f;
 	if (s[0][0] == 1.0f && s[0][1] == 0.0f && s[0][2] == 0.0f && s[0][3] == 1.0f)
 		how |= SIMPLE_DIRECT;
 	memcpy(gSimpleNow, s, sizeof(s));
@@ -861,20 +858,14 @@ SimplePass(
 }
 
 // ----- drawing
-// The card rounds after the multiplication of the blending, the GS cuts off. That is half a step for each layer, but
-// where a picture is drawn into the next one (trails, glow) it adds up from picture to picture. These few draws blend
-// in the shader, with a copy of the target. Their triangles do not lie over each other The bloom of VCS
-// (PictureEffects.cpp) subtracts a colour from the picture, (0 - source) * FIX + picture; the card has no blending for
-// it, so that is done here too
-static bool
-Subtracts(const State &state)
-{
-	return (state.prim & 0x40) && (state.alpha & 0x3) == 2 && (state.alpha >> 2 & 0x3) == 0;
-}
+// The bloom of VCS (PictureEffects.cpp) subtracts a colour from the picture, (0 - source) * FIX + picture. The card has
+// no blending for it, so these few draws blend in the shader, with a copy of the target. Their triangles do not lie
+// over each other
 static bool
 ExactBlending(const State &state)
 {
-	return ((!gSimple && state.textureSurface != nil) || Subtracts(state)) && (state.frame >> 32 & 0xFFFFFF) == 0;
+	return (state.prim & 0x40) && (state.alpha & 0x3) == 2 && (state.alpha >> 2 & 0x3) == 0 &&
+		(state.frame >> 32 & 0xFFFFFF) == 0;
 }
 
 static gl3::Shader *GetSimpleScreenShader(int how);
@@ -1007,9 +998,10 @@ DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *verti
 	if (state.target == gStale && gStale && !IsMixed(state) && state.frame >> 32 == 0 &&
 		CoversTarget(state, vertices, numVertices, indices))
 		gStale = nil;
-	if (gSimple && BITS(state.tex0, 35, 2) == 1 && IsAllOne(vertices, numVertices))
-		state.tex0 &= ~(3ull << 35); // the texture alone is the texture times 1
-	if (gSimple && IsWholeTarget(state, vertices, numVertices, indices)) {
+	// the texture alone is the texture times 1
+	if (BITS(state.tex0, 35, 2) == 1 && IsAllOne(vertices, numVertices))
+		state.tex0 &= ~(3ull << 35);
+	if (IsWholeTarget(state, vertices, numVertices, indices)) {
 		RGBA c = makeRGBA(0, 0, 0, 0);
 		SetTarget(nil);
 		state.target->camera->clear(&c, Camera::CLEARIMAGE);
@@ -1038,37 +1030,36 @@ DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *verti
 	gl3::im2dOverrideShader = p.before ? gExactShader : gScreenShader;
 	for (int i = 0; i < p.numPasses; i++) {
 		SetPass(&p, i);
-		if (gSimple) {
-			int how = SimplePass(state, p, i);
-			gCounters.complete += how < 0;
-			if (how < 0)
-				gl3::setUniform(u_pixel, p.pixel);
-			gl3::im2dOverrideShader = how < 0        ? (p.before ? gExactShader : gScreenShader)
-				: IsFlat(how, vertices, numVertices) ? GetFlatShader()
-													 : GetSimpleScreenShader(how);
-			ListDraw("screen", state, nil, 0, how, numIndices, i);
-			if (getenv(GAME_ENV "DRAWLIST") && gPicture == (Word)atoi(getenv(GAME_ENV "DRAWLIST")) &&
-				primitive >= TRIANGLES) {
-				float area = 0.0f;
-				const int step = primitive == TRIANGLES ? 3 : 1;
-				for (Word k = 0; k + 2 < numIndices; k += step) {
-					const ScreenVertex &a = vertices[indices[primitive == TRIANGLE_FAN ? 0 : k]],
-									   &b = vertices[indices[k + 1]], &c = vertices[indices[k + 2]];
-					area += fabsf((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) * 0.5f;
-				}
-				printf(
-					"AREA %.1f%% of %ux%u test %llx alpha %llx blend %d ztest %d zwrite %d colour %u %u %u %u z %.0f surface %p\n",
-					area * 100.0f / (state.target->width * state.target->height), state.target->width,
-					state.target->height, state.test, state.alpha, p.blend, p.zTest, p.passes[i].depth,
-					vertices[0].colour[0], vertices[0].colour[1], vertices[0].colour[2], vertices[0].colour[3],
-					vertices[0].z, (void *)state.textureSurface);
+		int how = SimplePass(state, p, i);
+		gCounters.complete += how < 0;
+		if (how < 0)
+			gl3::setUniform(u_pixel, p.pixel);
+		gl3::im2dOverrideShader = how < 0        ? (p.before ? gExactShader : gScreenShader)
+			: IsFlat(how, vertices, numVertices) ? GetFlatShader()
+												 : GetSimpleScreenShader(how);
+		ListDraw("screen", state, nil, 0, how, numIndices, i);
+		if (getenv(GAME_ENV "DRAWLIST") && gPicture == (Word)atoi(getenv(GAME_ENV "DRAWLIST")) &&
+			primitive >= TRIANGLES) {
+			float area = 0.0f;
+			const int step = primitive == TRIANGLES ? 3 : 1;
+			for (Word k = 0; k + 2 < numIndices; k += step) {
+				const ScreenVertex &a = vertices[indices[primitive == TRIANGLE_FAN ? 0 : k]],
+								   &b = vertices[indices[k + 1]], &c = vertices[indices[k + 2]];
+				area += fabsf((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) * 0.5f;
 			}
+			printf(
+				"AREA %.1f%% of %ux%u test %llx alpha %llx blend %d ztest %d zwrite %d colour %u %u %u %u z %.0f surface %p\n",
+				area * 100.0f / (state.target->width * state.target->height), state.target->width, state.target->height,
+				state.test, state.alpha, p.blend, p.zTest, p.passes[i].depth, vertices[0].colour[0],
+				vertices[0].colour[1], vertices[0].colour[2], vertices[0].colour[3], vertices[0].z,
+				(void *)state.textureSurface);
 		}
 		gl3::im2DRenderIndexedPrimitiveCustom(
 			types[primitive], a, 3, (void *)vertices, numVertices, (void *)indices, numIndices);
 	}
-	if (gSimple && (state.frame >> 56 & 0xFF) == 0 && !p.destAlpha && !(state.prim & 0x10) && !hasIndices &&
-		CoversTarget(state, vertices, numVertices, nil)) { // one alpha everywhere (the game does this before the waves)
+	// one alpha everywhere (the game does this before the waves)
+	if ((state.frame >> 56 & 0xFF) == 0 && !p.destAlpha && !(state.prim & 0x10) && !hasIndices &&
+		CoversTarget(state, vertices, numVertices, nil)) {
 		bool one = true, none = true;
 		for (Word i = 0; i < numVertices; i++)
 			if (vertices[i].colour[3] >= 0x80)
@@ -1086,8 +1077,8 @@ DrawScreenNow(const State &given, Primitive primitive, const ScreenVertex *verti
 }
 
 // The blur and the colour filter of the original lay one picture over the target four times, each time a part of a
-// pixel further: mixed with a fixed factor, at the end added. All of that is target * b + picture * a, so with the
-// short shaders it is one draw, at the mean of the places
+// pixel further: mixed with a fixed factor, at the end added. All of that is target * b + picture * a, so it
+// is one draw, at the mean of the places
 static Primitive gLayerPrimitive;
 static struct {
 	bool any;
@@ -1100,7 +1091,7 @@ static struct {
 static bool
 IsLayer(const State &st, Primitive primitive, const ScreenVertex *v, Word numVertices, const Half *indices)
 {
-	if (!gSimple || numVertices != 4 || indices || (primitive != TRIANGLE_STRIP && primitive != TRIANGLE_FAN) ||
+	if (numVertices != 4 || indices || (primitive != TRIANGLE_STRIP && primitive != TRIANGLE_FAN) ||
 		!st.textureSurface || st.textureSurface == st.target)
 		return false;
 	const Word how = (Word)st.alpha & 0xFF; // (picture - target) * FIX + target; picture * FIX + target
@@ -1215,8 +1206,7 @@ ReadsWholePicture(const State &st, const ScreenVertex *v, float width, float hei
 static bool
 AddToEffect(const State &st, Primitive primitive, const ScreenVertex *v, Word numVertices, const Half *indices)
 {
-	if (!gSimple || numVertices != 4 || indices || (primitive != TRIANGLE_STRIP && primitive != TRIANGLE_FAN) ||
-		st.target == nil)
+	if (numVertices != 4 || indices || (primitive != TRIANGLE_STRIP && primitive != TRIANGLE_FAN) || st.target == nil)
 		return false;
 	if (!gEffect.shrunk) {
 		if (st.target->width != 512 || !IsWholeTarget(st, v, numVertices, indices) ||
@@ -1387,7 +1377,7 @@ IsWithoutColour(const State &st, Primitive primitive, const ScreenVertex *v, Wor
 	return true;
 }
 
-// With the short shaders a part waits: the next one is mostly the next piece of the same model with the same state, and
+// A part waits: the next one is mostly the next piece of the same model with the same state, and
 // both are one draw. The game sets the level of the texture (K, L of TEX1) for each piece; there the card finds the
 // level by itself, so it does not count
 static struct {
@@ -1416,8 +1406,8 @@ static std::vector<SkyDraw> gSky;
 static bool
 IsSky(const State &st, const ScreenVertex *v, Word numVertices, const Half *indices)
 {
-	if (!gSimple || gFresh == nil || st.target != gFresh || st.textureSurface || BITS(st.test, 14, 1) ||
-		!BITS(st.zbuf, 32, 1) || (BITS(st.test, 16, 1) && BITS(st.test, 17, 2) != 1))
+	if (gFresh == nil || st.target != gFresh || st.textureSurface || BITS(st.test, 14, 1) || !BITS(st.zbuf, 32, 1) ||
+		(BITS(st.test, 16, 1) && BITS(st.test, 17, 2) != 1))
 		return false;
 	if (st.frame >> 32 != 0)
 		return false;
@@ -1447,7 +1437,7 @@ static struct {
 static bool
 CanJoin(const State &st, const ScreenVertex *v, Word numVertices, const Half *indices)
 {
-	if (!gSimple || st.target == nil || st.textureSurface || numVertices > 4096 || BITS(st.test, 14, 1) ||
+	if (st.target == nil || st.textureSurface || numVertices > 4096 || BITS(st.test, 14, 1) ||
 		CoversTarget(st, v, numVertices, indices))
 		return false;
 	return !BITS(st.test, 0, 1) || BITS(st.test, 1, 3) == 1 || BITS(st.test, 12, 2) == 0 ||
@@ -1563,7 +1553,7 @@ static Reflection
 IsReflection(const State &st, const ScreenVertex *vertices, Word numVertices, const Half *indices)
 {
 	static Reflection how;
-	if (!gSimple || st.target == nil || st.target->width != 128)
+	if (st.target == nil || st.target->width != 128)
 		return how = NO_REFLECTION;
 	if (st.textureSurface && st.textureSurface->width >= 512) {
 		const bool end = gEffect.shrunk && gEffect.numLayers && gEffect.shrink.textureSurface == st.textureSurface;
@@ -1644,7 +1634,7 @@ DrawScreen(const State &state, Primitive primitive, const ScreenVertex *vertices
 		return;
 	}
 	DrawWaiting();
-	if (gSimple && IsWithoutColour(state, primitive, vertices, numVertices, indices))
+	if (IsWithoutColour(state, primitive, vertices, numVertices, indices))
 		return;
 	DrawScreenNow(state, primitive, vertices, numVertices, indices, numIndices);
 }
@@ -1771,8 +1761,13 @@ DestroyMesh(Mesh *m)
 static gl3::Shader *
 MakeShader(const char *defines, const char *vertex, const char *fragment)
 {
-	const char *vs[] = { gl3::shaderDecl, gSimple ? "#define FARCUT\n" : "", defines, vertex, nil },
-			   *fs[] = { gl3::shaderDecl, defines, fragment, nil };
+#ifdef __aarch64__
+	const char *fine = ""; // handhelds: not measured there
+#else
+	const char *fine = "#define FINE\n"; // see gSimpleFragmentSource
+#endif
+	const char *vs[] = { gl3::shaderDecl, fine, defines, vertex, nil },
+			   *fs[] = { gl3::shaderDecl, fine, defines, fragment, nil };
 	gl3::Shader *s = gl3::Shader::create(vs, fs);
 	if (s == nil)
 		fprintf(stderr, "gfx: a shader cannot be made: %s\n", defines);
@@ -1830,8 +1825,6 @@ GetMeshShader(Word stages, int how = -1) // how: SimplePass
 	gl3::Shader *&shader = how < 0 ? gMeshShaders[stages] : gSimpleMeshShaders[stages][how];
 	if (shader == nil) {
 		char defines[300] = "";
-		if (gSimple)
-			strcat(defines, "#define SAMEDEPTH\n"); // layers of one model lie at the same depth, whatever draws them
 		if (how >= 0) {
 			strcat(defines, "#define SIMPLE\n");
 			strcat(defines, SimpleDefines(how));
@@ -1853,7 +1846,7 @@ GetMeshShader(Word stages, int how = -1) // how: SimplePass
 		if (stages & STAGE_WORLD)
 			strcat(defines, "#define WORLD\n");
 		shader = MakeShader(defines, gMeshVertexSource, how < 0 ? gFragmentSource : gSimpleFragmentSource);
-		if (gSimple && !gMakingShaders)
+		if (!gMakingShaders)
 			if (FILE *f = fopen(GetShaderList(), "a")) {
 				fprintf(f, "%u %d\n", stages, how);
 				fclose(f);
@@ -1928,8 +1921,7 @@ DrawMeshNow(const State &state, Word stages, const Constants &c, Mesh *mesh, gl3
 		stages = stages & ~(STAGE_COLOUR | STAGE_LIGHTS) | STAGE_WATER;
 	if (IsPlain(mesh))
 		stages |= STAGE_PLAIN;
-	gl3::Shader *shader = gSimple ? nil : GetMeshShader(stages);
-	if ((shader == nil && !gSimple) || !Prepare(state, true, c.nearZ, c.farZ, &p))
+	if (!Prepare(state, true, c.nearZ, c.farZ, &p))
 		return false;
 	if (shine && (p.numPasses != 1 || p.destAlpha))
 		return false;
@@ -1964,25 +1956,22 @@ DrawMeshNow(const State &state, Word stages, const Constants &c, Mesh *mesh, gl3
 		gl3::setUniform(u_bones, bones);
 	}
 	gl3::setupVertexInput(mesh);
-	if (shader)
-		shader->use();
 	for (int i = 0; i < p.numPasses; i++) {
 		SetPass(&p, i);
-		if (gSimple) {
-			int how = SimplePass(state, p, i);
-			gCounters.complete += how < 0;
-			if (shine) {
-				if ((how & ~SIMPLE_TEXTURED) != SIMPLE_DIRECT)
-					return false;
-				how |= SIMPLE_SHINE;
-			}
-			if (how < 0)
-				gl3::setUniform(u_pixel, p.pixel);
-			if ((shader = GetMeshShader(shine ? stages | STAGE_REFLECTION : stages, how)) == nil)
+		int how = SimplePass(state, p, i);
+		gCounters.complete += how < 0;
+		if (shine) {
+			if ((how & ~SIMPLE_TEXTURED) != SIMPLE_DIRECT)
 				return false;
-			ListDraw("mesh", state, mesh, stages, how, inst->numIndex, i);
-			shader->use();
+			how |= SIMPLE_SHINE;
 		}
+		if (how < 0)
+			gl3::setUniform(u_pixel, p.pixel);
+		gl3::Shader *shader = GetMeshShader(shine ? stages | STAGE_REFLECTION : stages, how);
+		if (shader == nil)
+			return false;
+		ListDraw("mesh", state, mesh, stages, how, inst->numIndex, i);
+		shader->use();
 		gl3::drawInst_simple(mesh, inst);
 	}
 	return true;
@@ -2198,8 +2187,9 @@ StartLooks()
 int
 FindBase(const State &st, Word stages, const Constants &c)
 {
-	if (!gSimple || stages & ~(Word)STAGE_COLOUR || st.textureSurface || BITS(st.tex1, 6, 3) < 4)
-		return -1; // from 4 on the card finds the level, the bias of the texture does not count
+	// from 4 on the card finds the level, the bias of the texture does not count
+	if (stages & ~(Word)STAGE_COLOUR || st.textureSurface || BITS(st.tex1, 6, 3) < 4)
+		return -1;
 	Base b;
 	memset((void *)&b, 0, sizeof(b));
 	b.state = st;
@@ -2268,7 +2258,7 @@ MakeLook(const State &given, Word stages, const Constants &c, const Mesh *mesh, 
 {
 	State st = given;
 	st.fogColour = 0; // comes with the constants
-	if (!gSimple || !IsPlain(mesh) || stages & ~(Word)STAGE_COLOUR)
+	if (!IsPlain(mesh) || stages & ~(Word)STAGE_COLOUR)
 		return -1;
 	Long key = st.test;
 	const Long parts[] = { st.alpha, st.zbuf, st.frame, st.clamp, st.tex0, st.scissor, st.fogColour, st.prim,
@@ -2412,7 +2402,7 @@ DrawLook(
 		gl3::setupVertexInput(mesh);
 	for (int i = 0; i < l.numPasses; i++) {
 		if (gLastLook != number || l.numPasses > 1 || newRows) {
-			memcpy(l.passes[i].simple[3], rows[LOOK_ROWS], 16);
+			memcpy(l.passes[i].simple[3], rows[LOOK_ROWS], 12); // the last one belongs to the pass
 			SetRenderState(ZWRITEENABLE, l.passes[i].depth);
 			gl3::setUniform(u_simple, l.passes[i].simple);
 			(page ? l.passes[i].world : l.passes[i].shader)->use();
@@ -2494,17 +2484,16 @@ DrawMesh(const State &given, Word stages, const Constants &c, Mesh *mesh, Word p
 	if (inst->numIndex == 0)
 		return;
 	State state = given;
-	if (gSimple)
-		FindOpaque(&state, stages, c, mesh, inst);
+	FindOpaque(&state, stages, c, mesh, inst);
 	gFresh = nil;
-	if (gSimple && IsShineOfWaiting(state, stages, c, mesh, inst)) {
+	if (IsShineOfWaiting(state, stages, c, mesh, inst)) {
 		gWaiting.shines = true;
 		gWaiting.shine = state;
 		return;
 	}
 	if (gLayers.any || gEffect.shrunk || gJoined.any || (gSky.size() && !IsSolid(state)))
 		DrawWaiting();
-	if (!gSimple || stages & STAGE_SKIN) { // the bones belong to the caller
+	if (stages & STAGE_SKIN) { // the bones belong to the caller
 		DrawWaiting();
 		DrawMeshNow(state, stages, c, mesh, inst);
 		return;
@@ -2526,12 +2515,6 @@ DrawMesh(const State &given, Word stages, const Constants &c, Mesh *mesh, Word p
 }
 
 // ----- device
-bool
-IsSimple()
-{
-	return gSimple;
-}
-
 float
 PipelineTime()
 {
@@ -2571,7 +2554,7 @@ Init(const InitParams &given)
 	gTextureInfoOffset = Raster::registerPlugin(sizeof(TextureInfo), 0x4C4353, nil, nil, nil);
 	if (params.registerPlugins)
 		params.registerPlugins();
-	if (params.simple && getenv(GAME_ENV "NOPIPELINES") == nil)
+	if (getenv(GAME_ENV "NOPIPELINES") == nil)
 		gl3::setPipelineList(pipeDefaults, sizeof(pipeDefaults) / sizeof(pipeDefaults[0]));
 	if (!Engine::open(&open) || !Engine::start()) {
 		fprintf(stderr, "gfx: %s\n", SDL_GetError());
@@ -2587,15 +2570,13 @@ Init(const InitParams &given)
 	u_simple = gl3::registerUniform("u_simple", gl3::UNIFORM_VEC4, 4);
 	u_place = gl3::registerUniform("u_place", gl3::UNIFORM_VEC4, 1);
 	u_shine = gl3::registerUniform("u_shine", gl3::UNIFORM_VEC4, 3);
-	gSimple = params.simple;
 	gScreenShader = MakeShader("", gScreenVertexSource, gFragmentSource);
 	gExactShader = MakeShader("#define EXACT\n", gScreenVertexSource, gFragmentSource);
 	gCopyShader = MakeShader("", gCopyVertexSource, gCopyFragmentSource);
 	gl3::setPS2Effects(params.effects);
 	if (!gl3::openPS2Effects())
 		return false;
-	if (gSimple)
-		MakeUsedShaders();
+	MakeUsedShaders();
 	return gScreenShader && gExactShader && gCopyShader;
 }
 

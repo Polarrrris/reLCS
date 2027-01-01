@@ -113,7 +113,7 @@ struct WaterVertex {
 struct PlainVertex {
 	MeshVertex v;
 	float uv[2];
-}; // the real s, t: v.uv and the matrix of the constants are not used. For IsSimple
+}; // the real s, t: v.uv and the matrix of the constants are not used.
 struct WorldVertex {
 	float position[3], uv[2];
 	Byte colour[4];
@@ -158,7 +158,7 @@ struct Constants { // matrices: four columns with x, y, z, w
 	Word numBones;
 };
 void DrawMesh(const State &state, Word stages, const Constants &constants, Mesh *mesh, Word part);
-// For lists that are drawn several times (Replay.cpp), with the short shaders: several parts of a mesh as one draw
+// For lists that are drawn several times (Replay.cpp): several parts of a mesh as one draw
 struct Range {
 	Word firstIndex, numIndices, group;
 	bool solid, full, layer;
@@ -199,16 +199,15 @@ enum Effect {
 }; // drawn and switched by librw: PS2FX_... in rwgl3.h
 bool HasEffect(Effect which);
 void SetEffects(Word effects); // from the next draw on
+// registerPlugins: plugins of the objects of librw, or nil; effects: Effect, what the player wants of the effects over
+// the whole picture
 struct InitParams {
 	const char *title;
 	Word width, height;
 	void (*registerPlugins)();
-	bool simple;
 	Word effects;
-}; // registerPlugins: plugins of the objects of librw, or nil; simple: short shaders for slow cards; effects: Effect,
-   // what the player wants of the effects over the whole picture
+};
 bool Init(const InitParams &params);
-bool IsSimple(); // InitParams::simple
 void Shutdown();
 // How the finished picture gets into the window; without a call it fills the window. The softening and the 16 bit are
 // those of librw (PS2 mode, only its output)

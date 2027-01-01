@@ -393,7 +393,7 @@ SubmitScreen(const gfx::State &state, gfx::Primitive primitive, const gfx::Scree
 	AddCommand(DRAW_SCREEN, gNew->screens.size() - 1);
 }
 
-// The city is drawn in small pieces with the short shaders. Their state is worked out here, once for all pictures of
+// The city is drawn in small pieces. Their state is worked out here, once for all pictures of
 // the tick, and those of one model that look the same become one draw
 static void
 SetCityPlace(sCityStart *start, const gfx::State &state, const gfx::Constants &constants)
@@ -648,7 +648,7 @@ KeepModel(
 static bool
 SubmitCity(const gfx::State &given, uint32 stages, const gfx::Constants &constants, gfx::Mesh *mesh, uint32 part)
 {
-	if (!gfx::IsSimple() || stages & gfx::STAGE_SKIN)
+	if (stages & gfx::STAGE_SKIN)
 		return false;
 	gfx::State state = given;
 	const gfx::Range range = gfx::GetRange(&state, stages, constants, mesh, part);
@@ -671,7 +671,7 @@ SubmitCity(const gfx::State &given, uint32 stages, const gfx::Constants &constan
 bool
 StartCity(sCityStart *start, const gfx::State &state, uint32 stages, const gfx::Constants &constants)
 {
-	if (!gRecording || gThing || !gfx::IsSimple() || (start->base = gfx::FindBase(state, stages, constants)) < 0)
+	if (!gRecording || gThing || (start->base = gfx::FindBase(state, stages, constants)) < 0)
 		return false;
 	SetCityPlace(start, state, constants);
 	gRun.any = true;

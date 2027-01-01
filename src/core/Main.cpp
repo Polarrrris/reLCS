@@ -62,9 +62,10 @@
 
 #ifdef LCS_LIBRW
 #include "native.h"
-#ifdef LCS_LIBRW
 #include "../extras/settings.h"
-#endif
+#define ON_SPLASH(...) FitToSplash(__VA_ARGS__)
+#else
+#define ON_SPLASH(...) __VA_ARGS__
 #endif
 
 // Functions of the platform code and of files that are not written, only what is called here
@@ -644,7 +645,7 @@ DoFade()
 		colour.a = CDraw::FadeValue;
 		CSprite2d::mbAspectScalingEnabled = false;
 		CSprite2d::SetScaleValues();
-		splash->Draw(CRect(0.0f, 0.0f, 480.0f, 272.0f), colour, colour, colour, colour);
+		splash->Draw(ON_SPLASH(CRect(0.0f, 0.0f, 480.0f, 272.0f)), colour, colour, colour, colour);
 		CSprite2d::mbAspectScalingEnabled = true;
 		CSprite2d::SetScaleValues();
 	} else
@@ -926,10 +927,11 @@ ResetLoadingScreenBar()
 void
 DrawLoadingBar(float progress)
 {
-	CSprite2d::DrawRect(CRect(36.0f, 242.0f, 168.0f, 250.0f), CRGBA(0, 0, 0, 204), true);
-	CSprite2d::DrawRect(CRect(33.0f, 239.0f, 165.0f, 247.0f), CRGBA(0, 0, 0, 255), true);
-	CSprite2d::DrawRect(CRect(34.0f, 240.0f, 164.0f, 246.0f), CRGBA(200, 200, 200, 255), true);
-	CSprite2d::DrawRect(CRect(34.0f, 240.0f, 34.0f + progress * 130.0f, 246.0f), CRGBA(255, 30, 0, 255), true);
+	CSprite2d::DrawRect(ON_SPLASH(CRect(36.0f, 242.0f, 168.0f, 250.0f)), CRGBA(0, 0, 0, 204), true);
+	CSprite2d::DrawRect(ON_SPLASH(CRect(33.0f, 239.0f, 165.0f, 247.0f)), CRGBA(0, 0, 0, 255), true);
+	CSprite2d::DrawRect(ON_SPLASH(CRect(34.0f, 240.0f, 164.0f, 246.0f)), CRGBA(200, 200, 200, 255), true);
+	CSprite2d::DrawRect(
+		ON_SPLASH(CRect(34.0f, 240.0f, 34.0f + progress * 130.0f, 246.0f)), CRGBA(255, 30, 0, 255), true);
 }
 
 void
@@ -968,7 +970,7 @@ LoadingScreen(const char *text1, const char *text2, const char *splash, int32 fi
 	WaitForVU1();
 	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)false);
 	RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void *)false);
-	splashSprite->Draw(rect, white);
+	splashSprite->Draw(ON_SPLASH(rect), white);
 	RslRenderStateSet(rslRENDERSTATEZWRITEENABLE, (void *)true);
 	RslRenderStateSet(rslRENDERSTATEZTESTENABLE, (void *)true);
 	SetTextureScissor(scissor);
@@ -1046,7 +1048,7 @@ LoadingIslandScreen(const char *)
 	CSprite2d::SetScaleValues();
 	CSprite2d::DrawRect(CRect(0.0f, 0.0f, 480.0f, 272.0f), CRGBA(0, 0, 0, 255), true);
 	if (FrontEndMenuManager.unk_152 == 0)
-		splashSprite->Draw(rect, white, white, white, white);
+		splashSprite->Draw(ON_SPLASH(rect), white, white, white, white);
 	else
 		DebugPrintf("not showing LoadingIslandScreen\n");
 	CSprite2d::mbAspectScalingEnabled = true;

@@ -2,7 +2,8 @@
 // coordinates in 1/16
 #include "shaders.h"
 namespace gfx {
-// ----- pixels: what the GS does with one, in its order (GS User's Manual, chapter 3)
+// ----- pixels: what the GS does with one, in its order (GS User's Manual, chapter 3). Only for what the short shader
+// below cannot do
 const char *gFragmentSource =
 	"#define S_FUNCTION u_pixel[0].x\n" // TFX: 0 modulate, 1 decal, 2 highlight, 3 highlight 2
 	"#define S_TEXALPHA u_pixel[0].y\n" // TCC
@@ -162,10 +163,11 @@ const char *gScreenVertexSource =
 	"invariant gl_Position;\n"
 	"void main(void){\n"
 	"	vec2 p = u_target.zw == vec2(0.5) ? floor(in_pos.xy * 16.0 + 1.0 / 64.0) / 16.0 + 0.5 : in_pos.xy + u_target.zw;\n"
-	"	gl_Position = vec4(p.x * u_target.x - 1.0, 1.0 - p.y * u_target.y, 1.0 - in_pos.z / 8388608.0, 1.0);\n"
-	"#ifdef FARCUT\n"
-	"	gl_Position.z = min((gl_Position.z + 1.0) * (2.0 / 1.99875) - 1.0, 1.0);\n"
-	"#endif\n"
+	// the depth, as in the shader of the models. Above 2^20 are only things on the screen: near 2^24 each step counts,
+	// the mask of the radar is one before the map
+	"	float z = 1.01893939 - in_pos.z * (1.89393939 / 1048576.0), t = 16777216.0 - in_pos.z;\n"
+	"	if(in_pos.z >= 1048576.0) z = min(t, 65536.0) * (0.0625 / 65536.0) + max(t - 65536.0, 0.0) * (0.0625 / 15663104.0) - 1.0;\n"
+	"	gl_Position = vec4(p.x * u_target.x - 1.0, 1.0 - p.y * u_target.y, clamp(z, -1.0, 1.0), 1.0);\n"
 	"#ifdef FLAT\n"
 	"	v_uv = in_stq.xy * u_place.xy + u_place.zw; v_colour = vec4(in_colour) / 128.0;\n"
 	"#elif defined(SIMPLE)\n"
@@ -219,6 +221,10 @@ const char *gMeshVertexSource =
 	"#ifdef SIMPLE\n"
 	"layout(location = 1) out mediump vec4 v_colour;\n"
 	"layout(location = 2) out mediump float v_fog;\n"
+	"#ifdef FINE\n"
+	"layout(location = 4) out highp vec4 v_front;\n"
+	"layout(location = 5) out highp vec4 v_sums;\n"
+	"#endif\n"
 	"#else\n"
 	"layout(location = 1) out vec4 v_colour;\n"
 	"layout(location = 2) out vec4 v_front;\n"
@@ -247,16 +253,15 @@ const char *gMeshVertexSource =
 	"	vec3 s = p.xyz;\n"
 	"	if(p.w > 0.0 && u_target.zw == vec2(0.5)) s = vec3(floor(p.xy / p.w * 16.0) / 16.0, floor(p.z / p.w)) * p.w;\n" // FTOI4
 	"	s.xy += u_target.zw * p.w;\n"
-	"	gl_Position = vec4(s.x * u_target.x - p.w, p.w - s.y * u_target.y, p.w - s.z / 8388608.0, p.w);\n"
-	"#ifdef SAMEDEPTH\n" // the compiler of Mali (g29p1) puts the terms of the line above in another order and the depth
-						 // comes out wrong: far things covered near ones
-	"	if(p.w != 0.0) gl_Position.z = p.w * (1.0 - s.z / p.w / 8388608.0);\n"
-	"#endif\n"
-	"#ifdef FARCUT\n" // the far plane of the game always has the depth 0.01 * 2^20 (gDepthFar in Display.cpp), here
-					  // 0.99875 of -1 to 1; the near end stays where it is (mask of the radar). So the card cuts there,
-					  // as the original does (hills and buildings behind it would stand in the sky)
-	"	gl_Position.z = (gl_Position.z + gl_Position.w) * (2.0 / 1.99875) - gl_Position.w;\n"
-	"#endif\n"
+	// The depth of the game goes from 0.01 * 2^20 (far plane, gDepthFar in Display.cpp) to 0.99 * 2^20 (near): the GS
+	// has 24 bits, but the game leaves 4 of them unused. With the near plane at 0.11 m a step is 7 cm in a distance of
+	// 90 m, and the front and the back of a road sign flickered. Here 2^20 steps become 15/16 of the depth buffer, the
+	// rest is for what lies in front of everything. The far plane is at the end, so the card cuts there, as the
+	// original does (hills and buildings behind it would stand in the sky).
+	// s.z / p.w first: the compiler of Mali (g29p1) puts the terms in another order otherwise and the depth comes out
+	// wrong: far things covered near ones
+	"	gl_Position = vec4(s.x * u_target.x - p.w, p.w - s.y * u_target.y, p.w * 1.01893939 - s.z * (1.89393939 / 1048576.0), p.w);\n"
+	"	if(p.w != 0.0) gl_Position.z = p.w * (1.01893939 - s.z / p.w * (1.89393939 / 1048576.0));\n"
 	"#ifdef PLAIN\n"
 	"	v_stq = vec3(in_uv, 1.0);\n"
 	"#else\n"
@@ -283,6 +288,10 @@ const char *gMeshVertexSource =
 	"	v_colour = colour / 128.0;\n"
 	"	if(u_vertex[9].w != 0.0) v_colour.rgb = vec3(1.0);\n" // only the texture (TFX decal)
 	"	v_fog = clamp(p.w * u_vertex[9].x + u_vertex[9].y, 0.0, 255.0) / 255.0;\n"
+	"#ifdef FINE\n"
+	"	v_front = p.w > u_vertex[9].z ? v_colour * p.w : vec4(0.0);\n"
+	"	v_sums = p.w > u_vertex[9].z ? vec4(p.w, p.w * v_fog, 0.0, u_vertex[9].z) : vec4(0.0, 0.0, 1.0, u_vertex[9].z);\n"
+	"#endif\n"
 	"#else\n"
 	"	bool front = p.w > u_vertex[9].z;\n"
 	"	v_colour = colour;\n"
@@ -292,9 +301,12 @@ const char *gMeshVertexSource =
 	"#endif\n"
 	"}\n";
 
-// ----- the usual cases for slow cards (Mali-G31 of the R36S: the one above needs 140 ms for a picture). Not the last
-// bit of the PS2: the card filters, colours are interpolated in space, short floats. No discard without a test of
-// alpha, so that hidden pixels are not calculated. Numbers: 1.0 is 255 for colours, 128 for alpha and factors
+// ----- the usual cases (with the one above the Mali-G31 of the R36S needs 140 ms for a picture). Not the last
+// bit of the PS2: the card filters, short floats. No discard without a test of alpha, so that hidden pixels are not
+// calculated. Numbers: 1.0 is 255 for colours, 128 for alpha and factors. FINE, left out on handhelds: colours and fog
+// of models are linear on the screen (see Colour above; in space a large piece of ground with a bright end is a sixth
+// brighter), and each step cuts off as the GS does. The card would round when it writes, half a step more for each
+// layer, and the light of the lamps on a street at night is twenty of them
 const char *gSimpleFragmentSource =
 	"uniform highp vec4 u_simple[4];\n"
 	"#ifdef SHINE\n" // the reflection on a car, as the shader matfx_env of reVC. 0: place of the texture; 1: factor, no
@@ -310,6 +322,16 @@ const char *gSimpleFragmentSource =
 	"#define S_LEVEL u_simple[2]\n" // x + y * log2(distance), at most z; w: 1 those with at least the reference pass,
 									// -1 the others
 	"#define S_FOGCOLOUR u_simple[3].xyz\n"
+	"#define S_STEPS u_simple[3].w\n" // with fog the GS divides by 256 what was times 255
+	"#ifdef FINE\n"
+	"mediump vec3 Cut(mediump vec3 c, mediump float steps){ return floor(c * steps + 1.0 / 16.0) * (1.0 / 255.0); }\n"
+	"#ifndef SCREEN\n"
+	"layout(location = 4) in highp vec4 v_front;\n"
+	"layout(location = 5) in highp vec4 v_sums;\n" // w, w * fog; > 0: a corner is behind the near plane; near
+	"#endif\n"
+	"#else\n"
+	"#define Cut(c, steps) (c)\n"
+	"#endif\n"
 	"layout(location = 0) out mediump vec4 fragColor;\n"
 	"layout(location = 0) in highp vec3 v_stq;\n"
 	"layout(location = 1) in mediump vec4 v_colour;\n"
@@ -319,6 +341,13 @@ const char *gSimpleFragmentSource =
 	"#endif\n"
 	"void main(void){\n"
 	"	mediump vec4 c = v_colour;\n"
+	"	mediump float fog = v_fog;\n"
+	"#if defined(FINE) && !defined(SCREEN)\n"
+	"	highp vec4 front = v_front / v_sums.x;\n"
+	"	if(v_sums.z > 0.0) front = mix(front, v_colour, min(v_sums.w * gl_FragCoord.w, 1.0));\n"
+	"	else fog = v_sums.y / v_sums.x;\n"
+	"	c = floor(front * 128.0 + 1.0 / 256.0) * (1.0 / 128.0);\n"
+	"#endif\n"
 	"#ifdef TEXTURED\n"
 	"#ifdef SCREEN\n"
 	"	highp vec2 uv = v_stq.xy / v_stq.z;\n"
@@ -327,26 +356,26 @@ const char *gSimpleFragmentSource =
 	"#else\n" // models: the card finds the level
 	"	mediump vec4 t = texture(tex0, v_stq.xy);\n"
 	"#endif\n"
-	"	c = vec4(t.rgb * c.rgb, (S_ALPHA.x + S_ALPHA.y * t.a) * c.a);\n"
+	"	c = vec4(Cut(t.rgb, 255.0) * c.rgb, (S_ALPHA.x + S_ALPHA.y * t.a) * c.a);\n"
 	"#else\n"
 	"	c.rgb *= 128.0 / 255.0;\n"
 	"#endif\n"
 	"#ifdef TEST\n"
 	"	if((c.a - S_REFERENCE) * S_LEVEL.w < 0.0) discard;\n"
 	"#endif\n"
-	"#ifdef DIRECT\n" // colour * 1 + 0, alpha as it is: what lies above 1.0 is cut off when it is written. The same as
-					  // the shader of reVC
-	"	fragColor = vec4(mix(S_FOGCOLOUR, clamp(c.rgb, 0.0, 1.0), max(v_fog, S_NOFOG)), c.a);\n"
+	// colour * 1 + 0, alpha as it is: what lies above 1.0 is cut off when it is written. The same as the shader of reVC
+	"#ifdef DIRECT\n"
+	"	fragColor = vec4(Cut(mix(S_FOGCOLOUR, clamp(c.rgb, 0.0, 1.0), max(fog, S_NOFOG)), S_STEPS), c.a);\n"
 	"#ifdef SHINE\n"
 	"	mediump vec4 r = texture(tex1, v_shine);\n"
 	"	r = vec4(r.rgb * mix(v_colour.rgb, vec3(1.0), u_shine[1].z), (u_shine[2].x + u_shine[2].y * r.a) * v_colour.a);\n"
-	"	r.rgb = mix(S_FOGCOLOUR, min(r.rgb, vec3(1.0)), max(v_fog, u_shine[1].y)) * u_shine[1].x;\n"
-	"	fragColor = vec4(fragColor.rgb + r.rgb, r.a);\n"
+	"	r.rgb = mix(S_FOGCOLOUR, min(r.rgb, vec3(1.0)), max(fog, u_shine[1].y)) * u_shine[1].x;\n"
+	"	fragColor = vec4(fragColor.rgb + Cut(r.rgb, 255.0), r.a);\n"
 	"#endif\n"
 	"#else\n"
-	"	mediump vec3 colour = mix(S_FOGCOLOUR, min(c.rgb, vec3(1.0)), max(v_fog, S_NOFOG));\n"
+	"	mediump vec3 colour = Cut(mix(S_FOGCOLOUR, min(c.rgb, vec3(1.0)), max(fog, S_NOFOG)), S_STEPS);\n"
 	"	c.a = min(c.a, 255.0 / 128.0);\n"
-	"	fragColor = vec4(min(colour * (S_FACTOR.x + S_FACTOR.y * c.a), vec3(1.0)), min(S_FACTOR.z + S_FACTOR.w * c.a, 1.0));\n"
+	"	fragColor = vec4(min(Cut(colour * (S_FACTOR.x + S_FACTOR.y * c.a), 255.0), vec3(1.0)), min(S_FACTOR.z + S_FACTOR.w * c.a, 1.0));\n"
 	"#endif\n"
 	"}\n";
 
@@ -361,6 +390,9 @@ const char *gFlatFragmentSource =
 	"void main(void){\n"
 	"	mediump vec4 t = textureLod(tex0, v_uv, 0.0);\n"
 	"	fragColor = vec4(t.rgb * v_colour.rgb, (u_simple[1].x + u_simple[1].y * t.a) * v_colour.a);\n"
+	"#ifdef FINE\n"
+	"	fragColor.rgb = floor(fragColor.rgb * 255.0 + 1.0 / 16.0) * (1.0 / 255.0);\n"
+	"#endif\n"
 	"}\n";
 
 // ----- a picture as it is, over the whole target

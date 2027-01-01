@@ -18,7 +18,7 @@ bool
 RslEngineInit(uint32)
 {
 	gfx::InitParams params = { GAME_TITLE, FAKERSL_PICTURE_WIDTH, FAKERSL_PICTURE_HEIGHT, RegisterRslPlugins,
-		SettingSimple(), WantedEffects() };
+		WantedEffects() };
 	SettingSize(&params.width, &params.height); // tests without a window
 	if (SettingAdapt() && !SettingSize(&params.width, &params.height)) { // the picture follows the window
 		params.width = 1280;

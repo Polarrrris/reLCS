@@ -9,9 +9,9 @@ static const int gPercents[] = { 50, 100, 150, 200 };
 enum { NUM_PERCENTS = sizeof(gPercents) / sizeof(gPercents[0]) };
 
 #ifdef __aarch64__
-enum { SIMPLE_AT_FIRST = 1 }; // the handhelds
+enum { HANDHELD = 1 };
 #else
-enum { SIMPLE_AT_FIRST = 0 };
+enum { HANDHELD = 0 };
 #endif
 
 static struct sSetting {
@@ -20,13 +20,11 @@ static struct sSetting {
 	int last;  // 0 to last; -1: one of gFrameRates; -2: percent, from the first to the last of gPercents
 	bool fixed;  // by the environment: the file keeps its value (file)
 	int file;
-	bool chosen;  // in the menu
 } gSettings[NUM_SETTINGS] = {
 	// order of eSetting
 	{ "widescreen", GAME_ENV "WIDE", 1, 0, 1 },
 	{ "framerate", GAME_ENV "FRAMERATE", 0, 30, -1 },
 	{ "fullscreen", GAME_ENV "FULLSCREEN", 0, 0, 1 },
-	{ "simpleshaders", GAME_ENV "SIMPLE", SIMPLE_AT_FIRST, 0, 1 },
 	{ "ps2graphics", GAME_ENV "PS2GRAPHICS", 1, 1, 1 },
 	{ "glow", GAME_ENV "GLOW", 1, 1, 1 },
 	{ "colourfilter", GAME_ENV "COLOURFILTER", 1, 1, 1 },
@@ -35,7 +33,7 @@ static struct sSetting {
 	{ "tvsoftening", GAME_ENV "TVSOFTENING", SOFTENING_NONE, SOFTENING_NONE, SOFTENING_TELEVISION },
 	{ "colours16bit", GAME_ENV "COLOURS16BIT", 0, 0, 1 },
 	{ "ps2resolution", GAME_ENV "PS2RESOLUTION", 0, 0, 1 },
-	{ "wholecity", GAME_ENV "WHOLECITY", !SIMPLE_AT_FIRST, 0, 1 },
+	{ "wholecity", GAME_ENV "WHOLECITY", !HANDHELD, 0, 1 },
 	{ "drawdistance", GAME_ENV "DRAWDISTANCE", 100, 100, -2 },
 	{ "pedestrians", GAME_ENV "PEDESTRIANS", 100, 100, -2 },
 	{ "traffic", GAME_ENV "TRAFFIC", 100, 100, -2 },
@@ -73,7 +71,7 @@ Write()
 		return;
 	bool good = true;
 	for (const sSetting &s : gSettings)
-		good &= fprintf(f, "%s %d%s\n", s.name, s.fixed ? s.file : s.value, s.chosen ? " chosen" : "") > 0;
+		good &= fprintf(f, "%s %d\n", s.name, s.fixed ? s.file : s.value) > 0;
 	good &= fclose(f) == 0;
 #ifdef _WIN32
 	if (good)
@@ -95,22 +93,19 @@ SettingsInit(const char *directory, bool realTime)
 	else if (directory && *directory) {
 		snprintf(gPath, sizeof(gPath), "%s/settings.txt", directory);
 		if (FILE *f = fopen(gPath, "r")) {
-			char line[200], name[100], more[100];
+			char line[200], name[100];
 			int value;
 			while (fgets(line, sizeof(line), f)) {
-				const int words = sscanf(line, "%99s %d %99s", name, &value, more);
-				if (words >= 2) {
-					if (strcmp(name, "highrate") ==
-						0) // up to version 1.1: 0 for 30 pictures, 1 for as many as the screen shows
+				if (sscanf(line, "%99s %d", name, &value) == 2) {
+					// up to version 1.1: 0 for 30 pictures, 1 for as many as the screen shows
+					if (strcmp(name, "highrate") == 0)
 						gSettings[SETTING_FRAMERATE].value = value ? 0 : 30;
 					if (strcmp(name, "resolution") ==
 						0) // up to version 1.1: 0: 640 x 448, 1: 1280 x 896, 2: that of the screen
 						gSettings[SETTING_PS2RESOLUTION].value = value == 0;
 					for (sSetting &s : gSettings)
-						if (strcmp(s.name, name) == 0 && IsAllowed(s, value)) {
+						if (strcmp(s.name, name) == 0 && IsAllowed(s, value))
 							s.value = value;
-							s.chosen = &s == &gSettings[SETTING_SIMPLE] && words == 3 && strcmp(more, "chosen") == 0;
-						}
 				}
 			}
 			fclose(f);
@@ -120,7 +115,7 @@ SettingsInit(const char *directory, bool realTime)
 	for (sSetting &s : gSettings) {
 		const char *e = getenv(s.environment);
 		s.file = s.value;
-		if (e && *e && !s.chosen && IsAllowed(s, atoi(e))) {
+		if (e && *e && IsAllowed(s, atoi(e))) {
 			s.value = atoi(e);
 			s.fixed = true;
 		}
@@ -146,8 +141,6 @@ SetSetting(eSetting which, int value)
 		return;
 	s.value = value;
 	s.fixed = false; // the player has decided
-	s.chosen = which == SETTING_SIMPLE; // the start scripts of the handhelds set the environment every time: from now
-										// on that does not count any more
 	Write();
 }
 

@@ -203,6 +203,7 @@ bool WideLayoutFits();
 #define WIDE_LAYOUT(wanted) \
 	((wanted) && WideLayoutFits()) // which of the two layouts of the game; not for the camera, that knows every shape
 float PictureAspect(); // of the wide picture
+class CRect FitToSplash(const class CRect &rect); // the place of a loading picture of 4:3, and of what lies on it
 #endif
 #define PC_NAME(symbol) __asm__(symbol)
 #define BREAKPOINT() __builtin_trap()

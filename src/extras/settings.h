@@ -8,10 +8,9 @@ enum eSetting {
 	SETTING_FRAMERATE, // pictures a second: 30 as on the PS2; others are made between the ticks of the game
 					   // (fakersl/Replay.cpp); 0: that of the screen
 	SETTING_FULLSCREEN, // changed with Alt + Enter
-	SETTING_SIMPLE, // short shaders for slow graphics chips, not the last bit of the PS2 (rw/gfx.cpp). At the next
-					// start. The environment only says what it is until the player chooses in the menu
-	SETTING_PS2GRAPHICS, // what the PS2 does to the whole picture, all of it drawn by librw. Off: none of the ones
-						 // below that say (PS2), and no trails
+	// what the PS2 does to the whole picture, all of it drawn by librw. Off: none of the ones below that say (PS2), and
+	// no trails
+	SETTING_PS2GRAPHICS,
 	SETTING_GLOW, // (PS2) bright parts shine
 	SETTING_COLOURFILTER, // (PS2) the picture over itself, softer and in the colour of the hour
 	SETTING_SCALE, // the size at which the picture is drawn, as a part of the one that is shown: PictureSize
@@ -52,11 +51,6 @@ inline bool
 SettingHighRate()
 {
 	return GetSetting(SETTING_FRAMERATE) != 30;
-}
-inline bool
-SettingSimple()
-{
-	return GetSetting(SETTING_SIMPLE) != 0;
 }
 inline int
 SettingPs2(eSetting which)

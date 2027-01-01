@@ -81,6 +81,23 @@ WideLayoutFits()
 	return PictureAspect() > 1.54f;
 } // between 4:3 and 16:9
 
+// The pictures of the loading screen are made for 4:3: they keep that shape in the middle of the window, with black
+// beside them, and the bar on them goes with them
+CRect
+FitToSplash(const CRect &rect)
+{
+	CRect r = rect;
+	const float shape = IsWideWanted() ? PictureAspect() / (4.0f / 3.0f) : 1.0f;
+	if (shape > 1.005f) {
+		r.left = 240.0f + (r.left - 240.0f) / shape;
+		r.right = 240.0f + (r.right - 240.0f) / shape;
+	} else if (shape < 0.995f) {
+		r.top = 136.0f + (r.top - 136.0f) * shape;
+		r.bottom = 136.0f + (r.bottom - 136.0f) * shape;
+	}
+	return r;
+}
+
 static bool
 GetLayout(float *x, float *y) // how much narrower and lower
 {
