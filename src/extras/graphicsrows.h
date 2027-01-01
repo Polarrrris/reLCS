@@ -40,9 +40,10 @@ enum {
 	NUM_GRAPHICS_PAGES,
 	PAGE_MOUSE = NUM_GRAPHICS_PAGES, // KeyRows.cpp has this one and
 	PAGE_KEYS, // four with the keys, order of eKeyPage
-	PAGE_RETRY = PAGE_KEYS + 4, // made when it is needed (MissionRetry.cpp)
+	PAGE_STANDARDKEYS = PAGE_KEYS + 4, // really?
+	PAGE_RETRY, // made when it is needed (MissionRetry.cpp)
 	NUM_OWN_PAGES,
-	MAX_GRAPHICS_ROWS = 10
+	MAX_GRAPHICS_ROWS = 12
 };
 struct sGraphicsPage {
 	const char *title, *entry; // entry: the row that leads there, in the page for the display

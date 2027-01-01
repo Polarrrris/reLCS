@@ -11,4 +11,6 @@ void ChangeOwnEntry(int32 action, int32 change); // left and right
 bool HasOwnChoices(int32 action); // left and right do something
 bool IsOwnEntryDark(int32 action);
 uint16 *GetOwnChoice(int32 action); // the text at the right; nil: none
-void FitOwnChoice(int32 action, uint16 *text, float x); // the names of two keys can be longer than their place
+enum { KEY_PLACE = 76 }; // width of each of the places for the keys of an action
+void DrawOwnKeys(
+	int32 action, float x, float y, bool chosen); // behind the row, if it is one with keys; x, y: of the row

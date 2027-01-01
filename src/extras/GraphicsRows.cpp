@@ -209,6 +209,11 @@ FindOwnText(const char *key)
 		{ "OWN_KT3", "Keys: Vehicles", "Touches : v\351hicules", "Tasten: Fahrzeuge", "Tasti: veicoli",
 			"Teclas: veh\355culos" },
 		{ "OWN_STD", "STANDARD KEYS", "TOUCHES D'ORIGINE", "STANDARDTASTEN", "TASTI STANDARD", "TECLAS EST\301NDAR" },
+		{ "OWN_TST", "Reset all Keys", "Touches d'origine", "Standardtasten", "Tasti standard", "Teclas est\341ndar" },
+		{ "OWN_ST0", "KEEP MY KEYS", "GARDER MES TOUCHES", "MEINE TASTEN BEHALTEN", "TIENI I MIEI TASTI",
+			"CONSERVAR MIS TECLAS" },
+		{ "OWN_ST1", "RESET ALL KEYS", "TOUT REINITIALISER", "ALLE ZUR\334CKSETZEN", "RIPRISTINA TUTTI",
+			"RESTABLECER TODAS" },
 		{ "OWN_M0", "25 %" },
 		{ "OWN_M1", "50 %" },
 		{ "OWN_M2", "75 %" },
@@ -248,7 +253,7 @@ FindOwnText(const char *key)
 	if (!colon && strncmp(key, "OWN_", 4) != 0)
 		return nil;
 	if (const char *s = FindKeyRowText(key + 4, GameLanguage())) {
-		static uint16 rows[2 * MAX_GRAPHICS_ROWS][64]; // the labels and the keys of one page
+		static uint16 rows[MAX_GRAPHICS_ROWS + 1][64]; // the labels of one page
 		static uint32 next;
 		next = (next + 1) % ARRAY_SIZE(rows);
 		return ToLetters(rows[next], ARRAY_SIZE(rows[0]), s, colon);

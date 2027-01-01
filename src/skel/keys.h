@@ -23,7 +23,8 @@ enum { // directions of the sticks, above the 16 bits of the buttons
 	RS_UP = 0x400000,
 	RS_DOWN = 0x800000,
 	LOOK_UP = 0x1000000, // the stick that looks; which way depends on the setting of the game
-	LOOK_DOWN = 0x2000000
+	LOOK_DOWN = 0x2000000,
+	WALK_SLOWLY = 0x8000000 // the left stick goes only half the way
 };
 enum { // what can be pressed: the scancodes of SDL, then the mouse
 	KEY_NONE,
@@ -43,14 +44,20 @@ void KeysInit(const char *directory); // reads and writes keys.txt; NULL: only t
 int KeysNumActions();
 const sKeyAction &KeysAction(int action);
 uint32_t KeysPressed(int situation, const bool *pressed); // pressed: for each key. What the pad does then
+// Does a key that is held go on doing the same after the situation has changed? Only then it goes on at all
+bool KeysSame(int key, int before, int after);
 int KeysOf(int action, int which); // 0: none
+int KeysNum(int action); // they are the first ones
+void KeysClear(int action, int which);
 int KeysFind(int situation, uint32_t pad); // the first key that does this there; 0: none
 int KeysNamed(const char *name); // as in keys.txt; 0: no such key
 // in capital letters, Latin-1; as the layout of the keyboard has it
 void KeyName(int key, eKeyLanguage language, char *name, int size);
 void KeysStandard(); // all as at the beginning
-// The menu asks for a key: the next one that goes down belongs to this action, other actions of the same situations
-// lose it. Escape: nothing changes
-void KeysWait(int action);
+// The menu asks for a key: the next one that goes down is key number WHICH of this action. If it was another one of the
+// same action the two change places; other actions of the same situations lose it. Escape: nothing changes
+void KeysWait(int action, int which = 0);
 int KeysWaiting(); // -1: for none
+int KeysTaken(int *key); // the key that was given last; result: how many actions have lost it. Until the next KeysWait
+int KeysTakenFrom(int i); // one of them
 bool KeysGive(int key); // SdlInput.cpp: went down. true: it was waited for and does nothing else

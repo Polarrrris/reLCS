@@ -1,5 +1,6 @@
 #include "graphicsrows.h"
 #include "keyrows.h"
+#include "keysigns.h"
 #include "mouselook.h"
 #include "../fakersl/gameside.h"
 #include "../skel/keys.h"
@@ -44,30 +45,35 @@ static const sGraphicsPage gMousePage = { "OWN_TIM", "OWN_KBM",
 		{ OWN_LINK + PAGE_KEYS + KEYS_WEAPONS, nil, { "OWN_KP1" }, NUM_SETTINGS, false },
 		{ OWN_LINK + PAGE_KEYS + KEYS_DRIVING, nil, { "OWN_KP2" }, NUM_SETTINGS, false },
 		{ OWN_LINK + PAGE_KEYS + KEYS_VEHICLE, nil, { "OWN_KP3" }, NUM_SETTINGS, false },
-		{ OWN_STANDARDKEYS, nil, { "OWN_STD" }, NUM_SETTINGS, false },
+		{ OWN_LINK + PAGE_STANDARDKEYS, nil, { "OWN_STD" }, NUM_SETTINGS, false },
 	},
 	8 };
+static const sGraphicsPage gStandardPage = { "OWN_TST", nil,
+	{
+		{ OWN_LINK + PAGE_MOUSE, nil, { "OWN_ST0" }, NUM_SETTINGS, false },
+		{ OWN_STANDARDKEYS, nil, { "OWN_ST1" }, NUM_SETTINGS, false },
+	},
+	2 };
 
 const sGraphicsPage &
 GetKeyPage(int32 page)
 {
 	if (page == 0)
 		return gMousePage;
+	if (page == PAGE_STANDARDKEYS - PAGE_MOUSE)
+		return gStandardPage;
 	static sGraphicsPage pages[NUM_KEY_PAGES];
-	static char labels[NUM_KEY_PAGES * MAX_GRAPHICS_ROWS][2][12];
+	static char labels[NUM_KEY_PAGES * MAX_GRAPHICS_ROWS][12];
 	static const char *const titles[NUM_KEY_PAGES] = { "OWN_KT0", "OWN_KT1", "OWN_KT2", "OWN_KT3" };
 	sGraphicsPage &p = pages[--page];
 	if (p.num == 0) {
 		p.title = titles[page];
 		for (int32 i = 0; i < KeysNumActions() && p.num < MAX_GRAPHICS_ROWS; i++)
 			if (KeysAction(i).page == page) {
-				char (*label)[12] = labels[i];
-				sprintf(label[0], "OWN_A%02d", i);
-				sprintf(label[1], "OWN_K%02d", i);
+				sprintf(labels[i], "OWN_A%02d", i);
 				sGraphicsRow &r = p.rows[p.num++];
 				r.option = OWN_KEY + i;
-				r.label = label[0];
-				r.choices[0] = label[1];
+				r.label = labels[i];
 				r.setting = NUM_SETTINGS;
 			}
 	}
@@ -124,6 +130,7 @@ ActionText(int32 action, eKeyLanguage language)
 		{ "walk_back", { "BACK", "RECULER", "R\334CKW\304RTS", "INDIETRO", "ATR\301S" } },
 		{ "walk_left", { "LEFT", "GAUCHE", "LINKS", "SINISTRA", "IZQUIERDA" } },
 		{ "walk_right", { "RIGHT", "DROITE", "RECHTS", "DESTRA", "DERECHA" } },
+		{ "walk_slowly", { "WALK SLOWLY", "MARCHER", "LANGSAM GEHEN", "CAMMINA", "CAMINAR" } },
 		{ "sprint", { "SPRINT", "SPRINTER", "SPRINTEN", "SCATTO", "CORRER" } },
 		{ "jump", { "JUMP", "SAUTER", "SPRINGEN", "SALTO", "SALTAR" } },
 		{ "enter_vehicle", { "ENTER VEHICLE", "MONTER", "EINSTEIGEN", "ENTRA NEL VEICOLO", "SUBIR AL VEH\315CULO" } },
@@ -180,30 +187,99 @@ const char *
 FindKeyRowText(const char *key, int32 language)
 {
 	const eKeyLanguage l = KeyLanguage(language);
-	const bool label = key[0] == 'A';
-	if ((!label && key[0] != 'K') || key[1] < '0' || key[1] > '9' || key[2] < '0' || key[2] > '9' || key[3])
+	if (key[0] != 'A' || key[1] < '0' || key[1] > '9' || key[2] < '0' || key[2] > '9' || key[3])
 		return nil;
 	const int32 action = (key[1] - '0') * 10 + key[2] - '0';
-	if (action >= KeysNumActions())
-		return nil;
-	if (label)
-		return ActionText(action, l);
-	if (KeysWaiting() == action) {
-		static const char *const press[] = { "PRESS A KEY", "APPUYEZ SUR UNE TOUCHE", "TASTE DR\334CKEN",
-			"PREMI UN TASTO", "PULSA UNA TECLA" };
-		return press[l];
-	}
-	static char text[100];
-	char *to = text;
+	return action < KeysNumActions() ? ActionText(action, l) : nil;
+}
+
+static int32 gChosen;
+
+int32
+ChosenKey()
+{
+	return gChosen;
+}
+void
+ChooseKey(int32 place)
+{
+	gChosen = (place + MAX_KEYS) % MAX_KEYS;
+}
+void
+AskForKey(int32 action)
+{
+	gChosen = Min(gChosen, (int32)KeysNum(action)); // the next free place
+	KeysWait(action, gChosen);
+}
+void
+ClearKey(int32 action)
+{
+	KeysClear(action, gChosen);
+}
+
+static uint16 *
+AddText(uint16 *to, const char *s)
+{
+	while (*s)
+		*to++ = GameLetter((uint8)*s++);
 	*to = 0;
-	for (int32 i = 0; i < 2; i++) // there is no room for the third
-		if (const int32 k = KeysOf(action, i)) {
-			if (to != text)
-				to += sprintf(to, ", ");
-			KeyName(k, l, to, 30);
-			to += strlen(to);
+	return to;
+}
+static uint16 *
+AddButton(uint16 *to, char button, const char *key) // that of the controller or the key, as in gFixed of Keys.cpp
+{
+	if (IsMouseUsed())
+		return AddKeySign(to, KeysNamed(key));
+	*to++ = button == 'X' ? 226 : 225; // cross, square: as in GetTokenPadKeyString
+	*to = 0;
+	return to;
+}
+
+void
+GetKeyHint(uint16 *text)
+{
+	static const struct {
+		const char *press, *cancel, *change, *clear, *taken, *none;
+	} words[] = {
+		{ "PRESS A KEY", "CANCEL", "CHANGE", "CLEAR", "TAKEN FROM", "NO KEY LEFT" },
+		{ "APPUYEZ SUR UNE TOUCHE", "ANNULER", "CHANGER", "EFFACER", "RETIREE DE", "PLUS DE TOUCHE" },
+		{ "TASTE DR\334CKEN", "ABBRECHEN", "\304NDERN", "L\326SCHEN", "ENTFERNT BEI", "KEINE TASTE MEHR" },
+		{ "PREMI UN TASTO", "ANNULLA", "CAMBIA", "CANCELLA", "TOLTO DA", "NESSUN TASTO" },
+		{ "PULSA UNA TECLA", "CANCELAR", "CAMBIAR", "BORRAR", "QUITADA DE", "SIN TECLA" },
+	};
+	enum { MOST = 3 }; // names of actions: no more fit
+	const eKeyLanguage l = KeyLanguage(GameLanguage());
+	int key;
+	const int32 taken = KeysTaken(&key);
+	if (KeysWaiting() >= 0) {
+		text = AddText(text, words[l].press);
+		text = AddText(text, "     ");
+		text = AddKeySign(text, KeysNamed("Escape"));
+		text = AddText(text, " ");
+		AddText(text, words[l].cancel);
+	} else if (taken) {
+		text = AddKeySign(text, key);
+		text = AddText(text, " ");
+		text = AddText(text, words[l].taken);
+		for (int32 i = 0; i < taken && i < MOST; i++) {
+			const int32 action = KeysTakenFrom(i);
+			text = AddText(text, i ? ", " : ": ");
+			text = AddText(text, ActionText(action, l));
+			if (KeysNum(action) == 0) {
+				text = AddText(text, " (");
+				text = AddText(text, words[l].none);
+				text = AddText(text, ")");
+			}
 		}
-	return text[0] ? text : "-";
+	} else {
+		text = AddButton(text, 'X', "Return");
+		text = AddText(text, " ");
+		text = AddText(text, words[l].change);
+		text = AddText(text, "     ");
+		text = AddButton(text, 'S', "Delete");
+		text = AddText(text, " ");
+		AddText(text, words[l].clear);
+	}
 }
 
 // ----- "Press ~k~ ~PDFW~ to fire"
@@ -279,7 +355,6 @@ GetTokenKeyString(const char *token, uint16 *out)
 	};
 	if (!IsMouseUsed())
 		return false;
-	const eKeyLanguage language = KeyLanguage(GameLanguage());
 	for (const auto &t : tokens) {
 		if (strcmp(t.token, token) != 0)
 			continue;
@@ -293,27 +368,23 @@ GetTokenKeyString(const char *token, uint16 *out)
 			else
 				situation = now == SITUATION_FIRSTPERSON || now == SITUATION_SCRIPT ? now : SITUATION_FOOT;
 		}
-		char text[120];
-		text[0] = 0;
+		uint16 *to = out;
 		for (uint32 pad : t.pads) {
-			static const char *const mouse[] = { "MOUSE", "SOURIS", "MAUS", "MOUSE", "RAT\323N" };
-			static const char *const arrows[] = { "ARROW KEYS", "FLECHES", "PFEILTASTEN", "TASTI FRECCIA", "FLECHAS" };
-			char name[30] = "";
+			static const char *const arrows[] = { "Up", "Left", "Down", "Right" };
 			if (pad == 0)
 				break;
-			if (pad == MOUSE || pad == STICK)
-				strcpy(name, (pad == MOUSE ? mouse : arrows)[language]);
+			if (pad == MOUSE)
+				to = AddKeySign(to, SIGN_MOUSE);
+			else if (pad == STICK)
+				for (const char *arrow : arrows)
+					to = AddKeySign(to, KeysNamed(arrow));
 			else if (const int32 key = KeysFind(situation, pad))
-				KeyName(key, language, name, sizeof(name));
-			if (name[0] == 0)
+				to = AddKeySign(to, key);
+			else {
+				*out = 0;
 				return false; // the player has taken the key away: the button of the controller
-			if (text[0])
-				strcat(text, " / ");
-			strcat(text, name);
+			}
 		}
-		for (const char *c = text; *c; c++)
-			*out++ = GameLetter((uint8)*c);
-		*out = 0;
 		return true;
 	}
 	return false;

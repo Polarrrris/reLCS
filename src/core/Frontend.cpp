@@ -1437,10 +1437,10 @@ CMenuManager::Draw()
 							CFont::SetFontStyle(FONT_STANDARD);
 							CFont::SetScale(SCALE_X(TEXT_WIDTH), TEXT_HEIGHT);
 						}
-						REPLAY(FitOwnChoice(ENTRY.m_Action, rightText, rightX);)
 						CFont::PrintString(rightX, rightY, rightText);
 					}
 					bool selected = i == m_nCurrOption && m_bPageActive;
+					REPLAY(DrawOwnKeys(ENTRY.m_Action, ENTRY.m_X, ENTRY.m_Y, selected);)
 					switch (ENTRY.m_Action) {
 					case MENUACTION_BRIGHTNESS:
 						DrawVolumeBar(

@@ -26,6 +26,7 @@ static const sKeyAction gActions[] = {
 	{ "walk_left", KEYS_FOOT, WALK, LS_LEFT, { SDL_SCANCODE_A, SDL_SCANCODE_LEFT } },
 	{ "walk_right", KEYS_FOOT, WALK, LS_RIGHT, { SDL_SCANCODE_D, SDL_SCANCODE_RIGHT } },
 	{ "sprint", KEYS_FOOT, FOOT, SKELPAD_CROSS, { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT } },
+	{ "walk_slowly", KEYS_FOOT, FOOT, WALK_SLOWLY, { SDL_SCANCODE_LALT } }, // as in the PC version of San Andreas
 	{ "jump", KEYS_FOOT, FOOT, SKELPAD_SQUARE, { SDL_SCANCODE_SPACE, SDL_SCANCODE_RCTRL } },
 	{ "enter_vehicle", KEYS_FOOT, WALK, SKELPAD_TRIANGLE, { SDL_SCANCODE_F, SDL_SCANCODE_RETURN } },
 	// L1: camera behind the player, take a weapon, answer the phone
@@ -114,7 +115,8 @@ static const struct {
 	{ SDL_SCANCODE_DELETE, MENU, SKELPAD_SQUARE } };
 
 static uint16_t gKeys[NUM_ACTIONS][MAX_KEYS];
-static int gWaiting = -1;
+static int gWaiting = -1, gWaitingWhich;
+static int gGiven, gLosers[NUM_ACTIONS], gNumLosers; // see KeysTaken
 static char gPath[600];
 
 int
@@ -131,6 +133,54 @@ int
 KeysOf(int action, int which)
 {
 	return gKeys[action][which];
+}
+
+int
+KeysNum(int action)
+{
+	int num = 0;
+	while (num < MAX_KEYS && gKeys[action][num] != KEY_NONE)
+		num++;
+	return num;
+}
+
+// What a key does in a situation, as bits: one for each action, but the same for those that are one thing to the player
+static uint64_t
+Meaning(int situation, int key)
+{
+	enum { MOVE, LOOK, FIRE, DOOR, VIEW, PAUSE, OTHER_PADS, FIRST_ACTION = OTHER_PADS + 12 };
+	static_assert(FIRST_ACTION + NUM_ACTIONS <= 64, "too many actions");
+	const uint32_t sticks = LS_LEFT | LS_RIGHT | LS_UP | LS_DOWN;
+	const auto common = [&](uint32_t pad) -> uint64_t {
+		if (pad & sticks && !(pad & ~sticks))
+			return 1ULL << (situation == SITUATION_FIRSTPERSON ? LOOK : MOVE); // who walks wants to drive off
+		if ((1 << situation & RIDE) && (pad == SKELPAD_CROSS || pad == SKELPAD_SQUARE))
+			return 1ULL << MOVE;
+		switch (pad) {
+		case SKELPAD_CIRCLE: return 1ULL << FIRE;
+		case SKELPAD_TRIANGLE: return 1ULL << DOOR;
+		case SKELPAD_SELECT: return 1ULL << VIEW;
+		case SKELPAD_START: return 1ULL << PAUSE;
+		}
+		return 0;
+	};
+	uint64_t result = 0;
+	for (int i = 0; i < NUM_ACTIONS; i++)
+		if (gActions[i].situations >> situation & 1)
+			for (uint16_t k : gKeys[i])
+				if (k == key)
+					result |= common(gActions[i].pad) ? common(gActions[i].pad) : 1ULL << (FIRST_ACTION + i);
+	if (result == 0)
+		for (const auto &f : gFixed)
+			if ((f.situations >> situation & 1) && f.key == key)
+				result |= common(f.pad) ? common(f.pad) : (uint64_t)(f.pad >> 16 & 0xFFF) << OTHER_PADS;
+	return result;
+}
+
+bool
+KeysSame(int key, int before, int after)
+{
+	return before == after || (Meaning(before, key) & Meaning(after, key)) != 0;
 }
 
 uint32_t
@@ -364,14 +414,34 @@ KeysStandard()
 
 // ----- the menu
 void
-KeysWait(int action)
+KeysWait(int action, int which)
 {
 	gWaiting = action;
+	gWaitingWhich = which;
+	gNumLosers = 0;
 }
 int
 KeysWaiting()
 {
 	return gWaiting;
+}
+
+// The others move up. KEY_NONE: only that
+static bool
+Remove(int action, int key)
+{
+	int kept = 0;
+	bool found = false;
+	for (int k = 0; k < MAX_KEYS; k++) {
+		const uint16_t now = gKeys[action][k];
+		if (now == key)
+			found = true;
+		else if (now != KEY_NONE)
+			gKeys[action][kept++] = now;
+	}
+	while (kept < MAX_KEYS)
+		gKeys[action][kept++] = KEY_NONE;
+	return found;
 }
 
 bool
@@ -383,17 +453,37 @@ KeysGive(int key)
 	gWaiting = -1;
 	if (key == SDL_SCANCODE_ESCAPE)
 		return true;
-	for (int i = 0; i < NUM_ACTIONS; i++) {
-		if (!(gActions[i].situations & gActions[action].situations))
-			continue;
-		int kept = 0;
-		for (int k = 0; k < MAX_KEYS; k++)
-			if (gKeys[i][k] != key)
-				gKeys[i][kept++] = gKeys[i][k];
-		while (kept < MAX_KEYS)
-			gKeys[i][kept++] = KEY_NONE;
-	}
-	gKeys[action][0] = key; // the new one instead of the first; the others stay
+	gGiven = key;
+	for (int i = 0; i < NUM_ACTIONS; i++)
+		if (i != action && (gActions[i].situations & gActions[action].situations) && Remove(i, key))
+			gLosers[gNumLosers++] = i;
+	uint16_t &place = gKeys[action][gWaitingWhich];
+	for (uint16_t &k : gKeys[action])
+		if (k == key)
+			k = place; // change places
+	place = key;
+	Remove(action, KEY_NONE);
 	Write();
 	return true;
+}
+
+void
+KeysClear(int action, int which)
+{
+	gKeys[action][which] = KEY_NONE;
+	Remove(action, KEY_NONE);
+	gNumLosers = 0;
+	Write();
+}
+
+int
+KeysTaken(int *key)
+{
+	*key = gGiven;
+	return gNumLosers;
+}
+int
+KeysTakenFrom(int i)
+{
+	return gLosers[i];
 }

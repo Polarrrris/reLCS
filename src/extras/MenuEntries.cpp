@@ -9,11 +9,13 @@
 #include "dmaudio.h"
 #include "menuentries.h"
 #include "keyrows.h"
+#include "keysigns.h"
+#include "sprite2d.h"
 #include "missionretry.h"
 #include "../skel/keys.h"
 
 // Empty pages that were left over from the multiplayer mode of the PSP. (8 is empty too, but means "back to the game")
-static const int8 gScreens[NUM_OWN_PAGES] = { 18, 19, 20, 21, 22, 15, 16, MENUPAGE_MULTIPLAYER };
+static const int8 gScreens[NUM_OWN_PAGES] = { 18, 19, 20, 21, 22, 15, 16, 25, MENUPAGE_MULTIPLAYER };
 static int32 gOwnRow; // the first of the two in the page for the display
 enum { MOUSE_ROW = 4 }; // in the page for the controller
 
@@ -95,7 +97,8 @@ AddOwnEntries()
 	for (int32 p = 0; p < NUM_OWN_PAGES; p++) {
 		const sGraphicsPage &g = GetOwnPage(p);
 		CMenuScreen &screen = aScreens[gScreens[p]];
-		const int32 height = p == PAGE_RETRY ? SPACING : BOTTOM - TOP, first = (TOP + BOTTOM - height) / 2;
+		const int32 height = g.num == 2 ? SPACING : BOTTOM - TOP, first = (TOP + BOTTOM - height) / 2;
+		memset(screen.m_aEntries, 0, sizeof(screen.m_aEntries));
 		strcpy(screen.m_ScreenName, g.title);
 		for (int32 i = 0; i < g.num; i++) {
 			const sGraphicsRow &r = g.rows[i];
@@ -137,11 +140,20 @@ ProcessOwnEntries()
 	const CMenuEntry &entry = aScreens[m.m_nCurrScreen].m_aEntries[m.m_nCurrOption];
 	const int32 action = entry.m_Action;
 	const int32 page = PageOfScreen(m.m_nCurrScreen);
+	static int32 last;
+	if (last != action && KeysWaiting() < 0)
+		KeysWait(-1); // another row: what was said about the last key goes
+	last = action;
 	if (page < 0 && action != MENUACTION_OWN_PAGE)
 		return false;
 	if (page >= 0 && CPad::GetPad(0)->GetTriangleJustUp()) {
 		LeavePage(page);
 		DMAudio.PlayFrontEndSound(SOUND_FRONTEND_BACK, 0);
+		return true;
+	}
+	if (action >= OWN_KEY && page >= 0 && CPad::GetPad(0)->GetSquareJustDown()) {
+		ClearKey(action - OWN_KEY);
+		DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 		return true;
 	}
 	if (!CPad::GetPad(0)->GetCrossJustDown_())
@@ -156,10 +168,11 @@ ProcessOwnEntries()
 		RetryMission();
 	else if (action == OWN_GOON)
 		LeavePage(page);
-	else if (action == OWN_STANDARDKEYS)
+	else if (action == OWN_STANDARDKEYS) {
 		KeysStandard();
-	else if (action >= OWN_KEY)
-		KeysWait(action - OWN_KEY);
+		LeavePage(page);
+	} else if (action >= OWN_KEY)
+		AskForKey(action - OWN_KEY);
 	else if (action >= OWN_LINK)
 		m.ChangeScreen(gScreens[action - OWN_LINK]);
 	else
@@ -172,7 +185,7 @@ bool
 HasOwnChoices(int32 action)
 {
 	const sGraphicsRow *r = FindRow(action);
-	return r && r->label && action < OWN_KEY;
+	return r && r->label;
 }
 
 void
@@ -180,6 +193,10 @@ ChangeOwnEntry(int32 action, int32 change)
 {
 	if (!HasOwnChoices(action))
 		return;
+	if (action >= OWN_KEY) {
+		ChooseKey(ChosenKey() + change);
+		return;
+	}
 	const sGraphicsRow *r = FindRow(action);
 	int32 num = 0;
 	while (num < (int32)ARRAY_SIZE(r->choices) && r->choices[num])
@@ -198,16 +215,52 @@ uint16 *
 GetOwnChoice(int32 action)
 {
 	const sGraphicsRow *r = FindRow(action);
-	return r && r->label ? TheText.Get(r->choices[GetOwnPreference(action)]) : nil;
+	return r && r->label && action < OWN_KEY ? TheText.Get(r->choices[GetOwnPreference(action)]) : nil;
+}
+
+// The three places for keys, and below all rows what can be done
+static void
+PrintFitting(uint16 *text, float x, float y, float width)
+{
+	const float length = CFont::GetStringWidth(text, true);
+	if (length > width)
+		CFont::SetScale(CFont::Details.scaleX * width / length, CFont::Details.scaleY);
+	CFont::PrintString(x, y, text);
 }
 
 void
-FitOwnChoice(int32 action, uint16 *text, float x)
+DrawOwnKeys(int32 entry, float x, float y, bool chosen)
 {
-	enum { RIGHT = 474 };
-	if (action < OWN_KEY || GetOwnChoice(action) == nil)
+	enum { FIRST_X = 12, HINT_X = 240, HINT_Y = 211, HINT_WIDTH = 440 };
+	if (entry < OWN_KEY)
 		return;
-	const float width = CFont::GetStringWidth(text, true);
-	if (width > RIGHT - x)
-		CFont::SetScale(CFont::Details.scaleX * (RIGHT - x) / width, CFont::Details.scaleY);
+	const int32 action = entry - OWN_KEY;
+	const float scaleX = CFont::Details.scaleX, scaleY = CFont::Details.scaleY;
+	CFont::SetCentreOff();
+	CFont::SetRightJustifyOff();
+	for (int32 i = 0; i < MAX_KEYS; i++) {
+		const float left = x + FIRST_X + i * KEY_PLACE;
+		const bool here = chosen && i == ChosenKey();
+		if (here) {
+			CFont::DrawFonts();
+			CSprite2d::DrawRect(
+				CRect(left - 4.0f, y + 1.0f, left + KEY_PLACE - 8.0f, y + 17.0f), CRGBA(118, 176, 220, 110), true);
+		}
+		uint16 text[2] = { '-', 0 };
+		if (here && KeysWaiting() == action)
+			text[0] = '?';
+		else if (const int32 key = KeysOf(action, i))
+			AddKeySign(text, key);
+		PrintFitting(text, left, y, KEY_PLACE - 12.0f);
+		CFont::SetScale(scaleX, scaleY);
+	}
+	if (!chosen)
+		return;
+	uint16 hint[200];
+	GetKeyHint(hint);
+	CFont::SetCentreOn();
+	CFont::SetScale(scaleX * 0.8f, scaleY * 0.8f);
+	PrintFitting(hint, HINT_X, HINT_Y, HINT_WIDTH);
+	CFont::SetScale(scaleX, scaleY);
+	CFont::SetCentreOff();
 }

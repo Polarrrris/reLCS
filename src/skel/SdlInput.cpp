@@ -6,7 +6,7 @@
 
 enum { MAX_PADS = 2, TRIGGER_PRESSED = 8192, WHEEL_MAX = 4, ZOOM_TICKS = 4 };
 // what takes the keyboard's place as the device that the player uses: points of the mouse, a stick out of its middle
-enum { MOUSE_USED = 20, STICK_USED = 12000 };
+enum { MOUSE_USED = 20, STICK_USED = 12000, POINTER_APPEARS = 150 };
 
 static const struct {
 	uint8_t button;
@@ -31,6 +31,7 @@ static bool gTapped[NUM_KEYS]; // went down since the last tick: a short press b
 // has the pad again
 enum { BLOCKED = 1, BLOCKED_BY_SCRIPT };
 static uint8_t gBlocked[NUM_KEYS];
+static uint8_t gPressedIn[NUM_KEYS]; // the situation when it went down: see KeysSame
 static int32_t gWheel[2]; // up, down: steps that wait
 static int32_t gWheelTicks[2]; // so long a step is still pressed
 static float gMouse[2], gSensitivity = 1.0f; // gMouse: since the last tick
@@ -40,6 +41,7 @@ static bool gKeyboard = true; // keyboard or mouse were used last, not a control
 static bool gKeyboardOfTick; // stays false when a script has the pad: the tests must not depend on who is there
 static float gPointer[2] = { -1.0f, -1.0f }; // part of the window
 static bool gPointerMoved, gPointerDown;
+static uint32_t gPointerShown; // when the menu came and with it the pointer, or the window got another size
 static int32_t gClicks;
 static struct {
 	bool moved, down, clicked;
@@ -115,6 +117,7 @@ Press(int32_t input, bool down)
 	}
 	if (down && !gDown[input]) {
 		gTapped[input] = true;
+		gPressedIn[input] = gSituation;
 		if (input < SDL_NUM_SCANCODES && gSituation != SITUATION_MENU && gNumLetters < (int32_t)sizeof(gLetters)) {
 			const SDL_Keycode letter = SDL_GetKeyFromScancode((SDL_Scancode)input);
 			if (letter >= 'a' && letter <= 'z')
@@ -148,9 +151,8 @@ SkelInputInit(void (*log)(const char *text))
 	for (int32_t i = 0; i < MAX_PADS; i++)
 		Centre(gState[i]);
 	const char *driver = SDL_getenv("SDL_VIDEODRIVER");
-	if (driver &&
-		strcmp(driver, "offscreen") ==
-			0) { // a test without a window (vendor/headless.sh) must not open the devices of the user
+	// a test without a window (vendor/headless.sh) must not open the devices of the user
+	if (driver && strcmp(driver, "offscreen") == 0) {
 		Log("no pads", "offscreen");
 		return false;
 	}
@@ -208,7 +210,12 @@ SkelInputEvent(const SDL_Event *event)
 		if (SDL_Window *window = SDL_GetWindowFromID(event->motion.windowID)) {
 			int width, height;
 			SDL_GetWindowSize(window, &width, &height);
+			const bool moved = gPointerMoved;
 			SkelInputPoint((event->motion.x + 0.5f) / width, (event->motion.y + 0.5f) / height);
+			// it appears in the middle of the window, or the window changes under it: nobody has moved it there, and
+			// the row that was chosen stays chosen
+			if (SDL_GetTicks() - gPointerShown < POINTER_APPEARS)
+				gPointerMoved = moved;
 		}
 		break;
 	case SDL_MOUSEWHEEL: {
@@ -223,6 +230,8 @@ SkelInputEvent(const SDL_Event *event)
 	case SDL_WINDOWEVENT:
 		if (event->window.event == SDL_WINDOWEVENT_FOCUS_LOST) // the releases go to another window
 			ReleaseAll();
+		if (event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED || event->window.event == SDL_WINDOWEVENT_MOVED)
+			gPointerShown = SDL_GetTicks();
 		break;
 	case SDL_CONTROLLERBUTTONDOWN:
 		pad = FindPad(event->cbutton.which);
@@ -288,12 +297,22 @@ ReadPad(int32_t i)
 }
 
 static void
-KeyStick(uint8_t &axis, uint32_t keys, uint32_t less, uint32_t more)
+KeyStick(uint8_t &axis, uint32_t keys, uint32_t less, uint32_t more, uint8_t way = 128)
 {
 	if ((keys & less) && !(keys & more))
-		axis = 0;
+		axis = 128 - way;
 	else if ((keys & more) && !(keys & less))
-		axis = 255;
+		axis = way == 128 ? 255 : 128 + way;
+}
+
+// He walks up to 60 of the 127 that CPad makes of a stick (see MouseStick) and runs above that. Aslant both axes count
+static uint8_t
+WayToWalk(uint32_t keys)
+{
+	enum { WALKS = 84, WALKS_ASLANT = 72 };
+	if (!(keys & WALK_SLOWLY) || (keys & SKELPAD_CROSS))
+		return 128;
+	return (keys & (LS_LEFT | LS_RIGHT)) && (keys & (LS_UP | LS_DOWN)) ? WALKS_ASLANT : WALKS;
 }
 
 // The mouse moves a stick. CPad cuts 42 off on both sides of the middle and stretches the rest to 127: put that in
@@ -316,7 +335,8 @@ MouseStick(uint8_t &axis, float &moved, float scale)
 	moved = rest / (scale * gSensitivity);
 }
 
-// Another situation: what is held may mean something else there
+// Another situation: what is held may mean something else there. Between those of the game KeysSame looks after it:
+// what is held then does nothing else, and goes on if the old situation comes back
 static void
 ChangeSituation(eSkelSituation situation)
 {
@@ -348,8 +368,13 @@ ChangeSituation(eSkelSituation situation)
 void
 SkelInputPicture(eSkelSituation situation)
 {
-	if (situation != gSituation)
+	if (situation != gSituation) {
 		ChangeSituation(situation);
+		if (situation == SITUATION_MENU) {
+			gPointerShown = SDL_GetTicks();
+			gPointerMoved = false;
+		}
+	}
 	gControllers = 0;
 	for (int32_t i = 0; i < MAX_PADS; i++)
 		gControllers |= PadButtons(i);
@@ -376,6 +401,7 @@ SkelInputRead()
 		} else if (!gDown[key] && gWheel[i] > 0) {
 			gWheel[i]--;
 			gDown[key] = true;
+			gPressedIn[key] = gSituation;
 			gWheelTicks[i] = gSituation == SITUATION_FIRSTPERSON || gSituation == SITUATION_AIM ? ZOOM_TICKS : 1;
 		}
 	}
@@ -383,7 +409,8 @@ SkelInputRead()
 		ReadPad(i);
 	bool pressed[NUM_KEYS];
 	for (int32_t i = 0; i < NUM_KEYS; i++)
-		pressed[i] = (gDown[i] || gTapped[i]) && !gBlocked[i] && KeysWaiting() < 0;
+		pressed[i] =
+			(gDown[i] || gTapped[i]) && !gBlocked[i] && KeysWaiting() < 0 && KeysSame(i, gPressedIn[i], gSituation);
 	memset(gTapped, 0, sizeof(gTapped));
 	uint32_t keys = KeysPressed(gSituation, pressed);
 	if (gSituation == SITUATION_MENU)
@@ -407,8 +434,9 @@ SkelInputRead()
 		}
 		gMouse[0] = gMouse[1] = 0.0f;
 	}
-	KeyStick(pad.leftX, keys, LS_LEFT, LS_RIGHT);
-	KeyStick(pad.leftY, keys, LS_UP, LS_DOWN);
+	const uint8_t way = WayToWalk(keys);
+	KeyStick(pad.leftX, keys, LS_LEFT, LS_RIGHT, way);
+	KeyStick(pad.leftY, keys, LS_UP, LS_DOWN, way);
 	KeyStick(pad.rightX, keys, RS_LEFT, RS_RIGHT);
 	KeyStick(pad.rightY, keys, RS_UP, RS_DOWN);
 	gKeyboardOfTick = gKeyboard;

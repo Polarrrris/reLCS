@@ -8,6 +8,9 @@
 #include "heap.h"
 #include "worldstream.h"
 #include "volatileram.h"
+#ifdef LCS_LIBRW
+#include "../extras/keysigns.h"
+#endif
 
 void Inflate(void *dst, void *src, uint32 size);
 float floorf(float x);
@@ -195,6 +198,10 @@ void
 CFont::PrintChar(float x, float y, int16 ch)
 {
 	uint16 c = ch;
+	REPLAY(if (IsKeySign(c + ' ')) {
+		DrawKeySign(c + ' ', x, y);
+		return;
+	})
 	if (c < 209) {
 		int16 style = RenderState.style;
 		if (x < 640.0f && x > 0.0f && y > -12.0f && y < 640.0f) {
@@ -294,7 +301,7 @@ CFont::RenderFontBuffer()
 			c = 94;
 		if (c == 201)
 			c = 62;
-		if (RenderState.bFontHalfTexture)
+		if (RenderState.bFontHalfTexture REPLAY(&&!IsKeySign(c + ' ')))
 			c = FindNewCharacter(c);
 		if (RenderState.slant != 0.0f)
 			textPosY = RenderState.slant * (RenderState.slantRefX - textPosX) + RenderState.slantRefY;
@@ -640,10 +647,27 @@ CFont::GetTextRect(CRect *rect, float xstart, float ystart, uint16 *s)
 	}
 }
 
+#ifdef LCS_LIBRW
+float
+LetterWidth(uint16 c, int16 style, bool half)
+{
+	if (half)
+		c = CFont::FindNewCharacter(c);
+	return c < 209 ? (float)(gFontWidths[style].width[c] + gFontWidths[style].extra[c] + gFontSpacing[style]) : 0.0f;
+}
+static float
+SizeOfSign(uint16 c)
+{
+	const CFontDetails &d = CFont::Details;
+	return GetKeySignWidth(c + ' ', d.style, d.bFontHalfTexture != 0, d.scaleX, d.scaleY);
+}
+#endif
+
 //! MAYBE: a helper of ours, whether the original had one is not known
 inline float
 CharacterSize(uint16 c)
 {
+	REPLAY(if (IsKeySign(c + ' ')) return SizeOfSign(c);)
 	if (c >= 209)
 		return 0.0f;
 	if (CFont::Details.bFontHalfTexture)
@@ -1078,6 +1102,9 @@ CheckControlCharacter(uint16 *str)
 float
 GetJapaneseWidth(uint16 c, uint8 proportional)
 {
+	REPLAY(if (IsKeySign(c + ' ')) return GetKeySignWidth(
+			   c + ' ', RenderState.style, RenderState.bFontHalfTexture != 0, RenderState.scaleX, RenderState.scaleY) /
+			RenderState.scaleX;)
 	if (c >= 209)
 		return 0.0f;
 	if (RenderState.proportional == true || proportional) {
@@ -1096,6 +1123,7 @@ GetJapaneseWidth(uint16 c, uint8 proportional)
 float
 CFont::GetCharacterSize(uint16 c)
 {
+	REPLAY(if (IsKeySign(c + ' ')) return SizeOfSign(c);)
 	if (c >= 209)
 		return 0.0f;
 	if (Details.bFontHalfTexture)

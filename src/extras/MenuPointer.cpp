@@ -5,6 +5,7 @@
 #include "radiostations.h"
 #include "menupointer.h"
 #include "menuentries.h"
+#include "keyrows.h"
 #include "../skel/sdlinput.h"
 #include "../skel/keys.h"
 
@@ -252,7 +253,15 @@ HandlePointer()
 		if (!clicked)
 			DMAudio.PlayFrontEndSound(SOUND_FRONTEND_ENTER_OR_ADJUST, 0);
 	}
-	const int32 action = aScreens[m.m_nCurrScreen].m_aEntries[row].m_Action;
+	const CMenuEntry &entry = aScreens[m.m_nCurrScreen].m_aEntries[row];
+	const int32 action = entry.m_Action;
+	if (action >= OWN_KEY) {
+		if (p.x >= entry.m_X)
+			ChooseKey(Min((int32)((p.x - entry.m_X) / KEY_PLACE), MAX_KEYS - 1));
+		if (clicked)
+			Press(&CControllerState::Cross);
+		return;
+	}
 	if (!clicked || ClickSlider(action, p.x))
 		return;
 	Press(HasChoices(action) ? &CControllerState::DPadRight : &CControllerState::Cross);
