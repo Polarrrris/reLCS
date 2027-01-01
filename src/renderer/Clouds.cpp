@@ -367,7 +367,19 @@ CClouds::RenderBackground(
 
 		REPLAY(ReplayKey(0x5C2);)
 		// Only top
-		if (ms_horizonZ + ms_HorizonTilt - gradheight > 0.0f || ms_horizonZ - ms_HorizonTilt - gradheight > 0.0f) {
+#ifdef LCS_LIBRW // always and in one form, also above the picture: between two ticks the camera still looks higher, and
+				 // without this the ground colour of the sky was to be seen there
+		if (gReplaying) {
+			ms_colourTop.r = topred;
+			ms_colourTop.g = topgreen;
+			ms_colourTop.b = topblue;
+			ms_colourTop.a = alpha;
+			const float above = 8.0f * SCREEN_HEIGHT;
+			CSprite2d::DrawAnyRect(0.0f, topleft - above, SCREEN_WIDTH, topright - above, 0.0f, topleft, SCREEN_WIDTH,
+				topright, ms_colourTop, ms_colourTop, ms_colourTop, ms_colourTop);
+		} else
+#endif
+			if (ms_horizonZ + ms_HorizonTilt - gradheight > 0.0f || ms_horizonZ - ms_HorizonTilt - gradheight > 0.0f) {
 			ms_colourTop.r = topred;
 			ms_colourTop.g = topgreen;
 			ms_colourTop.b = topblue;
