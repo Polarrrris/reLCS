@@ -12,14 +12,16 @@
 #include "weather.h"
 #include "situation.h"
 
+// as in sdlinput.h
 enum {
 	SITUATION_FOOT,
 	SITUATION_FIRSTPERSON,
 	SITUATION_CAR,
 	SITUATION_FLY,
 	SITUATION_SCENE,
-	SITUATION_MENU
-}; // as in sdlinput.h
+	SITUATION_MENU,
+	SITUATION_SCRIPT
+};
 
 int
 GameSituation()
@@ -45,6 +47,8 @@ GameSituation()
 	case CCam::MODE_HELICANNON_1STPERSON:
 	case CCam::MODE_CAMERA: return SITUATION_FIRSTPERSON;
 	}
+	if (CPad::GetPad(0)->ArePlayerControlsDisabled())
+		return SITUATION_SCRIPT;
 #ifndef GTA_VCS
 	if (FindPlayerVehicle())
 		return SITUATION_CAR;

@@ -39,6 +39,9 @@ static struct sSetting {
 	{ "drawdistance", GAME_ENV "DRAWDISTANCE", 100, 100, -2 },
 	{ "pedestrians", GAME_ENV "PEDESTRIANS", 100, 100, -2 },
 	{ "traffic", GAME_ENV "TRAFFIC", 100, 100, -2 },
+	{ "mousesensitivity", GAME_ENV "MOUSESENSITIVITY", 100, 100, 1000 },
+	{ "mouseinvert", GAME_ENV "MOUSEINVERT", 0, 0, 1 },
+	{ "mouseaim", GAME_ENV "MOUSEAIM", 1, 1, 1 },
 };
 static char gPath[600];
 static bool gRealTime;

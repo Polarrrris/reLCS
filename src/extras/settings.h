@@ -24,6 +24,10 @@ enum eSetting {
 	SETTING_DRAWDISTANCE,
 	SETTING_PEDESTRIANS,
 	SETTING_TRAFFIC,
+	SETTING_MOUSESENSITIVITY, // percent
+	SETTING_MOUSEINVERT, // forward looks down
+	// 1: with the mouse the player aims where he looks; 0: at the next enemy, as with a controller
+	SETTING_MOUSEAIM,
 	NUM_SETTINGS
 };
 enum { SCALE_HALF, SCALE_THREE_QUARTERS, SCALE_FULL, NUM_SCALES }; // full: as many pixels as are shown

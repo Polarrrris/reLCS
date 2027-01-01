@@ -1,5 +1,5 @@
-// Pads, keyboard and mouse (SDL2) as the pad of the PS2: the game reads the same data as from libpad. Default keys:
-// notes/controls.md
+// Pads, keyboard and mouse (SDL2) as the pad of the PS2: the game reads the same data as from libpad. The keys:
+// keys.h
 #pragma once
 #include <stdint.h>
 #include "window.h"
@@ -32,13 +32,15 @@ enum eSkelSituation {
 	SITUATION_FLY,
 	SITUATION_SCENE,
 	SITUATION_MENU,
+	SITUATION_SCRIPT, // the player cannot move and a script reads the pad: shops and the like
 	NUM_SITUATIONS
 };
 
 bool SkelInputInit(void (*log)(const char *text)); // false: no pads, keyboard and mouse still work
 void SkelInputShutdown();
 void SkelInputEvent(const SDL_Event *event); // every event of the window's loop
-void SkelInputPicture(eSkelSituation situation); // once for each picture of the game, before it reads the pad
+void SkelInputPicture(eSkelSituation situation); // once for each picture that is shown
+void SkelInputRead(); // the game reads the pad, once in a tick: there may be several pictures or none in between
 const sPadState &SkelInputPad(int32_t port); // port 0: pad, keyboard and mouse together. Port 1: the second pad
 uint16_t SkelInputControllers(); // buttons of all controllers in this picture, without the keyboard
 bool SkelInputPadConnected(int32_t port); // port 0 is always there because of the keyboard
@@ -46,3 +48,10 @@ void SkelInputShake(int32_t port, bool small, uint8_t large); // as scePadSetAct
 // 1.0 and false: mouse up looks up. stickDownLooksUp: what the game makes of the stick, !CPad::bInvertLook4Pad (true on
 // a new PS2 game); keys and mouse look the right way in both settings
 void SkelInputSetMouse(float sensitivity, bool invertY, bool stickDownLooksUp);
+bool SkelInputKeyboard(); // the player uses keyboard and mouse, not a controller
+void SkelInputMouse(float *right, float *down); // in this tick, times the sensitivity
+void SkelInputPoint(float x, float y); // the pointer is there, 0 to 1 of the window
+// in this tick. false: there is none
+bool SkelInputPointer(float *x, float *y, bool *moved, bool *down, bool *clicked);
+void SkelInputTakeWheel(bool on); // in the menu: SkelInputWheel has it, it is not up and down
+int32_t SkelInputWheel(); // steps in this tick, upwards

@@ -5,6 +5,7 @@
 
 #ifdef LCS_LIBRW
 #include "../extras/menuentries.h"
+#include "../extras/menupointer.h"
 #endif
 #include "musicmanager.h"
 #include "types.h"
@@ -1434,6 +1435,7 @@ CMenuManager::Draw()
 							CFont::SetFontStyle(FONT_STANDARD);
 							CFont::SetScale(SCALE_X(TEXT_WIDTH), TEXT_HEIGHT);
 						}
+						REPLAY(FitOwnChoice(ENTRY.m_Action, rightText, rightX);)
 						CFont::PrintString(rightX, rightY, rightText);
 					}
 					bool selected = i == m_nCurrOption && m_bPageActive;
@@ -2196,6 +2198,7 @@ CMenuManager::Process()
 			SampleManager.SetEffectsFadeVolume(127);
 			SampleManager.SetMusicFadeVolume(127);
 		}
+		REPLAY(HandlePointer();)
 		if (m_bAdjustingScreen) {
 			if ((CPad::GetPad(0)->NewState.DPadRight || CPad::GetPad(0)->GetAnalogueLeftRight() > 0) &&
 				m_PrefsScreenOffsetX < 50)
@@ -2253,14 +2256,15 @@ CMenuManager::Process()
 			}
 			if (CPad::GetPad(0)->GetCrossJustDown_())
 				m_PrefsShowLegends = !m_PrefsShowLegends;
-			if (CPad::GetPad(0)->GetSquareJustDown()) {
+			REPLAY(CVector2D clicked; const bool click = MovePointerOnMap(move.x == 0.0f && move.y == 0.0f, &clicked);)
+			if (CPad::GetPad(0)->GetSquareJustDown() REPLAY(|| click)) {
 				DMAudio.PlayFrontEndSound(SOUND_FRONTEND_MENU_STARTING, 0);
 				if (m_bMapTargetSet) {
 					m_bMapTargetSet = false;
 					CRadar::ClearBlip(m_nMapTargetBlip);
 					m_nMapTargetBlip = 0;
 				} else {
-					CRadar::TransformScreenSpaceToRadarPoint(radar, CROSS_HAIR, true);
+					CRadar::TransformScreenSpaceToRadarPoint(radar, REPLAY(click ? clicked :) CROSS_HAIR, true);
 					CRadar::TransformRadarPointToRealWorldSpace(point, radar);
 					CRadar::TargetMarkerPos = point;
 					m_nMapTargetBlip = CRadar::SetTargetBlip(CVector(point.x, point.y, 0.0f));
@@ -3917,7 +3921,7 @@ CMenuManager::DrawHints()
 	m_nHintY = 233;
 	m_bHintSameLine = false;
 	if (m_bPageActive) {
-		switch (m_nCurrScreen) {
+		switch (REPLAY(IsOwnPage(m_nCurrScreen) ? MENUPAGE_DISPLAY :) m_nCurrScreen) {
 		case MENUPAGE_MAP:
 			m_bHintSameLine = true;
 			DrawHint(MENUHINT_SCROLL);
@@ -3930,13 +3934,13 @@ CMenuManager::DrawHints()
 			break;
 		case MENUPAGE_CONTROLLER:
 		case MENUPAGE_SOUND:
-		case MENUPAGE_DISPLAY: REPLAY(case MENUPAGE_OWN : case MENUPAGE_OWN_LAST:)
+		case MENUPAGE_DISPLAY:
 		case MENUPAGE_MULTIPLAYER:
 			DrawHint(MENUHINT_NAVIGATE_ALL);
 			HINT_POS(20, 233);
 			DrawHint(MENUHINT_BACK);
 			if (m_nCurrScreen ==
-				MENUPAGE_DISPLAY REPLAY(|| m_nCurrScreen == MENUPAGE_OWN || m_nCurrScreen == MENUPAGE_OWN_LAST)) {
+				MENUPAGE_DISPLAY REPLAY(|| m_nCurrScreen == MENUPAGE_CONTROLLER || IsOwnPage(m_nCurrScreen))) {
 				HINT_POS(20, 248);
 				DrawHint(MENUHINT_SELECT);
 			}
@@ -4022,6 +4026,7 @@ CMenuManager::DrawBarEntry(MenuBarEntry entry, int32 x, int32 y, bool onlyWidth)
 			CFont::SetColor(CRGBA(253, 179, 54, m_nTextAlpha));
 		CFont::SetDropShadowPosition(0);
 		CFont::SetOutlineColor(CRGBA(0, 0, 0, 255));
+		REPLAY(SeeBarWord(entry.id, x, y);)
 		CFont::PrintString(x + offset, y + offset, TheText.Get(entry.text));
 	}
 	return CFont::GetStringWidth(TheText.Get(entry.text), true) + 12.0f;

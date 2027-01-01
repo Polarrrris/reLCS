@@ -45,6 +45,9 @@
 #include "ZoneCull.h"
 #include "sampman.h"
 #include "radiostations.h"
+#ifdef LCS_LIBRW
+#include "../extras/mouselook.h"
+#endif
 
 // inline in the original (CCollision::TestSphereBox in Vice City)
 static inline bool
@@ -5334,6 +5337,7 @@ CAutomobile::TankControl()
 	float timeStep = CTimer::GetTimeStep();
 	float turn = CPad::GetPad(0)->GetCarGunLeftRight(true) * 0.00015f;
 	m_fCarGunLR -= timeStep * turn;
+	REPLAY(MouseTurnsTurret(this, &m_fCarGunLR, timeStep * 0.0192f);) // as fast as the stick
 
 	if (m_fCarGunLR < 0.0f)
 		m_fCarGunLR += TWOPI;

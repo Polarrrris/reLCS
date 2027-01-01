@@ -1,114 +1,12 @@
 #include <SDL.h>
+#include <stdlib.h>
 #include <string.h>
 #include "sdlinput.h"
+#include "keys.h"
 
-enum { MAX_PADS = 2, TRIGGER_PRESSED = 8192, WHEEL_ON = 2, WHEEL_OFF = 1, WHEEL_MAX = 4 };
-enum {
-	FOOT = 1 << SITUATION_FOOT,
-	FIRST = 1 << SITUATION_FIRSTPERSON,
-	CAR = 1 << SITUATION_CAR,
-	FLY = 1 << SITUATION_FLY,
-	SCENE = 1 << SITUATION_SCENE,
-	MENU = 1 << SITUATION_MENU,
-	RIDE = CAR | FLY,
-	PLAY = FOOT | FIRST | RIDE
-};
-enum { // directions of the sticks, above the 16 bits of the buttons
-	LS_LEFT = 0x10000,
-	LS_RIGHT = 0x20000,
-	LS_UP = 0x40000,
-	LS_DOWN = 0x80000,
-	RS_LEFT = 0x100000,
-	RS_RIGHT = 0x200000,
-	RS_UP = 0x400000,
-	RS_DOWN = 0x800000,
-	LOOK_UP = 0x1000000,
-	LOOK_DOWN = 0x2000000 // the stick that looks; which way depends on the setting of the game
-};
-enum {
-	MOUSE = SDL_NUM_SCANCODES,
-	MOUSE_LEFT = MOUSE + SDL_BUTTON_LEFT,
-	MOUSE_MIDDLE = MOUSE + SDL_BUTTON_MIDDLE,
-	MOUSE_RIGHT = MOUSE + SDL_BUTTON_RIGHT,
-	WHEEL_UP = MOUSE + 8,
-	WHEEL_DOWN,
-	NUM_INPUTS
-};
-
-struct tKey {
-	uint16_t input;
-	uint8_t situations;
-	uint32_t pad;
-};
-static const tKey gKeys[] = { // going and steering
-	{ SDL_SCANCODE_W, FOOT, LS_UP }, { SDL_SCANCODE_UP, FOOT, LS_UP }, { SDL_SCANCODE_S, FOOT, LS_DOWN },
-	{ SDL_SCANCODE_DOWN, FOOT, LS_DOWN }, { SDL_SCANCODE_A, PLAY, LS_LEFT }, { SDL_SCANCODE_LEFT, PLAY, LS_LEFT },
-	{ SDL_SCANCODE_D, PLAY, LS_RIGHT }, { SDL_SCANCODE_RIGHT, PLAY, LS_RIGHT },
-	{ SDL_SCANCODE_F, PLAY, SKELPAD_TRIANGLE }, { SDL_SCANCODE_RETURN, PLAY, SKELPAD_TRIANGLE },
-	{ SDL_SCANCODE_V, PLAY, SKELPAD_SELECT }, { SDL_SCANCODE_HOME, PLAY, SKELPAD_SELECT },
-	{ SDL_SCANCODE_ESCAPE, PLAY, SKELPAD_START }, { SDL_SCANCODE_LCTRL, PLAY, SKELPAD_CIRCLE },
-	{ SDL_SCANCODE_KP_0, PLAY, SKELPAD_CIRCLE }, { MOUSE_LEFT, PLAY, SKELPAD_CIRCLE },
-	// on foot
-	{ SDL_SCANCODE_LSHIFT, FOOT, SKELPAD_CROSS }, { SDL_SCANCODE_RSHIFT, FOOT, SKELPAD_CROSS },
-	{ SDL_SCANCODE_SPACE, FOOT, SKELPAD_SQUARE }, { SDL_SCANCODE_RCTRL, FOOT, SKELPAD_SQUARE },
-	{ MOUSE_RIGHT, FOOT | FIRST, SKELPAD_R1 }, { SDL_SCANCODE_DELETE, FOOT | FIRST, SKELPAD_R1 },
-	{ SDL_SCANCODE_KP_PERIOD, FOOT, SKELPAD_L2 }, { WHEEL_UP, FOOT, SKELPAD_L2 },
-	{ SDL_SCANCODE_LEFTBRACKET, FOOT, SKELPAD_L2 }, { SDL_SCANCODE_KP_ENTER, FOOT, SKELPAD_R2 },
-	{ WHEEL_DOWN, FOOT, SKELPAD_R2 }, { SDL_SCANCODE_RIGHTBRACKET, FOOT, SKELPAD_R2 },
-	{ SDL_SCANCODE_CAPSLOCK, FOOT, SKELPAD_R3 }, { SDL_SCANCODE_KP_1, FOOT, SKELPAD_R3 },
-	{ MOUSE_MIDDLE, FOOT, SKELPAD_R3 }, { SDL_SCANCODE_C, FOOT | FIRST, SKELPAD_L3 },
-	{ SDL_SCANCODE_TAB, FOOT, SKELPAD_L1 }, { SDL_SCANCODE_BACKSLASH, FOOT, SKELPAD_L1 },
-	{ SDL_SCANCODE_NONUSHASH, FOOT, SKELPAD_L1 }, { SDL_SCANCODE_KP_4, FOOT | CAR, RS_LEFT },
-	{ SDL_SCANCODE_KP_6, FOOT, RS_RIGHT }, { SDL_SCANCODE_KP_8, FOOT, LOOK_UP }, { SDL_SCANCODE_KP_5, FOOT, LOOK_DOWN },
-	// through the eyes of the player: the game looks with the left stick
-	{ SDL_SCANCODE_KP_4, FIRST, LS_LEFT }, { SDL_SCANCODE_KP_6, FIRST, LS_RIGHT },
-	{ SDL_SCANCODE_KP_8, FIRST, LOOK_UP }, { SDL_SCANCODE_KP_5, FIRST, LOOK_DOWN }, { SDL_SCANCODE_W, FIRST, LOOK_UP },
-	{ SDL_SCANCODE_UP, FIRST, LOOK_UP }, { SDL_SCANCODE_S, FIRST, LOOK_DOWN }, { SDL_SCANCODE_DOWN, FIRST, LOOK_DOWN },
-	{ SDL_SCANCODE_Z, FIRST, SKELPAD_SQUARE }, { SDL_SCANCODE_PAGEUP, FIRST, SKELPAD_SQUARE },
-	{ WHEEL_UP, FIRST, SKELPAD_SQUARE }, { SDL_SCANCODE_X, FIRST, SKELPAD_CROSS },
-	{ SDL_SCANCODE_PAGEDOWN, FIRST, SKELPAD_CROSS }, { WHEEL_DOWN, FIRST, SKELPAD_CROSS },
-	// in a vehicle
-	{ SDL_SCANCODE_W, RIDE, SKELPAD_CROSS }, { SDL_SCANCODE_UP, CAR, SKELPAD_CROSS },
-	{ SDL_SCANCODE_S, RIDE, SKELPAD_SQUARE }, { SDL_SCANCODE_DOWN, CAR, SKELPAD_SQUARE },
-	{ SDL_SCANCODE_SPACE, RIDE, SKELPAD_R1 }, { SDL_SCANCODE_RCTRL, RIDE, SKELPAD_R1 },
-	{ MOUSE_RIGHT, RIDE, SKELPAD_R1 }, { SDL_SCANCODE_LSHIFT, RIDE, SKELPAD_L3 },
-	{ SDL_SCANCODE_RSHIFT, RIDE, SKELPAD_L3 }, { SDL_SCANCODE_Q, RIDE, SKELPAD_L2 },
-	{ SDL_SCANCODE_KP_1, RIDE, SKELPAD_L2 }, // look left; aircraft: turn left
-	{ SDL_SCANCODE_E, RIDE, SKELPAD_R2 }, { SDL_SCANCODE_KP_2, RIDE, SKELPAD_R2 },
-	{ MOUSE_MIDDLE, RIDE, SKELPAD_L2 | SKELPAD_R2 }, { SDL_SCANCODE_R, RIDE, SKELPAD_L1 },
-	{ SDL_SCANCODE_INSERT, RIDE, SKELPAD_L1 }, { WHEEL_UP, RIDE, SKELPAD_L1 },
-	{ SDL_SCANCODE_CAPSLOCK, RIDE, SKELPAD_R3 }, { SDL_SCANCODE_KP_PLUS, RIDE, SKELPAD_R3 },
-	{ SDL_SCANCODE_KP_4, FLY, RS_LEFT }, { SDL_SCANCODE_KP_5, RIDE, RS_RIGHT },
-	{ SDL_SCANCODE_KP_9, CAR, LS_DOWN | RS_DOWN }, { SDL_SCANCODE_KP_6, CAR, LS_UP | RS_UP }, // gun up: stick down
-	{ SDL_SCANCODE_PAGEUP, CAR, SKELPAD_UP },
-	{ SDL_SCANCODE_T, CAR, SKELPAD_UP }, // bikes and boats: lean forward; fork lift: up
-	{ SDL_SCANCODE_PAGEDOWN, CAR, SKELPAD_DOWN }, { SDL_SCANCODE_G, CAR, SKELPAD_DOWN }, // lean back; down
-	// flying: the stick holds the aircraft, so the arrows are the stick
-	{ SDL_SCANCODE_UP, FLY, LS_UP }, { SDL_SCANCODE_DOWN, FLY, LS_DOWN }, { SDL_SCANCODE_KP_6, FLY, LS_UP },
-	{ SDL_SCANCODE_KP_9, FLY, LS_DOWN }, { SDL_SCANCODE_PAGEDOWN, FLY, SKELPAD_DOWN },
-	{ SDL_SCANCODE_G, FLY, SKELPAD_DOWN }, // look down
-	// scenes: go on
-	{ SDL_SCANCODE_RETURN, SCENE, SKELPAD_CROSS }, { SDL_SCANCODE_KP_ENTER, SCENE, SKELPAD_CROSS },
-	{ SDL_SCANCODE_SPACE, SCENE, SKELPAD_CROSS }, { SDL_SCANCODE_LSHIFT, SCENE, SKELPAD_CROSS },
-	{ MOUSE_LEFT, SCENE, SKELPAD_CROSS }, { SDL_SCANCODE_ESCAPE, SCENE, SKELPAD_START },
-	// menu
-	{ SDL_SCANCODE_UP, MENU, SKELPAD_UP }, { SDL_SCANCODE_W, MENU, SKELPAD_UP }, { WHEEL_UP, MENU, SKELPAD_UP },
-	{ SDL_SCANCODE_DOWN, MENU, SKELPAD_DOWN }, { SDL_SCANCODE_S, MENU, SKELPAD_DOWN },
-	{ WHEEL_DOWN, MENU, SKELPAD_DOWN }, { SDL_SCANCODE_LEFT, MENU, SKELPAD_LEFT },
-	{ SDL_SCANCODE_A, MENU, SKELPAD_LEFT }, { SDL_SCANCODE_RIGHT, MENU, SKELPAD_RIGHT },
-	{ SDL_SCANCODE_D, MENU, SKELPAD_RIGHT }, { SDL_SCANCODE_RETURN, MENU, SKELPAD_CROSS },
-	{ SDL_SCANCODE_KP_ENTER, MENU, SKELPAD_CROSS }, { SDL_SCANCODE_SPACE, MENU, SKELPAD_CROSS },
-	{ MOUSE_LEFT, MENU, SKELPAD_CROSS }, { SDL_SCANCODE_ESCAPE, MENU, SKELPAD_TRIANGLE },
-	{ SDL_SCANCODE_BACKSPACE, MENU, SKELPAD_TRIANGLE }, { MOUSE_RIGHT, MENU, SKELPAD_TRIANGLE },
-	{ SDL_SCANCODE_TAB, MENU, SKELPAD_START },
-#ifndef GTA_VCS
-	{ SDL_SCANCODE_PAGEUP, MENU, SKELPAD_L1 }, { SDL_SCANCODE_PAGEDOWN, MENU, SKELPAD_R1 },
-	{ SDL_SCANCODE_DELETE, MENU, SKELPAD_SQUARE }
-#else /* GTA_VCS */
-	{ SDL_SCANCODE_PAGEUP, MENU, SKELPAD_R1 }, { SDL_SCANCODE_PAGEDOWN, MENU, SKELPAD_L1 },
-	{ SDL_SCANCODE_DELETE, MENU, SKELPAD_SQUARE }
-#endif /* GTA_VCS */
-};
+enum { MAX_PADS = 2, TRIGGER_PRESSED = 8192, WHEEL_MAX = 4, ZOOM_TICKS = 4 };
+// what takes the keyboard's place as the device that the player uses: points of the mouse, a stick out of its middle
+enum { MOUSE_USED = 20, STICK_USED = 12000 };
 
 static const struct {
 	uint8_t button;
@@ -123,16 +21,31 @@ static const struct {
 	{ SDL_CONTROLLER_BUTTON_DPAD_LEFT, SKELPAD_LEFT }, { SDL_CONTROLLER_BUTTON_DPAD_RIGHT, SKELPAD_RIGHT }
 };
 
-static const float MOUSE_SCALE =
-	4.0f; // 32 points of the mouse in one picture: the whole stick. By feel, to be judged while playing
+// where the mouse has to be a stick (SITUATION_SCRIPT), 32 points of it in one tick: the whole stick
+static const float MOUSE_SCALE = 4.0f;
 static SDL_GameController *gPads[MAX_PADS];
 static uint16_t gPadTaps[MAX_PADS];
-static bool gDown[NUM_INPUTS]; // held now
-static bool
-	gTapped[NUM_INPUTS]; // went down since the last picture: a short press between two pictures must not get lost
-static bool gBlocked[NUM_INPUTS]; // held since before a menu opened or closed: does nothing until it is released
-static int32_t gWheel[2], gWheelTime[2]; // up, down: steps that wait, pictures of the current one
-static float gMouse[2], gSensitivity = 1.0f;
+static bool gDown[NUM_KEYS]; // held now
+static bool gTapped[NUM_KEYS]; // went down since the last tick: a short press between two ticks must not get lost
+// held since before a menu opened or closed: does nothing until it is released. BY_SCRIPT: works again when the game
+// has the pad again
+enum { BLOCKED = 1, BLOCKED_BY_SCRIPT };
+static uint8_t gBlocked[NUM_KEYS];
+static int32_t gWheel[2]; // up, down: steps that wait
+static int32_t gWheelTicks[2]; // so long a step is still pressed
+static float gMouse[2], gSensitivity = 1.0f; // gMouse: since the last tick
+static float gMouseOfTick[2];
+static float gMouseUsed; // moved so far while a controller was in use
+static bool gKeyboard = true; // keyboard or mouse were used last, not a controller
+static bool gKeyboardOfTick; // stays false when a script has the pad: the tests must not depend on who is there
+static float gPointer[2] = { -1.0f, -1.0f }; // part of the window
+static bool gPointerMoved, gPointerDown;
+static int32_t gClicks;
+static struct {
+	bool moved, down, clicked;
+} gPointerOfTick;
+static bool gWheelTaken; // by a page of the menu
+static int32_t gWheelOfTick;
 static bool gInvertY, gStickDownLooksUp = true;
 static eSkelSituation gSituation;
 static sPadState gState[MAX_PADS];
@@ -186,11 +99,23 @@ FindPad(SDL_JoystickID id)
 static void
 Press(int32_t input, bool down)
 {
+	if (down) {
+		gKeyboard = true;
+		if (KeysGive(input)) {
+			gDown[input] = true;
+			gBlocked[input] = BLOCKED;
+			return;
+		}
+	}
+	if (input == KEY_MOUSE_LEFT) {
+		gPointerDown = down;
+		gClicks += down && gSituation == SITUATION_MENU;
+	}
 	if (down && !gDown[input])
 		gTapped[input] = true;
 	gDown[input] = down;
 	if (!down)
-		gBlocked[input] = false;
+		gBlocked[input] = 0;
 }
 
 static void
@@ -201,8 +126,9 @@ ReleaseAll()
 	memset(gBlocked, 0, sizeof(gBlocked));
 	memset(gPadTaps, 0, sizeof(gPadTaps));
 	memset(gWheel, 0, sizeof(gWheel));
-	memset(gWheelTime, 0, sizeof(gWheelTime));
 	gMouse[0] = gMouse[1] = 0.0f;
+	gPointerDown = false;
+	gClicks = 0;
 }
 
 bool
@@ -226,6 +152,7 @@ SkelInputInit(void (*log)(const char *text))
 	}
 	for (int32_t i = 0; i < SDL_NumJoysticks(); i++)
 		OpenPad(i);
+	gKeyboard = gPads[0] == NULL;
 	return true;
 }
 
@@ -241,6 +168,14 @@ SkelInputShutdown()
 		SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
 }
 
+static void
+ControllerUsed()
+{
+	gKeyboard = false;
+	gMouseUsed = 0.0f;
+	KeysWait(-1); // the menu goes on
+}
+
 void
 SkelInputEvent(const SDL_Event *event)
 {
@@ -253,19 +188,28 @@ SkelInputEvent(const SDL_Event *event)
 		break;
 	case SDL_MOUSEBUTTONDOWN:
 	case SDL_MOUSEBUTTONUP:
-		if (event->button.button <= SDL_BUTTON_RIGHT)
-			Press(MOUSE + event->button.button, event->type == SDL_MOUSEBUTTONDOWN);
+		if (event->button.button <= SDL_BUTTON_X2)
+			Press(KEY_MOUSE + event->button.button, event->type == SDL_MOUSEBUTTONDOWN);
 		break;
 	case SDL_MOUSEMOTION:
 		gMouse[0] += event->motion.xrel;
 		gMouse[1] += event->motion.yrel;
+		gMouseUsed += abs(event->motion.xrel) + abs(event->motion.yrel);
+		if (gMouseUsed >= MOUSE_USED)
+			gKeyboard = true;
+		if (SDL_Window *window = SDL_GetWindowFromID(event->motion.windowID)) {
+			int width, height;
+			SDL_GetWindowSize(window, &width, &height);
+			SkelInputPoint((event->motion.x + 0.5f) / width, (event->motion.y + 0.5f) / height);
+		}
 		break;
 	case SDL_MOUSEWHEEL: {
 		const int32_t y = event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event->wheel.y : event->wheel.y;
-		if (y > 0)
-			gWheel[0] = SDL_min(gWheel[0] + y, WHEEL_MAX);
-		else if (y < 0)
-			gWheel[1] = SDL_min(gWheel[1] - y, WHEEL_MAX);
+		if (y == 0 || KeysGive(y > 0 ? KEY_WHEEL_UP : KEY_WHEEL_DOWN))
+			break;
+		gKeyboard = true;
+		int32_t &steps = gWheel[y > 0 ? 0 : 1];
+		steps = SDL_min(steps + abs(y), WHEEL_MAX);
 		break;
 	}
 	case SDL_WINDOWEVENT:
@@ -274,10 +218,15 @@ SkelInputEvent(const SDL_Event *event)
 		break;
 	case SDL_CONTROLLERBUTTONDOWN:
 		pad = FindPad(event->cbutton.which);
+		ControllerUsed();
 		if (pad >= 0)
 			for (uint32_t i = 0; i < SDL_arraysize(gPadButtons); i++)
 				if (gPadButtons[i].button == event->cbutton.button)
 					gPadTaps[pad] |= gPadButtons[i].pad;
+		break;
+	case SDL_CONTROLLERAXISMOTION:
+		if (abs(event->caxis.value) >= STICK_USED)
+			ControllerUsed();
 		break;
 	case SDL_CONTROLLERDEVICEADDED: OpenPad(event->cdevice.which); break;
 	case SDL_CONTROLLERDEVICEREMOVED:
@@ -297,6 +246,23 @@ StickByte(int32_t axis)
 	return (axis + 32768) >> 8;
 }
 
+static uint16_t
+PadButtons(int32_t i)
+{
+	SDL_GameController *c = gPads[i];
+	uint16_t buttons = 0;
+	if (c == NULL)
+		return 0;
+	for (uint32_t k = 0; k < SDL_arraysize(gPadButtons); k++)
+		if (SDL_GameControllerGetButton(c, (SDL_GameControllerButton)gPadButtons[k].button))
+			buttons |= gPadButtons[k].pad;
+	if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERLEFT) >= TRIGGER_PRESSED)
+		buttons |= SKELPAD_L2;
+	if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) >= TRIGGER_PRESSED)
+		buttons |= SKELPAD_R2;
+	return buttons;
+}
+
 static void
 ReadPad(int32_t i)
 {
@@ -305,15 +271,8 @@ ReadPad(int32_t i)
 	Centre(pad);
 	if (c == NULL)
 		return;
-	pad.buttons = gPadTaps[i];
+	pad.buttons = gPadTaps[i] | PadButtons(i);
 	gPadTaps[i] = 0;
-	for (uint32_t k = 0; k < SDL_arraysize(gPadButtons); k++)
-		if (SDL_GameControllerGetButton(c, (SDL_GameControllerButton)gPadButtons[k].button))
-			pad.buttons |= gPadButtons[k].pad;
-	if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERLEFT) >= TRIGGER_PRESSED)
-		pad.buttons |= SKELPAD_L2;
-	if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) >= TRIGGER_PRESSED)
-		pad.buttons |= SKELPAD_R2;
 	pad.leftX = StickByte(SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX));
 	pad.leftY = StickByte(SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY));
 	pad.rightX = StickByte(SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTX));
@@ -331,7 +290,7 @@ KeyStick(uint8_t &axis, uint32_t keys, uint32_t less, uint32_t more)
 
 // The mouse moves a stick. CPad cuts 42 off on both sides of the middle and stretches the rest to 127: put that in
 // again, so that a small movement also counts. The cameras use the square of the stick, hence the root: the camera then
-// turns as far as the mouse moves. What is more than the stick can say goes into the next picture, but not further
+// turns as far as the mouse moves. What is more than the stick can say goes into the next tick, but not further
 static void
 MouseStick(uint8_t &axis, float &moved, float scale)
 {
@@ -349,63 +308,146 @@ MouseStick(uint8_t &axis, float &moved, float scale)
 	moved = rest / (scale * gSensitivity);
 }
 
+// Another situation: what is held may mean something else there
+static void
+ChangeSituation(eSkelSituation situation)
+{
+	const uint32_t outside = 1 << SITUATION_MENU | 1 << SITUATION_SCENE;
+	// Enter chooses in the menu and gets out of the car: the same press must not do both
+	if (((1 << situation | 1 << gSituation) & outside) != 0)
+		for (int32_t i = 0; i < NUM_KEYS; i++) {
+			gBlocked[i] = gDown[i] ? BLOCKED : 0;
+			gTapped[i] = false;
+		}
+	else if (situation == SITUATION_SCRIPT) // a jump into the shop does not buy anything
+		for (int32_t i = 0; i < NUM_KEYS; i++) {
+			if (gDown[i] && !gBlocked[i])
+				gBlocked[i] = BLOCKED_BY_SCRIPT;
+			gTapped[i] = false;
+		}
+	else if (gSituation == SITUATION_SCRIPT)
+		for (int32_t i = 0; i < NUM_KEYS; i++) {
+			gBlocked[i] = gBlocked[i] == BLOCKED_BY_SCRIPT ? 0 : gDown[i] ? BLOCKED : 0;
+			gTapped[i] = false;
+		}
+	gSituation = situation;
+	memset(gWheel, 0, sizeof(gWheel));
+	gMouse[0] = gMouse[1] = 0.0f;
+	gClicks = 0;
+	KeysWait(-1);
+}
+
 void
 SkelInputPicture(eSkelSituation situation)
 {
-	if (situation != gSituation) {
-		const uint32_t outside = MENU | SCENE;
-		if (((1 << situation | 1 << gSituation) & outside) !=
-			0) // Enter chooses in the menu and gets out of the car: the same press must not do both
-			for (int32_t i = 0; i < NUM_INPUTS; i++) {
-				gBlocked[i] = gDown[i];
-				gTapped[i] = false;
-			}
-		gSituation = situation;
-		memset(gWheel, 0, sizeof(gWheel));
-		gMouse[0] = gMouse[1] = 0.0f;
-	}
-	for (int32_t i = 0; i < 2; i++) { // the wheel turns into short presses with a gap
-		if (gWheelTime[i] == 0 && gWheel[i] > 0) {
-			gWheel[i]--;
-			gWheelTime[i] = WHEEL_ON + WHEEL_OFF;
-		}
-		gDown[WHEEL_UP + i] = gWheelTime[i] > WHEEL_OFF;
-		if (gWheelTime[i] > 0)
-			gWheelTime[i]--;
-	}
+	if (situation != gSituation)
+		ChangeSituation(situation);
 	gControllers = 0;
-	for (int32_t i = 0; i < MAX_PADS; i++) {
+	for (int32_t i = 0; i < MAX_PADS; i++)
+		gControllers |= PadButtons(i);
+}
+
+void
+SkelInputRead()
+{
+	gWheelOfTick = 0;
+	if (gWheelTaken && gSituation == SITUATION_MENU) {
+		gWheelOfTick = gWheel[0] - gWheel[1];
+		memset(gWheel, 0, sizeof(gWheel));
+	}
+	gPointerOfTick.moved = gPointerMoved;
+	gPointerOfTick.down = gPointerDown;
+	gPointerOfTick.clicked = gClicks > 0;
+	gPointerMoved = false;
+	gClicks = 0;
+	for (int32_t i = 0; i < 2; i++) { // the wheel turns into short presses with a gap
+		const int32_t key = KEY_WHEEL_UP + i;
+		if (gDown[key] && --gWheelTicks[i] <= 0) {
+			gDown[key] = false;
+			gBlocked[key] = 0;
+		} else if (!gDown[key] && gWheel[i] > 0) {
+			gWheel[i]--;
+			gDown[key] = true;
+			gWheelTicks[i] = gSituation == SITUATION_FIRSTPERSON ? ZOOM_TICKS : 1;
+		}
+	}
+	for (int32_t i = 0; i < MAX_PADS; i++)
 		ReadPad(i);
-		gControllers |= gState[i].buttons;
-	}
-
-	uint32_t keys = 0;
-	for (uint32_t i = 0; i < SDL_arraysize(gKeys); i++) {
-		const tKey &k = gKeys[i];
-		if ((k.situations >> situation & 1) && (gDown[k.input] || gTapped[k.input]) && !gBlocked[k.input])
-			keys |= k.pad;
-	}
+	bool pressed[NUM_KEYS];
+	for (int32_t i = 0; i < NUM_KEYS; i++)
+		pressed[i] = (gDown[i] || gTapped[i]) && !gBlocked[i] && KeysWaiting() < 0;
 	memset(gTapped, 0, sizeof(gTapped));
+	uint32_t keys = KeysPressed(gSituation, pressed);
+	if (gSituation == SITUATION_MENU)
+		keys |= (pressed[KEY_WHEEL_UP] ? SKELPAD_UP : 0) | (pressed[KEY_WHEEL_DOWN] ? SKELPAD_DOWN : 0);
 
-	uint32_t up = situation == SITUATION_FIRSTPERSON ? LS_UP : RS_UP, down = up << 1;
+	uint32_t up = gSituation == SITUATION_FIRSTPERSON ? LS_UP : RS_UP, down = up << 1;
 	if (keys & LOOK_UP)
 		keys |= gStickDownLooksUp ? down : up;
 	if (keys & LOOK_DOWN)
 		keys |= gStickDownLooksUp ? up : down;
 	sPadState &pad = gState[0];
 	pad.buttons |= keys & 0xFFFF;
-	if (situation == SITUATION_FOOT || situation == SITUATION_CAR || situation == SITUATION_FLY) {
+	gMouseOfTick[0] = gMouseOfTick[1] = 0.0f;
+	if (gSituation == SITUATION_SCRIPT) {
 		MouseStick(pad.rightX, gMouse[0], MOUSE_SCALE);
 		MouseStick(pad.rightY, gMouse[1], gInvertY != gStickDownLooksUp ? -MOUSE_SCALE : MOUSE_SCALE);
-	} else if (situation == SITUATION_FIRSTPERSON) {
-		MouseStick(pad.leftX, gMouse[0], MOUSE_SCALE);
-		MouseStick(pad.leftY, gMouse[1], gInvertY != gStickDownLooksUp ? -MOUSE_SCALE : MOUSE_SCALE);
-	} else
+	} else {
+		if (gSituation != SITUATION_SCENE && gSituation != SITUATION_MENU) {
+			gMouseOfTick[0] = gMouse[0] * gSensitivity;
+			gMouseOfTick[1] = gMouse[1] * (gInvertY ? -gSensitivity : gSensitivity);
+		}
 		gMouse[0] = gMouse[1] = 0.0f;
+	}
 	KeyStick(pad.leftX, keys, LS_LEFT, LS_RIGHT);
 	KeyStick(pad.leftY, keys, LS_UP, LS_DOWN);
 	KeyStick(pad.rightX, keys, RS_LEFT, RS_RIGHT);
 	KeyStick(pad.rightY, keys, RS_UP, RS_DOWN);
+	gKeyboardOfTick = gKeyboard;
+}
+
+bool
+SkelInputKeyboard()
+{
+	return gKeyboardOfTick;
+}
+
+void
+SkelInputMouse(float *right, float *down)
+{
+	*right = gMouseOfTick[0];
+	*down = gMouseOfTick[1];
+}
+
+void
+SkelInputPoint(float x, float y)
+{
+	gPointer[0] = x;
+	gPointer[1] = y;
+	gPointerMoved = true;
+}
+
+bool
+SkelInputPointer(float *x, float *y, bool *moved, bool *down, bool *clicked)
+{
+	*x = gPointer[0];
+	*y = gPointer[1];
+	*moved = gPointerOfTick.moved;
+	*down = gPointerOfTick.down;
+	*clicked = gPointerOfTick.clicked;
+	return gKeyboardOfTick && gPointer[0] >= 0.0f;
+}
+
+void
+SkelInputTakeWheel(bool on)
+{
+	gWheelTaken = on;
+}
+
+int32_t
+SkelInputWheel()
+{
+	return gWheelOfTick;
 }
 
 const sPadState &

@@ -50,6 +50,9 @@
 #include "clock.h"
 #include "zones.h"
 #include "garages.h"
+#ifdef LCS_LIBRW
+#include "../extras/mouselook.h"
+#endif
 
 int32 idleAnimBlockIndex = 0; // 0x3D902C
 bool CPlayerPed::bDontAllowWeaponChange = false; // 0x3D9034
@@ -1182,6 +1185,7 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 	cameraMat.Translate(camOffset);
 	Invert(cameraMat, invCamera);
 
+	REPLAY(MouseMovesTarget(this, camPos, 50.0f, 110.0f);)
 	aimPos = m_pFreeAimTarget->GetPosition();
 
 	// up and down: the height changes with the distance, the angle against the axis of the player stays between 50 and
@@ -1401,6 +1405,7 @@ CPlayerPed::ProcessPlayerWeapon(CPad *padUsed)
 				CVector aimPos = GetInitialFreeAimPosition();
 				m_pFreeAimTarget->GetMatrix().SetTranslateOnly(aimPos);
 			}
+			REPLAY(MouseBeginsAiming(this);)
 			CVector dist = m_pFreeAimTarget->GetPosition() -
 				TheCamera.Cams[TheCamera.ActiveCam].GetFreeAimPositionAbovePlayer(this);
 			float aimAngle = CGeneral::GetAngleBetweenPoints(dist.x, dist.y, 0.0f, 0.0f);

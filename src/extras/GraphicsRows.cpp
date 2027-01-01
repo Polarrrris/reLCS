@@ -1,6 +1,7 @@
 // What the PC program lets the player choose about the picture. The PS2 has nothing like it: rows and texts of the
 // pages "GRAPHICS" and "PS2 GRAPHICS" for both games
 #include "graphicsrows.h"
+#include "keyrows.h"
 #include "../fakersl/gameside.h"
 
 void GetPictureSize(int32 scale, uint32 *width, uint32 *height); // PictureManager.cpp
@@ -40,6 +41,12 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 #endif
 };
 
+const sGraphicsPage &
+GetOwnPage(int32 page)
+{
+	return page < NUM_GRAPHICS_PAGES ? gGraphicsPages[page] : GetKeyPage(page - PAGE_MOUSE);
+}
+
 const sGraphicsRow *
 FindGraphicsRow(int32 id)
 {
@@ -60,6 +67,9 @@ IsRowDark(const sGraphicsRow &row)
 int32
 GetOwnPreference(int32 id)
 {
+	int32 value;
+	if (GetKeyPreference(id, &value))
+		return value;
 	switch (id) {
 	case OWN_FRAMERATE: return FrameRateIndex();
 	case OWN_SHAPE: return !IsWideWanted();
@@ -77,6 +87,8 @@ GetOwnPreference(int32 id)
 void
 SetOwnPreference(int32 id, int32 value)
 {
+	if (SetKeyPreference(id, value))
+		return;
 	switch (id) {
 	case OWN_FRAMERATE: SetFrameRateIndex(value); return;
 	case OWN_SHAPE: SetWideWanted(!value); return;
@@ -112,6 +124,18 @@ LikeTheOriginal()
 }
 
 // ----- the texts, which no GXT file has. Letters beyond ASCII as in Latin-1
+static uint16 *
+ToLetters(uint16 *text, uint32 size, const char *s, bool colon)
+{
+	uint32 i = 0;
+	for (; s[i] && i < size - 2; i++)
+		text[i] = GameLetter((uint8)s[i]);
+	if (colon)
+		text[i++] = ':';
+	text[i] = 0;
+	return text;
+}
+
 uint16 *
 FindOwnText(const char *key)
 {
@@ -147,6 +171,36 @@ FindOwnText(const char *key)
 		{ "OWN_TRL", "TRAILS", "TRAINEES", "NACHZIEHEN", "SCIE", "ESTELAS" },
 		{ "OWN_SMO", "SMOOTH", "LISSE", "WEICH", "MORBIDA", "SUAVE" },
 		{ "OWN_SHA", "SHARP", "NETTE", "SCHARF", "NITIDA", "N\315TIDO" },
+		// R0 to R2: worked out for this window
+		{ "OWN_KBM", "KEYBOARD AND MOUSE", "CLAVIER ET SOURIS", "TASTATUR UND MAUS", "TASTIERA E MOUSE",
+			"TECLADO Y RAT\323N" },
+		{ "OWN_TIM", "Keyboard and Mouse", "Clavier et souris", "Tastatur und Maus", "Tastiera e mouse",
+			"Teclado y rat\363n" },
+		{ "OWN_SEN", "MOUSE SENSITIVITY", "SENSIBILITE SOURIS", "MAUSEMPFINDLICHKEIT", "SENSIBILIT\300 MOUSE",
+			"SENSIBILIDAD DEL RAT\323N" },
+		{ "OWN_INV", "INVERT MOUSE UP/DOWN", "INVERSER HAUT/BAS", "MAUS HOCH/RUNTER UMKEHREN", "INVERTI SU/GI\331",
+			"INVERTIR ARRIBA/ABAJO" },
+		{ "OWN_AIM", "AIMING", "VISEE", "ZIELEN", "MIRA", "PUNTER\315A" },
+		{ "OWN_AI0", "LOCK ON", "AUTOMATIQUE", "AUTOMATISCH", "AUTOMATICA", "AUTOM\301TICA" },
+		{ "OWN_AI1", "FREE", "LIBRE", "FREI", "LIBERA", "LIBRE" },
+		{ "OWN_KP0", "KEYS: ON FOOT", "TOUCHES : A PIED", "TASTEN: ZU FUSS", "TASTI: A PIEDI", "TECLAS: A PIE" },
+		{ "OWN_KP1", "KEYS: WEAPONS", "TOUCHES : ARMES", "TASTEN: WAFFEN", "TASTI: ARMI", "TECLAS: ARMAS" },
+		{ "OWN_KP2", "KEYS: DRIVING", "TOUCHES : CONDUITE", "TASTEN: FAHREN", "TASTI: GUIDA", "TECLAS: CONDUCIR" },
+		{ "OWN_KP3", "KEYS: MORE FOR VEHICLES", "TOUCHES : AUTRES VEHICULES", "TASTEN: MEHR ZU FAHRZEUGEN",
+			"TASTI: ALTRO PER VEICOLI", "TECLAS: M\301S DE VEH\315CULOS" },
+		{ "OWN_KT0", "Keys: on Foot", "Touches : \340 pied", "Tasten: zu Fu\337", "Tasti: a piedi", "Teclas: a pie" },
+		{ "OWN_KT1", "Keys: Weapons", "Touches : armes", "Tasten: Waffen", "Tasti: armi", "Teclas: armas" },
+		{ "OWN_KT2", "Keys: Driving", "Touches : conduite", "Tasten: Fahren", "Tasti: guida", "Teclas: conducir" },
+		{ "OWN_KT3", "Keys: Vehicles", "Touches : v\351hicules", "Tasten: Fahrzeuge", "Tasti: veicoli",
+			"Teclas: veh\355culos" },
+		{ "OWN_STD", "STANDARD KEYS", "TOUCHES D'ORIGINE", "STANDARDTASTEN", "TASTI STANDARD", "TECLAS EST\301NDAR" },
+		{ "OWN_M0", "25 %" },
+		{ "OWN_M1", "50 %" },
+		{ "OWN_M2", "75 %" },
+		{ "OWN_M3", "100 %" },
+		{ "OWN_M4", "150 %" },
+		{ "OWN_M5", "200 %" },
+		{ "OWN_M6", "300 %" },
 		{ "OWN_43", "4:3" },
 		{ "OWN_448", "640 X 448" },
 		{ "OWN_R0", "" },
@@ -168,6 +222,12 @@ FindOwnText(const char *key)
 		0; // the same with a colon behind it, as the menus have one after the name of each option
 	if (!colon && strncmp(key, "OWN_", 4) != 0)
 		return nil;
+	if (const char *s = FindKeyRowText(key + 4, GameLanguage())) {
+		static uint16 rows[2 * MAX_GRAPHICS_ROWS][64]; // the labels and the keys of one page
+		static uint32 next;
+		next = (next + 1) % ARRAY_SIZE(rows);
+		return ToLetters(rows[next], ARRAY_SIZE(rows[0]), s, colon);
+	}
 	for (const auto &t : texts) {
 		if (strcmp(key + 4, t.key + 4) != 0)
 			continue;
@@ -188,14 +248,7 @@ FindOwnText(const char *key)
 			sprintf(size, "%u X %u", width, height);
 			s = size;
 		}
-		uint16 *to = text[&t - texts];
-		uint32 i = 0;
-		for (; s[i] && i < LONGEST - 2; i++)
-			to[i] = GameLetter((uint8)s[i]);
-		if (colon)
-			to[i++] = ':';
-		to[i] = 0;
-		return to;
+		return ToLetters(text[&t - texts], LONGEST, s, colon);
 	}
 	return nil;
 }

@@ -9,6 +9,7 @@
 #include "sdlinput.h"
 #include "sdlsound.h"
 #include "situation.h"
+#include "keyscript.h"
 #include "../extras/settings.h"
 
 static bool gOpen, gQuit;
@@ -108,7 +109,10 @@ WindowPicture()
 	if (gQuit)
 		PlatformExit(0);
 	CatchMouse(situation != SITUATION_MENU);
-	SkelInputSetMouse(1.0f, false, stickDownLooksUp);
+	if (situation == SITUATION_MENU) // no pointer for those who use a controller
+		SDL_ShowCursor(SkelInputKeyboard() ? SDL_ENABLE : SDL_DISABLE);
+	SkelInputSetMouse(GetSetting(SETTING_MOUSESENSITIVITY) / 100.0f, GetSetting(SETTING_MOUSEINVERT), stickDownLooksUp);
+	KeyScriptPicture();
 	SkelInputPicture((eSkelSituation)situation);
 }
 
@@ -124,10 +128,12 @@ WindowExit()
 }
 
 bool
-WindowPad(int port, sPadState *state)
+WindowPad(int port, sPadState *state, bool again)
 {
 	if (!gOpen || !SkelInputPadConnected(port))
 		return false;
+	if (port == 0 && !again)
+		SkelInputRead();
 	*state = SkelInputPad(port);
 	return true;
 }

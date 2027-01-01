@@ -31,13 +31,22 @@ struct sGraphicsRow {
 	eSetting setting; // NUM_SETTINGS: not simply the value of one
 	bool needsPs2;  // dark and without effect while PS2 graphics are off
 };
-enum { PAGE_GRAPHICS, PAGE_PS2GRAPHICS, NUM_GRAPHICS_PAGES, MAX_GRAPHICS_ROWS = 10 };
+enum {
+	PAGE_GRAPHICS,
+	PAGE_PS2GRAPHICS,
+	NUM_GRAPHICS_PAGES,
+	PAGE_MOUSE = NUM_GRAPHICS_PAGES, // KeyRows.cpp has this one and
+	PAGE_KEYS, // four with the keys, order of eKeyPage
+	NUM_OWN_PAGES = PAGE_KEYS + 4,
+	MAX_GRAPHICS_ROWS = 10
+};
 struct sGraphicsPage {
 	const char *title, *entry; // entry: the row that leads there, in the page for the display
 	sGraphicsRow rows[MAX_GRAPHICS_ROWS];
 	int32 num;
 };
 extern const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES];
+const sGraphicsPage &GetOwnPage(int32 page); // of all
 const sGraphicsRow *FindGraphicsRow(int32 id); // nil: not one of ours
 void ApplyWorldSettings(); // World.cpp, after the draw distance or the number of people or cars was changed
 bool IsRowDark(const sGraphicsRow &row);  // has no effect just now

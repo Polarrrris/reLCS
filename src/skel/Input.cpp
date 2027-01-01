@@ -116,8 +116,13 @@ PadState(int32 port)
 			}
 	if (port == 0)
 		PilotPad(&state);
-	if (!gScripted) // a run with a script must not depend on who touches the keyboard
-		WindowPad(port, &state);
+	if (!gScripted) { // a run with a script must not depend on who touches the keyboard
+		// Vice City Stories asks twice in a tick: what was pressed since the last tick counts for both
+		static uint32 last = ~0u;
+		WindowPad(port, &state, last == gNumPictures);
+		if (port == 0)
+			last = gNumPictures;
+	}
 	return state;
 }
 

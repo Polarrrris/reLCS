@@ -8,6 +8,9 @@
 #include "pad.h"
 #include "main.h"
 #include "onscreentimer.h"
+#ifdef LCS_LIBRW
+#include "../extras/keyrows.h"
+#endif
 
 extern "C" int sprintf(char *str, const char *format, ...);
 extern "C" size_t strlen(const char *str);
@@ -523,6 +526,7 @@ CMessages::GetTokenPadKeyString(const uint16 *str, uint16 *out)
 		str++;
 		length++;
 	}
+	REPLAY(if (GetTokenKeyString(UnicodeToAscii(key) + 2, out)) return length;)
 	const uint16 *text = TheText.Get(UnicodeToAscii(key));
 	if (text) {
 		while (*text != '\0') {

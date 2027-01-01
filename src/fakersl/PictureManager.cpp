@@ -201,6 +201,19 @@ GetPictureSize(int32 scale, uint32 *width, uint32 *height)
 	*height = h;
 }
 
+// From a place in the window, 0 to 1, to the place in the picture
+void
+WindowToPicture(float *x, float *y)
+{
+	gfx::Word w, h, shownWidth, shownHeight, width, height;
+	if (IsWideWanted() || !PictureSize(0, &w, &h, &shownWidth, &shownHeight))
+		return;
+	if (!SettingSize(&width, &height))
+		gfx::GetWindowSize(&width, &height);
+	*x = 0.5f + (*x - 0.5f) * width / shownWidth;
+	*y = 0.5f + (*y - 0.5f) * height / shownHeight;
+}
+
 // Between two pictures: what the player wants
 static void
 FollowWindow()

@@ -30,6 +30,9 @@
 #include "handling.h"
 #include "damagemanager.h"
 #include "cheatkeys.h"
+#ifdef LCS_LIBRW
+#include "../extras/mouselook.h"
+#endif
 
 #define CHEATED \
 	CPad::bHasPlayerCheated = true; \
@@ -1912,6 +1915,7 @@ CPad::GetOddJobTrigger()
 bool
 CPad::EnterFreeAim()
 {
+	REPLAY(if (DoesMouseAim()) return true;)
 	switch (Mode) {
 	case 0:
 	case 1:
