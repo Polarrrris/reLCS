@@ -185,6 +185,8 @@ void ReplayPart(uintptr key, int32 first,
 void ReplayPartList(int32 list); // what is drawn next consists of the things of this list
 void ReplayMoves(uintptr key,
 	const float *position); // the vertices that follow move with this point; several things may have the same key
+void ReplayGround(const struct CStoredShadow &shadow); // after ReplayMoves: it lies on the ground, so between the ticks
+													   // it is laid there again and not moved
 void ReplayMover(const void *thing, const float *matrix, const float *centre,
 	const float *scale); // cWorldStream: the model that follows can move (street lights, garage doors, bridges).
 						 // matrix: of the model, 4 x 4; nil: the next ones cannot

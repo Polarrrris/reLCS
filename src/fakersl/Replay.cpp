@@ -10,6 +10,7 @@
 #include "vumath.h"
 #include "rsl.h"
 #include "replay.h"
+#include "shadows.h"
 #include "../skel/skel.h"
 #include "../skel/situation.h"
 #include "../extras/settings.h"
@@ -76,7 +77,9 @@ struct sWorldDraw {
 	int32 view, before;
 	bool moves;
 	float position[3];
-}; // before: the same vertices in the last tick, from this one of sTick::points on; -1: see the links
+	int32 ground;
+}; // ground: of sTick::grounds, -1: none. before: the same vertices in the last tick, from this one of sTick::points
+   // on; -1: see the links
 struct sClearing {
 	gfx::Surface *surface;
 	bool colour, depth;
@@ -136,6 +139,7 @@ struct sTick {
 	std::vector<sCityConstants> cityConstants;
 	std::vector<sScreenDraw> screens;
 	std::vector<sWorldDraw> worlds;
+	std::vector<CStoredShadow> grounds;
 	std::vector<sClearing> clears;
 	std::vector<sView> views;
 	std::vector<float> bones; // 16 for each
@@ -161,6 +165,7 @@ struct sTick {
 		cityConstants.clear();
 		screens.clear();
 		worlds.clear();
+		grounds.clear();
 		clears.clear();
 		views.clear();
 		bones.clear();
@@ -234,6 +239,7 @@ LaterDestroySurface(gfx::Surface *surface)
 
 static uintptr gThing, gKey;
 static bool gMoves;
+static int32 gGround = -1;
 static float gMovePosition[3];
 static sSprite gProjected[2],
 	gBuffered[256]; // the last two points (a trail projects its end as well); the sprites in the buffer of CSprite
@@ -259,13 +265,23 @@ ReplayKey(uintptr key)
 {
 	gKey = key;
 	gMoves = false;
+	gGround = -1;
 }
 void
 ReplayMoves(uintptr key, const float *position)
 {
 	gKey = key;
 	gMoves = true;
+	gGround = -1;
 	memcpy(gMovePosition, position, sizeof(gMovePosition));
+}
+void
+ReplayGround(const CStoredShadow &shadow)
+{
+	if (!gRecording)
+		return;
+	gGround = gNew->grounds.size();
+	gNew->grounds.push_back(shadow);
 }
 void
 ReplayFlare(float factor)
@@ -893,6 +909,7 @@ SubmitWorld(const gfx::State &state, const gfx::Constants &constants, uint32 pri
 	d.world = GetWorldMatrix();
 	d.view = CurrentView();
 	d.moves = gMoves;
+	d.ground = gGround;
 	memcpy(d.position, gMovePosition, sizeof(d.position));
 	d.first = gNew->points.size();
 	d.num = indices ? numIndices : numVertices;
@@ -1495,6 +1512,7 @@ ReplayWorld(const sWorldDraw &d, int32 link, float a)
 {
 	static std::vector<cVertex3D> moved;
 	const cVertex3D *points = &gNew->points[d.first];
+	uint32 num = d.num;
 	gfx::Constants c = d.constants;
 	if (!gCut && a < 1.0f) {
 		cVuMatrix world = d.world;
@@ -1518,7 +1536,18 @@ ReplayWorld(const sWorldDraw &d, int32 link, float a)
 				world.pos.z = Mix(old.world.pos.z, d.world.pos.z, a);
 			}
 			moved.assign(points, points + d.num);
-			if (d.moves) {
+			if (d.ground >= 0 && old.ground >= 0) {
+				const sVertexLong *v;
+				num = CShadows::CastBetween(gOld->grounds[old.ground], gNew->grounds[d.ground], a, &v);
+				if (num == 0)
+					return;
+				moved.assign(num, points[0]); // all have the same colour
+				for (uint32 i = 0; i < num; i++) {
+					moved[i].SetPos(v[i].x, v[i].y, v[i].z);
+					moved[i].u = v[i].u;
+					moved[i].v = v[i].v;
+				}
+			} else if (d.moves) {
 				const float x = (old.position[0] - d.position[0]) * (1.0f - a),
 							y = (old.position[1] - d.position[1]) * (1.0f - a),
 							z = (old.position[2] - d.position[2]) * (1.0f - a);
@@ -1542,7 +1571,7 @@ ReplayWorld(const sWorldDraw &d, int32 link, float a)
 		}
 		SetScreenMatrix(&c, d.view, world);
 	}
-	DrawWorldNow(d.state, c, d.primitive, points, d.num, nil, 0);
+	DrawWorldNow(d.state, c, d.primitive, points, num, nil, 0);
 }
 
 // A sprite was made for the place of its point on the screen: goes with it and gets larger or smaller with the distance
@@ -2082,6 +2111,7 @@ BeginRecording()
 	gKey = gThing = 0;
 	gFrom = -1;
 	gMoves = false;
+	gGround = -1;
 	gNumWaiting = 0;
 	gRadarNext = gTileNext = false;
 	gFlat = 0;

@@ -127,6 +127,10 @@ public:
 		CEntity *entity, float offsetX, float offsetY, float offsetZ, float poleHeight, float poleWidth, uintptr id);
 	static void SetRenderModeForShadowType(uint8 type);
 	static void RenderStoredShadows();
+#ifdef LCS_LIBRW
+	static uint32 CastBetween(
+		const CStoredShadow &from, const CStoredShadow &to, float a, const sVertexLong **vertices);
+#endif
 	static void RenderStaticShadows();
 	static void GeneratePolysForStaticShadow(int16 id);
 	static void CastShadowSectorList(CPtrList &list, float startX, float startY, float endX, float endY, CVector *pos,
