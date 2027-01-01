@@ -7,7 +7,7 @@ This is a decompilation of the original executable, not a modification of reVC o
 - **Vulkan** through [librw](https://github.com/aap/librw), with the Vulkan backend of [librw-vulkan](https://github.com/Polarrrris/librw-vulkan)
 - **The game at its original 30 Hz, the picture at the rate of the screen**: camera, people, vehicles and moving parts are interpolated
 - **Wide screen**, or the original 4:3
-- **Mouse and keyboard as in a PC game**: the mouse looks around and aims directly, all keys can be changed, and the menu and the map work with the mouse
+- **Mouse and keyboard as in a PC game**: the mouse looks around and aims directly, the player can walk while he aims and fires, all keys can be changed, and the menu and the map work with the mouse
 - **Houses and cars keep their full models at every distance**, and the draw distance, the number of people and the number of cars can be set
 - **Try again after a failed mission**, without driving back to where it began
 - **Menu pages for the picture**: screen shape, frame rate, anti-aliasing, and each effect of the PS2

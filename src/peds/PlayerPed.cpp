@@ -417,13 +417,15 @@ CPlayerPed::ProcessControl()
 			} else if (m_nPedState == PED_FIGHT) {
 				if (padUsed)
 					PlayerControlFighter(padUsed);
-			} else if (padUsed) {
+			} else if (padUsed REPLAY(&&!WalksWhileAiming(this))) {
 				PlayerControlZelda(padUsed);
 			}
 		}
 		if (IsPedInControl() && m_nPedState != PED_ANSWER_MOBILE && padUsed)
 			ProcessPlayerWeapon(padUsed);
-		if (m_bFreeAim && (GetPedState() == PED_AIM_GUN || GetPedState() == PED_ATTACK)) {
+		if (m_bFreeAim &&
+			(GetPedState() == PED_AIM_GUN ||
+				GetPedState() == PED_ATTACK REPLAY(|| (WalksWhileAiming(this) && GetPedState() != PED_FIGHT)))) {
 			if (padUsed)
 				PlayerControlFreeAim(padUsed);
 		}
@@ -1173,6 +1175,7 @@ CPlayerPed::PlayerControlFreeAim(CPad *padUsed)
 	static float fPrevHeadingDiff = 180.0f; // 0x3D9048, name ours
 	float leftRight = padUsed->SniperModeLookLeftRight();
 	float upDown = padUsed->SniperModeLookUpDown();
+	REPLAY(if (WalksWhileAiming(this)) StickMovesTarget(padUsed, &leftRight, &upDown); WalkWhileAiming(this, padUsed);)
 
 	CMatrix invCamera;
 	CMatrix rotation;
@@ -1669,6 +1672,7 @@ CPlayerPed::MakeChangesForNewWeapon(eWeaponType weapon)
 void
 CPlayerPed::ProcessAnimGroups()
 {
+	REPLAY(if (SetAimWalkGroup(this)) return;)
 	atan2f(-TheCamera.GetForward().x, TheCamera.GetForward().y);
 	float padHeading = atan2f(-CPad::GetPad(0)->GetAnalogueLeftRight(), -(float)CPad::GetPad(0)->GetAnalogueUpDown());
 	if (GetWeapon()->m_eWeaponType == 30) {

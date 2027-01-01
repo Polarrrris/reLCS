@@ -3,6 +3,8 @@
 #pragma once
 #include "types.h"
 class CVector;
+class CPad;
+class CPed;
 class CPlayerPed;
 class CVehicle;
 
@@ -21,3 +23,13 @@ bool TakeMouseView(int32 kinds, float *heading, float *alpha);
 // free aim: the target that the player aims at. from: over the shoulder; the angles are degrees from the vertical
 void MouseBeginsAiming(CPlayerPed *player);
 bool MouseMovesTarget(CPlayerPed *player, const CVector &from, float minAngle, float maxAngle);
+// Walking while the mouse aims: backwards and sideways with the animations that are on the disc (playerback, playerleft
+// and so on) but not used by the game. There he stands still and the left stick moves the target
+bool AimsOnFoot(CPlayerPed *player);
+bool WalksWhileAiming(CPed *ped); // AimsOnFoot with keyboard and mouse
+void StickMovesTarget(CPad *pad, float *leftRight, float *upDown); // the right one then
+bool WalkWhileAiming(CPlayerPed *player, CPad *pad); // false: as in the original
+bool SetAimWalkGroup(CPlayerPed *player); // true: the animations for this direction are set
+// for the camera: the direction does not depend on the steps
+void LookAlongAim(CVector *toTarget);
+void TurnUpperBody(void *clump); // after the bones were moved, before the gun is pointed

@@ -11,7 +11,7 @@ So far the Windows version only ran in Wine on my side. The program isn't signed
 
 *Mouse and keyboard*
 
-- **The mouse looks around and aims directly**, and it works in the menu and on the map. All keys can be changed, under Controls, KEYBOARD AND MOUSE. Controllers work as before.
+- **The mouse looks around and aims directly**, the player can walk in every direction while he aims and fires, and it works in the menu and on the map. All keys can be changed, under Controls, KEYBOARD AND MOUSE. Controllers work as before.
 - The cheats of the PC version of Vice City can be typed while playing; the [README](https://github.com/Polarrrris/reLCS#readme) has the list.
 
 *Picture*

@@ -376,7 +376,7 @@ SkelInputRead()
 		} else if (!gDown[key] && gWheel[i] > 0) {
 			gWheel[i]--;
 			gDown[key] = true;
-			gWheelTicks[i] = gSituation == SITUATION_FIRSTPERSON ? ZOOM_TICKS : 1;
+			gWheelTicks[i] = gSituation == SITUATION_FIRSTPERSON || gSituation == SITUATION_AIM ? ZOOM_TICKS : 1;
 		}
 	}
 	for (int32_t i = 0; i < MAX_PADS; i++)

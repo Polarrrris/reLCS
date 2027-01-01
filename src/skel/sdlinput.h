@@ -33,6 +33,7 @@ enum eSkelSituation {
 	SITUATION_SCENE,
 	SITUATION_MENU,
 	SITUATION_SCRIPT, // the player cannot move and a script reads the pad: shops and the like
+	SITUATION_AIM, // on foot with the free aim: walking with the keys, aiming with the mouse
 	NUM_SITUATIONS
 };
 

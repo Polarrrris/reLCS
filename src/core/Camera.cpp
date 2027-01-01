@@ -2161,6 +2161,7 @@ CCam::Process_AimWeapon(const CVector &cameraTarget, float, float, float)
 	if (player->m_pPointGunAt) {
 		REPLAY(const bool AtOnce = IsMouseUsed() && ((CPlayerPed *)player)->m_bFreeAim;)
 		CVector ToTarget = LockPos - TargetCoors;
+		REPLAY(LookAlongAim(&ToTarget);)
 		float TargetBeta = ToTarget.Heading();
 		TargetBeta -= HALFPI;
 		float TargetAlpha = 0.0f;

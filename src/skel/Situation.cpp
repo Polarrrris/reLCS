@@ -11,6 +11,7 @@
 #include "vehicle.h"
 #include "weather.h"
 #include "situation.h"
+#include "mouselook.h"
 
 // as in sdlinput.h
 enum {
@@ -20,7 +21,8 @@ enum {
 	SITUATION_FLY,
 	SITUATION_SCENE,
 	SITUATION_MENU,
-	SITUATION_SCRIPT
+	SITUATION_SCRIPT,
+	SITUATION_AIM
 };
 
 int
@@ -52,11 +54,13 @@ GameSituation()
 #ifndef GTA_VCS
 	if (FindPlayerVehicle())
 		return SITUATION_CAR;
-	return player->m_bFreeAim ? SITUATION_FIRSTPERSON : SITUATION_FOOT;
+	if (player->m_bFreeAim) // with L3 while aiming or with the mouse
+		return AimsOnFoot(player) ? SITUATION_AIM : SITUATION_FIRSTPERSON;
+	return SITUATION_FOOT;
 #else /* GTA_VCS */
-	if (player->m_bFreeAim) // with L3 while aiming, or as a passenger with a small machine gun: the left stick moves
-							// the sight
-		return SITUATION_FIRSTPERSON;
+	// with L3 while aiming, or as a passenger with a small machine gun: the left stick moves the sight
+	if (player->m_bFreeAim)
+		return AimsOnFoot(player) ? SITUATION_AIM : SITUATION_FIRSTPERSON;
 	CVehicle *vehicle = FindPlayerVehicle();
 	if (vehicle == nil)
 		return SITUATION_FOOT;

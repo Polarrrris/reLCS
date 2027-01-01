@@ -2,6 +2,9 @@
 // (0x13FA48-0x1415A8). Shape after animation/FrameUpdate.cpp and RpAnimBlend.cpp of reVC, code from LCS
 #include "illegalcopy.h"
 #include "animblend.h"
+#ifdef LCS_LIBRW
+#include "../extras/mouselook.h"
+#endif
 
 CAnimBlendElementGroupData *gpAnimBlendElementGroup = nil; // 0x3CF930
 
@@ -59,6 +62,7 @@ RslAnimBlendElementGroupUpdateAnimations(RslElementGroup *group, float timeDelta
 			data->ForAllNodes(NodeUpdateCallBackSkinned, &updateData);
 		else
 			data->ForAllNodes(NodeUpdateCallBackNonSkinned, &updateData);
+		REPLAY(TurnUpperBody(group);)
 		data->nodes->flag &= ~AnimBlendNodeData::OFFSCREEN;
 	} else {
 		data->ForAllNodes(NodeUpdateCallBackOffscreen, &updateData);

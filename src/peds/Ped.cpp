@@ -50,6 +50,9 @@
 #include "clock.h"
 #include "zones.h"
 #include "garages.h"
+#ifdef LCS_LIBRW
+#include "../extras/mouselook.h"
+#endif
 
 void AnimBlockRemoved(int32 animBlock); // 0x18A0F8, empty
 
@@ -1291,7 +1294,8 @@ CPed::CalculateNewVelocity()
 		m_moved *= 0.5f;
 	else
 		m_moved *= 1.0f / CTimer::GetTimeStep();
-	if (!TheCamera.Cams[TheCamera.ActiveCam].GetWeaponFirstPersonOn() && !TheCamera.Cams[0].Using3rdPersonMouseCam())
+	if (!TheCamera.Cams[TheCamera.ActiveCam].GetWeaponFirstPersonOn() &&
+		!TheCamera.Cams[0].Using3rdPersonMouseCam() REPLAY(&&!WalksWhileAiming(this)))
 		return;
 	if (this != FindPlayerPed() || !CanStrafeOrMouseControl())
 		return;
