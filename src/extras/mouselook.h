@@ -13,6 +13,7 @@ bool DoesMouseAim(); // and he aims where he looks, not at the next enemy
 bool HasMouseMoved(); // in this tick
 // adds what the mouse has moved in this tick to the angles of a camera: beta grows to the left, alpha upwards
 void MouseTurns(float fov, float *beta, float *alpha);
+float GetMouseTurn(); // in radians, the angle that it has turned a camera by in this tick
 // the camera behind a car: true while the mouse turns it and for a second after, then it goes behind the car again
 bool DoesMouseHoldCarCamera();
 void MouseTurnsTurret(CVehicle *vehicle, float *angle, float most); // towards where the camera looks

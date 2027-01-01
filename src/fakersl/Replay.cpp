@@ -14,6 +14,7 @@
 #include "../skel/skel.h"
 #include "../skel/situation.h"
 #include "../extras/settings.h"
+#include "../extras/mouselook.h"
 #include <vector>
 #include <unordered_map>
 #include <algorithm>
@@ -191,7 +192,9 @@ static bool gRecording, gCut;
 bool gReplaying;
 
 static const float JUMP = 5.0f; // units in a tick (150 a second): not a movement
-static const float CAMERA_JUMP = 20.0f, CAMERA_TURN = 0.9f; // the same for the camera; cosine
+static const float CAMERA_JUMP = 20.0f, CAMERA_TURN = 0.45f; // the same for the camera; radians
+// The player can turn it faster with the mouse. That is no cut, but half a turn has no way between
+static const float MOUSE_TURN_MOST = 2.2f;
 
 static float
 DistanceSqr(const float *a, const float *b)
@@ -988,8 +991,9 @@ IsCut(const sView &from, const sView &to)
 	sPose a, b;
 	GetPose(&a, from);
 	GetPose(&b, to);
-	return DistanceSqr(a.position, b.position) > CAMERA_JUMP * CAMERA_JUMP ||
-		Dot3(a.axes.at, b.axes.at) < CAMERA_TURN || Dot3(a.axes.up, b.axes.up) < CAMERA_TURN;
+	const float most = cosf(Min(CAMERA_TURN + GetMouseTurn() * 1.2f, MOUSE_TURN_MOST));
+	return DistanceSqr(a.position, b.position) > CAMERA_JUMP * CAMERA_JUMP || Dot3(a.axes.at, b.axes.at) < most ||
+		Dot3(a.axes.up, b.axes.up) < most;
 }
 
 // The game leaves out what its camera does not see. In between the camera still looks a little to where it came from,
@@ -1143,7 +1147,7 @@ Link()
 	const sRadar &from = gOld->radar, &to = gNew->radar;
 	gRadarMoves = from.there && to.there && memcmp(from.centre, to.centre, sizeof(to.centre)) == 0 &&
 		memcmp(from.half, to.half, sizeof(to.half)) == 0 && fabsf(from.origin[0] - to.origin[0]) < CAMERA_JUMP &&
-		fabsf(from.origin[1] - to.origin[1]) < CAMERA_JUMP && cosf(to.angle - from.angle) > CAMERA_TURN;
+		fabsf(from.origin[1] - to.origin[1]) < CAMERA_JUMP && cosf(to.angle - from.angle) > cosf(MOUSE_TURN_MOST);
 	LinkKeys(&gMeshLinks, gNew->meshes.size(), gNew->meshKeys, gOld->meshKeys, false,
 		[](int32 a, int32 b) { return DistanceSqr(&MeshPosition(*gNew, a).x, &MeshPosition(*gOld, b).x); });
 	LinkOtherModels();
@@ -1341,6 +1345,22 @@ SetScreenMatrix(gfx::Constants *c, int32 view, const cVuMatrix &world)
 	MultiplyScreen(c->toScreen, gViewMatrices[view], world);
 }
 
+// A camera that turns about the player goes along an arc. On the straight way between two ticks it would come closer to
+// him and go away again with every quick turn. How far along its axis is the point that it turns about? 0: straight
+static float
+GetTurningDistance(const sPose &p, const sPose &q)
+{
+	static const float LEAST = 0.01f, FAREST = 15.0f; // 0.01: 6 degrees
+	float turned = 0.0f, moved = 0.0f;
+	for (int32 i = 0; i < 3; i++) {
+		const float d = (&q.axes.at.x)[i] - (&p.axes.at.x)[i];
+		turned += d * d;
+		moved += d * (q.position[i] - p.position[i]);
+	}
+	const float distance = turned > LEAST ? -moved / turned : 0.0f;
+	return fabsf(distance) < FAREST ? distance : 0.0f;
+}
+
 static void
 MoveViews(float a)
 {
@@ -1349,8 +1369,11 @@ MoveViews(float a)
 	GetPose(&p, from);
 	GetPose(&q, to);
 	MixRotation(&r.axes, p.axes, q.axes, a);
+	const float distance = GetTurningDistance(p, q);
 	for (int32 i = 0; i < 3; i++)
-		r.position[i] = Mix(p.position[i], q.position[i], a);
+		r.position[i] =
+			Mix(p.position[i] + (&p.axes.at.x)[i] * distance, q.position[i] + (&q.axes.at.x)[i] * distance, a) -
+			(&r.axes.at.x)[i] * distance;
 	for (uint32 i = 0; i < gViews.size(); i++) {
 		sView &v = gViews[i];
 		sPose own;

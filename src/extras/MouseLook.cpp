@@ -39,6 +39,11 @@ HasMouseMoved()
 	return right != 0.0f || down != 0.0f;
 }
 
+static struct {
+	uint32 tick;
+	float angle;
+} gTurn;
+
 void
 MouseTurns(float fov, float *beta, float *alpha)
 {
@@ -47,6 +52,14 @@ MouseTurns(float fov, float *beta, float *alpha)
 	const float scale = RADIANS * fov / NORMAL_FOV;
 	*beta -= right * scale;
 	*alpha -= down * scale;
+	gTurn.tick = CTimer::GetFrameCounter();
+	gTurn.angle = CVector2D(right * scale, down * scale).Magnitude();
+}
+
+float
+GetMouseTurn()
+{
+	return gTurn.tick == CTimer::GetFrameCounter() ? gTurn.angle : 0.0f;
 }
 
 bool
