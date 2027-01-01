@@ -2745,9 +2745,14 @@ CAutomobile::ProcessControl()
 	// A similar calculation of damagePos is done elsewhere for smoke
 
 	uint8 engineStatus = Damage.GetEngineStatus();
+#ifndef LCS_LIBRW
 	//! FAKE: assigned twice
 	CVector damagePos = damagePos =
 		((CVehicleModelInfo *)CModelInfo::GetModelInfo(GetModelIndex()))->m_positions[CAR_POS_HEADLIGHTS];
+#else // new compilers may lose what is assigned before the variable begins: the fire was inside the car
+	CVector damagePos =
+		((CVehicleModelInfo *)CModelInfo::GetModelInfo(GetModelIndex()))->m_positions[CAR_POS_HEADLIGHTS];
+#endif
 
 	switch (Damage.GetDoorStatus(DOOR_BONNET)) {
 	case DOOR_STATUS_OK:
