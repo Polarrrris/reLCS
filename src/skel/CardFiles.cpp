@@ -29,9 +29,10 @@ static bool gSaveFailed; // until the next picture: a file of this save could no
 // must not be lost or half there. So a file is written as NAME.new and gets its name when it is complete and on the
 // disk; what the game deletes becomes NAME.old and is really deleted with the next picture (CardPicture), when the game
 // has done everything that belongs together. What is left over from a killed program is put in order at the start
-// (Restore). The game sees none of these names
+// (Restore). The game sees none of these names, nor the save for a mission that has failed (MissionRetry.cpp)
 #define OLD ".old"
 #define NEW ".new"
+#define RETRY ".retry"
 
 static bool
 EndsWith(const char *name, const char *end)
@@ -345,13 +346,15 @@ sceMcClose(int fd)
 	if (gWritten[fd][0]) {
 		char path[1040];
 		snprintf(path, sizeof(path), "%s%s", gWritten[fd], NEW);
-		ok = fsync(gHandles[fd]) == 0;
-		ok = close(gHandles[fd]) == 0 && ok && !gFailed[fd] &&
-			!gSaveFailed; // first: Windows does not rename an open file
+		const bool lasting = !EndsWith(gWritten[fd], RETRY); // that one is only for now, do not wait for the disk
+		ok = !lasting || fsync(gHandles[fd]) == 0;
+		// first: Windows does not rename an open file
+		ok = close(gHandles[fd]) == 0 && ok && !gFailed[fd] && !gSaveFailed;
 		ok = ok && RenameOver(path, gWritten[fd]) == 0;
 		if (!ok)
 			KeepOldFiles(gWritten[fd]);
-		SyncDirectoryOf(path);
+		if (lasting)
+			SyncDirectoryOf(path);
 	} else
 		close(gHandles[fd]);
 	gHandles[fd] = -1;
@@ -415,7 +418,8 @@ sceMcGetDir(int port, int slot, const char *name, unsigned int mode, int maxent,
 	char *names[MAX_FILES];
 	int32 numNames = 0, n = 0;
 	while (struct dirent *e = readdir(d))
-		if (numNames < MAX_FILES && !EndsWith(e->d_name, OLD) && !EndsWith(e->d_name, NEW)) {
+		if (numNames < MAX_FILES && !EndsWith(e->d_name, OLD) && !EndsWith(e->d_name, NEW) &&
+			!EndsWith(e->d_name, RETRY)) {
 			Unescape(e->d_name);
 			int32 i = numNames++;
 			for (; i > 0 && IsListedBefore(e->d_name, names[i - 1]); i--)

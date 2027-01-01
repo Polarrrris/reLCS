@@ -2670,6 +2670,8 @@ SetOutput(const Output &o)
 		options.flicker = o.softening;
 		options.dither16 = o.colours16;
 		options.nearest = o.sharp;
+		options.columns = o.columns;
+		options.lines = o.lines;
 		options.aspect = o.shownWidth && o.shownHeight ? (float)o.shownWidth / o.shownHeight : 0.0f;
 	}
 	gl3::setPS2OutputOnly(1); // the shaders here do the sums of the GS

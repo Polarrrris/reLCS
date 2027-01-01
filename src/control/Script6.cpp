@@ -60,6 +60,9 @@
 #include "explosion.h"
 #include "render.h"
 #include "bulletinfo.h"
+#ifdef LCS_LIBRW
+#include "missionretry.h"
+#endif
 PC_ONLY(void ScriptLoaded(int32 mission);) // TestActivity.cpp
 
 #define PICKUP_PLACEMENT_OFFSET 0.5f
@@ -383,6 +386,7 @@ CRunningScript::ProcessCommands1000To1099(int32 command)
 			ScriptParams[0] = 65535 - ScriptParams[0];
 		}
 		PC_ONLY(ScriptLoaded(ScriptParams[0]);)
+		REPLAY(SaveBeforeMission(ScriptParams[0]);)
 		CTimer::Suspend();
 		int32 offset = CTheScripts::MultiScriptArray[ScriptParams[0]];
 		int32 size = CTheScripts::MultiScriptArray[ScriptParams[0] + 1] - offset;

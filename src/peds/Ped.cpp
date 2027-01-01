@@ -663,6 +663,8 @@ CPed::SetMoveAnim()
 			break;
 		default: break;
 		}
+		//! @bug the speed was meant to differ from person to person, 0.8 to 1.2; but m_randomSeed has only 16 bits here
+		//! and is divided by 0x7FFFFFFF: all but the persons of missions, the police too, have 1.2
 		if (animAssoc) {
 			if (m_leader) {
 				CAnimBlendAssociation *walkAssoc =

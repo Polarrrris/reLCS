@@ -46,6 +46,8 @@ static struct {
 } gPointerOfTick;
 static bool gWheelTaken; // by a page of the menu
 static int32_t gWheelOfTick;
+static char gLetters[16]; // typed since they were last asked for
+static int32_t gNumLetters;
 static bool gInvertY, gStickDownLooksUp = true;
 static eSkelSituation gSituation;
 static sPadState gState[MAX_PADS];
@@ -111,8 +113,14 @@ Press(int32_t input, bool down)
 		gPointerDown = down;
 		gClicks += down && gSituation == SITUATION_MENU;
 	}
-	if (down && !gDown[input])
+	if (down && !gDown[input]) {
 		gTapped[input] = true;
+		if (input < SDL_NUM_SCANCODES && gSituation != SITUATION_MENU && gNumLetters < (int32_t)sizeof(gLetters)) {
+			const SDL_Keycode letter = SDL_GetKeyFromScancode((SDL_Scancode)input);
+			if (letter >= 'a' && letter <= 'z')
+				gLetters[gNumLetters++] = letter - 'a' + 'A';
+		}
+	}
 	gDown[input] = down;
 	if (!down)
 		gBlocked[input] = 0;
@@ -404,6 +412,15 @@ SkelInputRead()
 	KeyStick(pad.rightX, keys, RS_LEFT, RS_RIGHT);
 	KeyStick(pad.rightY, keys, RS_UP, RS_DOWN);
 	gKeyboardOfTick = gKeyboard;
+}
+
+int32_t
+SkelInputLetters(char *letters, int32_t size)
+{
+	const int32_t num = SDL_min(gNumLetters, size);
+	memcpy(letters, gLetters, num);
+	gNumLetters = 0;
+	return num;
 }
 
 bool

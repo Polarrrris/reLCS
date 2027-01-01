@@ -48,6 +48,8 @@ void SkelInputShake(int32_t port, bool small, uint8_t large); // as scePadSetAct
 // 1.0 and false: mouse up looks up. stickDownLooksUp: what the game makes of the stick, !CPad::bInvertLook4Pad (true on
 // a new PS2 game); keys and mouse look the right way in both settings
 void SkelInputSetMouse(float sensitivity, bool invertY, bool stickDownLooksUp);
+// the letters that were typed since the last call, in capitals, not those in the menu; their number
+int32_t SkelInputLetters(char *letters, int32_t size);
 bool SkelInputKeyboard(); // the player uses keyboard and mouse, not a controller
 void SkelInputMouse(float *right, float *down); // in this tick, times the sensitivity
 void SkelInputPoint(float x, float y); // the pointer is there, 0 to 1 of the window

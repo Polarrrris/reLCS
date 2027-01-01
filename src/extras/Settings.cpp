@@ -32,7 +32,7 @@ static struct sSetting {
 	{ "colourfilter", GAME_ENV "COLOURFILTER", 1, 1, 1 },
 	{ "scale", GAME_ENV "SCALE", SCALE_FULL, SCALE_FULL, SCALE_FULL },
 	{ "sharpscaling", GAME_ENV "SHARPSCALING", 0, 0, 1 },
-	{ "tvsoftening", GAME_ENV "TVSOFTENING", 0, 0, 1 },
+	{ "tvsoftening", GAME_ENV "TVSOFTENING", SOFTENING_NONE, SOFTENING_NONE, SOFTENING_TELEVISION },
 	{ "colours16bit", GAME_ENV "COLOURS16BIT", 0, 0, 1 },
 	{ "ps2resolution", GAME_ENV "PS2RESOLUTION", 0, 0, 1 },
 	{ "wholecity", GAME_ENV "WHOLECITY", !SIMPLE_AT_FIRST, 0, 1 },
@@ -42,6 +42,8 @@ static struct sSetting {
 	{ "mousesensitivity", GAME_ENV "MOUSESENSITIVITY", 100, 100, 1000 },
 	{ "mouseinvert", GAME_ENV "MOUSEINVERT", 0, 0, 1 },
 	{ "mouseaim", GAME_ENV "MOUSEAIM", 1, 1, 1 },
+	{ "antialiasing", GAME_ENV "ANTIALIASING", 0, 0, 2 },
+	{ "missionretry", GAME_ENV "MISSIONRETRY", 1, 0, 1 },
 };
 static char gPath[600];
 static bool gRealTime;

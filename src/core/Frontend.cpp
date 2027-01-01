@@ -6,6 +6,8 @@
 #ifdef LCS_LIBRW
 #include "../extras/menuentries.h"
 #include "../extras/menupointer.h"
+#include "../extras/menukeys.h"
+#include "../extras/missionretry.h"
 #endif
 #include "musicmanager.h"
 #include "types.h"
@@ -821,7 +823,7 @@ CMenuManager::ProcessMemoryCard()
 		break;
 	}
 	case MENUPAGE_LOADING_IN_PROGRESS:
-		if (CheckSlotDataValid(m_nCurrSaveSlot)) {
+		if (REPLAY(UseRetryFile() ||) CheckSlotDataValid(m_nCurrSaveSlot)) {
 			ClearLoadBuffer();
 			RequestFrontEndShutDown();
 			DoSettingsBeforeStartingAGame();
@@ -3886,6 +3888,8 @@ CMenuManager::DrawHint(int32 hint)
 	CFont::SetRightJustifyOff();
 	int32 width = 0;
 	int32 x = m_nHintX, y = m_nHintY;
+	REPLAY(if (!(hint == MENUHINT_BACK && !m_bPageActive && m_bGameNotLoaded) && DrawHintWithKey(hint, x, y, &width))
+			   hint = -1;)
 	switch (hint) {
 	case MENUHINT_SELECT: width = DrawHintSelect(x, y); break;
 	case MENUHINT_BACK:
@@ -4037,6 +4041,11 @@ CMenuManager::OpenSaveMenu()
 {
 	m_bSaveMenuActive = true;
 	unk_3d8bae = true;
+	REPLAY(if (IsRetryOffered()) {
+		ChangeScreen(MENUPAGE_MULTIPLAYER);
+		m_bPageActive = true;
+		return;
+	})
 	if (CPad::bHasPlayerCheated)
 		ChangeScreen(MENUPAGE_SAVE_WARNING);
 	else

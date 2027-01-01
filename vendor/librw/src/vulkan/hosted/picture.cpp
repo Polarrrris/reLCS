@@ -11,11 +11,12 @@ namespace rwvk { namespace hosted {
 namespace {
 #include "../vkps2.inc"
 
-enum { FLICKER = 1, COLORS16 = 2, HARD = 4, VARIANTS = 8 };
+enum { COLORS16 = 1, HARD = 2, SOFTENING = 4, VARIANTS = 12 }; // SOFTENING: times 0 to 2
 struct Code { const uint32_t *words; size_t bytes; };
 #define CODE(name) {name, sizeof(name)}
 const Code fragments[VARIANTS] = {CODE(spv_ps2_0_fs), CODE(spv_ps2_1_fs), CODE(spv_ps2_2_fs), CODE(spv_ps2_3_fs),
-                                  CODE(spv_ps2_4_fs), CODE(spv_ps2_5_fs), CODE(spv_ps2_6_fs), CODE(spv_ps2_7_fs)};
+                                  CODE(spv_ps2_4_fs), CODE(spv_ps2_5_fs), CODE(spv_ps2_6_fs), CODE(spv_ps2_7_fs),
+                                  CODE(spv_ps2_8_fs), CODE(spv_ps2_9_fs), CODE(spv_ps2_10_fs), CODE(spv_ps2_11_fs)};
 #undef CODE
 
 Image scene, sceneDepth;
@@ -149,14 +150,14 @@ void EndPicture()
     // The depth is the last frame's.
     const float black[4] = {0, 0, 0, 1};
     rwvkClearTarget(Cmd(), {back.width, back.height}, NULL, black, VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 1, 0);
-    const uint32_t flags = (options.flicker ? FLICKER : 0) | (options.colors16 ? COLORS16 : 0) | (options.hard ? HARD : 0);
+    const uint32_t flags = std::min<uint32_t>(options.flicker, 2) * SOFTENING | (options.colors16 ? COLORS16 : 0) | (options.hard ? HARD : 0);
     if (const VkPipeline pipeline = Output(flags)) {
         const VkViewport viewport = {float(picture.x), float(picture.y), float(picture.width), float(picture.height), 0, 1};
         const VkRect2D scissor = {{0, 0}, {back.width, back.height}};
         vkCmdSetViewport(Cmd(), 0, 1, &viewport);
         vkCmdSetScissor(Cmd(), 0, 1, &scissor);
         vkCmdBindPipeline(Cmd(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-        const VkDescriptorImageInfo image = {Sampler(options.hard ? VK_FILTER_NEAREST : VK_FILTER_LINEAR), scene.view,
+        const VkDescriptorImageInfo image = {Sampler(options.hard && !options.flicker ? VK_FILTER_NEAREST : VK_FILTER_LINEAR), scene.view,
                                              VK_IMAGE_LAYOUT_GENERAL};
         if (rwvkWorldDescriptors(World(), Cmd(), pipelineLayout, pushDescriptors, NULL, &image, 1)) vkCmdDraw(Cmd(), 3, 1, 0, 0);
     }

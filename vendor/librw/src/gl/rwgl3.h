@@ -211,14 +211,21 @@ void setPipelineList(const char *const *lines, int32 numLines);
 bool32 ps2FrameSize(int32 *width, int32 *height);
 // Can be changed at any time, takes effect with the next frame.
 // The RW_VK_PS2* environment variables have priority when the engine starts.
+enum PS2OutputSoftening
+{
+	PS2SOFT_NONE,
+	PS2SOFT_LINES,		// neighbouring lines are blended like by the PS2's video output, as wide as there whatever the size
+	PS2SOFT_TELEVISION	// and the picture is as soft as a television with a good cable shows it
+};
 struct PS2Options
 {
 	bool32 enabled;
 	int32 width, height;	// of the frame buffer, 0: same as the window
-	bool32 flicker;		// blend neighbouring lines like the PS2's video output
+	int32 flicker;		// PS2OutputSoftening
 	bool32 dither16;	// dithered 16 bit frame buffer
 	bool32 nearest;		// scale to the window without smoothing
 	float32 aspect;		// shape of the picture in the window, black around it. 0: fill the window
+	int32 columns, lines;	// what the game sets the PS2's video output to, the measure for flicker. 0: 640x448
 };
 void setPS2Options(const PS2Options *opt);
 void getPS2Options(PS2Options *opt);

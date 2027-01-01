@@ -101,7 +101,7 @@ SetKeyPreference(int32 id, int32 value)
 	return id >= OWN_STANDARDKEYS;
 }
 
-static eKeyLanguage
+eKeyLanguage
 KeyLanguage(int32 language)
 {
 	switch (language) {

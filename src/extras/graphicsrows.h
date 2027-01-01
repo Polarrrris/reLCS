@@ -22,7 +22,11 @@ enum {
 	OWN_WHOLECITY,
 	OWN_DRAWDISTANCE,
 	OWN_PEDESTRIANS,
-	OWN_TRAFFIC
+	OWN_TRAFFIC,
+	OWN_ANTIALIASING,
+	OWN_MISSIONRETRY, // not in one of our pages but in that for the display
+	OWN_TRYAGAIN, // the two answers after a mission
+	OWN_GOON
 };
 struct sGraphicsRow {
 	int32 option;
@@ -37,7 +41,8 @@ enum {
 	NUM_GRAPHICS_PAGES,
 	PAGE_MOUSE = NUM_GRAPHICS_PAGES, // KeyRows.cpp has this one and
 	PAGE_KEYS, // four with the keys, order of eKeyPage
-	NUM_OWN_PAGES = PAGE_KEYS + 4,
+	PAGE_RETRY = PAGE_KEYS + 4, // made when it is needed (MissionRetry.cpp)
+	NUM_OWN_PAGES,
 	MAX_GRAPHICS_ROWS = 10
 };
 struct sGraphicsPage {
@@ -46,6 +51,7 @@ struct sGraphicsPage {
 	int32 num;
 };
 extern const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES];
+extern const sGraphicsRow gMissionRetryRow;
 const sGraphicsPage &GetOwnPage(int32 page); // of all
 const sGraphicsRow *FindGraphicsRow(int32 id); // nil: not one of ours
 void ApplyWorldSettings(); // World.cpp, after the draw distance or the number of people or cars was changed

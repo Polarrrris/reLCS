@@ -221,6 +221,14 @@ FollowWindow()
 	gfx::Word w, h, shownWidth, shownHeight;
 	if (!PictureSize(GetSetting(SETTING_SCALE), &w, &h, &shownWidth, &shownHeight))
 		return;
+	const int32 antialiasing = SettingPs2(SETTING_PS2RESOLUTION) ? 0 : GetSetting(SETTING_ANTIALIASING);
+	if (antialiasing) { // the filter of the output takes four pixels for one
+		enum { LARGEST = 8192 };
+		float factor = antialiasing == 1 ? 1.41421356f : 2.0f;
+		factor = Min(factor, (float)LARGEST / Max(w, h));
+		w = (gfx::Word)(w * factor) & ~1;
+		h = (gfx::Word)(h * factor) & ~1;
+	}
 	gfx::Output o;
 	memset(&o, 0, sizeof(o));
 	if (IsWideWanted())
@@ -231,8 +239,10 @@ FollowWindow()
 	}
 	o.width = w;
 	o.height = h;
-	o.sharp = GetSetting(SETTING_SHARPSCALING) != 0;
+	o.sharp = GetSetting(SETTING_SHARPSCALING) != 0 && !antialiasing;
 	o.softening = SettingPs2(SETTING_TVSOFTENING);
+	o.columns = gScreen.width; // what the game sets the video output to
+	o.lines = gScreen.height;
 	o.colours16 = SettingPs2(SETTING_COLOURS16BIT);
 	gfx::SetOutput(o);
 	SetPictureRaster(w, h);

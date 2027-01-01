@@ -119,7 +119,9 @@ it makes it itself.
 Off by default. The scene is drawn into a frame buffer of the PS2's size (640x448) and scaled
 to the window, with the GS's colour math, alpha test (`FB_ONLY`: failed pixels still write
 colour, but not depth) and sample positions. Neighbouring lines are blended like the PS2's
-video output did.
+video output did (`PS2SOFT_LINES`), as wide on the screen as there whatever the size of the scene.
+`PS2SOFT_TELEVISION` adds what a television with a good cable does: a signal that can't change faster
+than the PS2's pixels, and a beam whose light spreads.
 
 A game controls it with these functions in `rwgl3.h`:
 
@@ -171,7 +173,7 @@ a frame is submitted as before. What is on it is the game's business: it draws i
 | `RW_VK_SECOND_SCREEN=1` | a second screen: a window on the first display that the game is not on. `headless`: a headless surface, for drivers that know no display |
 | `RW_VK_PS2=1` | turns PS2 mode on |
 | `RW_VK_PS2_RES=WxH` | size of its frame buffer; `native` is the size of the window |
-| `RW_VK_PS2_FLICKER=0` | no blending of neighbouring lines |
+| `RW_VK_PS2_FLICKER=n` | 0 no blending of neighbouring lines, 1 blended, 2 as on a television |
 | `RW_VK_PS2_FILTER=nearest` | scales to the window without smoothing |
 | `RW_VK_PS2_16BIT=1` | dithered 16 bit frame buffer |
 | `RW_VK_PS2_EFFECTS=n` | which PS2 effects are drawn: the sum of 1 bloom, 2 layers, 4 trails |

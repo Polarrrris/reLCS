@@ -31,6 +31,7 @@
 #include "timestep.h"
 #ifdef LCS_LIBRW
 #include "../extras/settings.h"
+#include "../extras/missionretry.h"
 #endif
 
 extern "C" {
@@ -516,6 +517,7 @@ GenericLoad()
 bool
 OpenSlotFileForLoad(int32 *file, int32 *size)
 {
+	REPLAY(if (!IsRetryLoading())) // the directory is not there before the player has saved
 	TheMemoryCard.ChangeDirectory(TheMemoryCard.CurrentCard, TheMemoryCard.Cards[TheMemoryCard.CurrentCard].dir);
 	if (TheMemoryCard.nError != CMemoryCard::NO_ERR_SUCCESS)
 		return false;

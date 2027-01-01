@@ -11,6 +11,7 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 		{
 			{ OWN_SHAPE, "OWN_SHP", { "OWN_SCR", "OWN_43" }, NUM_SETTINGS, false },
 			{ OWN_RESOLUTION, "OWN_RES", { "OWN_R0", "OWN_R1", "OWN_R2" }, SETTING_SCALE, false },
+			{ OWN_ANTIALIASING, "OWN_AAL", { "FEM_OFF", "OWN_2X", "OWN_4X" }, SETTING_ANTIALIASING, false },
 			{ OWN_FRAMERATE, "OWN_FPS", { "OWN_30", "OWN_40", "OWN_60", "OWN_90", "OWN_120", "OWN_SCR" }, NUM_SETTINGS,
 				false },
 			{ OWN_SCALING, "OWN_SCL", { "OWN_SMO", "OWN_SHA" }, SETTING_SHARPSCALING, false },
@@ -20,12 +21,12 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 			{ OWN_PEDESTRIANS, "OWN_PED", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
 			{ OWN_TRAFFIC, "OWN_CAR", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
 		},
-		9 },
+		10 },
 	{ "OWN_TIT", "OWN_PS2",
 		{
 			{ OWN_PS2GRAPHICS, "OWN_PS2", { "FEM_OFF", "FEM_ON" }, SETTING_PS2GRAPHICS, false },
 			{ OWN_PS2RESOLUTION, "OWN_PRS", { "FEM_OFF", "OWN_448" }, SETTING_PS2RESOLUTION, true },
-			{ OWN_SOFTENING, "OWN_SFT", { "FEM_OFF", "FEM_ON" }, SETTING_TVSOFTENING, true },
+			{ OWN_SOFTENING, "OWN_SFT", { "FEM_OFF", "OWN_PS", "OWN_TV" }, SETTING_TVSOFTENING, true },
 			{ OWN_COLOURS16, "OWN_DTH", { "FEM_OFF", "FEM_ON" }, SETTING_COLOURS16BIT, true },
 			{ OWN_GLOW, "OWN_GLW", { "FEM_OFF", "FEM_ON" }, SETTING_GLOW, true },
 			{ OWN_FILTER, "OWN_FLT", { "FEM_OFF", "FEM_ON" }, SETTING_COLOURFILTER, true },
@@ -41,9 +42,20 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 #endif
 };
 
+const sGraphicsRow gMissionRetryRow = { OWN_MISSIONRETRY, "OWN_RTR", { "FEM_OFF", "FEM_ON" }, SETTING_MISSIONRETRY,
+	false };
+static const sGraphicsPage gRetryPage = { "OWN_TFL", nil,
+	{
+		{ OWN_TRYAGAIN, nil, { "OWN_TRY" }, NUM_SETTINGS, false },
+		{ OWN_GOON, nil, { "OWN_GOE" }, NUM_SETTINGS, false },
+	},
+	2 };
+
 const sGraphicsPage &
 GetOwnPage(int32 page)
 {
+	if (page == PAGE_RETRY)
+		return gRetryPage;
 	return page < NUM_GRAPHICS_PAGES ? gGraphicsPages[page] : GetKeyPage(page - PAGE_MOUSE);
 }
 
@@ -54,14 +66,20 @@ FindGraphicsRow(int32 id)
 		for (int32 i = 0; i < p.num; i++)
 			if (p.rows[i].option == id)
 				return &p.rows[i];
-	return nil;
+	return id == gMissionRetryRow.option ? &gMissionRetryRow : nil;
 }
 
 bool
 IsRowDark(const sGraphicsRow &row)
 {
-	return row.needsPs2 && !GetSetting(SETTING_PS2GRAPHICS) ||
-		row.option == OWN_RESOLUTION && SettingPs2(SETTING_PS2RESOLUTION);
+	switch (row.option) {
+	case OWN_RESOLUTION:
+	case OWN_ANTIALIASING: return SettingPs2(SETTING_PS2RESOLUTION);
+	case OWN_SCALING:
+		return GetSetting(SETTING_ANTIALIASING) && !SettingPs2(SETTING_PS2RESOLUTION) ||
+			SettingPs2(SETTING_TVSOFTENING) == SOFTENING_TELEVISION;
+	}
+	return row.needsPs2 && !GetSetting(SETTING_PS2GRAPHICS);
 }
 
 int32
@@ -114,7 +132,7 @@ LikeTheOriginal()
 {
 	SetSetting(SETTING_PS2GRAPHICS, 1);
 	SetSetting(SETTING_PS2RESOLUTION, 1);
-	SetSetting(SETTING_TVSOFTENING, 1);
+	SetSetting(SETTING_TVSOFTENING, SOFTENING_PS2);
 	SetSetting(SETTING_COLOURS16BIT, 0);
 	SetSetting(SETTING_GLOW, 1);
 	SetSetting(SETTING_COLOURFILTER, 1);
@@ -162,6 +180,8 @@ FindOwnText(const char *key)
 		{ "OWN_PED", "PEDESTRIANS", "PIETONS", "FUSSG\304NGER", "PEDONI", "PEATONES" },
 		{ "OWN_CAR", "TRAFFIC", "CIRCULATION", "VERKEHR", "TRAFFICO", "TR\301FICO" },
 		{ "OWN_SFT", "TV SOFTENING", "ADOUCISSEMENT TV", "TV-WEICHZEICHNER", "SFOCATURA TV", "SUAVIZADO DE TV" },
+		{ "OWN_PS", "PS2" },
+		{ "OWN_TV", "TELEVISION", "TELEVISEUR", "FERNSEHER", "TELEVISORE", "TELEVISOR" },
 		{ "OWN_DTH", "16 BIT COLOURS", "COULEURS 16 BITS", "16-BIT-FARBEN", "COLORI A 16 BIT", "COLORES DE 16 BITS" },
 		{ "OWN_GLW", "GLOW", "HALO LUMINEUX", "LEUCHTEN", "BAGLIORE", "RESPLANDOR" },
 		{ "OWN_FLT", "COLOUR FILTER", "FILTRE DE COULEUR", "FARBFILTER", "FILTRO COLORE", "FILTRO DE COLOR" },
@@ -201,6 +221,15 @@ FindOwnText(const char *key)
 		{ "OWN_M4", "150 %" },
 		{ "OWN_M5", "200 %" },
 		{ "OWN_M6", "300 %" },
+		{ "OWN_AAL", "ANTI-ALIASING", "ANTICRENELAGE", "KANTENGL\304TTUNG", "ANTI-ALIASING", "SUAVIZADO DE BORDES" },
+		{ "OWN_2X", "2X" },
+		{ "OWN_4X", "4X" },
+		{ "OWN_RTR", "MISSION RETRY", "REESSAYER MISSIONS", "MISSION WIEDERHOLEN", "RIPROVA MISSIONI",
+			"REINTENTAR MISIONES" },
+		{ "OWN_TFL", "Mission failed", "Mission \351chou\351e", "Mission gescheitert", "Missione fallita",
+			"Misi\363n fallida" },
+		{ "OWN_TRY", "TRY AGAIN", "REESSAYER", "NOCH EINMAL", "RIPROVA", "REINTENTAR" },
+		{ "OWN_GOE", "CONTINUE", "CONTINUER", "WEITERSPIELEN", "CONTINUA", "CONTINUAR" },
 		{ "OWN_43", "4:3" },
 		{ "OWN_448", "640 X 448" },
 		{ "OWN_R0", "" },

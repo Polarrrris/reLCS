@@ -178,11 +178,12 @@ static bool sceneNative;	// RW_VK_PS2_RES=native: offscreen, but at the window's
 static uint32 sceneW = 640, sceneH = 448;
 static bool sceneNearest;	// RW_VK_PS2_FILTER=nearest
 static bool sceneGs;		// the GS's math and alpha test. RW_VK_PS2_GS=0: off
-static bool sceneFlicker;	// blend neighbouring lines like the PS2's video output. RW_VK_PS2_FLICKER=0: off
+static int32 sceneFlicker;	// PS2OutputSoftening. RW_VK_PS2_FLICKER=0: off
 static bool sceneNoGs;
 static bool sceneOutputOnly;	// setPS2OutputOnly
-static PS2Options ps2Wanted = { 0, 640, 448, 1, 0, 0, 0.0f };
+static PS2Options ps2Wanted = { 0, 640, 448, PS2SOFT_LINES, 0, 0, 0.0f, 0, 0 };
 static bool ps2Changed;		// ps2Wanted isn't in effect yet
+static bool ps2OutputChanged;	// the same, but only the final pass needs it
 static bool scene16Bit;		// RW_VK_PS2_16BIT=1: dithered 16 bit frame buffer
 // What cameras render to. The first is the game's, the second as large as the picture in the
 // window, for menus (setPS2Menu). They are swapped between frames.
@@ -287,6 +288,7 @@ makeUboSet(RingChunk *c)
 }
 
 static void changeSceneMode(void);
+static void changeOutput(void);
 
 static void
 beginFrameSlot(void)
@@ -295,6 +297,8 @@ beginFrameSlot(void)
 		return;
 	if(ps2Changed)
 		changeSceneMode();
+	else if(ps2OutputChanged)
+		changeOutput();
 	scene = &scenes[sceneMode && ps2Menu];
 	VKCHECK(core.begin(curFrame));
 	if(core.frame->chunks.empty())
@@ -912,20 +916,28 @@ destroyRenderPasses(void)
 	rpOutput = VK_NULL_HANDLE;
 }
 
+// what follows from ps2Wanted for the final pass
+static void
+chooseOutput(void)
+{
+	ps2OutputChanged = false;
+	sceneFlicker = std::min<int32>(std::max<int32>(ps2Wanted.flicker, PS2SOFT_NONE), PS2SOFT_TELEVISION);
+	scene16Bit = !!ps2Wanted.dither16;
+	sceneNearest = !!ps2Wanted.nearest;
+}
+
 // what follows from ps2Wanted
 static void
 chooseSceneMode(void)
 {
-	ps2Changed = false;
+	ps2Changed = ps2OutputChanged = false;
 	sceneMode = !!ps2Wanted.enabled;
 	int32 max = vkGlobals.props.limits.maxImageDimension2D;
 	sceneNative = ps2Wanted.width == 0 || ps2Wanted.height == 0;
 	sceneW = std::min(max, std::max(64, ps2Wanted.width));
 	sceneH = std::min(max, std::max(64, ps2Wanted.height));
 	sceneGs = sceneMode && !sceneNoGs && !sceneOutputOnly;
-	sceneFlicker = !!ps2Wanted.flicker;
-	scene16Bit = !!ps2Wanted.dither16;
-	sceneNearest = !!ps2Wanted.nearest;
+	chooseOutput();
 
 	// multisampling: the largest supported count not above what was asked for
 	{
@@ -949,10 +961,13 @@ setPS2Options(const PS2Options *opt)
 	const PS2Options &w = ps2Wanted;
 	if(opt->enabled == w.enabled && opt->width == w.width && opt->height == w.height &&
 	   opt->flicker == w.flicker && opt->dither16 == w.dither16 &&
-	   opt->nearest == w.nearest && opt->aspect == w.aspect)
+	   opt->nearest == w.nearest && opt->aspect == w.aspect && opt->columns == w.columns && opt->lines == w.lines)
 		return;
+	if(opt->enabled == w.enabled && opt->width == w.width && opt->height == w.height && opt->aspect == w.aspect)
+		ps2OutputChanged = true;
+	else
+		ps2Changed = true;
 	ps2Wanted = *opt;
-	ps2Changed = true;
 }
 
 void
@@ -975,6 +990,16 @@ getPS2Options(PS2Options *opt)
 
 static void createOutput(void);
 static void destroyOutput(void);
+
+// Between two frames: only the way of the finished picture to the window is another one
+static void
+changeOutput(void)
+{
+	VKCHECK(vkDeviceWaitIdle(vkGlobals.device));
+	destroyOutput();
+	chooseOutput();
+	createOutput();
+}
 
 // Between two frames: rebuild all that depends on the mode
 static void
@@ -1973,7 +1998,7 @@ startVulkan(void)
 			ps2Wanted.height = h;
 		}
 		e = envDone ? nil : getenv("RW_VK_PS2_FLICKER");
-		if(e) ps2Wanted.flicker = atoi(e) != 0;
+		if(e) ps2Wanted.flicker = atoi(e);
 		e = envDone ? nil : getenv("RW_VK_PS2_FILTER");
 		if(e) ps2Wanted.nearest = strcmp(e, "nearest") == 0;
 		e = envDone ? nil : getenv("RW_VK_PS2_16BIT");
@@ -2069,7 +2094,7 @@ createOutput(void)
 		return;
 	VkSamplerCreateInfo smp = {};
 	smp.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	smp.magFilter = smp.minFilter = sceneNearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
+	smp.magFilter = smp.minFilter = sceneNearest && !sceneFlicker ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
 	smp.addressModeU = smp.addressModeV = smp.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	VKCHECK(vkCreateSampler(vkGlobals.device, &smp, nil, &outputSampler));
 	VkPipelineLayoutCreateInfo plci = {};
@@ -2085,9 +2110,10 @@ createOutput(void)
 		st[i].module = vkOutputModule(i == 0);
 		st[i].pName = "main";
 	}
-	VkBool32 consts[2][3] = { { sceneFlicker, scene16Bit, sceneNearest }, { 0, 0, 0 } };	// output.frag
-	VkSpecializationMapEntry ents[3] = { { 0, 0, 4 }, { 1, 4, 4 }, { 2, 8, 4 } };
-	VkSpecializationInfo spec = { 3, ents, sizeof(consts[0]), consts[0] };
+	int32 columns = ps2Wanted.columns > 0 ? ps2Wanted.columns : 640, lines = ps2Wanted.lines > 0 ? ps2Wanted.lines : 448;
+	int32 consts[2][5] = { { sceneFlicker, scene16Bit, sceneNearest, columns, lines }, { 0, 0, 0, columns, lines } };	// output.frag
+	VkSpecializationMapEntry ents[5] = { { 0, 0, 4 }, { 1, 4, 4 }, { 2, 8, 4 }, { 3, 12, 4 }, { 4, 16, 4 } };
+	VkSpecializationInfo spec = { 5, ents, sizeof(consts[0]), consts[0] };
 	st[1].pSpecializationInfo = &spec;
 	VkPipelineVertexInputStateCreateInfo vi = {};
 	vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;

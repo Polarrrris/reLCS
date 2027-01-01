@@ -216,7 +216,9 @@ struct Output {
 	Word shownWidth, shownHeight; // the part of the window that it fills, in the middle; 0: all of it
 	Word width, height; // of the picture
 	bool sharp; // scaled without smoothing
-	bool softening; // neighbouring lines are blended as by the video output of the PS2
+	int softening; // 1: neighbouring lines are blended as by the video output of the PS2, 2: and shown as on a
+				   // television
+	Word columns, lines; // of the picture on the PS2, the measure for the softening
 	bool colours16; // dithered 16 bit
 };
 void SetOutput(const Output &output); // from the next EndFrame on

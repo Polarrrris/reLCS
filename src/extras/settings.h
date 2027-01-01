@@ -16,7 +16,7 @@ enum eSetting {
 	SETTING_COLOURFILTER, // (PS2) the picture over itself, softer and in the colour of the hour
 	SETTING_SCALE, // the size at which the picture is drawn, as a part of the one that is shown: PictureSize
 	SETTING_SHARPSCALING, // 1: pixels with hard edges
-	SETTING_TVSOFTENING, // (PS2) neighbouring lines are blended, as the video output does
+	SETTING_TVSOFTENING, // (PS2) SOFTENING_...
 	SETTING_COLOURS16BIT, // (PS2) dithered
 	SETTING_PS2RESOLUTION, // (PS2) drawn with 640 x 448 pixels, whatever SETTING_SCALE says
 	SETTING_WHOLECITY, // near models everywhere, not those of one sector after the other (fakersl/WholeCity.cpp)
@@ -28,8 +28,12 @@ enum eSetting {
 	SETTING_MOUSEINVERT, // forward looks down
 	// 1: with the mouse the player aims where he looks; 0: at the next enemy, as with a controller
 	SETTING_MOUSEAIM,
+	SETTING_ANTIALIASING, // drawn larger and made smaller: 1: twice as many pixels, 2: four times as many
+	SETTING_MISSIONRETRY, // after a mission has failed the player can try again (MissionRetry.cpp)
 	NUM_SETTINGS
 };
+// PS2: neighbouring lines are blended, as its video output does; television: and shown as soft as on one
+enum { SOFTENING_NONE, SOFTENING_PS2, SOFTENING_TELEVISION };
 enum { SCALE_HALF, SCALE_THREE_QUARTERS, SCALE_FULL, NUM_SCALES }; // full: as many pixels as are shown
 void SettingsInit(const char *directory,
 	bool realTime); // with the virtual clock (tests) everything is as on the PS2 unless the environment says otherwise
@@ -54,10 +58,10 @@ SettingSimple()
 {
 	return GetSetting(SETTING_SIMPLE) != 0;
 }
-inline bool
+inline int
 SettingPs2(eSetting which)
 {
-	return GetSetting(SETTING_PS2GRAPHICS) && GetSetting(which);
+	return GetSetting(SETTING_PS2GRAPHICS) ? GetSetting(which) : 0;
 }
 bool
 SettingAdapt(); // the picture has the pixels of the window. LCS_SIZE=1280x800: this size, for tests without a window

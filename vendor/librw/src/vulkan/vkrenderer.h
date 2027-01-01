@@ -15,7 +15,7 @@
 struct RwvkPs2 {
     bool enabled;            // The back buffer then has one sample and 8 bits, and the swap no FXAA.
     uint32_t width, height;  // What the scene is drawn at. 0: the back buffer's size.
-    bool flicker;            // Neighbouring lines blended, as the video output does.
+    uint8_t flicker;         // 1: neighbouring lines blended, as the video output does. 2: on a television as well.
     bool colors16;           // A dithered 16-bit frame buffer.
     bool hard;               // Scaled up without smoothing.
     bool alphaTest;          // Pixels below the test's reference are drawn, and only leave the depth alone.

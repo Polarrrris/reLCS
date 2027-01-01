@@ -72,6 +72,10 @@
 #include "skidmarks.h"
 #include "train.h"
 #include "audiomanager.h"
+#ifdef LCS_LIBRW
+#include "../extras/missionretry.h"
+#include "../extras/typedcheats.h"
+#endif
 extern CTempColModels *gpTempColModels;
 
 void ResetLoadingScreenBar();
@@ -398,7 +402,7 @@ CGame::InitialiseWhenRestarting()
 		gbSplashOnScreen = true;
 		if (FrontEndMenuManager.m_bGameRestarted || b_FoundRecentSavedGameWantToLoad) {
 			RestoreForStartLoad();
-			for (int32 i = 0; i < 40; i++)
+			for (int32 i = 0; i < 40 REPLAY(&&!IsRetryLoading()); i++)
 				FrontEndMenuManager.DrawLoadingText("FELD_WR", true);
 		} else {
 			for (int32 i = 0; i < 40; i++)
@@ -420,7 +424,7 @@ CGame::InitialiseWhenRestarting()
 			DoRslStuffEndFrame(true);
 			DoRslStuffBeginFrame(0, 0, 0, 0, 0, 0, 255);
 			DoRslStuffEndFrame(true);
-			for (; i < 70; i++)
+			for (; i < 70 REPLAY(&&!IsRetryLoading()); i++)
 				FrontEndMenuManager.DrawLoadingText("FESZ_LS", true);
 		} else {
 			if (gbLoadCancelled) {
@@ -469,6 +473,7 @@ CGame::Process()
 	if (FrontEndMenuManager.m_bGameRestarted) {
 		CTheScripts::StartTestScript();
 		CTheScripts::Process();
+		REPLAY(EndOfRetryLoading();)
 		TheCamera.Process();
 		CStreaming::LoadScene(TheCamera.GetPosition());
 		unk_2FBEE0();
@@ -553,6 +558,7 @@ CGame::Process()
 	if (!FrontEndMenuManager.m_bGameRestarted && !FrontEndMenuManager.m_bWantToRestart)
 		TheCamera.Process();
 	CGameLogic::Update();
+	REPLAY(ProcessMissionRetry(); ProcessTypedCheats();)
 	CBridge::Update();
 	if (!FrontEndMenuManager.m_bGameRestarted) {
 		CCoronas::DoSunAndMoon();
