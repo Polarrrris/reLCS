@@ -76,6 +76,13 @@ enum {
 	NUM_GANG_CAR_CLASSES = 9
 };
 
+#ifdef LCS_LIBRW
+extern int32 gMoreCars; // extras/World.cpp: SETTING_TRAFFIC over 100 %
+// The original makes cars at two distances only, 40 m where nobody sees it and 110 m in front, and there is not always
+// room. The additional ones come at any distance around these. -1: the original
+static float gCarPlace = -1.0f;
+#endif
+
 void
 CCarCtrl::GenerateRandomCars()
 {
@@ -83,7 +90,9 @@ CCarCtrl::GenerateRandomCars()
 		CountDownToCarsAtStart = 2;
 		return;
 	}
-	if (NumRandomCars < 30) {
+	// with less than 8 places free the nearest car disappears, see RemoveCarsIfThePoolGetsFull
+	REPLAY(const bool room = gMoreCars == 0 || CPools::GetVehiclePool()->GetNoOfFreeSpaces() > 14;)
+	if (NumRandomCars < 30 REPLAY(+10 * gMoreCars) REPLAY(&&room)) {
 		if (CountDownToCarsAtStart != 0) {
 			if (--CountDownToCarsAtStart == 0) {
 				for (int16 i = 0; i < 100; i++)
@@ -92,6 +101,15 @@ CCarCtrl::GenerateRandomCars()
 			}
 		} else
 			GenerateOneRandomCar();
+#ifdef LCS_LIBRW
+		if (CountDownToCarsAtStart == 0) {
+			for (int32 i = 0; i < 2 * gMoreCars; i++) {
+				gCarPlace = CGeneral::GetRandomNumberInRange(0.0f, 1.0f);
+				GenerateOneRandomCar();
+			}
+			gCarPlace = -1.0f;
+		}
+#endif
 	}
 	// about once in four seconds
 	if ((CTimer::GetTimeInMilliseconds() & 0xFFFFF000) != (CTimer::GetPreviousTimeInMilliseconds() & 0xFFFFF000))
@@ -260,6 +278,10 @@ CCarCtrl::GenerateOneRandomCar()
 			}
 		}
 	}
+#ifdef LCS_LIBRW
+	if (gCarPlace >= 0.0f && !bTopDownCamera)
+		preferredDistance *= preferredDistance == 40.0f ? 0.75f + 0.65f * gCarPlace : 1.0f + 0.35f * gCarPlace;
+#endif
 	if (!gpThePaths->GenerateCarCreationCoors(vecTargetPos.x, vecTargetPos.y, frontX, frontY, preferredDistance,
 			angleLimit, invertAngleLimitTest, &spawnPosition, &curNodeId, &nextNodeId, &positionBetweenNodes,
 			carClass == COPS && CWorld::Players[CWorld::PlayerInFocus].m_pPed->m_Wanted.m_nWantedLevel > 0))
@@ -564,8 +586,9 @@ CCarCtrl::GenerateOneRandomCar()
 	}
 	if (testForCollision) {
 		CWorld::FindObjectsKindaColliding(pVehicle->GetPosition(),
-			CModelInfo::ms_modelInfoPtrs[pVehicle->GetModelIndex()]->GetColModel()->boundingSphere.radius + 20.0f, true,
-			&colliding, 2, 0, false, true, false, false, false);
+			CModelInfo::ms_modelInfoPtrs[pVehicle->GetModelIndex()]->GetColModel()->boundingSphere.radius +
+				20.0f REPLAY(/ (1 + gMoreCars)),
+			true, &colliding, 2, 0, false, true, false, false, false);
 		if (colliding != 0) {
 			delete pVehicle;
 			return;

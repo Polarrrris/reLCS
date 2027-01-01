@@ -31,11 +31,7 @@ SetViewOffset(const CVector &offset)
 	CVuVector position(m->pos.x + offset.x, m->pos.y + offset.y, m->pos.z + offset.z, 1.0f);
 	CVuVector axes[3] = { CVuVector(-m->right.x, -m->right.y, -m->right.z, 0.0f),
 		CVuVector(m->up.x, m->up.y, m->up.z, 0.0f), CVuVector(m->at.x, m->at.y, m->at.z, 0.0f) };
-#ifndef GTA_VCS
 	SetViewMatrix(axes, &position, offset);
-#else /* GTA_VCS */
-	SetViewMatrix(axes, &position);
-#endif /* GTA_VCS */
 	UpdateViewProjection();
 }
 

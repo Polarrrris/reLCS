@@ -5,6 +5,8 @@
 
 static const int gFrameRates[] = { 30, 40, 60, 90, 120, 0 }; // 0: that of the screen
 enum { NUM_RATES = sizeof(gFrameRates) / sizeof(gFrameRates[0]) };
+static const int gPercents[] = { 50, 100, 150, 200 };
+enum { NUM_PERCENTS = sizeof(gPercents) / sizeof(gPercents[0]) };
 
 #ifdef __aarch64__
 enum { SIMPLE_AT_FIRST = 1 }; // the handhelds
@@ -15,7 +17,7 @@ enum { SIMPLE_AT_FIRST = 0 };
 static struct sSetting {
 	const char *name, *environment;
 	int value, ps2;  // ps2: value for tests (virtual clock)
-	int last;  // 0 to last; -1: one of gFrameRates
+	int last;  // 0 to last; -1: one of gFrameRates; -2: percent, from the first to the last of gPercents
 	bool fixed;  // by the environment: the file keeps its value (file)
 	int file;
 	bool chosen;  // in the menu
@@ -33,6 +35,10 @@ static struct sSetting {
 	{ "tvsoftening", GAME_ENV "TVSOFTENING", 0, 0, 1 },
 	{ "colours16bit", GAME_ENV "COLOURS16BIT", 0, 0, 1 },
 	{ "ps2resolution", GAME_ENV "PS2RESOLUTION", 0, 0, 1 },
+	{ "wholecity", GAME_ENV "WHOLECITY", !SIMPLE_AT_FIRST, 0, 1 },
+	{ "drawdistance", GAME_ENV "DRAWDISTANCE", 100, 100, -2 },
+	{ "pedestrians", GAME_ENV "PEDESTRIANS", 100, 100, -2 },
+	{ "traffic", GAME_ENV "TRAFFIC", 100, 100, -2 },
 };
 static char gPath[600];
 static bool gRealTime;
@@ -42,6 +48,8 @@ IsAllowed(const sSetting &s, int value)
 {
 	if (s.last >= 0)
 		return value >= 0 && value <= s.last;
+	if (s.last == -2)
+		return value >= gPercents[0] && value <= gPercents[NUM_PERCENTS - 1];
 	for (int rate : gFrameRates)
 		if (rate == value)
 			return true;
@@ -152,6 +160,22 @@ SetFrameRateIndex(int index)
 {
 	if (index >= 0 && index < NUM_RATES)
 		SetSetting(SETTING_FRAMERATE, gFrameRates[index]);
+}
+
+int
+PercentIndex(eSetting which)
+{
+	int i = 0;
+	while (i < NUM_PERCENTS - 1 && gPercents[i] < gSettings[which].value)
+		i++;
+	return i;
+}
+
+void
+SetPercentIndex(eSetting which, int index)
+{
+	if (index >= 0 && index < NUM_PERCENTS)
+		SetSetting(which, gPercents[index]);
 }
 
 bool

@@ -6,6 +6,9 @@
 #include "modelinfo.h"
 #include "camera.h"
 #include "render.h"
+#ifdef LCS_LIBRW
+#include "settings.h"
+#endif
 
 namespace base {
 void RegisterRelocatableChunkFunc(const void *func);
@@ -448,6 +451,18 @@ CVisibilityComponents::SetRslCamera(RslCamera *camera)
 	ms_vehicleFadeDist = SQR(100.0f * TheCamera.GenerationDistMultiplier);
 	ms_bigVehicleLod0Dist = SQR(60.0f * TheCamera.GenerationDistMultiplier);
 	ms_bigVehicleLod1Dist = SQR(150.0f * TheCamera.GenerationDistMultiplier);
+#ifdef LCS_LIBRW // "draw distance" of the menu
+	const float farther = SQR(CRenderer::ms_lodDistScale);
+	ms_vehicleLod0Dist *= farther;
+	ms_vehicleLod1Dist *= farther;
+	ms_vehicleFadeDist *= farther;
+	ms_bigVehicleLod0Dist *= farther;
+	ms_bigVehicleLod1Dist *= farther;
+	if (GetSetting(SETTING_WHOLECITY)) { // the simple models only for vehicles that fade out
+		ms_vehicleLod0Dist = ms_vehicleFadeDist;
+		ms_bigVehicleLod0Dist = ms_bigVehicleLod1Dist;
+	}
+#endif
 	ms_pedLodDist = SQR(70.0f * TheCamera.LODDistMultiplier);
 	ms_pedFadeDist = SQR(70.0f * TheCamera.LODDistMultiplier);
 }

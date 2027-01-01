@@ -18,7 +18,11 @@ enum {
 	OWN_FILTER,
 	OWN_PS2RESOLUTION,
 	OWN_TRAILS,
-	OWN_ORIGINAL
+	OWN_ORIGINAL,
+	OWN_WHOLECITY,
+	OWN_DRAWDISTANCE,
+	OWN_PEDESTRIANS,
+	OWN_TRAFFIC
 };
 struct sGraphicsRow {
 	int32 option;
@@ -35,6 +39,7 @@ struct sGraphicsPage {
 };
 extern const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES];
 const sGraphicsRow *FindGraphicsRow(int32 id); // nil: not one of ours
+void ApplyWorldSettings(); // World.cpp, after the draw distance or the number of people or cars was changed
 bool IsRowDark(const sGraphicsRow &row);  // has no effect just now
 int32 GetOwnPreference(int32 id);
 void SetOwnPreference(int32 id, int32 value);

@@ -14,8 +14,12 @@ const sGraphicsPage gGraphicsPages[NUM_GRAPHICS_PAGES] = {
 				false },
 			{ OWN_SCALING, "OWN_SCL", { "OWN_SMO", "OWN_SHA" }, SETTING_SHARPSCALING, false },
 			{ OWN_SHADERS, "OWN_SHD", { "OWN_CPL", "OWN_SIM" }, SETTING_SIMPLE, false },
+			{ OWN_WHOLECITY, "OWN_CTY", { "OWN_SIM", "OWN_CPL" }, SETTING_WHOLECITY, false },
+			{ OWN_DRAWDISTANCE, "OWN_DST", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
+			{ OWN_PEDESTRIANS, "OWN_PED", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
+			{ OWN_TRAFFIC, "OWN_CAR", { "OWN_P0", "OWN_P1", "OWN_P2", "OWN_P3" }, NUM_SETTINGS, false },
 		},
-		5 },
+		9 },
 	{ "OWN_TIT", "OWN_PS2",
 		{
 			{ OWN_PS2GRAPHICS, "OWN_PS2", { "FEM_OFF", "FEM_ON" }, SETTING_PS2GRAPHICS, false },
@@ -59,6 +63,9 @@ GetOwnPreference(int32 id)
 	switch (id) {
 	case OWN_FRAMERATE: return FrameRateIndex();
 	case OWN_SHAPE: return !IsWideWanted();
+	case OWN_DRAWDISTANCE: return PercentIndex(SETTING_DRAWDISTANCE);
+	case OWN_PEDESTRIANS: return PercentIndex(SETTING_PEDESTRIANS);
+	case OWN_TRAFFIC: return PercentIndex(SETTING_TRAFFIC);
 #ifdef HAS_TRAILS
 	case OWN_TRAILS: return AreTrailsWanted();
 #endif
@@ -73,6 +80,12 @@ SetOwnPreference(int32 id, int32 value)
 	switch (id) {
 	case OWN_FRAMERATE: SetFrameRateIndex(value); return;
 	case OWN_SHAPE: SetWideWanted(!value); return;
+	case OWN_DRAWDISTANCE:
+	case OWN_PEDESTRIANS:
+	case OWN_TRAFFIC:
+		SetPercentIndex((eSetting)(SETTING_DRAWDISTANCE + id - OWN_DRAWDISTANCE), value);
+		ApplyWorldSettings();
+		return;
 #ifdef HAS_TRAILS
 	case OWN_TRAILS: SetTrailsWanted(value != 0); return;
 #endif
@@ -120,6 +133,10 @@ FindOwnText(const char *key)
 			"SHADER (AL RIAVVIO)", "SHADERS (AL REINICIAR)" },
 		{ "OWN_CPL", "FULL", "COMPLETS", "VOLL", "COMPLETI", "COMPLETOS" },
 		{ "OWN_SIM", "SIMPLE", "SIMPLES", "EINFACH", "SEMPLICI", "SIMPLES" },
+		{ "OWN_CTY", "DISTANT MODELS", "MODELES LOINTAINS", "ENTFERNTE MODELLE", "MODELLI LONTANI", "MODELOS LEJANOS" },
+		{ "OWN_DST", "DRAW DISTANCE", "DISTANCE D'AFFICHAGE", "SICHTWEITE", "DISTANZA VISIVA", "DISTANCIA DE DIBUJO" },
+		{ "OWN_PED", "PEDESTRIANS", "PIETONS", "FUSSG\304NGER", "PEDONI", "PEATONES" },
+		{ "OWN_CAR", "TRAFFIC", "CIRCULATION", "VERKEHR", "TRAFFICO", "TR\301FICO" },
 		{ "OWN_SFT", "TV SOFTENING", "ADOUCISSEMENT TV", "TV-WEICHZEICHNER", "SFOCATURA TV", "SUAVIZADO DE TV" },
 		{ "OWN_DTH", "16 BIT COLOURS", "COULEURS 16 BITS", "16-BIT-FARBEN", "COLORI A 16 BIT", "COLORES DE 16 BITS" },
 		{ "OWN_GLW", "GLOW", "HALO LUMINEUX", "LEUCHTEN", "BAGLIORE", "RESPLANDOR" },
@@ -135,6 +152,10 @@ FindOwnText(const char *key)
 		{ "OWN_R0", "" },
 		{ "OWN_R1", "" },
 		{ "OWN_R2", "" }, // R0 to R2: worked out for this window
+		{ "OWN_P0", "50 %" },
+		{ "OWN_P1", "100 %" },
+		{ "OWN_P2", "150 %" },
+		{ "OWN_P3", "200 %" },
 		{ "OWN_30", "30" },
 		{ "OWN_40", "40" },
 		{ "OWN_60", "60" },

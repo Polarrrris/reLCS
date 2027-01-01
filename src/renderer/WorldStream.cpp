@@ -258,6 +258,7 @@ MarkUsed(sResource &resource)
 #ifdef LCS_LIBRW
 void DestroyNativeResource(void *allocation); // fakersl/WorldModels.cpp
 bool IsNextSectorReady();
+#include "wholecity.h" // fakersl: the near models of the whole island
 #endif
 //! MAYBE: a helper of ours, whether the original had one is not known
 inline void
@@ -505,6 +506,7 @@ cWorldStream::LoadLevel(eLevelName level)
 	m_level = (sLevelData *)(chunk.m_data = chunk.Fixup(m_levelBuffer, false));
 #endif
 	m_file = CdFileOpen(img);
+	REPLAY(WholeCityLevel(this);)
 
 	bool hadNext = !m_nextSectors.empty();
 	m_currentLevel = level;
@@ -1283,6 +1285,39 @@ struct sUnalignedMatrix {
 	float f[4][4];
 }; // name ours
 
+#ifdef LCS_LIBRW
+// Of the plants and fences of the whole city, those from which the original has nothing yet come before the lights
+// (pass 5), or they would cover lights in front of them
+#define FAR_PLANTS (150.0f)
+struct sFarPlant {
+	float dist;
+	sInstance *instance;
+	bool clip;
+	bool operator<(const sFarPlant &other) const { return dist > other.dist; }
+};
+static void
+RenderFarPlants(cWorldStream *stream)
+{
+	static std::vector<sFarPlant> plants;
+	plants.clear();
+	int32 next = -1;
+	RslV4 bound;
+	while (sInstance *inst = NextOfWholeCity(6, &next, &bound)) {
+		const float dist = (CVector(bound.x, bound.y, bound.z) - TheCamera.GetPosition()).MagnitudeSqr();
+		const sFarPlant plant = { dist, inst, GetCurrentVisibility() == 2 };
+		if (dist > SQR(FAR_PLANTS))
+			plants.push_back(plant);
+	}
+	if (plants.empty())
+		return;
+	_STL::sort(&plants[0], &plants[0] + plants.size());
+	PS2AlphaFunc(GU_GEQUAL, 240, 255, true);
+	for (const sFarPlant &plant : plants)
+		stream->RenderInstance(plant.instance, plant.clip);
+	PS2AlphaFunc(GU_GEQUAL, 16, 255, false);
+}
+#endif
+
 void
 cWorldStream::Render(int32 pass)
 {
@@ -1370,7 +1405,56 @@ cWorldStream::Render(int32 pass)
 
 	CVector oldOffset = -GetSectorPosition(m_nextX, m_nextY);
 	m_currentNumLists = 3;
-	if (mFade > 0) {
+#ifdef LCS_LIBRW
+	sResource *levelResources = nil;
+	if (IsWholeCityDrawn(this)) {
+		if (pass == 0)
+			UpdateWholeCity(this);
+		if (mFade > 0) // the streaming waits for the sector that is faded out, as if it were drawn
+			m_nextNumLists = 3;
+		levelResources = SetWholeCityResources(this, nil);
+		// what the game moves has the offset and the models of the current sector: it takes the place of the old one
+		oldOffset = currentOffset;
+		currentOffset = CVector(0.0f, 0.0f, 0.0f);
+		SetCurrentViewOffset(currentOffset);
+		if (pass == 2)
+			RenderFarPlants(this);
+		for (int32 i = firstPass; i < lastPass; i++) {
+			if (i < 6)
+				SetupPass(i);
+			int32 next = -1;
+			RslV4 bound;
+			while (sInstance *inst = NextOfWholeCity(i, &next, &bound)) {
+				const float dist = (CVector(bound.x, bound.y, bound.z) - TheCamera.GetPosition()).MagnitudeSqr();
+				if (i < 6)
+					RenderInstance(inst, GetCurrentVisibility() == 2);
+				else if (dist <= SQR(FAR_PLANTS) && m_sortedEnd != m_sorted + WORLDSTREAM_NUM_SORTED) {
+					sSortedInstance *sorted = m_sortedEnd++;
+					sorted->instance = inst;
+					sorted->pass = i;
+					sorted->alpha = 255;
+					sorted->old = false;
+					sorted->dynamic = false;
+					sorted->dist = dist;
+					sorted->visible = GetCurrentVisibility();
+				}
+			}
+			if (m_dynamicLists[i] != (uint16)-1) {
+				SetWholeCityResources(this, levelResources);
+				SetCurrentViewOffset(oldOffset);
+				sSortedInstance *first = m_sortedEnd;
+				RenderDynamics(i);
+				for (; first != m_sortedEnd; first++)
+					first->old = true;
+				SetCurrentViewOffset(currentOffset);
+				SetWholeCityResources(this, nil);
+			}
+			FinishPass(i);
+		}
+		ResetPassState();
+	} else
+#endif
+		if (mFade > 0) {
 		m_nextNumLists = 3;
 		sInstance *old, *inst;
 		if (mFade >= 255)
@@ -1535,6 +1619,7 @@ cWorldStream::Render(int32 pass)
 		for (sSortedInstance *sorted = m_sorted; sorted != m_sortedEnd; sorted++) {
 			if (sorted->old != old) {
 				old = sorted->old;
+				REPLAY(if (levelResources) SetWholeCityResources(this, old ? levelResources : nil);)
 				if (old)
 					SetCurrentViewOffset(oldOffset);
 				else {
@@ -1560,6 +1645,12 @@ cWorldStream::Render(int32 pass)
 				RenderInstance(sorted->instance, sorted->visible == 2);
 		}
 	}
+#ifdef LCS_LIBRW
+	if (levelResources) {
+		SetWholeCityResources(this, levelResources);
+		currentOffset = oldOffset;
+	}
+#endif
 	PS2AlphaFunc(GU_GREATER, 16, 255, false);
 	PS2WorldStreamDepthMask(false);
 	PS2SetDepthOffset(m_depthOffset = 0.0f);

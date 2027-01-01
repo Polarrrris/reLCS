@@ -19,6 +19,11 @@ enum eSetting {
 	SETTING_TVSOFTENING, // (PS2) neighbouring lines are blended, as the video output does
 	SETTING_COLOURS16BIT, // (PS2) dithered
 	SETTING_PS2RESOLUTION, // (PS2) drawn with 640 x 448 pixels, whatever SETTING_SCALE says
+	SETTING_WHOLECITY, // near models everywhere, not those of one sector after the other (fakersl/WholeCity.cpp)
+	// percent of what the PS2 has: how far things are seen, how many people and cars are about (extras/World.cpp)
+	SETTING_DRAWDISTANCE,
+	SETTING_PEDESTRIANS,
+	SETTING_TRAFFIC,
 	NUM_SETTINGS
 };
 enum { SCALE_HALF, SCALE_THREE_QUARTERS, SCALE_FULL, NUM_SCALES }; // full: as many pixels as are shown
@@ -28,6 +33,8 @@ int GetSetting(eSetting which);
 void SetSetting(eSetting which, int value); // writes the file
 int FrameRateIndex(); // for the menu: 30, 40, 60, 90, 120, screen
 void SetFrameRateIndex(int index);
+int PercentIndex(eSetting which); // for the menu: 50, 100, 150, 200
+void SetPercentIndex(eSetting which, int index);
 inline bool
 SettingWide()
 {

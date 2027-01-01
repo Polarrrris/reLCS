@@ -30,9 +30,10 @@ void DrawWorldNow(const gfx::State &state, const gfx::Constants &constants, uint
 struct sView {
 	cVuMatrix viewport; // with XYOFFSET subtracted
 	CVuVector axes[3], position; // of the camera; the position with the offset
-	CVuVector offset; // gCurrentViewOffs
+	CVuVector offset; // see SetViewOffset
 	float width, height, nearZ, farZ;
 };
+void SetViewMatrix(const CVuVector *axes, const CVuVector *position, const CVector &offset);
 void GetView(sView *view);
 void GetScreenMatrix(cVuMatrix *out, const sView &view); // times the matrix of the model: gfx::Constants::toScreen
 void GetPointMatrix(cVuMatrix *toScreen, float *limit, float *factor,

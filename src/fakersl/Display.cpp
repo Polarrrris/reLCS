@@ -149,23 +149,14 @@ SetSkinWorldMatrix()
 }
 
 void
-#ifndef GTA_VCS
-SetViewMatrix(const CVuVector *axes, const CVuVector *position,
-	const CVector
-		&offset) // offset: in position already. (Not gCurrentViewOffs: cWorldStream::Render sets that afterwards)
-#else /* GTA_VCS */
-SetViewMatrix(const CVuVector *axes, const CVuVector *position)
-#endif /* GTA_VCS */
+// offset: in position already. (Not gCurrentViewOffs: cWorldStream::Render sets that afterwards)
+SetViewMatrix(const CVuVector *axes, const CVuVector *position, const CVector &offset)
 {
 	cVuMatrix rotation, translation;
 	for (int32 i = 0; i < 3; i++)
 		gViewAxes[i] = CVuVector(axes[i].x, axes[i].y, axes[i].z, 0.0f);
 	gViewPosition = CVuVector(position->x, position->y, position->z, 1.0f);
-#ifndef GTA_VCS
 	gViewOffset = CVuVector(offset.x, offset.y, offset.z, 0.0f);
-#else /* GTA_VCS */
-	gViewOffset = CVuVector(gCurrentViewOffs.x, gCurrentViewOffs.y, gCurrentViewOffs.z, 0.0f);
-#endif /* GTA_VCS */
 	rotation.SetIdentity();
 	translation.SetTranslate((const CVector &)(const RslV3 &)(-1.0f * *position));
 	rotation.SetRow(1, axes[0].x, axes[0].y, axes[0].z, 0.0f);

@@ -13,9 +13,15 @@ cSmallHeap::cSmallHeap()
 }
 
 // the memory behind the main heap, aligned to 64 bytes
+PC_ONLY(void *PlatformStreamingMemory(uint32 *size);) // a larger one, nil: as in the original
 void
 cSmallHeap::Initialise()
 {
+	PC_ONLY(uint32 bytes; if ((m_memory = (uint8 *)PlatformStreamingMemory(&bytes))) {
+		Init(m_memory, bytes, 0);
+		m_created = true;
+		return;
+	})
 	uintptr memory = (uintptr)cMainMemoryManager::Instance()->GetStart() + cMainMemoryManager::Instance()->GetSize();
 	uint32 size = 0x4E2000;
 	size -= memory & 63;

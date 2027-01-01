@@ -481,17 +481,18 @@ PlayMovie(const char *name, int32 x, int32 y)
 asm(FREE_SECTION "\t.globl gProgramEnd, gStackEnd\n\t.balign 1024\n\t.skip " FREE_BEGIN
 				 "\ngProgramEnd:\n\t.skip " FREE_SIZE "\ngStackEnd:\n\t.skip 64" FREE_SECTION_END);
 
-#ifdef GTA_VCS
-// LCS_BIGHEAP=1: 32 MB for the streaming, so that nothing has to be thrown out. For tests: what the 32-bit and the
-// 64-bit program throw out differs, because the blocks have other sizes
+// 32 MB for the streaming, so that nothing has to be thrown out: with a larger draw distance or more people and cars
+// the 5 MB of the original are too few. With the virtual clock only for LCS_BIGHEAP=1: what the 32-bit and the 64-bit
+// program throw out differs, because the blocks have other sizes
 void *
 PlatformStreamingMemory(uint32 *size)
 {
 	static uint8 memory[0x2000000] __attribute__((aligned(64)));
 	*size = sizeof(memory);
-	return getenv(GAME_ENV "BIGHEAP") ? memory : nil;
+	return gRealTime || getenv(GAME_ENV "BIGHEAP") ? memory : nil;
 }
 
+#ifdef GTA_VCS
 // Called by what pc/pending.py puts in the place of functions that are not written yet
 extern "C" void
 PlatformPending(const char *name)

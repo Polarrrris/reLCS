@@ -8,6 +8,7 @@
 #include "camera.h"
 #include "draw.h"
 #include "worldstream.h"
+#include "wholecity.h"
 #include "singleton.h"
 #include "animblend.h"
 #include "native.h"
@@ -90,6 +91,8 @@ static sNativeBlock *
 MakeBlock(sResource *resource, uint32 size)
 {
 	cWorldStream *stream = cWorldStream::Instance();
+	if (IsOfWholeCity(resource)) // nothing that the original has: not from the memory of the game
+		return (sNativeBlock *)(resource->allocation = calloc(1, sizeof(sNativeBlock)));
 	if (size < sizeof(sNativeBlock)) // 64 bits: a model without strips has 16 bytes in the original
 		size = sizeof(sNativeBlock);
 	sNativeBlock *block = (sNativeBlock *)cMainMemoryManager::Instance()->Allocate(size);

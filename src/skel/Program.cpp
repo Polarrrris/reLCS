@@ -27,6 +27,7 @@
 #include "pickups.h"
 #endif /* GTA_VCS */
 #include "../extras/settings.h"
+#include "../extras/graphicsrows.h"
 extern "C" {
 typedef __builtin_va_list va_list_;
 int vfprintf(struct _IO_FILE *, const char *, va_list_);
@@ -347,6 +348,7 @@ main(int argc, char **argv)
 	CardDirectory(getenv(GAME_ENV "SAVE"));
 #ifdef LCS_LIBRW
 	SettingsInit(getenv(GAME_ENV "SAVE"), gRealTime);
+	ApplyWorldSettings();
 #endif
 	WindowInit();
 	GTAGameInit(argc, argv);
