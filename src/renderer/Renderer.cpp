@@ -20,6 +20,7 @@
 #include "picture.h"
 #include "coronas.h"
 #include "lights.h"
+#include "mattrenderer.h"
 
 bool DrawVertices2D(
 	uint32 type, uint32 flags, uint32 num, uint16 *indices, cVertex2D *vertices, int32 context, int32 inPixels);
@@ -35,10 +36,6 @@ public:
 class CPlane {
 public:
 	static void RenderAllRemaning();
-};
-class CMattRenderer : public base::cSingleton<CMattRenderer> {
-public:
-	void ResetRenderStates();
 };
 CVehicle *FindPlayerTrain();
 RslElement *RslElementSetGeometry(RslElement *element, RslGeometry *geometry, uint32 flags);

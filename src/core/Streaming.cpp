@@ -28,6 +28,7 @@
 #include "worldstream.h"
 #include "entityext.h"
 #include "script.h"
+#include "mattrenderer.h"
 
 class CColStore {
 public:
@@ -37,10 +38,6 @@ public:
 	static void AddCollisionNeededAtPosn(const CVector &pos);
 	static void LoadCollision(const CVector &pos, eLevelName level = LEVEL_GENERIC);
 	static void EnsureCollisionIsInMemory(const CVector &pos);
-};
-class CMattRenderer : public base::cSingleton<CMattRenderer> {
-public:
-	void Reset();
 };
 //! MAYBE: a helper of ours, whether the original had one is not known
 inline TexListDef *
